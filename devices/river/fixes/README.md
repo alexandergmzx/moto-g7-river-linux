@@ -52,11 +52,15 @@ partition backup has them). Undo: empty `/var/lib/tqftpserv`.
 Result (after reboot + SIM PIN): operating mode `online`, registered on TELCEL (334020),
 LTE, home, packet service attached.
 
-## Open: mobile data stalls
+## Mobile data: works (no fix needed)
 
-`nmcli c add type gsm ifname '*' con-name telcel apn internet.itelcel.com`; the bearer
-connects (IPv4 + IPv6, DNS), a few packets pass, then nothing; `rmnet_ipa0` counts TX
-drops. Modem stays registered. Points at the IPA data path in the kernel, not at the SIM.
+    nmcli c add type gsm ifname '*' con-name telcel apn internet.itelcel.com
+
+With a line that has a data plan: LTE, 20/20 ping, HTTPS, 5 MB at 1.65 MB/s over
+`qmapmux0.0` (ipa2-lite + rmnet QMAP). With a line without a data plan the bearer still
+connects and gets addresses and DNS, then traffic stops and `rmnet_ipa0` shows
+4-byte `00 00 00 00` frames once a second: that is the operator blocking the line, not a
+driver bug. After swapping the SIM, reboot (the modem stays "searching" otherwise).
 
 ## 4. Touch: Himax HX83112A on the BOE panel (2026-12-09)
 

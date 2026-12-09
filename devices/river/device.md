@@ -70,6 +70,7 @@ carries another touch controller. Logs: `logs/2026-12-09-nura-*.txt`.
 | 2026-12-09 | Wi-Fi joined; internet works |
 | 2026-12-09 | Touch fixed: Himax HX83112A at 0x48, patched driver + device tree (fix 4); survives reboot |
 | 2026-12-09 | SMS to own number: sent to the network, rejected by the SMS centre (RP cause 21) |
+| 2026-12-09 | Second Telcel SIM with data: LTE data works (ping 20/20, HTTPS, 5 MB at 1.65 MB/s). The earlier stall was the first line having no data plan |
 | 2026-12-09 | Decision: the POCO F5 (marble) leaves the lab; the G7 is the development phone |
 
 ## Backups
@@ -93,7 +94,7 @@ boot did not write `modemst1`/`modemst2`.
 | USB networking | | Works |
 | SSH | | Works (key only) |
 | Wi-Fi | Works | Works after fix 1 |
-| Mobile data (Telcel) | Works | Bearer connects, traffic stalls; line may have no data plan (check SIM in another phone) or ipa2-lite bug |
+| Mobile data (Telcel) | Works | Works (LTE; 20/20 ping, 5 MB at 1.65 MB/s). Needs a SIM with a data plan |
 | SMS | | Reaches Telcel's SMS centre; rejected with RP cause 21 (line without credit) |
 | Calls | | Not tested; no audio on mainline anyway |
 | GPS | | |
