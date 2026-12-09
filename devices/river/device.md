@@ -64,6 +64,8 @@ carries another touch controller. Logs: `logs/2026-12-09-nura-*.txt`.
 | 2026-12-09 | Backup of every small partition with `fastboot fetch` from lk2nd (`2026-12-10-fetch`) |
 | 2026-12-09 | Debug shell tried (Volume Down at the splash): not entered; this image's ramdisk has no `telnetd` anyway |
 | 2026-12-09 | lk2nd fastboot: `userdata` ← `…-sshd.img` (SSH by key enabled); boots; SSH by key works |
+| 2026-12-09 | Wi-Fi fixed (NV file), modem fixed (rmtfs `-S a`, persist RFS copy for tqftpserv); IMEI matches; registered on TELCEL LTE. See `fixes/README.md` |
+| 2026-12-09 | Mobile data bearer connects but traffic stalls (IPA); open |
 
 ## Backups
 
@@ -81,14 +83,14 @@ boot did not write `modemst1`/`modemst2`.
 
 | Feature | Stock Android | Nura v26.12 |
 | --- | --- | --- |
-| Touch | Works | Broken (no response) |
+| Touch | Works | Broken: BOE panel, Himax HX83112A likely at 0x48; DT only has the Novatek node |
 | Display | Works | Works |
 | USB networking | | Works |
 | SSH | | Works (key only) |
-| Wi-Fi | Works | |
-| Mobile data (Telcel) | Works | |
-| SMS | | |
-| Calls | | |
+| Wi-Fi | Works | Works after fix 1 (scan OK; not joined yet) |
+| Mobile data (Telcel) | Works | Bearer connects, traffic stalls (IPA) |
+| SMS | | Not tested; modem registered |
+| Calls | | Not tested; no audio on mainline anyway |
 | GPS | | |
 | Audio | | Broken (known) |
 | IMU | Works | Broken (known; sensor hub) |
