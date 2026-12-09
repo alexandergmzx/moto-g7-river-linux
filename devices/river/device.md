@@ -32,12 +32,25 @@ Sizes: `system_a` 2,952,790,016 bytes (the 3.25 GB rootfs image does not fit), `
 
 ## Getting a shell
 
-Official Nura images boot with SSH off, and touch does not work, so:
+`ssh -o UserKnownHostsFile=devices/river/.known_hosts user@172.16.42.1` (key only;
+passwords are refused; `sudo` asks for the PIN, written `<PIN>` in this repo; the value is in
+`devices/river/private.md`, git-ignored).
 
-1. Restart (hold Power about 10 s). Touch no volume key while the first screens pass.
-2. When the Nura boot splash appears, hold Volume Down about 10 s.
-3. From the PC: `telnet 172.16.42.1 23` gives a root shell in the boot ramdisk
-   (`pmos_continue_boot` resumes the boot).
+Official images boot with SSH off and touch does not work, so the installed image is
+`images/river/…-sshd.img`: the official image with, in its root filesystem,
+`80-pmbootstrap-install-disable-sshd.preset` removed, `sshd.service` enabled,
+`/home/user/.ssh/authorized_keys` (this PC's `id_ed25519.pub`, 10000:10000, 700/600) and
+`/etc/ssh/sshd_config.d/10-local.conf` (`PasswordAuthentication no`,
+`KbdInteractiveAuthentication no`), written with `debugfs -w` and checked with `e2fsck -fn`.
+The initramfs debug shell is not an option on this image: its ramdisk has no `telnetd`.
+Local settings, user credentials among them, are not documented here.
+
+## Touchscreen
+
+The kernel's river device tree expects a Novatek NT36672A at I2C 0-0001
+(`novatek,nt36672a-ts`); the driver fails with `Error reading from 0x78: -6`. lk2nd detects
+the panel as `qcom,mdss_dsi_mot_boe_624_1080p_vid_v0`. The replacement screen most likely
+carries another touch controller. Logs: `logs/2026-12-09-nura-*.txt`.
 
 ## Timeline
 
@@ -49,6 +62,8 @@ Official Nura images boot with SSH off, and touch does not work, so:
 | 2026-12-09 | lk2nd fastboot: `userdata` ← official `20261207-1652-nura-v26.12-phosh-qcom-msm8953.img` (by Alexander); Nura v26.12 boots; touch dead |
 | 2026-12-09 | Local copy of the rootfs image edited (sshd symlink); kept as `-edited-20261209`, never flashed |
 | 2026-12-09 | Backup of every small partition with `fastboot fetch` from lk2nd (`2026-12-10-fetch`) |
+| 2026-12-09 | Debug shell tried (Volume Down at the splash): not entered; this image's ramdisk has no `telnetd` anyway |
+| 2026-12-09 | lk2nd fastboot: `userdata` ← `…-sshd.img` (SSH by key enabled); boots; SSH by key works |
 
 ## Backups
 
@@ -69,6 +84,7 @@ boot did not write `modemst1`/`modemst2`.
 | Touch | Works | Broken (no response) |
 | Display | Works | Works |
 | USB networking | | Works |
+| SSH | | Works (key only) |
 | Wi-Fi | Works | |
 | Mobile data (Telcel) | Works | |
 | SMS | | |

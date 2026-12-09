@@ -1,0 +1,93 @@
+Module                  Size  Used by
+cpufreq_conservative    16384  0
+rfkill                 40960  2
+wcnss_ctrl             16384  0
+q6asm_dai              40960  0
+q6voice_dai            24576  0
+q6routing             385024  1 q6asm_dai
+q6voice                16384  1 q6voice_dai
+q6afe_dai              81920  0
+q6afe_clocks           12288  1
+q6adm                  20480  1 q6routing
+q6asm                  36864  1 q6asm_dai
+q6cvp                  12288  1 q6voice
+q6cvs                  12288  0
+q6afe                  28672  4 q6voice,q6afe_dai,q6afe_clocks,q6adm
+q6mvm                  12288  1 q6voice
+snd_q6dsp_common       49152  4 q6asm,q6afe_dai,q6afe_clocks,q6adm
+q6voice_common         20480  4 q6cvp,q6voice,q6mvm,q6cvs
+q6core                 12288  3 q6asm,q6afe,q6adm
+apr                    20480  8 q6asm,q6cvp,q6core,q6mvm,q6afe,q6cvs,q6voice_common,q6adm
+pdr_interface          24576  1 apr
+qcom_pdr_msg           16384  1 pdr_interface
+qrtr_smd               16384  0
+venus_dec              36864  0
+venus_enc              32768  0
+videobuf2_dma_contig    24576  2 venus_dec,venus_enc
+videobuf2_memops       16384  1 videobuf2_dma_contig
+qcom_q6v5_pas          45056  0
+snd_soc_msm8916_digital    57344  0
+qcom_wcnss_pil         24576  0
+ipa2_lite              32768  0
+qcom_pmic_tcpm         32768  0
+aux_hpd_bridge         16384  1 qcom_pmic_tcpm
+venus_core            176128  2 venus_dec,venus_enc
+qcom_pon               12288  0
+qcom_spmi_vadc         28672  0
+qcom_spmi_adc5         40960  0
+v4l2_mem2mem           49152  3 venus_dec,venus_core,venus_enc
+nvmem_qcom_spmi_sdam    16384  0
+qcom_vadc_common       16384  2 qcom_spmi_vadc,qcom_spmi_adc5
+videobuf2_v4l2         32768  3 venus_dec,venus_enc,v4l2_mem2mem
+qcom_q6v5_mss          45056  0
+reboot_mode            16384  1 qcom_pon
+qcom_pil_info          12288  3 qcom_wcnss_pil,qcom_q6v5_pas,qcom_q6v5_mss
+videobuf2_common       73728  7 videobuf2_dma_contig,venus_dec,videobuf2_v4l2,venus_core,venus_enc,v4l2_mem2mem,videobuf2_memops
+qcom_spmi_temp_alarm    20480  0
+rtc_pm8xxx             24576  1
+socinfo                24576  0
+qcom_q6v5              16384  2 qcom_q6v5_pas,qcom_q6v5_mss
+videodev              364544  5 venus_dec,videobuf2_v4l2,venus_core,venus_enc,v4l2_mem2mem
+qcom_sysmon            24576  4 qcom_wcnss_pil,qcom_q6v5_pas,qcom_q6v5,qcom_q6v5_mss
+qrtr                   49152  21 qrtr_smd
+mc                     81920  4 videodev,videobuf2_v4l2,videobuf2_common,v4l2_mem2mem
+qcom_common            20480  4 qcom_wcnss_pil,ipa2_lite,qcom_q6v5_pas,qcom_q6v5_mss
+rmtfs_mem              20480  2
+qcom_memshare          20480  0
+qmi_helpers            28672  5 ipa2_lite,qcom_sysmon,qcom_pdr_msg,pdr_interface,qcom_memshare
+nft_reject_inet        12288  1
+nft_reject             12288  1 nft_reject_inet
+nf_reject_ipv6         24576  1 nft_reject_inet
+nf_reject_ipv4         12288  1 nft_reject_inet
+nft_ct                 20480  3
+nf_conntrack          159744  1 nft_ct
+nf_defrag_ipv6         24576  1 nf_conntrack
+nf_defrag_ipv4         12288  1 nf_conntrack
+nf_tables             299008  133 nft_ct,nft_reject_inet,nft_reject
+nfnetlink              20480  1 nf_tables
+uhid                   20480  0
+fuse                  212992  7
+usb_f_ncm              32768  2
+u_ether                36864  1 usb_f_ncm
+panel_motorola_river_624_boe    12288  0
+msm                  1277952  8
+ubwc_config            24576  1 msm
+mdt_loader             12288  5 qcom_wcnss_pil,msm,qcom_q6v5_pas,qcom_q6v5_mss,venus_core
+gpu_sched              65536  1 msm
+drm_gpuvm              49152  1 msm
+drm_exec               16384  2 msm,drm_gpuvm
+drm_client_lib         16384  1 msm
+drm_display_helper    241664  1 msm
+cec                    53248  1 drm_display_helper
+novatek_nvt_ts         16384  0
+qcom_pbs               16384  0
+drm_kms_helper        237568  4 panel_motorola_river_624_boe,msm,drm_display_helper,drm_client_lib
+evdev                  24576  7
+libcomposite           98304  11 u_ether,usb_f_ncm
+
+total 0
+lrwxrwxrwx    1 root     root             0 Jan  1  1970 0-0001 -> ../../../devices/platform/soc@0/78b7000.i2c/i2c-0/0-0001
+lrwxrwxrwx    1 root     root             0 Jan  1  1970 i2c-0 -> ../../../devices/platform/soc@0/78b7000.i2c/i2c-0
+
+0-0001 name=nt36672a-ts driver=novatek-nvt-ts of=novatek,nt36672a-ts 
+i2c-0 name=QUP I2C adapter driver= of=qcom,i2c-qup-v2.2.1 
