@@ -1,0 +1,621 @@
+Captured at: t+0m00s
+Sensor Device:
+Total 47 h/w sensors, 47 running:
+0x00000006) active-count = 1; sampling_period(ms) = {200.0}, selected = 200.00 ms; batching_period(ms) = {0.0}, selected = 0.00 ms
+0x00000014) active-count = 1; sampling_period(ms) = {1.0}, selected = 1.00 ms; batching_period(ms) = {0.0}, selected = 0.00 ms
+0x00000021) active-count = 1; sampling_period(ms) = {1.0}, selected = 1.00 ms; batching_period(ms) = {0.0}, selected = 0.00 ms
+0x00000023) active-count = 3; sampling_period(ms) = {1.0, 66.7, 66.7}, selected = 1.00 ms; batching_period(ms) = {0.0, 0.0, 0.0}, selected = 0.00 ms
+0x00000025) active-count = 1; sampling_period(ms) = {66.7}, selected = 66.67 ms; batching_period(ms) = {0.0}, selected = 0.00 ms
+0x0000002d) active-count = 1; sampling_period(ms) = {200.0}, selected = 200.00 ms; batching_period(ms) = {0.0}, selected = 0.00 ms
+0x0000002e) active-count = 1; sampling_period(ms) = {200.0}, selected = 200.00 ms; batching_period(ms) = {0.0}, selected = 0.00 ms
+0x0000002f) active-count = 1; sampling_period(ms) = {200.0}, selected = 200.00 ms; batching_period(ms) = {0.0}, selected = 0.00 ms
+Sensor List:
+0x00000001) LSM6DSM Accelerometer     | STMicroelectronics | ver: 1 | type: android.sensor.accelerometer(1) | perm: n/a | flags: 0x00000000
+	continuous | minRate=1.00Hz | maxRate=200.00Hz | FIFO (max,reserved) = (10000, 0) events | non-wakeUp | 
+0x00000002) MMC5603NJ Magnetometer    | MEMSIC          | ver: 1 | type: android.sensor.magnetic_field(2) | perm: n/a | flags: 0x00000000
+	continuous | minRate=1.00Hz | maxRate=100.00Hz | FIFO (max,reserved) = (1000, 0) events | non-wakeUp | 
+0x00000003) MMC5603NJ Magnetometer Uncalibrated | MEMSIC          | ver: 1 | type: android.sensor.magnetic_field_uncalibrated(14) | perm: n/a | flags: 0x00000000
+	continuous | minRate=1.00Hz | maxRate=100.00Hz | FIFO (max,reserved) = (1000, 0) events | non-wakeUp | 
+0x00000004) LSM6DSM Gyroscope         | STMicroelectronics | ver: 1 | type: android.sensor.gyroscope(4) | perm: n/a | flags: 0x00000000
+	continuous | minRate=1.00Hz | maxRate=208.03Hz | FIFO (max,reserved) = (2080, 0) events | non-wakeUp | 
+0x00000005) LSM6DSM Gyroscope Uncalibrated | STMicroelectronics | ver: 1 | type: android.sensor.gyroscope_uncalibrated(16) | perm: n/a | flags: 0x00000000
+	continuous | minRate=1.00Hz | maxRate=208.03Hz | FIFO (max,reserved) = (2080, 0) events | non-wakeUp | 
+0x00000006) TMD3702 PROX              | AMS TAOS        | ver: 2 | type: android.sensor.proximity(8) | perm: n/a | flags: 0x00000003
+	on-change | minRate=0.02Hz | minDelay=0us | FIFO (max,reserved) = (8770, 100) events | wakeUp | 
+0x00000007) TMD3702 ALS               | AMS TAOS        | ver: 1 | type: android.sensor.light(5) | perm: n/a | flags: 0x00000002
+	on-change | minRate=0.02Hz | minDelay=0us | FIFO (max,reserved) = (200, 0) events | non-wakeUp | 
+0x00000008) LSM6DSM Accelerometer -Wakeup Secondary | STMicroelectronics | ver: 1 | type: android.sensor.accelerometer(1) | perm: n/a | flags: 0x00000001
+	continuous | minRate=1.00Hz | maxRate=200.00Hz | FIFO (max,reserved) = (10000, 0) events | wakeUp | 
+0x00000009) MMC5603NJ Magnetometer -Wakeup Secondary | MEMSIC          | ver: 1 | type: android.sensor.magnetic_field(2) | perm: n/a | flags: 0x00000001
+	continuous | minRate=1.00Hz | maxRate=100.00Hz | FIFO (max,reserved) = (1000, 0) events | wakeUp | 
+0x0000000a) MMC5603NJ Magnetometer Uncalibrated -Wakeup Secondary | MEMSIC          | ver: 1 | type: android.sensor.magnetic_field_uncalibrated(14) | perm: n/a | flags: 0x00000001
+	continuous | minRate=1.00Hz | maxRate=100.00Hz | FIFO (max,reserved) = (1000, 0) events | wakeUp | 
+0x0000000b) LSM6DSM Gyroscope -Wakeup Secondary | STMicroelectronics | ver: 1 | type: android.sensor.gyroscope(4) | perm: n/a | flags: 0x00000001
+	continuous | minRate=1.00Hz | maxRate=208.03Hz | FIFO (max,reserved) = (2080, 0) events | wakeUp | 
+0x0000000c) LSM6DSM Gyroscope Uncalibrated -Wakeup Secondary | STMicroelectronics | ver: 1 | type: android.sensor.gyroscope_uncalibrated(16) | perm: n/a | flags: 0x00000001
+	continuous | minRate=1.00Hz | maxRate=208.03Hz | FIFO (max,reserved) = (2080, 0) events | wakeUp | 
+0x0000000d) TMD3702 PROX -Non Wakeup Secondary | AMS TAOS        | ver: 2 | type: android.sensor.proximity(8) | perm: n/a | flags: 0x00000002
+	on-change | minRate=0.02Hz | minDelay=0us | FIFO (max,reserved) = (8770, 100) events | non-wakeUp | 
+0x0000000e) TMD3702 ALS -Wakeup Secondary | AMS TAOS        | ver: 1 | type: android.sensor.light(5) | perm: n/a | flags: 0x00000003
+	on-change | minRate=0.02Hz | minDelay=0us | FIFO (max,reserved) = (200, 0) events | wakeUp | 
+0x0000000f) Gravity                   | QTI             | ver: 2 | type: android.sensor.gravity(9) | perm: n/a | flags: 0x00000000
+	continuous | minRate=5.00Hz | maxRate=200.00Hz | FIFO (max,reserved) = (5846, 0) events | non-wakeUp | 
+0x00000010) Linear Acceleration       | QTI             | ver: 2 | type: android.sensor.linear_acceleration(10) | perm: n/a | flags: 0x00000000
+	continuous | minRate=5.00Hz | maxRate=200.00Hz | FIFO (max,reserved) = (5846, 0) events | non-wakeUp | 
+0x00000011) Rotation Vector           | QTI             | ver: 2 | type: android.sensor.rotation_vector(11) | perm: n/a | flags: 0x00000000
+	continuous | minRate=5.00Hz | maxRate=200.00Hz | FIFO (max,reserved) = (7517, 0) events | non-wakeUp | 
+0x00000012) Step Detector             | QTI             | ver: 2 | type: android.sensor.step_detector(18) | perm: android.permission.ACTIVITY_RECOGNITION | flags: 0x00000006
+	special-trigger | maxDelay=0us | minDelay=0us | FIFO (max,reserved) = (8770, 100) events | non-wakeUp | 
+0x00000013) Step Counter              | QTI             | ver: 2 | type: android.sensor.step_counter(19) | perm: android.permission.ACTIVITY_RECOGNITION | flags: 0x00000002
+	on-change | minRate=0.00Hz | minDelay=0us | FIFO (max,reserved) = (8770, 100) events | non-wakeUp | 
+0x00000014) Significant Motion Detector | QTI             | ver: 2 | type: android.sensor.significant_motion(17) | perm: n/a | flags: 0x00000005
+	one-shot | maxDelay=0us | minDelay=-1us | no batching | wakeUp | 
+0x00000015) Game Rotation Vector      | QTI             | ver: 2 | type: android.sensor.game_rotation_vector(15) | perm: n/a | flags: 0x00000000
+	continuous | minRate=5.00Hz | maxRate=200.00Hz | FIFO (max,reserved) = (7517, 300) events | non-wakeUp | 
+0x00000016) GeoMagnetic Rotation Vector | QTI             | ver: 2 | type: android.sensor.geomagnetic_rotation_vector(20) | perm: n/a | flags: 0x00000000
+	continuous | minRate=5.00Hz | maxRate=100.00Hz | FIFO (max,reserved) = (4047, 0) events | non-wakeUp | 
+0x00000017) Tilt Detector             | QTI             | ver: 2 | type: android.sensor.tilt_detector(22) | perm: n/a | flags: 0x00000007
+	special-trigger | maxDelay=0us | minDelay=0us | FIFO (max,reserved) = (26311, 0) events | wakeUp | 
+0x00000018) Android Stationary Detector | QTI             | ver: 2 | type: android.sensor.stationary_detect(29) | perm: n/a | flags: 0x00000005
+	one-shot | maxDelay=0us | minDelay=-1us | no batching | wakeUp | 
+0x00000019) Android Motion Detector   | QTI             | ver: 2 | type: android.sensor.motion_detect(30) | perm: n/a | flags: 0x00000005
+	one-shot | maxDelay=0us | minDelay=-1us | no batching | wakeUp | 
+0x0000001a) Gravity -Wakeup Secondary | QTI             | ver: 2 | type: android.sensor.gravity(9) | perm: n/a | flags: 0x00000001
+	continuous | minRate=5.00Hz | maxRate=200.00Hz | FIFO (max,reserved) = (5846, 0) events | wakeUp | 
+0x0000001b) Linear Acceleration -Wakeup Secondary | QTI             | ver: 2 | type: android.sensor.linear_acceleration(10) | perm: n/a | flags: 0x00000001
+	continuous | minRate=5.00Hz | maxRate=200.00Hz | FIFO (max,reserved) = (5846, 0) events | wakeUp | 
+0x0000001c) Rotation Vector -Wakeup Secondary | QTI             | ver: 2 | type: android.sensor.rotation_vector(11) | perm: n/a | flags: 0x00000001
+	continuous | minRate=5.00Hz | maxRate=200.00Hz | FIFO (max,reserved) = (7517, 0) events | wakeUp | 
+0x0000001d) Step Detector -Wakeup Secondary | QTI             | ver: 2 | type: android.sensor.step_detector(18) | perm: android.permission.ACTIVITY_RECOGNITION | flags: 0x00000007
+	special-trigger | maxDelay=0us | minDelay=0us | FIFO (max,reserved) = (8770, 100) events | wakeUp | 
+0x0000001e) Step Counter -Wakeup Secondary | QTI             | ver: 2 | type: android.sensor.step_counter(19) | perm: android.permission.ACTIVITY_RECOGNITION | flags: 0x00000003
+	on-change | minRate=0.00Hz | minDelay=0us | FIFO (max,reserved) = (8770, 100) events | wakeUp | 
+0x0000001f) Game Rotation Vector -Wakeup Secondary | QTI             | ver: 2 | type: android.sensor.game_rotation_vector(15) | perm: n/a | flags: 0x00000001
+	continuous | minRate=5.00Hz | maxRate=200.00Hz | FIFO (max,reserved) = (7517, 300) events | wakeUp | 
+0x00000020) GeoMagnetic Rotation Vector -Wakeup Secondary | QTI             | ver: 2 | type: android.sensor.geomagnetic_rotation_vector(20) | perm: n/a | flags: 0x00000001
+	continuous | minRate=5.00Hz | maxRate=100.00Hz | FIFO (max,reserved) = (4047, 0) events | wakeUp | 
+0x00000021) Chop Chop Gesture         | Motorola        | ver: 2 | type: com.motorola.sensor.chopchop(65546) | perm: n/a | flags: 0x00000007
+	special-trigger | maxDelay=0us | minDelay=0us | no batching | wakeUp | 
+0x00000022) Moto Glance Gesture       | Motorola        | ver: 2 | type: com.motorola.sensor.glance(65548) | perm: n/a | flags: 0x00000007
+	special-trigger | maxDelay=0us | minDelay=0us | no batching | wakeUp | 
+0x00000023) Camera Gesture            | Motorola        | ver: 2 | type: com.motorola.sensor.camera_activate(65540) | perm: n/a | flags: 0x00000007
+	special-trigger | maxDelay=0us | minDelay=0us | no batching | wakeUp | 
+0x00000024) Stowed                    | Motorola        | ver: 2 | type: com.motorola.sensor.stowed(65539) | perm: n/a | flags: 0x00000003
+	on-change | minRate=0.00Hz | minDelay=0us | no batching | wakeUp | 
+0x00000025) Display Rotate            | Motorola        | ver: 2 | type: android.sensor.device_orientation(27) | perm: n/a | flags: 0x00000002
+	on-change | minRate=0.00Hz | minDelay=0us | no batching | non-wakeUp | 
+0x00000026) Flatup                    | Motorola        | ver: 2 | type: com.motorola.sensor.flat_up(65537) | perm: n/a | flags: 0x00000003
+	on-change | minRate=0.00Hz | minDelay=0us | no batching | wakeUp | 
+0x00000027) Flatdown                  | Motorola        | ver: 2 | type: com.motorola.sensor.flat_down(65538) | perm: n/a | flags: 0x00000003
+	on-change | minRate=0.00Hz | minDelay=0us | no batching | wakeUp | 
+0x00000028) LTS Gesture               | Motorola        | ver: 1 | type: com.motorola.sensor.lts(65553) | perm: n/a | flags: 0x00000006
+	special-trigger | maxDelay=0us | minDelay=0us | no batching | non-wakeUp | 
+0x00000029) FTM Gesture               | Motorola        | ver: 2 | type: com.motorola.sensor.ftm(65554) | perm: n/a | flags: 0x00000003
+	on-change | minRate=0.00Hz | minDelay=0us | no batching | wakeUp | 
+0x0000002a) Moto Glance Gesture:Approach | Motorola        | ver: 2 | type: com.motorola.sensor.glance_approach(65555) | perm: n/a | flags: 0x00000007
+	special-trigger | maxDelay=0us | minDelay=0us | no batching | wakeUp | 
+0x0000002b) LTV Gesture               | Motorola        | ver: 2 | type: com.motorola.sensor.ltv(65556) | perm: n/a | flags: 0x00000007
+	special-trigger | maxDelay=0us | minDelay=0us | no batching | wakeUp | 
+0x0000002c) Off Body                  | Motorola        | ver: 2 | type: com.motorola.sensor.offbody(65560) | perm: n/a | flags: 0x00000003
+	on-change | minRate=0.00Hz | minDelay=0us | no batching | wakeUp | 
+0x0000002d) Moto CapSense Ch1         | semtech         | ver: 1 | type: com.motorola.sensor.capsense(65552) | perm: n/a | flags: 0x00000002
+	on-change | minRate=0.10Hz | minDelay=0us | no batching | non-wakeUp | 
+0x0000002e) Moto CapSense Ch2         | semtech         | ver: 1 | type: com.motorola.sensor.capsense(65552) | perm: n/a | flags: 0x00000002
+	on-change | minRate=0.10Hz | minDelay=0us | no batching | non-wakeUp | 
+0x0000002f) Moto CapSense Ch0         | semtech         | ver: 1 | type: com.motorola.sensor.capsense(65552) | perm: n/a | flags: 0x00000002
+	on-change | minRate=0.10Hz | minDelay=0us | no batching | non-wakeUp | 
+0x5f636779) Corrected Gyroscope Sensor | AOSP            | ver: 1 | type: android.sensor.gyroscope(4) | perm: n/a | flags: 0x00000000
+	continuous | maxDelay=0us | maxRate=208.03Hz | no batching | non-wakeUp | 
+0x5f676172) Game Rotation Vector Sensor | AOSP            | ver: 3 | type: android.sensor.game_rotation_vector(15) | perm: n/a | flags: 0x00000000
+	continuous | maxDelay=0us | maxRate=200.00Hz | no batching | non-wakeUp | 
+0x5f676273) Gyroscope Bias (debug)    | AOSP            | ver: 1 | type: android.sensor.accelerometer(1) | perm: n/a | flags: 0x00000000
+	continuous | maxDelay=0us | maxRate=200.00Hz | no batching | non-wakeUp | 
+0x5f67656f) GeoMag Rotation Vector Sensor | AOSP            | ver: 3 | type: android.sensor.geomagnetic_rotation_vector(20) | perm: n/a | flags: 0x00000000
+	continuous | maxDelay=0us | maxRate=200.00Hz | no batching | non-wakeUp | 
+0x5f677276) Gravity Sensor            | AOSP            | ver: 3 | type: android.sensor.gravity(9) | perm: n/a | flags: 0x00000000
+	continuous | maxDelay=0us | maxRate=200.00Hz | no batching | non-wakeUp | 
+0x5f6c696e) Linear Acceleration Sensor | AOSP            | ver: 3 | type: android.sensor.linear_acceleration(10) | perm: n/a | flags: 0x00000000
+	continuous | maxDelay=0us | maxRate=200.00Hz | no batching | non-wakeUp | 
+0x5f726f76) Rotation Vector Sensor    | AOSP            | ver: 3 | type: android.sensor.rotation_vector(11) | perm: n/a | flags: 0x00000000
+	continuous | maxDelay=0us | maxRate=200.00Hz | no batching | non-wakeUp | 
+0x5f797072) Orientation Sensor        | AOSP            | ver: 1 | type: android.sensor.orientation(3) | perm: n/a | flags: 0x00000000
+	continuous | maxDelay=0us | maxRate=200.00Hz | no batching | non-wakeUp | 
+Fusion States:
+9-axis fusion disabled (0 clients), gyro-rate= 200.00Hz, q=< 0, 0, 0, 0 > (0), b=< 0, 0, 0 >
+game fusion(no mag) disabled (0 clients), gyro-rate= 200.00Hz, q=< 0, 0, 0, 0 > (0), b=< 0, 0, 0 >
+geomag fusion (no gyro) disabled (0 clients), gyro-rate= 200.00Hz, q=< 0, 0, 0, 0 > (0), b=< 0, 0, 0 >
+Recent Sensor events:
+Moto CapSense Ch0: last 10 events
+	 3 (ts=15852.375209660, wall=t-11m36s) 1.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 9 (ts=16369.540100793, wall=t-5m18s) 2.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 3 (ts=15852.375209660, wall=t-11m36s) 1.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 4 (ts=15991.030895160, wall=t-11m36s) 32.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 9 (ts=16369.540100793, wall=t-5m18s) 2.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 8 (ts=16369.460510950, wall=t-5m18s) 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 7 (ts=16252.760785910, wall=t-7m14s) 2.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 9 (ts=16448.858752471, wall=t-0m29s) 1.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 9 (ts=16448.858752471, wall=t-0m29s) 1.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 9 (ts=16369.540100793, wall=t-5m18s) 2.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+Moto CapSense Ch2: last 9 events
+	 1 (ts=13649.734977567, wall=t-11m00s) 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 9 (ts=13649.735023520, wall=t-0m25s) 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 3 (ts=t-1h28m, wall=t-2h25m) 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 4 (ts=15991.030895160, wall=t-11m36s) 32.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 3 (ts=15723.897579084, wall=t-16m03s) 2.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 9 (ts=16369.540100793, wall=t-5m18s) 2.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 9 (ts=16448.858752471, wall=t-0m29s) 1.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 8 (ts=16369.460510950, wall=t-5m18s) 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 9 (ts=16448.858752471, wall=t-0m29s) 1.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+Moto CapSense Ch1: last 10 events
+	 4 (ts=16027.456106365, wall=t-11m00s) 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 8 (ts=16369.460510950, wall=t-5m18s) 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 3 (ts=15852.375209660, wall=t-11m36s) 1.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 1 (ts=15725.170908217, wall=t-16m02s) 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 3 (ts=15852.375209660, wall=t-11m36s) 1.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 3 (ts=15852.375209660, wall=t-11m36s) 1.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 1 (ts=15725.170908217, wall=t-16m02s) 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 7 (ts=16252.760785910, wall=t-7m14s) 2.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 2 (ts=15722.884140571, wall=t-16m04s) 32.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	10 (ts=16661.844872720, wall=t-0m25s) 2.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+LTV Gesture: last 5 events
+	 1 (ts=15204.530570765, wall=t-24m42s) 1.00, 0.00, 0.00, 0.00, -70769114937394979602671075328.00, 76171252802374905240961248135217152.00, 30145821461575221796925341696.00, 0.00, 20783871580280636250129432576.00, 0.00, 0.00, 0.00, 30187349952425577456934584320.00, 0.00, 0.00, 0.00, 
+	 2 (ts=15724.606935093, wall=t-16m03s) 1.00, 0.00, 0.00, 0.00, 134505275584982956763617689600.00, 0.00, 54650681712032994993186537472.00, 0.00, -70769114937394979602671075328.00, 76171252802374905240961248135217152.00, 0.00, 0.00, -70769114937394979602671075328.00, 76171252802374905240961248135217152.00, 0.00, 0.00, 
+	 3 (ts=16253.565730949, wall=t-7m14s) 1.00, 0.00, 0.00, 0.00, 134505275584982956763617689600.00, 0.00, 54650681712032994993186537472.00, 0.00, -70769114937394979602671075328.00, 76171252802374905240961248135217152.00, 0.00, 0.00, -70769114937394979602671075328.00, 76171252802374905240961248135217152.00, 0.00, 0.00, 
+	 4 (ts=16369.943920630, wall=t-5m17s) 1.00, 0.00, 0.00, 0.00, -70769114937394979602671075328.00, 76171252802374905240961248135217152.00, 30145821461575221796925341696.00, 0.00, 20783871580280636250129432576.00, 0.00, 0.00, 0.00, 30187349952425577456934584320.00, 0.00, 0.00, 0.00, 
+	 5 (ts=16662.601417563, wall=t-0m24s) 1.00, 0.00, 0.00, 0.00, -70769114937394979602671075328.00, 76171252802374905240961248135217152.00, 30145821461575221796925341696.00, 0.00, 20783871580280636250129432576.00, 0.00, 0.00, 0.00, 30187349952425577456934584320.00, 0.00, 0.00, 0.00, 
+Moto Glance Gesture:Approach: last 10 events
+	 1 (ts=15214.542136999, wall=t-24m33s) 32.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 2 (ts=15722.884140571, wall=t-16m04s) 32.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 3 (ts=15723.897579084, wall=t-16m03s) 2.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 4 (ts=15991.030895160, wall=t-11m36s) 32.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 5 (ts=16027.531718620, wall=t-11m00s) 2.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 6 (ts=16252.030902047, wall=t-7m15s) 32.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 7 (ts=16252.760785910, wall=t-7m14s) 2.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 8 (ts=16368.429121222, wall=t-5m19s) 32.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 9 (ts=16369.540100793, wall=t-5m18s) 2.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	10 (ts=16661.844872720, wall=t-0m25s) 2.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+Flatdown: last 10 events
+	 1 (ts=13649.734977567, wall=t-11m00s) 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 2 (ts=13649.734978035, wall=t-7m15s) 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 3 (ts=13649.734981437, wall=t-7m14s) 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 4 (ts=13649.734982192, wall=t-7m14s) 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 5 (ts=13649.735009416, wall=t-5m19s) 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 6 (ts=13649.734997290, wall=t-5m18s) 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 7 (ts=13649.734993774, wall=t-5m17s) 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 8 (ts=13649.735017756, wall=t-0m29s) 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 9 (ts=13649.735023520, wall=t-0m25s) 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	10 (ts=13649.735027585, wall=t-0m24s) 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+Flatup: last 10 events
+	 1 (ts=15725.170908217, wall=t-16m02s) 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 2 (ts=15852.375212317, wall=t-13m06s) 1.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 3 (ts=15852.375209660, wall=t-11m36s) 1.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 4 (ts=16027.456106365, wall=t-11m00s) 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 5 (ts=16040.346744911, wall=t-7m15s) 1.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 6 (ts=16252.639234396, wall=t-7m14s) 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 7 (ts=16274.190756064, wall=t-5m19s) 1.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 8 (ts=16369.460510950, wall=t-5m18s) 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 9 (ts=16448.858752471, wall=t-0m29s) 1.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	10 (ts=16661.634606606, wall=t-0m25s) 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+Display Rotate: last 10 events
+	 1 (ts=15852.012664639, wall=t-13m55s) -1.00, 
+	 2 (ts=16031.162152704, wall=t-10m54s) 0.00, 
+	 3 (ts=16040.024452652, wall=t-10m47s) -1.00, 
+	 4 (ts=16252.639229521, wall=t-7m13s) 0.00, 
+	 5 (ts=16273.908744717, wall=t-6m53s) -1.00, 
+	 6 (ts=16369.863351731, wall=t-5m17s) 0.00, 
+	 7 (ts=16448.254487630, wall=t-3m59s) -1.00, 
+	 8 (ts=16448.254483245, wall=t-0m40s) -1.00, 
+	 9 (ts=16662.561148386, wall=t-0m24s) 0.00, 
+	10 (ts=16666.508902292, wall=t-0m21s) -1.00, 
+Stowed: last 10 events
+	 1 (ts=949.413433362, wall=t-37m57s) 1.00, 0.00, 0.00, 0.00, -70769114937394979602671075328.00, 76171252802374905240961248135217152.00, 30145821461575221796925341696.00, 0.00, 20783871580280636250129432576.00, 0.00, 0.00, 0.00, 30187349952425577456934584320.00, 0.00, 0.00, 0.00, 
+	 2 (ts=949.413445256, wall=t-36m11s) 1.00, 0.00, 0.00, 0.00, -70769114937394979602671075328.00, 76171252802374905240961248135217152.00, 30145821461575221796925341696.00, 0.00, 20783871580280636250129432576.00, 0.00, 0.00, 0.00, 30187349952425577456934584320.00, 0.00, 0.00, 0.00, 
+	 3 (ts=949.413469533, wall=t-32m51s) 1.00, 0.00, 0.00, 0.00, -70769114937394979602671075328.00, 76171252802374905240961248135217152.00, 30145821461575221796925341696.00, 0.00, 20783871580280636250129432576.00, 0.00, 0.00, 0.00, 30187349952425577456934584320.00, 0.00, 0.00, 0.00, 
+	 4 (ts=949.413497764, wall=t-30m55s) 1.00, 0.00, 0.00, 0.00, -70769114937394979602671075328.00, 76171252802374905240961248135217152.00, 30145821461575221796925341696.00, 0.00, 20783871580280636250129432576.00, 0.00, 0.00, 0.00, 30187349952425577456934584320.00, 0.00, 0.00, 0.00, 
+	 5 (ts=949.413487199, wall=t-30m07s) 1.00, 0.00, 0.00, 0.00, -70769114937394979602671075328.00, 76171252802374905240961248135217152.00, 30145821461575221796925341696.00, 0.00, 20783871580280636250129432576.00, 0.00, 0.00, 0.00, 30187349952425577456934584320.00, 0.00, 0.00, 0.00, 
+	 6 (ts=15023.977513770, wall=t-25m53s) 0.00, 0.00, 0.00, 0.00, -70769114937394979602671075328.00, 76171252802374905240961248135217152.00, 30145821461575221796925341696.00, 0.00, 20783871580280636250129432576.00, 0.00, 0.00, 0.00, 30187349952425577456934584320.00, 0.00, 0.00, 0.00, 
+	 7 (ts=15023.977585147, wall=t-13m54s) 0.00, 0.00, 0.00, 0.00, -70769114937394979602671075328.00, 76171252802374905240961248135217152.00, 30145821461575221796925341696.00, 0.00, 20783871580280636250129432576.00, 0.00, 0.00, 0.00, 30187349952425577456934584320.00, 0.00, 0.00, 0.00, 
+	 8 (ts=15023.977600445, wall=t-9m48s) 0.00, 0.00, 0.00, 0.00, -70769114937394979602671075328.00, 76171252802374905240961248135217152.00, 30145821461575221796925341696.00, 0.00, 20783871580280636250129432576.00, 0.00, 0.00, 0.00, 30187349952425577456934584320.00, 0.00, 0.00, 0.00, 
+	 9 (ts=15023.977641428, wall=t-5m58s) 0.00, 0.00, 0.00, 0.00, -70769114937394979602671075328.00, 76171252802374905240961248135217152.00, 30145821461575221796925341696.00, 0.00, 20783871580280636250129432576.00, 0.00, 0.00, 0.00, 30187349952425577456934584320.00, 0.00, 0.00, 0.00, 
+	10 (ts=15023.977641768, wall=t-3m00s) 0.00, 0.00, 0.00, 0.00, -70769114937394979602671075328.00, 76171252802374905240961248135217152.00, 30145821461575221796925341696.00, 0.00, 20783871580280636250129432576.00, 0.00, 0.00, 0.00, 30187349952425577456934584320.00, 0.00, 0.00, 0.00, 
+Android Motion Detector: last 2 events
+	 1 (ts=4670.943789698, wall=t-3h20m) 1.00, 
+	 2 (ts=13190.488360329, wall=t-58m17s) 1.00, 
+Significant Motion Detector: last 2 events
+	 1 (ts=8006.753032140, wall=t-2h24m) 1.00, 
+	 2 (ts=14620.671016899, wall=t-34m26s) 1.00, 
+Rotation Vector: last 10 events
+	 1 (ts=14805.416949456, wall=t-31m22s) 0.17, 0.18, 0.82, 0.52, 0.17, 
+	 2 (ts=14841.148418322, wall=t-30m46s) 0.18, 0.07, 0.74, 0.65, 0.17, 
+	 3 (ts=14841.167583361, wall=t-30m46s) 0.18, 0.07, 0.74, 0.65, 0.17, 
+	 4 (ts=14841.186748400, wall=t-30m46s) 0.18, 0.08, 0.74, 0.65, 0.17, 
+	 5 (ts=14866.320466613, wall=t-30m21s) 0.18, 0.27, 0.77, 0.55, 0.17, 
+	 6 (ts=14893.060899793, wall=t-29m54s) 0.23, 0.18, 0.66, 0.69, 0.17, 
+	 7 (ts=14893.080064832, wall=t-29m54s) 0.24, 0.18, 0.66, 0.69, 0.17, 
+	 8 (ts=16038.006172623, wall=t-10m49s) 0.20, 0.13, 0.75, 0.61, 0.17, 
+	 9 (ts=16038.025398697, wall=t-10m49s) 0.19, 0.12, 0.76, 0.61, 0.17, 
+	10 (ts=16038.044563736, wall=t-10m49s) 0.19, 0.13, 0.76, 0.61, 0.17, 
+Linear Acceleration: last 10 events
+	 1 (ts=14805.416949456, wall=t-31m22s) -0.09, 1.61, 3.68, 
+	 2 (ts=14841.148418322, wall=t-30m46s) -0.08, 0.07, 0.05, 
+	 3 (ts=14841.167583361, wall=t-30m46s) -0.07, 0.04, 0.03, 
+	 4 (ts=14841.186748400, wall=t-30m46s) -0.07, 0.02, -0.03, 
+	 5 (ts=14866.320466613, wall=t-30m21s) 0.37, 0.10, -1.72, 
+	 6 (ts=14893.060899793, wall=t-29m54s) 0.51, -0.28, -0.45, 
+	 7 (ts=14893.080064832, wall=t-29m54s) 0.69, -0.24, -0.08, 
+	 8 (ts=16038.006172623, wall=t-10m49s) 0.00, 0.00, -0.00, 
+	 9 (ts=16038.025398697, wall=t-10m49s) 0.01, -0.09, 0.09, 
+	10 (ts=16038.044563736, wall=t-10m49s) -0.02, -0.02, -0.10, 
+Gravity: last 10 events
+	 1 (ts=5900.407140331, wall=t-2h59m) 0.32, 0.11, 9.80, 
+	 2 (ts=5900.426366406, wall=t-2h59m) 0.32, 0.11, 9.80, 
+	 3 (ts=5900.445500927, wall=t-2h59m) 0.32, 0.11, 9.80, 
+	 4 (ts=5900.464665966, wall=t-2h59m) 0.32, 0.11, 9.80, 
+	 5 (ts=5900.483831005, wall=t-2h59m) 0.32, 0.11, 9.80, 
+	 6 (ts=5900.503057080, wall=t-2h59m) 0.32, 0.11, 9.80, 
+	 7 (ts=5900.522222119, wall=t-2h59m) 0.32, 0.11, 9.80, 
+	 8 (ts=5900.541387158, wall=t-2h59m) 0.32, 0.11, 9.80, 
+	 9 (ts=5900.560552197, wall=t-2h59m) 0.32, 0.11, 9.80, 
+	10 (ts=5900.579747753, wall=t-2h59m) 0.32, 0.11, 9.80, 
+TMD3702 PROX: last 30 events
+	 1 (ts=950.047513173, wall=t-2h25m) 0.00, 0.00, 0.00, 
+	 2 (ts=950.047577480, wall=t-56m01s) 0.00, 0.00, 0.00, 
+	 3 (ts=950.047561280, wall=t-55m48s) 0.00, 0.00, 0.00, 
+	 4 (ts=950.047581156, wall=t-48m08s) 0.00, 0.00, 0.00, 
+	 5 (ts=950.047583699, wall=t-48m03s) 0.00, 0.00, 0.00, 
+	 6 (ts=950.047649604, wall=t-36m11s) 0.00, 0.00, 0.00, 
+	 7 (ts=950.047653863, wall=t-32m48s) 0.00, 0.00, 0.00, 
+	 8 (ts=950.047680651, wall=t-30m01s) 0.00, 0.00, 0.00, 
+	 9 (ts=950.047683658, wall=t-29m58s) 0.00, 0.00, 0.00, 
+	10 (ts=15023.977501032, wall=t-27m43s) 5.00, 0.00, 0.00, 
+	11 (ts=15054.508994838, wall=t-24m44s) 5.00, 0.00, 0.00, 
+	12 (ts=15206.291757743, wall=t-24m38s) 5.00, 0.00, 0.00, 
+	13 (ts=15206.291781470, wall=t-24m33s) 5.00, 0.00, 0.00, 
+	14 (ts=15217.584568860, wall=t-24m28s) 5.00, 0.00, 0.00, 
+	15 (ts=15723.000087629, wall=t-16m04s) 5.00, 0.00, 0.00, 
+	16 (ts=15725.435111272, wall=t-16m02s) 5.00, 0.00, 0.00, 
+	17 (ts=15900.808533669, wall=t-13m06s) 5.00, 0.00, 0.00, 
+	18 (ts=15905.679879151, wall=t-13m00s) 5.00, 0.00, 0.00, 
+	19 (ts=15905.679877048, wall=t-11m36s) 5.00, 0.00, 0.00, 
+	20 (ts=15994.048945991, wall=t-11m32s) 5.00, 0.00, 0.00, 
+	21 (ts=16027.667159790, wall=t-11m00s) 5.00, 0.00, 0.00, 
+	22 (ts=16033.045408671, wall=t-10m51s) 5.00, 0.00, 0.00, 
+	23 (ts=16252.116773459, wall=t-7m15s) 5.00, 0.00, 0.00, 
+	24 (ts=16254.418833695, wall=t-7m13s) 5.00, 0.00, 0.00, 
+	25 (ts=16368.561005334, wall=t-5m19s) 5.00, 0.00, 0.00, 
+	26 (ts=16370.363646812, wall=t-5m15s) 5.00, 0.00, 0.00, 
+	27 (ts=16370.363659309, wall=t-0m40s) 5.00, 0.00, 0.00, 
+	28 (ts=16370.363652010, wall=t-0m30s) 5.00, 0.00, 0.00, 
+	29 (ts=16658.534373652, wall=t-0m29s) 5.00, 0.00, 0.00, 
+	30 (ts=16663.695476406, wall=t-0m18s) 5.00, 0.00, 0.00, 
+LSM6DSM Gyroscope Uncalibrated: last 10 events
+	 1 (ts=12287.248586389, wall=t-1h13m) 0.02, -0.01, -0.01, 0.02, -0.01, -0.01, 
+	 2 (ts=12287.258199426, wall=t-1h13m) 0.02, -0.01, -0.01, 0.02, -0.01, -0.01, 
+	 3 (ts=12287.267781945, wall=t-1h13m) 0.02, -0.01, -0.01, 0.02, -0.01, -0.01, 
+	 4 (ts=12287.277364465, wall=t-1h13m) 0.02, -0.01, -0.01, 0.02, -0.01, -0.01, 
+	 5 (ts=12287.286946984, wall=t-1h13m) 0.02, -0.01, -0.01, 0.02, -0.01, -0.01, 
+	 6 (ts=12287.296529504, wall=t-1h13m) 0.02, -0.01, -0.01, 0.02, -0.01, -0.01, 
+	 7 (ts=12287.306112024, wall=t-1h13m) 0.02, -0.01, -0.01, 0.02, -0.01, -0.01, 
+	 8 (ts=12287.315694543, wall=t-1h13m) 0.02, -0.01, -0.01, 0.02, -0.01, -0.01, 
+	 9 (ts=12287.325277063, wall=t-1h13m) 0.02, -0.01, -0.01, 0.02, -0.01, -0.01, 
+	10 (ts=12287.334859582, wall=t-1h13m) 0.02, -0.01, -0.01, 0.02, -0.01, -0.01, 
+MMC5603NJ Magnetometer Uncalibrated: last 10 events
+	 1 (ts=12287.165792199, wall=t-1h13m) -179.79, 11.91, -81.54, -215.05, 2.70, -44.27, 
+	 2 (ts=12287.185933801, wall=t-1h13m) -179.59, 12.21, -81.54, -215.05, 2.70, -44.27, 
+	 3 (ts=12287.206075402, wall=t-1h13m) -179.79, 12.01, -81.64, -215.05, 2.70, -44.27, 
+	 4 (ts=12287.226217004, wall=t-1h13m) -179.59, 11.91, -81.45, -215.05, 2.70, -44.27, 
+	 5 (ts=12287.246358606, wall=t-1h13m) -179.79, 12.40, -81.35, -215.05, 2.70, -44.27, 
+	 6 (ts=12287.266500207, wall=t-1h13m) -179.49, 12.11, -81.54, -215.05, 2.70, -44.27, 
+	 7 (ts=12287.286641809, wall=t-1h13m) -179.30, 11.82, -81.45, -215.05, 2.70, -44.27, 
+	 8 (ts=12287.306997033, wall=t-1h13m) -179.39, 12.21, -81.54, -215.05, 2.70, -44.27, 
+	 9 (ts=12287.326925012, wall=t-1h13m) -179.49, 12.30, -81.54, -215.05, 2.70, -44.27, 
+	10 (ts=12287.347097131, wall=t-1h13m) -179.59, 12.11, -81.15, -215.05, 2.70, -44.27, 
+MMC5603NJ Magnetometer: last 10 events
+	 1 (ts=12287.165792199, wall=t-1h13m) 35.71, 9.60, -37.01, 
+	 2 (ts=12287.185933801, wall=t-1h13m) 35.67, 9.63, -37.03, 
+	 3 (ts=12287.206075402, wall=t-1h13m) 35.59, 9.57, -37.09, 
+	 4 (ts=12287.226217004, wall=t-1h13m) 35.51, 9.49, -37.11, 
+	 5 (ts=12287.246358606, wall=t-1h13m) 35.46, 9.44, -37.14, 
+	 6 (ts=12287.266500207, wall=t-1h13m) 35.39, 9.41, -37.16, 
+	 7 (ts=12287.286641809, wall=t-1h13m) 35.44, 9.37, -37.19, 
+	 8 (ts=12287.306997033, wall=t-1h13m) 35.46, 9.37, -37.24, 
+	 9 (ts=12287.326925012, wall=t-1h13m) 35.50, 9.42, -37.24, 
+	10 (ts=12287.347097131, wall=t-1h13m) 35.50, 9.41, -37.19, 
+LSM6DSM Accelerometer: last 50 events
+	 1 (ts=16596.856205843, wall=t-1m30s) 0.19, -0.51, 9.87, 
+	 2 (ts=16596.875370882, wall=t-1m30s) 0.18, -0.51, 9.87, 
+	 3 (ts=16596.894566439, wall=t-1m30s) 0.19, -0.50, 9.86, 
+	 4 (ts=16596.913761995, wall=t-1m30s) 0.18, -0.51, 9.87, 
+	 5 (ts=16596.932957552, wall=t-1m30s) 0.19, -0.51, 9.87, 
+	 6 (ts=16596.952153109, wall=t-1m30s) 0.18, -0.50, 9.88, 
+	 7 (ts=16596.971348665, wall=t-1m30s) 0.18, -0.51, 9.88, 
+	 8 (ts=16596.990513704, wall=t-1m30s) 0.18, -0.51, 9.87, 
+	 9 (ts=16597.009709261, wall=t-1m30s) 0.18, -0.51, 9.87, 
+	10 (ts=16597.028904818, wall=t-1m30s) 0.19, -0.50, 9.87, 
+	11 (ts=16597.048100374, wall=t-1m30s) 0.18, -0.50, 9.88, 
+	12 (ts=16597.067295931, wall=t-1m30s) 0.18, -0.50, 9.88, 
+	13 (ts=16597.086491488, wall=t-1m30s) 0.18, -0.51, 9.88, 
+	14 (ts=16597.105656527, wall=t-1m30s) 0.20, -0.51, 9.88, 
+	15 (ts=16597.124852083, wall=t-1m30s) 0.18, -0.50, 9.87, 
+	16 (ts=16597.144047640, wall=t-1m30s) 0.20, -0.51, 9.87, 
+	17 (ts=16597.163243197, wall=t-1m30s) 0.19, -0.50, 9.87, 
+	18 (ts=16597.182408236, wall=t-1m30s) 0.19, -0.51, 9.87, 
+	19 (ts=16597.201603792, wall=t-1m30s) 0.18, -0.51, 9.87, 
+	20 (ts=16597.220799349, wall=t-1m30s) 0.19, -0.50, 9.87, 
+	21 (ts=16597.239994906, wall=t-1m30s) 0.19, -0.51, 9.88, 
+	22 (ts=16597.259190462, wall=t-1m30s) 0.18, -0.50, 9.87, 
+	23 (ts=16597.278355501, wall=t-1m30s) 0.18, -0.51, 9.87, 
+	24 (ts=16597.297520540, wall=t-1m30s) 0.18, -0.51, 9.87, 
+	25 (ts=16597.316716097, wall=t-1m30s) 0.18, -0.51, 9.87, 
+	26 (ts=16597.335911654, wall=t-1m30s) 0.18, -0.50, 9.87, 
+	27 (ts=16597.355107210, wall=t-1m30s) 0.19, -0.51, 9.87, 
+	28 (ts=16597.374302767, wall=t-1m30s) 0.19, -0.50, 9.88, 
+	29 (ts=16597.393498324, wall=t-1m30s) 0.18, -0.51, 9.87, 
+	30 (ts=16597.412693880, wall=t-1m30s) 0.19, -0.51, 9.88, 
+	31 (ts=16597.431889437, wall=t-1m30s) 0.19, -0.51, 9.87, 
+	32 (ts=16597.451054476, wall=t-1m30s) 0.18, -0.51, 9.87, 
+	33 (ts=16597.470250033, wall=t-1m30s) 0.18, -0.51, 9.87, 
+	34 (ts=16597.489445589, wall=t-1m30s) 0.18, -0.51, 9.87, 
+	35 (ts=16597.508641146, wall=t-1m30s) 0.19, -0.50, 9.87, 
+	36 (ts=16597.527836702, wall=t-1m30s) 0.18, -0.50, 9.87, 
+	37 (ts=16597.547001741, wall=t-1m30s) 0.19, -0.51, 9.88, 
+	38 (ts=16597.566197298, wall=t-1m30s) 0.18, -0.51, 9.88, 
+	39 (ts=16597.585362337, wall=t-1m30s) 0.19, -0.51, 9.87, 
+	40 (ts=16597.604557894, wall=t-1m30s) 0.18, -0.51, 9.87, 
+	41 (ts=16597.623753450, wall=t-1m30s) 0.19, -0.51, 9.87, 
+	42 (ts=16597.642949007, wall=t-1m30s) 0.18, -0.51, 9.87, 
+	43 (ts=16597.662144564, wall=t-1m30s) 0.19, -0.50, 9.87, 
+	44 (ts=16597.681309603, wall=t-1m30s) 0.19, -0.51, 9.88, 
+	45 (ts=16597.700505159, wall=t-1m30s) 0.18, -0.51, 9.88, 
+	46 (ts=16597.719700716, wall=t-1m29s) 0.18, -0.51, 9.87, 
+	47 (ts=16597.738896273, wall=t-1m29s) 0.18, -0.52, 9.88, 
+	48 (ts=16597.758061312, wall=t-1m29s) 0.19, -0.50, 9.88, 
+	49 (ts=16597.777256868, wall=t-1m29s) 0.19, -0.51, 9.86, 
+	50 (ts=16597.796452425, wall=t-1m29s) 0.18, -0.50, 9.87, 
+Active sensors:
+TMD3702 PROX (handle=0x00000006, connections=1)
+Significant Motion Detector (handle=0x00000014, connections=1)
+Chop Chop Gesture (handle=0x00000021, connections=1)
+Camera Gesture (handle=0x00000023, connections=3)
+Display Rotate (handle=0x00000025, connections=1)
+Moto CapSense Ch1 (handle=0x0000002d, connections=1)
+Moto CapSense Ch2 (handle=0x0000002e, connections=1)
+Moto CapSense Ch0 (handle=0x0000002f, connections=1)
+Socket Buffer size = 984 events
+WakeLock Status: not held 
+Mode : NORMAL
+Sensor Privacy: disabled
+7 active connections
+Connection Number: 0 
+	Operating Mode: NORMAL
+	 gocp | WakeLockRefCount 0 | uid 10164 | cache size 0 | max cache size 0
+	 Significant Motion Detector 0x00000014 | status: active | pending flush events 0 
+Connection Number: 1 
+	Operating Mode: NORMAL
+	 com.android.server.GestureLauncherService | WakeLockRefCount 0 | uid 1000 | cache size 0 | max cache size 0
+	 Camera Gesture 0x00000023 | status: active | pending flush events 0 
+Connection Number: 2 
+	Operating Mode: NORMAL
+	 hidl_client_pid_1213 | WakeLockRefCount 0 | uid 1000 | cache size 0 | max cache size 0
+	 TMD3702 PROX 0x00000006 | status: active | pending flush events 0 
+	 Moto CapSense Ch1 0x0000002d | status: active | pending flush events 0 
+	 Moto CapSense Ch2 0x0000002e | status: active | pending flush events 0 
+	 Moto CapSense Ch0 0x0000002f | status: active | pending flush events 0 
+Connection Number: 3 
+	Operating Mode: NORMAL
+	 b.a.a.t.d.p.d.b | WakeLockRefCount 0 | uid 10167 | cache size 0 | max cache size 0
+	 Camera Gesture 0x00000023 | status: active | pending flush events 0 
+Connection Number: 4 
+	Operating Mode: NORMAL
+	 b.a.a.x.a.g | WakeLockRefCount 0 | uid 10167 | cache size 0 | max cache size 0
+	 Chop Chop Gesture 0x00000021 | status: active | pending flush events 0 
+Connection Number: 5 
+	Operating Mode: NORMAL
+	 com.motorola.actions.qc.QuickCaptureService | WakeLockRefCount 0 | uid 10167 | cache size 0 | max cache size 0
+	 Camera Gesture 0x00000023 | status: active | pending flush events 0 
+Connection Number: 6 
+	Operating Mode: NORMAL
+	 com.android.server.policy.WindowOrientationListener | WakeLockRefCount 0 | uid 1000 | cache size 0 | max cache size 0
+	 Display Rotate 0x00000025 | status: active | pending flush events 0 
+0 direct connections
+Previous Registrations:
+t-7m13s - 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.classifier.brightline.BrightLineFalsingManager
+t-7m13s - 0x00000024 pid= 2329 uid=10174 package=com.android.keyguard.KeyguardUpdateMonitor
+t-16m02s - 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
+t-16m02s - 0x00000024 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
+t-16m02s - 0x0000002b pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
+t-16m02s - 0x0000002a pid= 3702 uid=10173 package=com.motorola.motodisplay.m.c.j
+t-16m02s - 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
+t-16m02s - 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeSensors
+t-16m02s + 0x00000025 pid= 1715 uid= 1000 package=com.android.server.policy.WindowOrientationListener samplingPeriod=66667us batchingPeriod=0us
+t-5m17s - 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
+t-5m17s + 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-5m17s - 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
+t-5m17s + 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-16m02s - 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
+t-13m06s + 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.classifier.brightline.BrightLineFalsingManager samplingPeriod=20000us batchingPeriod=0us
+t-13m06s + 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-13m06s + 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeSensors samplingPeriod=200000us batchingPeriod=0us
+t-13m06s + 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s samplingPeriod=0us batchingPeriod=0us
+t-13m06s - 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeTriggers
+t-16m02s - 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
+t-13m06s + 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeTriggers samplingPeriod=200000us batchingPeriod=0us
+t-13m06s + 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-13m06s + 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s samplingPeriod=0us batchingPeriod=0us
+t-5m17s - 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
+t-5m17s + 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-13m54s + 0x0000002a pid= 3702 uid=10173 package=com.motorola.motodisplay.m.c.j samplingPeriod=0us batchingPeriod=0us
+t-16m02s - 0x0000002b pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
+t-13m54s + 0x0000002b pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-13m54s + 0x0000002b pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s samplingPeriod=0us batchingPeriod=0us
+t-16m02s - 0x00000024 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
+t-13m54s + 0x00000024 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-13m54s + 0x00000024 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s samplingPeriod=0us batchingPeriod=0us
+t-16m02s - 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.classifier.brightline.BrightLineFalsingManager
+t-13m55s - 0x00000025 pid= 1715 uid= 1000 package=com.android.server.policy.WindowOrientationListener
+t-7m15s + 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.classifier.brightline.BrightLineFalsingManager samplingPeriod=20000us batchingPeriod=0us
+t-7m13s - 0x0000002b pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
+t-7m13s - 0x0000002a pid= 3702 uid=10173 package=com.motorola.motodisplay.m.c.j
+t-7m13s + 0x00000025 pid= 1715 uid= 1000 package=com.android.server.policy.WindowOrientationListener samplingPeriod=66667us batchingPeriod=0us
+t-7m13s - 0x00000024 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
+t-1m29s + 0x00000014 pid=17337 uid=10164 package=gocp samplingPeriod=0us batchingPeriod=0us
+t-1m29s - 0x00000001 pid=17337 uid=10164 package=com.google.android.location.collectionlib.SensorScanner$SensorEventListenerAdapter
+t-1m36s + 0x00000001 pid=17337 uid=10164 package=com.google.android.location.collectionlib.SensorScanner$SensorEventListenerAdapter samplingPeriod=20000us batchingPeriod=0us
+t-1m33s - 0x00000001 pid=17337 uid=10164 package=com.google.android.location.collectionlib.SensorScanner$SensorEventListenerAdapter
+t-1m36s + 0x00000001 pid=17337 uid=10164 package=com.google.android.location.collectionlib.SensorScanner$SensorEventListenerAdapter samplingPeriod=20000us batchingPeriod=0us
+t-13m54s + 0x0000002a pid= 3702 uid=10173 package=com.motorola.motodisplay.m.c.j samplingPeriod=0us batchingPeriod=0us
+t-13m54s - 0x0000002b pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
+t-13m54s + 0x0000002b pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-13m54s + 0x0000002b pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s samplingPeriod=0us batchingPeriod=0us
+t-13m54s - 0x00000024 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
+t-13m54s + 0x00000024 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-13m54s + 0x00000024 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s samplingPeriod=0us batchingPeriod=0us
+t-13m54s + 0x00000024 pid= 2329 uid=10174 package=com.android.keyguard.KeyguardUpdateMonitor samplingPeriod=200000us batchingPeriod=0us
+t-13m55s - 0x00000025 pid= 1715 uid= 1000 package=com.android.server.policy.WindowOrientationListener
+t-16m02s - 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.classifier.brightline.BrightLineFalsingManager
+t-16m02s - 0x00000024 pid= 2329 uid=10174 package=com.android.keyguard.KeyguardUpdateMonitor
+t-16m02s - 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
+t-16m02s - 0x00000024 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
+t-16m02s - 0x0000002b pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
+t-16m02s - 0x0000002a pid= 3702 uid=10173 package=com.motorola.motodisplay.m.c.j
+t-16m02s - 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
+t-16m02s - 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeSensors
+t-16m02s + 0x00000025 pid= 1715 uid= 1000 package=com.android.server.policy.WindowOrientationListener samplingPeriod=66667us batchingPeriod=0us
+t-7m15s - 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
+t-7m15s + 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-7m15s - 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
+t-7m15s + 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-7m15s - 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
+t-7m15s + 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.classifier.brightline.BrightLineFalsingManager samplingPeriod=20000us batchingPeriod=0us
+t-7m15s + 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeSensors samplingPeriod=200000us batchingPeriod=0us
+t-7m15s + 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-7m15s + 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s samplingPeriod=0us batchingPeriod=0us
+t-7m15s - 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeTriggers
+t-7m15s - 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
+t-7m15s + 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-7m15s + 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s samplingPeriod=0us batchingPeriod=0us
+t-7m15s + 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeTriggers samplingPeriod=200000us batchingPeriod=0us
+t-7m15s - 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
+t-7m15s + 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-5m58s + 0x0000002a pid= 3702 uid=10173 package=com.motorola.motodisplay.m.c.j samplingPeriod=0us batchingPeriod=0us
+t-5m58s - 0x0000002b pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
+t-5m58s + 0x0000002b pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-5m58s + 0x0000002b pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s samplingPeriod=0us batchingPeriod=0us
+t-5m58s - 0x00000024 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
+t-5m58s + 0x00000024 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-5m58s + 0x00000024 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s samplingPeriod=0us batchingPeriod=0us
+t-5m58s + 0x00000024 pid= 2329 uid=10174 package=com.android.keyguard.KeyguardUpdateMonitor samplingPeriod=200000us batchingPeriod=0us
+t-5m58s - 0x00000025 pid= 1715 uid= 1000 package=com.android.server.policy.WindowOrientationListener
+t-16m02s - 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.classifier.brightline.BrightLineFalsingManager
+t-16m02s - 0x00000024 pid= 2329 uid=10174 package=com.android.keyguard.KeyguardUpdateMonitor
+t-16m02s - 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
+t-16m02s - 0x00000024 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
+t-16m02s - 0x0000002b pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
+t-16m02s - 0x0000002a pid= 3702 uid=10173 package=com.motorola.motodisplay.m.c.j
+t-16m02s - 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
+t-16m02s - 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeSensors
+t-16m02s + 0x00000025 pid= 1715 uid= 1000 package=com.android.server.policy.WindowOrientationListener samplingPeriod=66667us batchingPeriod=0us
+t-13m07s - 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
+t-13m07s + 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-13m07s - 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
+t-13m07s + 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-13m06s - 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
+t-13m06s + 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.classifier.brightline.BrightLineFalsingManager samplingPeriod=20000us batchingPeriod=0us
+t-13m06s + 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeSensors samplingPeriod=200000us batchingPeriod=0us
+t-13m06s - 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeTriggers
+t-13m06s + 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeTriggers samplingPeriod=200000us batchingPeriod=0us
+t-13m06s + 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-13m06s + 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s samplingPeriod=0us batchingPeriod=0us
+t-13m06s - 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
+t-13m06s + 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-13m06s + 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s samplingPeriod=0us batchingPeriod=0us
+t-11m36s - 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
+t-11m36s + 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-9m48s + 0x0000002a pid= 3702 uid=10173 package=com.motorola.motodisplay.m.c.j samplingPeriod=0us batchingPeriod=0us
+t-9m48s - 0x0000002b pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
+t-9m48s + 0x0000002b pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-9m48s + 0x0000002b pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s samplingPeriod=0us batchingPeriod=0us
+t-9m48s - 0x00000024 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
+t-9m48s + 0x00000024 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-9m48s + 0x00000024 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s samplingPeriod=0us batchingPeriod=0us
+t-9m48s + 0x00000024 pid= 2329 uid=10174 package=com.android.keyguard.KeyguardUpdateMonitor samplingPeriod=200000us batchingPeriod=0us
+t-9m48s - 0x00000025 pid= 1715 uid= 1000 package=com.android.server.policy.WindowOrientationListener
+t-10m49s - 0x00000010 pid=17831 uid=10164 package=com.google.ccc.abuse.droidguard.events.b
+t-10m49s - 0x00000011 pid=17831 uid=10164 package=com.google.ccc.abuse.droidguard.events.b
+t-10m49s + 0x00000011 pid=17831 uid=10164 package=com.google.ccc.abuse.droidguard.events.b samplingPeriod=20000us batchingPeriod=0us
+t-10m49s + 0x00000010 pid=17831 uid=10164 package=com.google.ccc.abuse.droidguard.events.b samplingPeriod=20000us batchingPeriod=0us
+t-16m02s - 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.classifier.brightline.BrightLineFalsingManager
+t-16m02s - 0x00000024 pid= 2329 uid=10174 package=com.android.keyguard.KeyguardUpdateMonitor
+t-5m17s - 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
+t-5m17s - 0x00000024 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
+t-5m17s - 0x0000002b pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
+t-5m17s - 0x0000002a pid= 3702 uid=10173 package=com.motorola.motodisplay.m.c.j
+t-5m17s - 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeSensors
+t-5m17s + 0x00000025 pid= 1715 uid= 1000 package=com.android.server.policy.WindowOrientationListener samplingPeriod=66667us batchingPeriod=0us
+t-5m17s - 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
+t-7m15s - 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
+t-7m15s + 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-7m15s + 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.classifier.brightline.BrightLineFalsingManager samplingPeriod=20000us batchingPeriod=0us
+t-7m15s + 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeSensors samplingPeriod=200000us batchingPeriod=0us
+t-7m15s + 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s samplingPeriod=0us batchingPeriod=0us
+t-7m15s - 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
+t-7m15s + 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-7m15s - 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeTriggers
+t-7m15s + 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeTriggers samplingPeriod=200000us batchingPeriod=0us
+t-7m15s + 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s samplingPeriod=0us batchingPeriod=0us
+t-7m15s - 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
+t-7m15s + 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-16m02s - 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.classifier.brightline.BrightLineFalsingManager
+t-16m02s - 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeSensors
+t-16m02s - 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
+t-16m02s - 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
+t-7m15s - 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
+t-7m15s + 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-7m15s + 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s samplingPeriod=0us batchingPeriod=0us
+t-7m15s + 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.classifier.brightline.BrightLineFalsingManager samplingPeriod=20000us batchingPeriod=0us
+t-7m15s - 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
+t-7m15s + 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-7m15s + 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeSensors samplingPeriod=200000us batchingPeriod=0us
+t-7m15s + 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s samplingPeriod=0us batchingPeriod=0us
+t-7m15s - 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeTriggers
+t-7m15s + 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeTriggers samplingPeriod=200000us batchingPeriod=0us
+t-7m15s - 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
+t-7m15s + 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-1m33s - 0x00000001 pid=17337 uid=10164 package=com.google.android.location.collectionlib.SensorScanner$SensorEventListenerAdapter
+t-10m51s - 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.classifier.brightline.BrightLineFalsingManager
+t-5m17s - 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeSensors
+t-5m17s - 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
+t-16m02s - 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
+t-1m36s + 0x00000001 pid=17337 uid=10164 package=com.google.android.location.collectionlib.SensorScanner$SensorEventListenerAdapter samplingPeriod=20000us batchingPeriod=0us
+t-1m33s - 0x00000001 pid=17337 uid=10164 package=com.google.android.location.collectionlib.SensorScanner$SensorEventListenerAdapter
+t-7m15s - 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
+t-7m15s + 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.classifier.brightline.BrightLineFalsingManager samplingPeriod=20000us batchingPeriod=0us
+t-7m15s + 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-7m15s + 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s samplingPeriod=0us batchingPeriod=0us
+t-7m15s + 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeSensors samplingPeriod=200000us batchingPeriod=0us
+t-7m15s - 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
+t-7m15s + 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-7m15s - 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeTriggers
+t-7m15s + 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeTriggers samplingPeriod=200000us batchingPeriod=0us
+t-7m15s + 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s samplingPeriod=0us batchingPeriod=0us
+t-7m14s - 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
+t-7m14s + 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-1m36s + 0x00000001 pid=17337 uid=10164 package=com.google.android.location.collectionlib.SensorScanner$SensorEventListenerAdapter samplingPeriod=20000us batchingPeriod=0us
+t-13m54s + 0x0000002a pid= 3702 uid=10173 package=com.motorola.motodisplay.m.c.j samplingPeriod=0us batchingPeriod=0us
+t-13m54s - 0x0000002b pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
+t-13m54s + 0x0000002b pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-13m54s + 0x0000002b pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s samplingPeriod=0us batchingPeriod=0us
+t-13m54s - 0x00000024 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
+t-13m54s + 0x00000024 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-13m54s + 0x00000024 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s samplingPeriod=0us batchingPeriod=0us
+t-13m54s + 0x00000024 pid= 2329 uid=10174 package=com.android.keyguard.KeyguardUpdateMonitor samplingPeriod=200000us batchingPeriod=0us
+t-13m55s - 0x00000025 pid= 1715 uid= 1000 package=com.android.server.policy.WindowOrientationListener
+t-16m02s - 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
+t-16m02s - 0x00000024 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
+t-16m02s - 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.classifier.brightline.BrightLineFalsingManager
+t-16m02s - 0x00000024 pid= 2329 uid=10174 package=com.android.keyguard.KeyguardUpdateMonitor
+t-16m02s - 0x0000002b pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
+t-16m02s - 0x0000002a pid= 3702 uid=10173 package=com.motorola.motodisplay.m.c.j
+t-16m02s - 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
+t-16m02s - 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeSensors
+t-16m02s + 0x00000025 pid= 1715 uid= 1000 package=com.android.server.policy.WindowOrientationListener samplingPeriod=66667us batchingPeriod=0us

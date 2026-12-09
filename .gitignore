@@ -1,0 +1,10 @@
+/images/**
+!/images/SHA256SUMS
+/backups/**
+!/backups/**/
+!/backups/*/*/SHA256SUMS
+*.img
+*.xz
+*.zip
+*.bin
+devices/*/.known_hosts
