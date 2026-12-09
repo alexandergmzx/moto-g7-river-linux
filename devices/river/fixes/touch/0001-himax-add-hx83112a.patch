@@ -1,0 +1,31 @@
+--- himax_hx83112b.orig.c	2026-12-09 -0600
++++ himax_hx83112b.c	2026-12-09 -0600
+@@ -399,6 +399,12 @@
+ 	.read_events = hx83100a_read_events,
+ };
+ 
++static const struct himax_chip hx83112a_chip = {
++	.id = 0x83112a,
++	.check_id = himax_check_product_id,
++	.read_events = himax_read_events,
++};
++
+ static const struct himax_chip hx83112b_chip = {
+ 	.id = 0x83112b,
+ 	.check_id = himax_check_product_id,
+@@ -407,6 +413,7 @@
+ 
+ static const struct i2c_device_id himax_ts_id[] = {
+ 	{ "hx83100a", (kernel_ulong_t)&hx83100a_chip },
++	{ "hx83112a", (kernel_ulong_t)&hx83112a_chip },
+ 	{ "hx83112b", (kernel_ulong_t)&hx83112b_chip },
+ 	{ /* sentinel */ }
+ };
+@@ -415,6 +422,7 @@
+ #ifdef CONFIG_OF
+ static const struct of_device_id himax_of_match[] = {
+ 	{ .compatible = "himax,hx83100a", .data = &hx83100a_chip },
++	{ .compatible = "himax,hx83112a", .data = &hx83112a_chip },
+ 	{ .compatible = "himax,hx83112b", .data = &hx83112b_chip },
+ 	{ /* sentinel */ }
+ };

@@ -57,3 +57,45 @@ LTE, home, packet service attached.
 `nmcli c add type gsm ifname '*' con-name telcel apn internet.itelcel.com`; the bearer
 connects (IPv4 + IPv6, DNS), a few packets pass, then nothing; `rmnet_ipa0` counts TX
 drops. Modem stays registered. Points at the IPA data path in the kernel, not at the SIM.
+
+## 4. Touch: Himax HX83112A on the BOE panel (2026-12-09)
+
+Symptom: no touch input; `novatek-nvt-ts 0-0001: Error reading from 0x78: -6`.
+Cause: this screen is the BOE 6.24" panel (`motorola,river-624-boe`, lk2nd panel
+`qcom,mdss_dsi_mot_boe_624_1080p_vid_v0`); its touch controller is a Himax HX83112A at I2C
+0x48 (Motorola ships `himax-boe-hx83112a-…-river.bin`). The mainline river dts only
+describes the Novatek NT36672A of the Tianma panel, and the mainline `himax_hx83112b`
+driver only accepts product ID 0x83112b.
+
+Tests, in order (all on this phone):
+1. dts node `himax,hx83112b` at 0x48 → `Unknown product id: 83112a` (chip confirmed).
+2. `himax,hx83100a` (no ID check, other event register) → interrupts on touch, but
+   `Wrong event checksum` (wrong read path).
+3. Patched driver with an `hx83112a` entry using the hx83112b read path → 1,246 positions
+   in 45 s, X 16..1075, Y 586..2253, no checksum errors.
+
+Files:
+- `touch/0001-himax-add-hx83112a.patch`: the driver change (13 lines).
+- `touch/himax_hx83112b.c`, `touch/Kbuild`: the patched source and the module build file.
+- `touch/himax_hx83112b-7.1.3-msm8953.ko`: module built on the phone with clang 23.1.6
+  against tag v7.1.3-r0 and the running `/proc/config.gz` (pahole must be installed or
+  `struct module` differs). Unsigned: loading it taints the kernel.
+- `dt/sdm632-motorola-river.orig.dtb`: the stock Nura v26.12 device tree.
+- `dt/sdm632-motorola-river.himax-hx83112a.dtb` (from `dt/river-himax-hx83112a.dts`):
+  Novatek node disabled, `touchscreen@48` (`himax,hx83112a`, irq GPIO 65, reset GPIO 64
+  active-low), `l10` (touch supply) always-on.
+
+Installed on the phone:
+
+    /boot/sdm632-motorola-river.dtb               ← himax-hx83112a.dtb (original kept as .dtb.orig)
+    /lib/modules/7.1.3-msm8953/updates/himax_hx83112b.ko  (then depmod -a)
+
+Caveats: the touch part of this chip only answers while the panel is on (it is a combined
+display/touch IC); the mainline driver is not a panel follower, so a probe while the screen
+is off fails with -ENXIO (bind again with the screen on:
+`echo 0-0048 > /sys/bus/i2c/drivers/Himax-hx83112b-TS/bind`). A kernel package upgrade
+replaces `/boot` and needs the module rebuilt.
+Undo: delete the module in `updates/`, `depmod -a`, copy `.dtb.orig` back over the dtb.
+
+Upstream candidates: the hx83112a entry for `himax_hx83112b.c`; a BOE touch node for the
+river dts; lk2nd's BOE mapping (it points at `syna,rmi4-i2c`).

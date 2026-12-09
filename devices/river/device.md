@@ -47,7 +47,8 @@ Local settings, user credentials among them, are not documented here.
 
 ## Touchscreen
 
-The kernel's river device tree expects a Novatek NT36672A at I2C 0-0001
+Fixed on 2026-12-09, see `fixes/README.md` (fix 4). Original diagnosis:
+the kernel's river device tree expects a Novatek NT36672A at I2C 0-0001
 (`novatek,nt36672a-ts`); the driver fails with `Error reading from 0x78: -6`. lk2nd detects
 the panel as `qcom,mdss_dsi_mot_boe_624_1080p_vid_v0`. The replacement screen most likely
 carries another touch controller. Logs: `logs/2026-12-09-nura-*.txt`.
@@ -66,6 +67,8 @@ carries another touch controller. Logs: `logs/2026-12-09-nura-*.txt`.
 | 2026-12-09 | lk2nd fastboot: `userdata` ← `…-sshd.img` (SSH by key enabled); boots; SSH by key works |
 | 2026-12-09 | Wi-Fi fixed (NV file), modem fixed (rmtfs `-S a`, persist RFS copy for tqftpserv); IMEI matches; registered on TELCEL LTE. See `fixes/README.md` |
 | 2026-12-09 | Mobile data bearer connects but traffic stalls (IPA); open |
+| 2026-12-09 | Wi-Fi joined; internet works |
+| 2026-12-09 | Touch fixed: Himax HX83112A at 0x48, patched driver + device tree (fix 4); survives reboot |
 
 ## Backups
 
@@ -83,11 +86,11 @@ boot did not write `modemst1`/`modemst2`.
 
 | Feature | Stock Android | Nura v26.12 |
 | --- | --- | --- |
-| Touch | Works | Broken: BOE panel, Himax HX83112A likely at 0x48; DT only has the Novatek node |
+| Touch | Works | Works after fix 4 (Himax HX83112A; patched driver, out-of-tree) |
 | Display | Works | Works |
 | USB networking | | Works |
 | SSH | | Works (key only) |
-| Wi-Fi | Works | Works after fix 1 (scan OK; not joined yet) |
+| Wi-Fi | Works | Works after fix 1 |
 | Mobile data (Telcel) | Works | Bearer connects, traffic stalls (IPA) |
 | SMS | | Not tested; modem registered |
 | Calls | | Not tested; no audio on mainline anyway |
