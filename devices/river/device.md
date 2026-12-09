@@ -53,6 +53,25 @@ the kernel's river device tree expects a Novatek NT36672A at I2C 0-0001
 the panel as `qcom,mdss_dsi_mot_boe_624_1080p_vid_v0`. The replacement screen most likely
 carries another touch controller. Logs: `logs/2026-12-09-nura-*.txt`.
 
+## Network (Telcel, measured 2026-12-09 indoors, weak-reception spot)
+
+Bands the modem reports as supported: 2G GSM 850/900/1800/1900; 3G WCDMA bands 1, 2, 4,
+5, 8; 4G LTE bands 1, 2, 3, 4, 5, 7, 12, 17, 28, 66. Nura restricts none of them (the
+modem's band preference allows all). Telcel's LTE bands are 4, 7 and 66.
+
+Each mode pinned with `mmcli -m any --set-allowed-modes=<mode>`, then restored to
+`--set-allowed-modes='2g|3g|4g' --set-preferred-mode=4g`:
+
+| Mode | Registered on | Signal | Ping 1.1.1.1 | Download |
+| --- | --- | --- | --- | --- |
+| 4G | LTE band 7 (2600 MHz), EARFCN 2825 | RSRP -98 dBm, RSRQ -8 dB, SNR 23 dB | 10/10, 49 ms avg | 0.9 to 1.65 MB/s |
+| 3G | WCDMA 1900 (band 2), UARFCN 9715 | RSSI -61 dBm, Ec/Io -3.5 dB | 10/10, 115 ms avg | 0.49 MB/s |
+| 2G | GSM 1900, ARFCN 729 | 81 % | none: packet data detached | none |
+
+2G registers for calls and SMS (circuit-switched attached) but Telcel gives it no packet
+data here. LTE band 7 penetrates buildings poorly; this spot has weak reception, so these
+are floor values, not the phone's limits.
+
 ## Timeline
 
 | Date | Event |
@@ -72,6 +91,7 @@ carries another touch controller. Logs: `logs/2026-12-09-nura-*.txt`.
 | 2026-12-09 | SMS to own number: sent to the network, rejected by the SMS centre (RP cause 21) |
 | 2026-12-09 | Second Telcel SIM with data: LTE data works (ping 20/20, HTTPS, 5 MB at 1.65 MB/s). The earlier stall was the first line having no data plan |
 | 2026-12-09 | SMS to own number sent and received (Chatty); call to *264 connected (no audio) |
+| 2026-12-09 | 2G/3G/4G each tested; see Network |
 | 2026-12-09 | Decision: the POCO F5 (marble) leaves the lab; the G7 is the development phone |
 
 ## Backups
