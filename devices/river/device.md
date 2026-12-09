@@ -1,14 +1,15 @@
 # Moto G7 (river)
 
-The serial and IMEI live in this file only. Logs elsewhere are stripped of them.
+Serial, IMEI and network names are in `private.md` next to this file (git-ignored).
+Logs are stripped of them with `scripts/redact.sh`.
 
 ## Identity
 
 | Field | Value |
 | --- | --- |
 | Model | Moto G7, XT1962-4 (`sku`), 4 GB / 64 GB eMMC, SDM632 |
-| Serial | <SERIAL> |
-| IMEI | <IMEI> (from Motorola fastboot, 2026-12-09) |
+| Serial | see `private.md` |
+| IMEI | see `private.md` (read from Motorola fastboot, 2026-12-09) |
 | Bootloader | MBM-2.1-river_retail-f238a87f119-210125, `securestate: flashing_unlocked` |
 | Baseband | M632_43.192.01.165R RIVER_LATAM_CUST, carrier `openmx` |
 | Last stock build | motorola/river/river:10/QPUS30.52-16-2-13 |
