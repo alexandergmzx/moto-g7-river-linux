@@ -1,0 +1,36 @@
+# Which license covers which files (https://reuse.software). Later entries win.
+version = 1
+
+[[annotations]]
+path = "**"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Alexander Gomez"
+SPDX-License-Identifier = "CC-BY-SA-4.0"
+
+# Code: scripts and tests
+[[annotations]]
+path = ["scripts/**", "tests/**", ".gitignore", ".gitattributes", ".editorconfig", "REUSE.toml"]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Alexander Gomez"
+SPDX-License-Identifier = "MIT"
+
+# Derived from the Linux kernel's Himax driver (GPL-2.0-only)
+[[annotations]]
+path = ["devices/river/fixes/touch/*.c", "devices/river/fixes/touch/*.patch", "devices/river/fixes/touch/Kbuild"]
+precedence = "override"
+SPDX-FileCopyrightText = ["2022 Job Noorman", "2026 Alexander Gomez"]
+SPDX-License-Identifier = "GPL-2.0-only"
+
+# Decompiled from / derived from the river device tree (BSD-3-Clause upstream)
+[[annotations]]
+path = "devices/river/fixes/dt/*.dts"
+precedence = "override"
+SPDX-FileCopyrightText = ["2022 The Linux Foundation", "2026 Alexander Gomez"]
+SPDX-License-Identifier = "BSD-3-Clause"
+
+# Data and checksums
+[[annotations]]
+path = ["**/SHA256SUMS", "devices/*/flash.log", "devices/*/logs/**"]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Alexander Gomez"
+SPDX-License-Identifier = "CC-BY-SA-4.0"
