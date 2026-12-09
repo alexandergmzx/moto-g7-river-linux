@@ -13,8 +13,13 @@
 *.dtb
 *.ko
 
-# Private identifiers and per-machine state
+# Private identifiers, per-machine state and local tool configuration
+*.pem
+*.key
+.env
+.env.*
 devices/*/private.md
+devices/*/local.conf
 devices/*/.known_hosts
 
 # Upstream clones and build trees (scripts/upstream-clone.sh)
