@@ -34,3 +34,17 @@ exists (created from the device tree); all three remoteprocs running.
    "capability exchange timed-out", "SLIM: capability TX failed". The ADSP's audio APR
    services are up. The BAM and NGD nodes, addresses and IRQs are right for msm8953.
 Not yet shown: that the codec itself answers on SLIMbus (step D, the address query).
+
+## D: modprobe slim_laddr_test (address query for the codec's SLIMbus device)
+[127.727560] slim-laddr-test 1fa:6360:0:0: laddr test: bound, core will query the logical address
+[127.728090] slim-laddr-test 1fa:6360:0:0: laddr test: status UP, laddr 0x8a (valid 1)
+[127.728110] qcom,slim-ngd qcom,slim-ngd.1: setting slimbus l-addr:8a, ea:1fa,6360,0,0
+Interrupts after: BAM 3, slim-ngd 2.
+
+=> PASS: the Cirrus CS47L35 answers on SLIMbus with enumeration address
+   manufacturer 0x01fa, product 0x6360, device 0, instance 0, as derived from Motorola's
+   elemental-addr; the ADSP assigned it logical address 0x8a.
+Known cost (from the review): the query keeps a runtime-PM reference, so the controller keeps
+its power vote on the ADSP until reboot.
+Remaining for audio: the codec on spi_7 (control), the Madera SLIMbus stream glue (new code),
+the machine driver and routing.
