@@ -156,6 +156,10 @@ voice calls, light/proximity sensor (new driver), deep sleep (weeks, may fail). 
 
 - G1: branch `river-daily` = `river-custom` + gauge second round + touch follower + haptics
   reset + torch; one RAM boot; 24 h soak.
+  **Built 2026-12-10:** `7.1.3-river11-g68c946143d9f`, branch `river-daily` (7 commits on
+  `river-custom`: touch follower x3, gauge follow-current x3, haptics reset), boot image
+  `artifacts/river/river11/ramboot-…img` (`15810d9d…`) with `qcom_qg.follow_current=1` on the
+  command line. Not booted yet.
 - G2: each feature joins only after its own single-feature kernel passed.
 - G3 (decision, later): how to boot it daily (second boot entry beside Nura's kernel, or an
   installable package once audio is in), only after a recovery drill.
