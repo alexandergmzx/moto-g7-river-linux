@@ -177,6 +177,8 @@ driver) · **n/a** (not feasible or no hardware).
   and a boost converter share the bus). **dts**
   Test dtb built 2026-12-10 (`fixes/dt/river-i2c2.dts`, not installed). Motorola's common overlay
   lists a TI DRV2624 at 0x5A, so both chips are possible on river units.
+  Since 2026-12-10 no install is needed: enable `i2c_2` in the test kernel's dts and boot it
+  from RAM without keys ([custom-kernel.md](../../docs/guides/custom-kernel.md), section 5).
 - [ ] AW8691 at i2c_2 0x5B (reset PMI632 GPIO 8, IRQ PM8953 GPIO 5): the pending AW8695 driver
   (v4) plus an AW8691 tweak (no F0 read); i2c_2 enablement. **port**
 - [ ] Leave `pmi632_vib` disabled (Motorola deletes it on river).
@@ -290,7 +292,10 @@ driver) · **n/a** (not feasible or no hardware).
   whether deep sleep is ever reached. **dts** `CONFIG_QCOM_STATS=m` is there; the node is the
   only thing missing ([log](logs/2026-12-10-platform-readonly.txt)).
   Candidate dtb built (`fixes/dt/river-i2c2-rpmstats.dts`); the address is unconfirmed for
-  msm8953, see [next-session.md](next-session.md) for the guarded test.
+  msm8953. Since 2026-12-10 the guarded test needs no install: put the node in the test
+  kernel's dts, boot from RAM with `--blacklist qcom_stats`, load the module by hand. If the
+  phone resets it comes back on Nura's own kernel. Measured need: s2idle costs up to about
+  7 %/h ([log](logs/2026-12-10-charging-and-sleep.txt)).
 - [ ] Notification LED: check visually whether one exists (charging, phone off) before any dts.
   `CONFIG_LEDS_QCOM_LPG=m`; no LED node in the dtb, only the MMC activity LEDs exist ([log](logs/2026-12-10-platform-readonly.txt)).
 - [ ] SAR sensor SX9331 (i2c_2 0x28): new driver, low value; only RF power back-off. **new**
