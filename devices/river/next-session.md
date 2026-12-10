@@ -75,8 +75,9 @@ With `river3`, in this order, all reads unless marked:
    across a suspend. With it on the percentage can reach 0-2 % and make the system power off.
 5. Flash strobe test; the two-press wake and the panel's `SET_DISPLAY_OFF -110`.
 
-Audio's other first step, the SLIMbus controller alone, is not built yet: it needs two config
-symbols and a careful module load order ([audio/haptics research](../../docs/research/river-audio-haptics-2026-12-10.md)).
+| `river6` (`7.1.3-river6-g8d408a88a564`) is also built: the SLIMbus controller alone, the ADSP
+held back at boot and started by hand after the controller. Procedure and pass criteria:
+[slimbus-first-test.md](../../docs/guides/slimbus-first-test.md). Independent of `river5`'s spi_7 test.
 
 Not in a kernel yet: the touch driver waiting for the panel (branch `river-touch2`, second
 round reviewed: safe to try with its plan). It changes behaviour as soon as it is present, so
