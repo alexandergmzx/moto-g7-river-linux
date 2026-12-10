@@ -28,17 +28,17 @@ The table is this unit's state on 2026-12-09 on Nura v26.12, after four local fi
 
 | Feature | State | Note |
 | --- | --- | --- |
-| Flashing, USB networking, storage, microSD | Works | Flashed from lk2nd's fastboot; stock fastboot refuses `userdata`. microSD not tried on this unit |
-| Screen, touch | Works | Panel support merged into lk2nd on March 4, 2026 ([PR #654](https://github.com/msm8916-mainline/lk2nd/pull/654)). This unit's replaced screen is the BOE panel with a Himax HX83112A touch chip: works after fix 4 (patched driver and device tree, out of tree). Luca Weiss's pending upstream HX83112A series also works here (2026-12-10: full-screen position test and screen off/on cycles pass; suspend, cold boots and reload still to test) |
+| Flashing, USB networking, storage, microSD | Works | Flashed from lk2nd's fastboot; stock fastboot refuses `userdata`. microSD works (UHS SDR104, 74 MB/s) |
+| Screen, touch | Works | Panel support merged into lk2nd on March 4, 2026 ([PR #654](https://github.com/msm8916-mainline/lk2nd/pull/654)). This unit's replaced screen is the BOE panel with a Himax HX83112A touch chip: works after fix 4 (patched driver and device tree, out of tree). Since 2026-12-10 the installed touch fix is Luca Weiss's pending upstream HX83112A series, which passed the full checklist here |
 | 3D acceleration | Works | Adreno 506; the generic package needs the GPU firmware installed by hand ([MSM8953 port](<https://wiki.nura.eco/wiki/Qualcomm_MSM8953_(qcom-msm8953)>)) |
 | Wi-Fi, Bluetooth | Works | Wi-Fi after fix 1; Bluetooth not tested on this unit |
 | Mobile data, SMS | Works | After fixes 2 and 3; LTE, 3G and 2G register on Telcel; data needs a SIM with a data plan |
-| GPS | Untested | The wiki lists it as working |
+| GPS | Untested | The wiki lists it as working. Ready on this unit except the SIM (2026-12-10); outdoor test planned |
 | Calls | Partial | Calls connect; no audio path |
 | Battery | Partial on PR #239 only | Nura v26.12's kernel has no gauge or charger driver; the voltage can be read from the PMI632 ADC (4.08 V on USB, 2026-12-10). The fuel gauge on [draft PR #239](https://github.com/msm8953-mainline/linux/pull/239) overreacts to voltage swings; the route is Val Packett's QGauge series with OCV tables already converted for river ([custom-kernel.md](guides/custom-kernel.md)). **Never boot PR #239's charger code on river (about 4.82 V float)** **2026-12-10, on a self-built test kernel booted from RAM:** Val Packett's QGauge series reads voltage, current and temperature on river and Phosh shows a percentage, but that percentage never moves after boot (no resting sample in 55 min of s2idle). The battery **does not charge while Linux runs** (charger disabled from the hand-over on; Motorola's fastboot charges). The PMI632 flash series works: torch at 100 mA. See [worklist](../devices/river/worklist.md), Track 1. |
-| Camera | Partial | Front and wide sensors in the draft PR; the main camera has no driver |
-| Audio, haptics | Broken |  |
-| Accelerometer, gyroscope, magnetometer, light, proximity | Broken | No device-tree nodes; the Phase 2 target |
+| Camera | Not yet | Camera platform in the kernel, switched off for river. Front (S5K4H7) and depth (S5K5E9) drivers only on draft PR #239; main (OV12A10) driver on the kernel lists, 720p only. See the [feature roadmap](feature-roadmap.md), Track B |
+| Audio, haptics | Not yet | Audio: SLIMbus works and the codec answers (test kernels, 2026-12-10); plan in [audio-plan.md](guides/audio-plan.md). Haptics: AW8691 identified, no driver |
+| Accelerometer, gyroscope, magnetometer, light, proximity | Not yet | No device-tree nodes; no sensor hub on river, the chips sit on SSC buses. Feature roadmap, Track D |
 
 **Done means**
 
@@ -158,7 +158,7 @@ An alternative keeps the ADSP in charge: a work-in-progress Qualcomm SMGR IIO dr
 
 **Steps (plan, nothing tried yet)**
 
-1. **Read-only pre-check on the phone.** Read `/sys/kernel/debug/pinctrl/*/pinmux-pins` for GPIO 14, 15, 20-23, 42 and 43 to see who owns them.
+1. ~~Read-only pre-check of `pinmux-pins`~~ Dropped 2026-12-10: pinctrl dumps are against the repo's safety rules, and the file only shows the kernel's own bookkeeping, not TrustZone or ADSP ownership. Instead a test kernel that only claims GPIO 20-23 as inputs (feature roadmap, Track D2) answers the ownership question.
 2. **Magnetometer first** (lowest risk, sibling precedent). In the river device tree add an `i2c-gpio` bus on GPIO 14/15 with `memsic,mmc5603` at 0x30; enable `CONFIG_I2C_GPIO` and `CONFIG_MMC5633` (the module is not on the phone). Probe only 0x30 and 0x49, never the whole bus, because of the device at 0x1A. Leave `&i2c_4` and `&spi_6` disabled.
 3. **IMU over `spi-gpio`** on GPIO 20-23 with `st,lsm6dsm`, no interrupt at first; success is WHO\_AM\_I 0x6a and an `iio:device`. If it reads 0x00 or 0xff, check pin roles, SPI mode and supplies (the sensor regulators are unknown; `pm8953_l10` and `pm8953_l6` are guesses from the siblings).
 4. **Interrupt and mount matrix.** Add GPIO 42, then derive the mount matrix from the registry's axis map (accel 2/-1/3) and check its signs against Android.
@@ -218,7 +218,7 @@ The two risks that could have ended the G7 plan, Motorola refusing the unlock an
 | --- | --- | --- |
 | ~~Motorola rejects the unlock data~~ | Resolved: unlocked 2026-12-09 | — |
 | ~~Replaced screen uses an unsupported touch chip~~ | Resolved: Himax HX83112A on the BOE panel; patched driver and device tree (fix 4) | A kernel package upgrade needs the out-of-tree module rebuilt |
-| SSC bus mapping is inferred (SPI `0x1006` to GPIO 20-23, pin roles) | IMU does not answer, or a wrong pin role drives against the IMU's output | Magnetometer on I2C first; read pinmux first; fall back to the SMGR driver |
+| SSC bus mapping is inferred (SPI `0x1006` to GPIO 20-23, pin roles) | IMU does not answer, or a wrong pin role drives against the IMU's output | Magnetometer on I2C first; a pin-claim test kernel for GPIO 20-23; fall back to the SMGR driver |
 | ADSP firmware or TZ owns the sensor buses | Bus contention; enabling the hardware QUP may reset the phone | Bit-bang only, keep `&i2c_4` and `&spi_6` disabled; siblings show this works for I2C |
 | Unknown "Moto dsp" device at 0x1A on SSC I2C bus 4 | A full bus scan may upset it | Probe only 0x30 and 0x49 |
 | Wrong interrupt polarity on GPIO 42/43 | Interrupt storm, boot hang | First experiment without interrupts |

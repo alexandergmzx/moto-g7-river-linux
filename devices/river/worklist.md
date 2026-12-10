@@ -215,7 +215,9 @@ driver) · **n/a** (not feasible or no hardware).
   Since 2026-12-10 no install is needed: enable `i2c_2` in the test kernel's dts and boot it
   from RAM without keys ([custom-kernel.md](../../docs/guides/custom-kernel.md), section 5).
 - [ ] AW8691 at i2c_2 0x5B (reset PMI632 GPIO 8, IRQ PM8953 GPIO 5): the pending AW8695 driver
-  (v4) plus an AW8691 tweak (no F0 read); i2c_2 enablement. **port**
+  (v4) plus an AW8691 variant (ID 0x91; v4 has no F0 detection any more, so no F0 tweak is
+  needed); i2c_2 enablement. **port** Being ported 2026-12-10 (branch `river-haptics`, feature
+  roadmap Track E).
 - [ ] Leave `pmi632_vib` disabled (Motorola deletes it on river).
 - [ ] Tests: `fftest`, Phosh keyboard feedback via feedbackd.
 - [ ] Upstream: report the AW8691 behaviour on the AW8695 series (kernel; disclosure).
@@ -234,7 +236,8 @@ driver) · **n/a** (not feasible or no hardware).
 
 - [x] Suspend baseline, 2026-12-10: 146 s in s2idle unplugged, woken by the Power key; touch
   and Wi-Fi work afterwards ([log](logs/2026-12-10-hx83112a-luca-v1.txt)). With USB plugged the
-  phone wakes again within a second.
+  phone wakes again within a second on Nura's kernel; on test kernel river3 plugging USB did not
+  wake it ([log](logs/2026-12-10-river3-sleep-current.txt)). Cause open.
 - [x] **Sleep current measured, 2026-12-10: about 30.6 mA in s2idle** (about 1 %/h, four days of
   standby), from the fuel gauge's own samples taken during a 7.5-minute sleep ([log](logs/2026-12-10-river3-sleep-current.txt)). Not a
   deep sleep (a collapsed SoC would be a few mA), but no longer urgent.
@@ -307,7 +310,7 @@ driver) · **n/a** (not feasible or no hardware).
 
 ### Track 3: IMU (the original goal)
 
-- [ ] Read-only pinmux check of the SSC buses (not GPIO 96-99).
+- [x] ~~Read-only pinmux check of the SSC buses~~ Dropped 2026-12-10 (pinctrl dumps are forbidden and would not show ownership); replaced by a pin-claim test kernel ([feature roadmap](../../docs/feature-roadmap.md), Track D2).
 - [ ] Magnetometer MMC5603 (SSC i2c bus 4, 0x30) over i2c-gpio on GPIO 14/15, as sibling phones
   do. **dts**
 - [ ] Light/proximity TMD3702 (0x49, IRQ GPIO 43): no mainline compatible yet. **new**
@@ -334,7 +337,8 @@ driver) · **n/a** (not feasible or no hardware).
 
 - [ ] Boot warning `pclk0_clk_src: rcg didn't update its configuration`: harmless;
   `CLK_OPS_PARENT_ENABLE` in `gcc-msm8953.c` fixed it on sdm660 (SoC-wide change). **dts+drv**
-  Not seen on this unit so far (not in the saved boot log); recheck after the next reboot ([log](logs/2026-12-10-platform-readonly.txt)).
+  Seen on this unit since 2026-12-10, twice at 1.57 s while the panel driver loads, on test kernels
+  that load it from the initramfs ([log](logs/2026-12-10-river5-spi7-bus.txt)); harmless so far.
 - [ ] Board thermistors (msm, charger, quiet) as thermal zones. **dts** Today: only CPU, GPU,
   PMI632 and PM8953 zones; the PM8953 VADC exposes no thermistor channels ([log](logs/2026-12-10-platform-readonly.txt)).
 - [x] RPM sleep statistics work, 2026-12-10 (test kernel river3,
@@ -344,11 +348,9 @@ driver) · **n/a** (not feasible or no hardware).
 - [x] RPM sleep statistics: one `qcom,rpm-stats` node at `0x290000` (as on sdm630), to see
   whether deep sleep is ever reached. **dts** `CONFIG_QCOM_STATS=m` is there; the node is the
   only thing missing ([log](logs/2026-12-10-platform-readonly.txt)).
-  Candidate dtb built (`fixes/dt/river-i2c2-rpmstats.dts`); the address is unconfirmed for
-  msm8953. Since 2026-12-10 the guarded test needs no install: put the node in the test
-  kernel's dts, boot from RAM with `--blacklist qcom_stats`, load the module by hand. If the
-  phone resets it comes back on Nura's own kernel. Measured need: s2idle costs up to about
-  7 %/h ([log](logs/2026-12-10-charging-and-sleep.txt)).
+  Candidate dtb built (`fixes/dt/river-i2c2-rpmstats.dts`). The address was confirmed on
+  2026-12-10 (test kernel river3: `vlow`, `vmin` readable, both 0). Measured sleep current:
+  30.6 mA ([log](logs/2026-12-10-river3-sleep-current.txt)); the earlier 7 %/h estimate is superseded.
 - [ ] Notification LED: check visually whether one exists (charging, phone off) before any dts.
   `CONFIG_LEDS_QCOM_LPG=m`; no LED node in the dtb, only the MMC activity LEDs exist ([log](logs/2026-12-10-platform-readonly.txt)).
 - [ ] SAR sensor SX9331 (i2c_2 0x28): new driver, low value; only RF power back-off. **new**

@@ -10,6 +10,7 @@ Logs are stripped of them with `scripts/redact.sh`.
 | Model | Moto G7, XT1962-4 (`sku`), 4 GB / 64 GB eMMC, SDM632 |
 | Serial | see `private.md` |
 | IMEI | see `private.md` (read from Motorola fastboot, 2026-12-09) |
+| Screen | Replaced (BOE panel, Himax HX83112A touch); touch works on Nura after fix 4 |
 | Bootloader | MBM-2.1-river_retail-f238a87f119-210125, `securestate: flashing_unlocked` |
 | Baseband | M632_43.192.01.165R RIVER_LATAM_CUST, carrier `openmx` |
 | Last stock build | motorola/river/river:10/QPUS30.52-16-2-13 |
@@ -140,24 +141,33 @@ boot did not write `modemst1`/`modemst2`.
 
 ## What works
 
-| Feature | Stock Android | Nura v26.12 |
-| --- | --- | --- |
-| Touch | Works | Works after fix 4 (Himax HX83112A; patched driver, out-of-tree) |
-| Display | Works | Works |
-| USB networking | | Works |
-| SSH | | Works (key only) |
-| Wi-Fi | Works | Works after fix 1 |
-| Mobile data (Telcel) | Works | Works (LTE; 20/20 ping, 5 MB at 1.65 MB/s). Needs a SIM with a data plan |
-| SMS | | Works both ways (to own number; incoming lands in Chatty). A line without credit gets RP cause 21 |
-| Calls | | Connect (call to *264 went active); no audio on mainline |
-| GPS | | |
-| Audio | | Broken (known) |
-| Battery level | Works | Not in Nura's kernel. Works in the test kernel 7.1.3-river1 (QGauge series): 79 %, voltage, current, temperature; the percentage only updates from resting samples |
-| Charging | Works | **Does not charge under Linux**: the charger is disabled from the hand-over on, USB only powers the phone. Charges in Motorola's fastboot (`sudo reboot bootloader`, back with `fastboot reboot`): about 1.5 h from half, up to 4.09 V at rest, about 80 % of the design capacity. Needs a charger driver |
-| Torch / flash LED | Works | Not in Nura's kernel. Torch works in the test kernel (PMI632 flash series); strobe untested |
-| Suspend | | s2idle works (Power key wakes; two presses needed to get the screen) and draws about 30.6 mA, about 1 %/h (measured with the fuel gauge's samples). USB plugged wakes it at once |
-| microSD | | Works, UHS SDR104, 74 MB/s read |
-| IMU | Works | Broken (known; sensor hub) |
+State on 2026-12-10. "Nura v26.12" is the installed kernel 7.1.3-msm8953 with fixes 1-4;
+"test kernels" are the self-built ones booted from RAM (`artifacts/river/river<N>/`), which
+change nothing installed. Plans: [feature roadmap](../../docs/feature-roadmap.md).
+
+| Feature | Stock Android | Nura v26.12 | Test kernels |
+| --- | --- | --- | --- |
+| Touch | Works | Works (fix 4: Luca Weiss's HX83112A series; a load with the screen off fails silently) | Works as a panel follower, also after a load with the screen off (river7) |
+| Display, GPU | Works | Works; brightness control untested | Same |
+| USB networking, SSH | | Works (SSH key only) | Same |
+| Wi-Fi | Works | Works after fix 1 | Same |
+| Mobile data (Telcel) | Works | Works (LTE; 20/20 ping, 5 MB at 1.65 MB/s). Needs a SIM with a data plan | |
+| SMS | | Works both ways (to own number; incoming lands in Chatty). A line without credit gets RP cause 21 | |
+| Calls | | Connect (call to *264 went active); no audio | |
+| GPS | | Untested: ModemManager offers GPS and XTRA; the modem needs a SIM first ([log](logs/2026-12-10-gps-readiness.txt)) | |
+| Audio | | None | SLIMbus up and the codec answers on it (river6); codec bus `spi_7` usable (river5); no sound yet |
+| Battery level | Works | None (no gauge driver) | Works; with `follow_current=1` the percentage tracks real use (river3, river8) |
+| Charging | Works | **No charging while Linux runs**; charges in Motorola's fastboot (`sudo reboot bootloader`, back with `fastboot reboot`), up to 4.09 V at rest, about 80 % of design | Charger driver built (river2), test parked |
+| Torch / flash LED | Works | None | Torch works, Phosh button too; strobe untested |
+| Vibration | Works | None | Chip identified: AW8691 at i2c_2 0x5B, ID 0x91 (river4); no driver yet |
+| Suspend | | s2idle, about 30.6 mA (1 %/h); waking needs two Power presses; a plugged cable wakes it | Same; the SoC never reaches its low-power modes (RPM stats, river3) |
+| microSD | | Works, UHS SDR104, 74 MB/s read | |
+| Bluetooth | Works | Controller up (`hci0`); pairing untested | |
+| USB OTG | | Untested | |
+| Volume and Power keys | Works | Registered; volume keys untested in Phosh | |
+| Cameras | Works | None | Platform present, switched off; sensor drivers not in the tree yet |
+| Accelerometer, gyroscope, magnetometer, light, proximity | Works | None (no device-tree nodes; river has no sensor hub, the chips sit on SSC buses) | |
+| Fingerprint, NFC, IR, FM radio | Fingerprint works | Not feasible or no hardware (see worklist, Closed) | |
 
 ## Images
 
