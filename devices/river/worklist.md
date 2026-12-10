@@ -303,7 +303,11 @@ driver) · **n/a** (not feasible or no hardware).
   Not seen on this unit so far (not in the saved boot log); recheck after the next reboot ([log](logs/2026-12-10-platform-readonly.txt)).
 - [ ] Board thermistors (msm, charger, quiet) as thermal zones. **dts** Today: only CPU, GPU,
   PMI632 and PM8953 zones; the PM8953 VADC exposes no thermistor channels ([log](logs/2026-12-10-platform-readonly.txt)).
-- [ ] RPM sleep statistics: one `qcom,rpm-stats` node at `0x290000` (as on sdm630), to see
+- [x] RPM sleep statistics work, 2026-12-10 (test kernel river3,
+  [log](logs/2026-12-10-river3-sleep-current.txt)): `qcom,rpm-stats` at `0x290000`, size
+  `0x10000`, shows `vlow` and `vmin`, both at count 0 after two sleeps. The node is right for
+  msm8953; the dts line for msm8953-mainline is Alexander's to write. Earlier note:
+- [x] RPM sleep statistics: one `qcom,rpm-stats` node at `0x290000` (as on sdm630), to see
   whether deep sleep is ever reached. **dts** `CONFIG_QCOM_STATS=m` is there; the node is the
   only thing missing ([log](logs/2026-12-10-platform-readonly.txt)).
   Candidate dtb built (`fixes/dt/river-i2c2-rpmstats.dts`); the address is unconfirmed for

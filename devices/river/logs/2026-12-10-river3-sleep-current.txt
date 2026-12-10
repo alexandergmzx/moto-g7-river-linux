@@ -46,3 +46,24 @@ Haptics: i2c-0 is now 78b6000 (i2c_2), touch moved to i2c-1. Single reads of reg
 0x5a "Read failed", 0x5b "Read failed". No chip answers; it may be held in reset (AW8691 reset
 is PMI632 GPIO 8) or unpowered. Chip still unidentified.
 Fuel gauge at boot: capacity 76 (power-on OCV), follow_current = N.
+
+## RPM sleep statistics (same boot)
+`modprobe qcom_stats` (blacklisted at boot, loaded by hand): rc 0, no kernel message.
+Node: sram@290000 { compatible = "qcom,rpm-stats"; reg = <0x290000 0x10000>; } in msm8953.dtsi.
+/sys/kernel/debug/qcom_stats/ has `vlow` and `vmin`: real mode names, so the address and the
+dynamic-offset layout are right for msm8953.
+  vlow: Count 0, Last Entered At 0, Last Exited At 0, Accumulated Duration 0, Client Votes 0x15111511
+  vmin: Count 0, Last Entered At 0, Last Exited At 0, Accumulated Duration 0, Client Votes 0x0
+Two s2idle periods lay before this read (452 s and 475 s). The SoC entered neither low-power
+mode in them, which fits the 30.6 mA.
+
+## Auto-suspend and wake
+t+20m03s gsd-power requested a suspend by itself (idle on battery, 20 min after the last
+wake); the phone then answered on neither Wi-Fi nor USB. Plugging USB in did NOT wake it on
+this kernel (on Nura's kernel, 2026-12-10 t-4h49m, a plugged cable woke it within a second).
+Power key at t+27m59s woke it. Whether the difference is the kernel or the charge state is open.
+
+## Gauge in follow-the-current mode
+`modprobe -r qcom_qg && modprobe qcom_qg follow_current=1`: rc 0, no kernel message.
+capacity 76, charge_now 2315720, charge_counter 0, charge_full 3047000, voltage_ocv 4094189.
+A systemd sleep inhibitor (keepawake.service) holds the phone awake for the comparison run.
