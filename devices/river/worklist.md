@@ -108,6 +108,10 @@ driver) · **n/a** (not feasible or no hardware).
 - [ ] Fuel gauge: Val Packett's QGauge series v1 (changes requested; v2 pending) in the custom
   kernel; river battery node (3000 mAh, 3.4-4.4 V) with OCV tables converted from Motorola's
   `qg-batterydata-jg30-*` (6 temperatures × 56 points). **dts+drv**
+  - [x] OCV tables converted, both variants (ATL and SCUD), checked with `dtc` (2026-12-10):
+    `fixes/dt/river-battery-jg30-*-ocv.dtsi`.
+  - [ ] Which battery is fitted: the label says SB18C34004 (ATL) or SB18C34005 (SCUD); needs
+    the back cover off, or a downstream boot log. Both share battery ID 82 kΩ.
 - [ ] Battery temperature: the ADC5 `BAT_THERM_100K_PU` patch and `channel@4a`. **dts+drv**
 - [ ] Charger: SMB5 series for `qcom_smbx` plus a PMI632 entry with the PMI632 float-voltage
   encoding (3.6 V + 10 mV per step; PR #239's entry is wrong, see above). **dts+drv**

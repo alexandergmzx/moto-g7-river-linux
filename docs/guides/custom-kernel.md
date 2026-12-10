@@ -65,8 +65,14 @@ Start from `devices/river/fixes/dt/river-himax-hx83112a.dts` (the running touch 
   (`charge-full-design-microamp-hours = <3000000>`), 3.4 to 4.4 V,
   `constant-charge-current-max-microamp = <1500000>`, and `ocv-capacity-celsius` plus
   `ocv-capacity-table-N` converted from Motorola's `qg-batterydata-jg30-*.dtsi`
-  (6 temperatures × 56 points). The conversion script is still to write
-  (`scripts/`, Python, from the downstream LineageOS kernel tree).
+  (6 temperatures × 56 points). Converted with `scripts/jg30-ocv-to-dts.py` (tests:
+  `tests/jg30-ocv.sh`) into `devices/river/fixes/dt/river-battery-jg30-{atl,scud}-ocv.dtsi`,
+  from the `qcom,pc-temp-v2-lut` (discharge) table of
+  github.com/LineageOS/android_kernel_motorola_sdm632, branch `lineage-23.0`,
+  `arch/arm64/boot/dts/qcom/qg-batterydata-jg30-{atl,scud}-3000mah.dtsi` (SHA-256 `bff1e882…`
+  and `304543b2…`, fetched 2026-12-10). Both profiles have the same 82 kΩ battery ID, so the
+  ID resistor cannot tell them apart; the label on the battery (SB18C34004 = ATL,
+  SB18C34005 = SCUD) can. Use ATL until the battery is checked.
 - `&pmi632_qgauge { monitored-battery = <&battery>; status = "okay"; }`.
 - Charger node only once a PMI632 entry with the right encoding exists.
 - Flash LED node per Konrad's binding, with river's downstream current limits.
