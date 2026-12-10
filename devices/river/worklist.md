@@ -11,6 +11,8 @@ Details per item: [device.md](device.md) (state, timeline), [fixes/README.md](fi
 (hardware, mainline status, tests, upstream route per subsystem),
 [open questions after the first test kernel](../../docs/research/river-open-questions-2026-12-10.md)
 (charging, fuel-gauge percentage, touch/panel ordering, reboot reasons; verified research),
+[kernel prototypes and reviews](../../docs/research/river-prototypes-2026-12-10.md)
+(charger driver, sleep statistics, touch following the panel, gauge following the current; none run yet),
 [docs/upstream/](../../docs/upstream/README.md) (how each project takes contributions).
 
 Legend for effort: **config** (settings only) · **dts** (device tree only) · **dts+drv** (device
