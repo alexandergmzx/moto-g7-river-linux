@@ -1,0 +1,232 @@
+# Moto G7 (river): worklist
+
+What is done and what is left on the G7, kept current. Tick items as they close and link the
+evidence. Priority (decided 2026-12-10): **a daily-usable phone first** (audio, battery,
+haptics), then the IMU, cameras and the rest.
+
+Details per item: [device.md](device.md) (state, timeline), [fixes/README.md](fixes/README.md)
+(what is installed on the phone), [research notes](../../docs/research/river-subsystems-2026-12-10.md)
+(hardware, mainline status, tests, upstream route per subsystem),
+[docs/upstream/](../../docs/upstream/README.md) (how each project takes contributions).
+
+Legend for effort: **config** (settings only) · **dts** (device tree only) · **dts+drv** (device
+tree plus a change to an existing driver) · **port** (port or revive a driver) · **new** (new
+driver) · **n/a** (not feasible or no hardware).
+
+## Safety notes for all work below
+
+- Never read or dump GPIO 96-99 (TrustZone, fingerprint SPI); no `/sys/kernel/debug/gpio` or
+  pinctrl dumps. Motorola's tree also lists GPIO 135-138 (spi_7, the audio codec) as
+  TrustZone; open question until settled.
+- Every write to the phone (files on its system, `/boot`, modules) is shown first and needs a
+  yes; partitions only through `scripts/flash.sh`.
+- Keep the stock files (`.orig`) and the backup (`backups/river/2026-12-10-fetch/`, copy it
+  to a second disk).
+
+
+### Unlock, install
+
+- [x] Screen: replaced BOE panel; checks on stock Android; sensor list saved
+  ([logs/2026-12-09-android-sensors.txt](logs/2026-12-09-android-sensors.txt))
+- [x] Bootloader unlocked with Motorola's code (2026-12-09); `securestate: flashing_unlocked`
+- [x] Identity confirmed: `product river`, XT1962-4, A/B with slot a active; both fastboots
+  documented ([device.md](device.md#the-two-fastboots))
+- [x] Images verified: official v26.12 `.xz` against the published SHA-256; lk2nd image equal
+  to the download; DTBO equal to GitHub's digest ([images/SHA256SUMS](../../images/SHA256SUMS))
+- [x] `dtbo_a` and `boot_a` (lk2nd) flashed from Motorola fastboot; Motorola refuses `userdata`
+  ("flash permission denied"); `system_a` (2.95 GB) too small for the 3.25 GB rootfs
+- [x] Rootfs flashed to `userdata` from lk2nd's fastboot; Nura v26.12 Phosh boots
+- [x] Full partition backup: 58 partitions, 495 MB, read twice and identical, `persist` passes
+  `e2fsck` ([backups.md](../../docs/guides/backups.md))
+
+### Access without touch
+
+- [x] SSH-enabled image built from the official one (sshd on, key only) and
+  flashed; SSH by key works ([guide](../../docs/guides/shell-without-touch.md))
+- [x] Initramfs debug-shell route evaluated: not usable on this image (no `telnetd`)
+
+### Fixes on the running system (`scripts/river-apply-fixes.sh --check`: all present)
+
+- [x] Fix 1, Wi-Fi: river's `WCNSS_qcom_wlan_nv.bin` from `vendor_a`
+- [x] Fix 2, modem: rmtfs `-S a` for Motorola's `fsg_a`/`fsg_b`; crash loop gone
+- [x] Fix 3, modem: Motorola per-phone files for tqftpserv; modem online, IMEI matches the
+  bootloader's
+- [x] Fix 4, touch: the BOE panel's Himax HX83112A at 0x48 found (`Unknown product id: 83112a`),
+  driver patched, device-tree node added; 1,246 positions in 45 s, no checksum errors;
+  survives reboot ([fixes/README.md](fixes/README.md))
+
+### Verified on the phone
+
+- [x] Wi-Fi: scan, join, ping, HTTPS
+- [x] LTE data: 20/20 ping, about 13 Mbit/s on band 7; 3G 0.49 MB/s; 2G registers without data
+  ([device.md, Network](device.md#network-telcel-measured-2026-12-09-indoors-weak-reception-spot))
+- [x] Bands: LTE 1/2/3/4/5/7/12/17/28/66 (all of Telcel's 4/7/66), WCDMA 1/2/4/5/8, GSM quad-band
+- [x] SMS sent and received (own number, lands in Chatty); a line without credit gets RP cause 21
+- [x] Voice call connects (`*264` went active); no sound (audio not supported yet)
+- [x] SIM: PIN handling, swap needs a reboot, APN `internet.itelcel.com`
+- [x] Bluetooth controller up (`hci0`, powered)
+- [x] GPU Adreno 506 running with its firmware; display and backlight work
+- [x] microSD detected (`mmcblk0`, 119 GB)
+- [x] USB device mode with networking; CPU frequency scaling 614-1804 MHz; thermal zones present
+
+### Repository
+
+- [x] Restructured: privacy split and pre-commit hook, binaries out, licenses, docs imported,
+  guides, upstream notes, `flash.sh` with 44 tests, `river-apply-fixes.sh`, README
+- [x] Research recorded: IMU wiring (SSC buses, no sensor hub), upstream routes and AI
+  policies, the remaining subsystems ([notes](../../docs/research/river-subsystems-2026-12-10.md))
+
+
+### Track 0: keep what works
+
+- [ ] **Touch survives package upgrades.** boot-deploy copies the stock
+  `/boot/dtbs/qcom/sdm632-*.dtb` to `/boot` on firmware, udev or deviceinfo upgrades, not only
+  kernel upgrades. Install the patched dtb at `/boot/dtbs/qcom/sdm632-motorola-river.dtb` too
+  (stock kept as `.orig`); make `river-apply-fixes.sh` check both paths. **config**
+- [ ] **Upgrade routine:** before `apk upgrade`, run `apk version -l '<'`; hold
+  `linux-postmarketos-qcom-msm8953` until the touch module can be rebuilt; after any upgrade
+  and reboot run `scripts/river-apply-fixes.sh --check`. Document in the guides. **config**
+- [ ] **Recovery from a bad device tree** tested once: what happens if `/boot`'s dtb does not
+  boot, and how to get back (lk2nd fastboot, re-flash the `-sshd` image, re-apply fixes).
+- [ ] **Second backup copy** of `backups/river/2026-12-10-fetch/` on another disk.
+
+
+#### Battery and charging
+
+- [ ] Battery voltage today, without a driver: PMI632 ADC `vbat_sns` (read-only). **config**
+- [ ] Custom kernel track set up: pmbootstrap on the PC with a local pmaports fork; the
+  kernel package patched with the series below; build only, no flash yet. Needs `pmbootstrap`,
+  `clang`, `lld` installed (sudo, Alexander). **config**
+- [ ] Fuel gauge: Val Packett's QGauge series v1 (changes requested; v2 pending) in the custom
+  kernel; river battery node (3000 mAh, 3.4-4.4 V) with OCV tables converted from Motorola's
+  `qg-batterydata-jg30-*` (6 temperatures × 56 points). **dts+drv**
+- [ ] Battery temperature: the ADC5 `BAT_THERM_100K_PU` patch and `channel@4a`. **dts+drv**
+- [ ] Charger: SMB5 series for `qcom_smbx` plus a PMI632 entry (already written in PR #239).
+  **dts+drv**
+- [ ] Tests: percentage in Phosh and `upower -d`; charging and discharging state; charge
+  current with the charger; temperature plausible; reboot keeps the learned capacity.
+- [ ] Upstream: `Tested-by` on the QGauge and SMB5 series from river (kernel lists; disclosure).
+
+#### Audio (weeks; river uses a Cirrus codec over SLIMbus, unlike other msm8953 phones)
+
+- [ ] Do **not** enable the generic msm8953 codec (`audio-codec@f000`): it is not wired on river.
+- [ ] Kernel config in the custom kernel: `SLIMBUS`, `SLIM_QCOM_NGD_CTRL`, `MFD_MADERA`,
+  `MFD_MADERA_SPI`, `MFD_CS47L35`, `SND_SOC_CS47L35`, `SND_SOC_CS35L41_I2C`. **config**
+- [ ] SLIMbus controller nodes for msm8953 (NGD at `0xc140000`, BAM at `0xc104000`). **dts**
+- [ ] CS47L35 codec on spi_7 (IRQ GPIO 46, reset GPIO 68, supplies, MCLK2 32 kHz); check the
+  DCVDD voltage before powering it. **dts**
+- [ ] CS35L41 speaker amp on i2c_2 at 0x40 (reset GPIO 94, IRQ GPIO 63, boost values copied
+  exactly from Motorola's tree); first sound with the DSP bypassed, low volume. **dts**
+- [ ] Madera SLIMbus data path: new glue between the codec and the Qualcomm SLIMbus stack
+  (Motorola's `madera-slimbus.c` is a functional reference only); ask Cirrus first whether
+  code exists. **new**
+- [ ] Machine driver: SLIMbus back ends, Madera clocks, the codec-to-amp link, model
+  `motorola-river`. **dts+drv**
+- [ ] UCM2 profile: speaker, earpiece (start quiet), headphones, mics. **config**
+- [ ] Voice calls: q6voice SLIMbus ports. **dts+drv** (needs the SIM: weekend or later)
+- [ ] Headset jack detection and buttons: port Madera accessory detection. **port**
+- [ ] Tests without SIM: speaker, earpiece, headphones playback; both mics and headset mic
+  capture; 10 min without xruns; suspend/resume; ADSP restart.
+
+#### Haptics
+
+- [ ] AW8691 at i2c_2 0x5B (reset PMI632 GPIO 8, IRQ PM8953 GPIO 5): the pending AW8695 driver
+  (v4) plus an AW8691 tweak (no F0 read); i2c_2 enablement. **port**
+- [ ] Leave `pmi632_vib` disabled (Motorola deletes it on river).
+- [ ] Tests: `fftest`, Phosh keyboard feedback via feedbackd.
+- [ ] Upstream: report the AW8691 behaviour on the AW8695 series (kernel; disclosure).
+
+#### Torch and camera flash
+
+- [ ] Konrad Dybcio's PMI632 flash series (2026-12-02) in the custom kernel,
+  `CONFIG_LEDS_QCOM_FLASH=m`, a river node (torch about 100 mA, flash about 625 mA). **dts+drv**
+- [ ] Tests: torch on and off, flash strobe with timeout, Phosh torch toggle.
+- [ ] Upstream: `Tested-by` from river (PMI632 on SDM632 is a second SoC for it).
+
+#### Power and wake
+
+- [ ] Suspend baseline: one s2idle cycle, wake by power key; touch, Wi-Fi, modem and USB
+  networking still work afterwards. Record idle drain once the battery driver exists.
+- [ ] Wake on incoming call or SMS from s2idle: not supported in the kernel today (SMD/QRTR
+  interrupts are not wake-enabled). Test after the weekend with the SIM. **dts+drv**
+
+#### Tests with the gear on hand (no new kernel)
+
+- [ ] GPU frequency scaling: `/sys/class/devfreq/1c00000.gpu` idle vs load (read-only).
+- [ ] USB OTG from SSH over Wi-Fi: flash drive, keyboard, unplug returns to device mode,
+  reverse orientation; note the 1 A VBUS limit.
+- [ ] microSD: hot insert and remove, read speed, exFAT/FAT32, survives suspend.
+- [ ] Bluetooth: pair a device; audio over Bluetooth waits for audio support.
+- [ ] Headset: plug test waits for audio and jack detection.
+
+#### SIM-dependent (weekend)
+
+- [ ] GPS outdoors: `mmcli -m any --location-enable-gps-nmea`, time to first fix; engine lock
+  (`qmicli -d qrtr://0 --loc-set-engine-lock=none`) and XTRA injection if needed; geoclue and
+  GNOME Maps.
+- [ ] Incoming call while idle and while suspended; SMS from another number.
+
+### Track 2: touch upstream (decided: all three, in order)
+
+- [ ] **Tested-by on Luca Weiss's HX83112A series** (patchwork series 1149516): build his exact
+  binding and driver patches for 7.1.3 (the driver's ID-table hunk needs a hand backport), a
+  dtb without supply properties and without `l10` always-on, then the checklist in
+  [kernel.md](../../docs/upstream/kernel.md): probe, 45 s position test, 10 screen off/on
+  cycles, suspend/resume, 5 cold boots, `rmmod`/`insmod`, probe with the screen off. Alexander
+  writes and sends the reply himself.
+- [ ] **msm8953-mainline:** the river dts touch node (`himax,hx83112a` at 0x48, disabled for
+  lk2nd to enable) and the Novatek node disabled. Ask barni2000 which base branch first.
+  Written by Alexander ([msm8953-mainline.md](../../docs/upstream/msm8953-mainline.md)).
+- [ ] **lk2nd:** map the BOE panel to `himax,hx83112a` (`dts: msm8953: motorola-river: ...`);
+  disclosed assistance is accepted there ([lk2nd.md](../../docs/upstream/lk2nd.md)).
+- [ ] Later, with Val Packett: the river board dts in mainline Linux.
+
+### Track 3: IMU (the original goal)
+
+- [ ] Read-only pinmux check of the SSC buses (not GPIO 96-99).
+- [ ] Magnetometer MMC5603 (SSC i2c bus 4, 0x30) over i2c-gpio on GPIO 14/15, as sibling phones
+  do. **dts**
+- [ ] Light/proximity TMD3702 (0x49, IRQ GPIO 43): no mainline compatible yet. **new**
+- [ ] LSM6DSM accel/gyro (SSC SPI, IRQ GPIO 42) over spi-gpio; the GPIO 20-23 mapping is an
+  inference to verify. **dts**
+- [ ] Mount matrix and validation against the Android log (axes, 9.8 m/s² at rest, rate).
+- [ ] Fallback if the buses are locked: the Qualcomm SMGR route (WIP elsewhere).
+- [ ] Upstream: dts via msm8953-mainline (Alexander), mainline later
+  ([roadmap Phase 2](../../docs/roadmap.md)).
+
+### Track 4: cameras
+
+- [ ] Enable CAMSS and CCI in the river dts (Val's commit `4f8f847cb5c6` on PR #239). **dts**
+- [ ] Front S5K4H7 and wide S5K5E9: drivers only on PR #239's branch; build and test. **port**
+- [ ] Main OV12A10: driver now on the list (tissot series v5); I2C address on river unknown
+  (may clash with the front camera at 0x10). **dts+drv**
+- [ ] Autofocus VCM (LC898217XH) and module EEPROM (GT24P64B). **dts+drv**
+- [ ] libcamera: `cam -l`, captures, gnome-snapshot. **config**
+- [ ] Upstream: `Tested-by` on the tissot CAMSS/OV12A10 patches and on sensor drivers when posted.
+
+### Track 5: platform polish
+
+- [ ] Boot warning `pclk0_clk_src: rcg didn't update its configuration`: harmless;
+  `CLK_OPS_PARENT_ENABLE` in `gcc-msm8953.c` fixed it on sdm660 (SoC-wide change). **dts+drv**
+- [ ] Board thermistors (msm, charger, quiet) as thermal zones. **dts**
+- [ ] RPM sleep statistics node, to see whether deep sleep is ever reached. **dts**
+- [ ] Notification LED: check visually whether one exists (charging, phone off) before any dts.
+- [ ] SAR sensor SX9331 (i2c_2 0x28): new driver, low value; only RF power back-off. **new**
+
+### Track 6: community and documentation
+
+- [ ] **By 2026-12-13:** Nura v26.12 test report for river in pmaports issue 5102, written by
+  Alexander ([wiki-and-testing.md](../../docs/upstream/wiki-and-testing.md)); register on
+  gitlab.nura.eco first (approval takes about a day).
+- [ ] Nura: the Wi-Fi NV file, rmtfs A/B slot and tqftpserv findings as issues or MRs, written
+  by Alexander ([pmaports.md](../../docs/upstream/pmaports.md),
+  [rmtfs-tqftpserv.md](../../docs/upstream/rmtfs-tqftpserv.md)).
+- [ ] Wiki river page status, agreed with ValPackett (BOE touch variant, fixes needed on v26.12).
+- [ ] Keep this worklist, `device.md` and `docs/roadmap.md` current after each session.
+
+### Closed: not feasible or no hardware
+
+- [x] Fingerprint: Egistec ET516 on TrustZone-owned SPI; matching in a closed TZ app. **n/a**
+- [x] NFC: only on XT1962-5; this is XT1962-4. **n/a**
+- [x] IR: none on river. **n/a**
+- [x] FM radio: no mainline path (would need a new driver and working audio first). **n/a**

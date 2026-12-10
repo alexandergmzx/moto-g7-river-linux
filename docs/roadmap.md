@@ -4,6 +4,9 @@
 >
 > Updated 2026-12-10 with the results of the first install; see [devices/river/device.md](../devices/river/device.md) for the log.
 
+**Current status and next steps:** [devices/river/worklist.md](../devices/river/worklist.md) (done/left checklist, kept current).
+
+
 Dec 9, 2026 · @Alexander Gomez
 
 ## Goal and starting point
@@ -119,7 +122,7 @@ Two of the G7's cameras have mainline drivers, both only in a draft kernel PR, a
 | --- | --- | --- |
 | Front | s5k4h7yx | Working in draft PR #239 |
 | Rear secondary | s5k5e9 | Working in draft PR #239 |
-| Rear main (12 MP) | ov12a10 | No driver yet |
+| Rear main (12 MP) | ov12a10 | Driver posted upstream (Xiaomi Mi A1 "tissot" series v5, 2026-11-27); not yet tested on river |
 | Focus motor (VCM) | — | Missing |
 
 **First vision test**
