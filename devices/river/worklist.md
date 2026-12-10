@@ -9,6 +9,8 @@ haptics), then the IMU, cameras and the rest.
 Details per item: [device.md](device.md) (state, timeline), [fixes/README.md](fixes/README.md)
 (what is installed on the phone), [research notes](../../docs/research/river-subsystems-2026-12-10.md)
 (hardware, mainline status, tests, upstream route per subsystem),
+[open questions after the first test kernel](../../docs/research/river-open-questions-2026-12-10.md)
+(charging, fuel-gauge percentage, touch/panel ordering, reboot reasons; verified research),
 [docs/upstream/](../../docs/upstream/README.md) (how each project takes contributions).
 
 Legend for effort: **config** (settings only) · **dts** (device tree only) · **dts+drv** (device
