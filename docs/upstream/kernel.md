@@ -78,6 +78,29 @@ Tests:
 - [ ] Optional: same tests without the init (the local patch) to see whether the init
       changes anything on river.
 
+### Results on river (2026-12-10)
+
+Evidence: [touch log](../../devices/river/logs/2026-12-10-hx83112a-luca-v1.txt). Tested both
+as an external module on Nura's kernel (7.1.3-msm8953) and built in-tree on v7.1.3-r0.
+
+| Checklist item | Result |
+| --- | --- |
+| Probe with Luca's init | Pass: clean probe, IRQ named `hx83112a` |
+| 45-second position test | Pass: 52 touch-downs, X 13..1079, Y 5..2267, 0 `SYN_DROPPED` |
+| Multitouch, two slots | **Not tested yet** |
+| Screen off/on cycles | Pass: about 20 cycles, touch after each (the init does not rerun and is not needed again) |
+| Suspend/resume | Pass: 146 s and 55 min of s2idle, touch works after resume |
+| 5 cold boots | Pass, 5 of 5 (probe at about 11 s each) |
+| `rmmod` / `insmod`, screen on | Pass |
+| Probe with the screen off | Fails as expected, but **silently**: no kernel message (the driver core logs `-ENXIO` at debug level only), no deferral, and the device stays unbound after the screen comes on until the module is reloaded |
+| Without `l10` always-on | Pass: touch works with `l10` at 0 users, also after the panel has been off |
+| Without the init (the local patch) | Worked from 2026-12-09 until the swap; not compared side by side |
+| Node properties | `touchscreen-size-x/y` are needed: without them libinput reports "kernel bug: device has min == max on ABS_X" |
+
+Not part of the series, seen on the same phone: the BOE panel driver logs
+`SET_DISPLAY_OFF failed: -110` around suspend, and waking needs two Power presses. Analysis
+in [open questions](../research/river-open-questions-2026-12-10.md).
+
 ### Facts to report
 
 Kept factual; Alexander writes the reply himself (disclosing tool help if any was used in
@@ -101,6 +124,19 @@ Mechanics:
 - If 2/3 stays unanswered for weeks, a short ping in the same thread is normal. If Luca
   abandons it, ask him before reposting; a repost keeps his authorship and his tags.
 
+## 1b. Other series tested on river (2026-12-10)
+
+Evidence for a possible `Tested-by` or feedback on each; whether and what to send is
+Alexander's call. Test kernel: msm8953-mainline v7.1.3-r0 plus the series, clang 18, booted
+from RAM ([log](../../devices/river/logs/2026-12-10-river1-testkernel.txt),
+[charging and sleep](../../devices/river/logs/2026-12-10-charging-and-sleep.txt)).
+
+| Series | Applied as | What was observed on river (PMI632 on SDM632) |
+| --- | --- | --- |
+| Konrad Dybcio, PMI632 flash LED v1 (2026-12-02) | 3 of 3, clean | Probes; `white:flash` registers with the dts limits; torch at brightness 255 lights the LED, ITARGET register reads `0x13` = 100 mA, no fault; Phosh's torch toggle works. The smallest step (5 mA) is not visible. Strobe not tested |
+| Val Packett, QGauge v1 | 5 of 5; 2/5 with `-C1`; one local backport (`devm_kzalloc_obj` → `devm_kzalloc`) | Probes with `monitored-battery`, `nvmem` and a `batt-therm` io-channel. Voltage matches the ADC within a few mV; current 0 on USB (the charger is disabled, see below) and -250 to -390 mA on battery; temperature 24-31 °C; `charge_full` 3047 mAh read from SDAM; upower and Phosh show the battery. Capacity 78-79 % from the power-on OCV and **unchanged after 55 min of s2idle and an hour on battery**: 0 good-ocv interrupts, 1 fifo-done. `voltage_ocv` returns `ENODATA` after 180 s while capacity keeps using that OCV. Without the io-channel: `thermal_zone: Temperature check failed (-19)` |
+| SMB5 v4 (charger) | Binding only; the driver patch needs seven prerequisite commits on 7.1.3 and has no PMI632 entry | Not run. Read-only registers show the PMI632 charger in DISABLE with the enable bit off under Linux |
+
 ## 2. River board dts in mainline (later)
 
 | Fact | Source |
@@ -119,8 +155,11 @@ Route: only together with Val Packett, who wrote the dts and stays author or
 
 ## Open questions
 
-- Is Luca's init harmless on river after the panel powers off and on?
-- Does touch need active power control (regulator) at all? If yes, `trivial-touch.yaml`
-  cannot describe it and the binding would need its own schema.
+- Is Luca's init harmless on river after the panel powers off and on? Yes: about 20
+  off/on cycles and two suspends without rerunning it (2026-12-10).
+- Does touch need active power control (regulator) at all? Not on river: it works with
+  `l10` unused (2026-12-10). What it does need is the panel to be on at probe; mainline's
+  panel-follower mechanism would need a `panel` property, which `trivial-touch.yaml` does
+  not allow.
 - Does Val Packett plan to upstream river herself?
 - Any lore replies after the patchwork snapshot? (not verifiable from here)
