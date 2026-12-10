@@ -1,6 +1,8 @@
 # Moto G7 on Nura — IMU, CV & Community Roadmap
 
 > Imported from the earlier planning document "Linux mobile - IMU & Community Roadmap", tab "Moto G7 on Nura", on 2026-12-10. This file is now the source; the doc is no longer updated.
+>
+> Updated 2026-12-10 with the results of the first install; see [devices/river/device.md](../devices/river/device.md) for the log.
 
 Dec 9, 2026 · @Alexander Gomez
 
@@ -8,7 +10,7 @@ Dec 9, 2026 · @Alexander Gomez
 
 The goal is a Moto G7 (codename `motorola-river`, XT1962-4, 4/64 GB) on Nura with a working IMU, upstreamed so the device can move from testing to the community category. The G7 already runs the generic MSM8953 mainline port, so the contribution is what is missing: the accelerometer and other sensors, which stock Android runs through Qualcomm's ADSP sensor core, not a Motorola sensor hub (see Phase 2). The POCO F5 Pro (`mondrian`) runs LineageOS with ROS 2 for heavier computer vision, and the POCO F5 leaves the lab: the G7 passed its own tests on December 9.
 
-The POCO F5 Pro plan is in POCO F5 Pro, and the archived POCO F5 plan in POCO F5 (legacy).
+The POCO F5 Pro plan is in [POCO F5 Pro](devices/poco-f5-pro.md), and the archived POCO F5 plan in [POCO F5 (legacy)](archive/poco-f5.md).
 
 ## Decision: the POCO F5 leaves the lab
 
@@ -16,29 +18,33 @@ Decided on December 9, 2026: the Moto G7 runs Nura with Wi-Fi, LTE data, SMS, ca
 
 The G7 boots the generic MSM8953 mainline port (kernel 7.1.3) with Wi-Fi, mobile data, SMS and GPS working; audio and every sensor are broken ([Nura wiki: Moto G7](<https://wiki.nura.eco/wiki/Motorola_Moto_G7_(motorola-river)>)).
 
+The table is this unit's state on 2026-12-09 on Nura v26.12, after four local fixes kept in [devices/river/fixes](../devices/river/fixes/README.md): 1 Wi-Fi NV file, 2 rmtfs slot, 3 modem per-phone files, 4 touch driver.
+
 | Feature | State | Note |
 | --- | --- | --- |
-| Flashing, USB networking, storage, microSD | Works |  |
-| Screen, touch | Works | Panel support merged into lk2nd on March 4, 2026 ([PR #654](https://github.com/msm8916-mainline/lk2nd/pull/654)); a replaced screen may carry a touch chip Linux lacks |
+| Flashing, USB networking, storage, microSD | Works | Flashed from lk2nd's fastboot; stock fastboot refuses `userdata`. microSD not tried on this unit |
+| Screen, touch | Works | Panel support merged into lk2nd on March 4, 2026 ([PR #654](https://github.com/msm8916-mainline/lk2nd/pull/654)). This unit's replaced screen is the BOE panel with a Himax HX83112A touch chip: works after fix 4 (patched driver and device tree, out of tree) |
 | 3D acceleration | Works | Adreno 506; the generic package needs the GPU firmware installed by hand ([MSM8953 port](<https://wiki.nura.eco/wiki/Qualcomm_MSM8953_(qcom-msm8953)>)) |
-| Wi-Fi, Bluetooth | Works |  |
-| Mobile data, SMS, GPS | Works |  |
-| Calls | Partial | No audio path |
+| Wi-Fi, Bluetooth | Works | Wi-Fi after fix 1; Bluetooth not tested on this unit |
+| Mobile data, SMS | Works | After fixes 2 and 3; LTE, 3G and 2G register on Telcel; data needs a SIM with a data plan |
+| GPS | Untested | The wiki lists it as working |
+| Calls | Partial | Calls connect; no audio path |
 | Battery | Partial | Fuel gauge overreacts to voltage swings ([draft PR #239](https://github.com/msm8953-mainline/linux/pull/239)) |
 | Camera | Partial | Front and wide sensors in the draft PR; the main camera has no driver |
 | Audio, haptics | Broken |  |
-| Accelerometer, magnetometer, light, proximity | Broken | The Phase 2 target |
+| Accelerometer, gyroscope, magnetometer, light, proximity | Broken | No device-tree nodes; the Phase 2 target |
 
 **Done means**
 
-1. The accelerometer (and any gyroscope or magnetometer the hub exposes) reports correct axes on Nura, checked against Android's readings.
-2. The driver and device-tree changes are merged into the msm8953-mainline kernel and sent upstream.
+1. The accelerometer (then the gyroscope and magnetometer) reports correct axes on Nura, checked against Android's readings.
+2. The river sensor device-tree nodes (existing drivers; a new driver only for TMD3702) are merged into the msm8953-mainline kernel, and sent upstream once the river board dts is in mainline.
 3. The wiki page shows the new state, and `motorola-river` moves from testing to community with a named maintainer.
 
 **Other devices in the plan**
 
 | Device | Role | Status |
 | --- | --- | --- |
+| POCO F5 | Left the lab; its plan is in [POCO F5 (legacy)](archive/poco-f5.md) | Not in the lab |
 | POCO F5 Pro | LineageOS + Magisk; ROS 2 Humble in an Ubuntu chroot for vision prototyping on the Snapdragon 8+ Gen 1 | On HyperOS 3.0.5 (Android 15); bootloader unlock pending |
 | Pixel 6a | Stock Android for now; later GrapheneOS, LineageOS or Nura experiments | Not in the lab yet |
 | iPad 9 | Tester for Project Cascadia's A13 track (iPad 9 is on its next-devices list) | Needs an RP2350 board and the iPad's own IM4M; A13 track quiet since November 3, while work moved to A5, A10 (iPad 7, GPU) and A12 (iPad 8, GPU) |
@@ -46,30 +52,34 @@ The G7 boots the generic MSM8953 mainline port (kernel 7.1.3) with Wi-Fi, mobile
 **Roadmap at a glance** (the doc's diagram, as text): make the IMU work first, then upstream it; community takes months of upkeep.
 
 1. **Phase 0 — Arrival checks.** Check model, touch and Telcel 4G; request Motorola's unlock code before anything else.
-   *Gate: bootloader unlocked.*
+   *Gate: bootloader unlocked.* Done 2026-12-09.
 2. **Phase 1 — Install Nura.** DTBO, lk2nd and the generic MSM8953 rootfs on microSD; Telcel APN; then the two mainline cameras.
-   *Gate: Wi-Fi, data, SMS and GPS work on Nura.*
-3. **Phase 2 — Bring up the IMU** (the main contribution). Map Motorola's sensor hub, reproduce its protocol, write the IIO driver, validate against Android.
+   *Gate: Wi-Fi, data, SMS and GPS work on Nura.* Done 2026-12-09 except GPS (untested); cameras not started.
+3. **Phase 2 — Bring up the IMU** (the main contribution). Reach the sensors on the SSC buses with bit-banged GPIO buses and the existing IIO drivers, validate against Android.
    *Gate: accelerometer passes validation.*
-4. **Phase 3 — Upstream.** Driver and device tree to msm8953-mainline, then upstream Linux; update the wiki.
-   *Gate: driver merged.*
+4. **Phase 3 — Upstream.** Sensor device-tree nodes to msm8953-mainline, then upstream Linux; update the wiki.
+   *Gate: sensor nodes merged.*
 5. **Phase 4 — Community category.** Three kernel upgrades, release testing, agreement with the MSM8953 maintainers.
 
 Each phase ends at a gate; Phase 2 is the contribution, and Phases 3 and 4 depend on it landing.
 
 ## Phase 0 — Arrival checks
 
+**Done 2026-12-09:** the stock Android checks passed, Motorola issued the unlock code and the bootloader was unlocked the same day; `dumpsys sensorservice` is in `devices/river/logs/2026-12-09-android-sensors.txt`. Items the repo has no record of are left unticked.
 
-- [ ] Model is XT1962-4 with 4 GB RAM and 64 GB storage (Settings > About phone)
-- [ ] Touch responds across the whole replaced screen, edges and corners included
+
+- [x] Model is XT1962-4 with 4 GB RAM and 64 GB storage (Settings > About phone)
+- [ ] Touch responds across the whole replaced screen, edges and corners included (touch worked on stock Android; edges and corners not recorded)
 - [ ] Telcel SIM: a call, an SMS and 4G data (XT1962-4 lists LTE bands 4, 7 and 66, per [DeviceBeast](https://devicebeast.com/devices/motorola-moto-g7-lte-a-latam-64gb-xt1962-4))
 - [ ] Wi-Fi, Bluetooth, a GPS fix, front and rear cameras
-- [ ] Developer options: enable OEM unlocking and USB debugging
-- [ ] In fastboot (Power + Volume Down), run `fastboot oem get_unlock_data`, join the lines without spaces and request a code on [Motorola's unlock site](https://motorola-global-portal.custhelp.com/app/standalone/bootloader/unlock-your-device-a); if Motorola says the device is not eligible, return it
-- [ ] Record Phase 2's ground truth: `adb shell dumpsys sensorservice > android-sensors.txt`, then log the accelerometer with a sensor app lying flat and rotated 90° about each axis
-- [ ] List the sensor hub's firmware and config files: `adb shell ls -R /vendor/firmware /vendor/etc | grep -i -E 'sensor|hub'`
+- [x] Developer options: enable OEM unlocking and USB debugging
+- [x] In fastboot (Power + Volume Down), run `fastboot oem get_unlock_data`, join the lines without spaces and request a code on [Motorola's unlock site](https://motorola-global-portal.custhelp.com/app/standalone/bootloader/unlock-your-device-a); if Motorola says the device is not eligible, return it
+- [ ] Record Phase 2's ground truth: `adb shell dumpsys sensorservice > android-sensors.txt` (done), then log the accelerometer with a sensor app lying flat and rotated 90° about each axis (not recorded)
+- [ ] ~~List the sensor hub's firmware and config files~~: superseded, river has no sensor hub (see Phase 2)
 
 ## Phase 1 — Unlock and install Nura
+
+**Done 2026-12-09, differently from the plan below:** prebuilt v26.12 images, no pmbootstrap and no microSD. Motorola's fastboot flashed `dtbo_a` and `boot_a` (lk2nd) but refused `userdata` ("flash permission denied"), so the rootfs went to `userdata` from lk2nd's own fastboot. The official image boots with SSH off and touch did not work, so the installed image is made from the official one, with SSH by key among its local changes. The first backup was every small partition read with `fastboot fetch` from lk2nd. Details: [devices/river/device.md](../devices/river/device.md).
 
 Unlock with Motorola's code, flash the river DTBO that lk2nd needs, then let pmbootstrap install lk2nd and the generic MSM8953 rootfs ([Nura wiki: Moto G7](<https://wiki.nura.eco/wiki/Motorola_Moto_G7_(motorola-river)>)). Installing the rootfs to a microSD card is the wiki's suggestion, because of eMMC wear. Android will not boot on that slot until the stock DTBO is flashed back.
 
@@ -93,13 +103,13 @@ If USB networking works but the screen stays black, the packaged lk2nd predates 
 
 **After the first boot**
 
-- [ ] SSH over USB: `ssh user@172.16.42.1`
-- [ ] Wi-Fi joins your network
-- [ ] Telcel data: `nmcli c add type gsm ifname '*' con-name telcel apn internet.itelcel.com`
-- [ ] SMS in both directions and a GPS fix
-- [ ] Copy `modemst1`, `modemst2`, `fsg` and `persist` off the phone with `dd` before changing anything else; they hold the IMEI and calibration
+- [x] SSH over USB: `ssh user@172.16.42.1` (key only, on the SSH-enabled image)
+- [x] Wi-Fi joins your network (after fix 1)
+- [x] Telcel data: `nmcli c add type gsm ifname '*' con-name telcel apn internet.itelcel.com`
+- [ ] SMS in both directions (done) and a GPS fix (untested)
+- [x] Copy `modemst1`, `modemst2`, `fsg` and `persist` off the phone with `dd` before changing anything else; they hold the IMEI and calibration (done with `fastboot fetch` from lk2nd instead, 58 partitions)
 - [ ] Install the Adreno 506 firmware by hand; the generic package does not pull it ([MSM8953 port](<https://wiki.nura.eco/wiki/Qualcomm_MSM8953_(qcom-msm8953)>))
-- [ ] Calls: switch to the earpiece profile manually in the audio settings, since output switching does not follow the dialer
+- [ ] Calls: switch to the earpiece profile manually in the audio settings, since output switching does not follow the dialer (calls connect; no audio on mainline)
 
 ## Phase 1b — Cameras
 
@@ -119,19 +129,38 @@ Two of the G7's cameras have mainline drivers, both only in a draft kernel PR, a
 3. Run a small OpenCV script on the phone (Alpine's `py3-opencv`) on a captured frame.
 4. Writing an ov12a10 driver is a possible later contribution, after the IMU.
 
-## Phase 2 — Bring up the IMU behind the sensor hub
+## Phase 2 — Bring up the IMU on the SSC buses
 
-The G7's motion sensors sit behind Motorola's sensor hub, a separate microcontroller that mainline Linux has no driver for; the draft kernel PR lists the proximity sensor as "not part of the sensor hub" ([PR #239](https://github.com/msm8953-mainline/linux/pull/239)). On the Moto G5 Plus that hub is an STM32L051T8 running Motorola firmware, with a BMI160 accelerometer and an AKM09912 magnetometer behind it, driven by the `stml0xx` kernel driver ([Ristovski, 2021](https://ristovski.github.io/posts/moto-sensorhub/)). The G7's chips and driver are still to be confirmed.
+The first plan assumed a Motorola sensor hub (an STM32 driven by `stml0xx` or `motosh`, as on the Moto G5 Plus). Research on 2026-12-10 found none on river. Stock Android runs every motion sensor through Qualcomm's ADSP sensor core (SSC): the vendor HAL list loads `sensors.ssc.so`, and river's sensor registry ([sensor\_def\_qcomdev.conf](https://raw.githubusercontent.com/LineageOS/android_device_motorola_river/lineage-23.0/configs/sensors/sensor_def_qcomdev.conf)) places the chips that `android-sensors.txt` names:
 
-**Steps**
+| Chip | Function | SSC bus | Address / CS | Interrupt | Mainline driver |
+| --- | --- | --- | --- | --- | --- |
+| LSM6DSM | Accelerometer, gyroscope | SPI bus `0x1006` | CS 0 | GPIO 42 | `st_lsm6dsx` (`st,lsm6dsm`, WHO\_AM\_I 0x6a) |
+| MMC5603NJ | Magnetometer | I2C bus 4 | 0x30 | None (polled) | `mmc5633` (`memsic,mmc5603`), in 7.1 and the msm8953-mainline 7.1.3 branch |
+| TMD3702 | Proximity, light | I2C bus 4 | 0x49 | GPIO 43 | None found; `tsl2772` has no TMD3702 compatible |
 
-1. **Map the hub on the G7.** In the downstream kernel ([androidblobs/kernel\_motorola\_river](https://github.com/androidblobs/kernel_motorola_river)), find the hub's device-tree node and defconfig: I2C bus and address, interrupt and reset GPIOs, firmware file name, and whether `stml0xx` or `motosh` binds it.
-2. **Match it to Android.** Read the sensor names and vendors in Phase 0's `android-sensors.txt` to learn which chips are behind the hub.
-3. **Reach it from Nura.** Add the hub to the river device tree with plain I2C access and confirm it answers with `i2cdetect`.
-4. **Reproduce the protocol in userspace.** From the downstream driver's command map (reset, firmware version, sensor enable, data read), talk to the hub from Python over `/dev/i2c-N` until accelerometer samples come back.
-5. **Check the firmware question.** On the G5 Plus the MCU keeps its firmware in its own flash and Android only reflashes it on a version change; if the G7 works the same way, Nura needs no proprietary blob.
-6. **Write the kernel driver.** An IIO driver plus a device-tree binding, accelerometer first, so `iio-sensor-proxy` and `monitor-sensor` pick it up.
+The same registry declares an active "Moto dsp" device at 0x1A on SSC I2C bus 4 (interrupt GPIO 36); it is not an IMU hub, and whether the chip is fitted is unknown. Neither the downstream nor the mainline river device tree has sensor nodes; the Nura kernel log shows no sensor buses.
+
+Sibling MSM8953 phones in msm8953-mainline (daisy, mido, tissot, vince, ysl, kuntao) reach the same kind of sensors without the ADSP: a bit-banged `i2c-gpio` bus on GPIO 14/15 (the `&i2c_4` pins) and stock IIO drivers, "because BLSP is protected by TZ as sensors are normally proxied via ADSP firmware" ([msm8953-xiaomi-daisy.dts](https://raw.githubusercontent.com/msm8953-mainline/linux/7.1.3/main/arch/arm64/boot/dts/qcom/msm8953-xiaomi-daisy.dts)).
+
+For river this is untested. Two parts are inference, not documentation:
+
+- SSC I2C bus 4 = BLSP1 QUP4 on GPIO 14/15. Well supported by the siblings.
+- SSC SPI bus `0x1006` = BLSP2 QUP2 (`spi@7af6000`) on GPIO 20-23. Only CS on GPIO 22 comes from the mainline dtsi; MOSI 20, MISO 21 and CLK 23 are inferred. No sibling uses `spi-gpio` for an SSC SPI IMU, so this is new ground.
+
+An alternative keeps the ADSP in charge: a work-in-progress Qualcomm SMGR IIO driver on branch [`barni2000/6.14/smgr`](https://github.com/msm8953-mainline/linux/compare/6.14/main...barni2000/6.14/smgr). It also needs QRTR patches and the binary `sns.reg`, which stock keeps in `/persist/sensors/`.
+
+**Steps (plan, nothing tried yet)**
+
+1. **Read-only pre-check on the phone.** Read `/sys/kernel/debug/pinctrl/*/pinmux-pins` for GPIO 14, 15, 20-23, 42 and 43 to see who owns them.
+2. **Magnetometer first** (lowest risk, sibling precedent). In the river device tree add an `i2c-gpio` bus on GPIO 14/15 with `memsic,mmc5603` at 0x30; enable `CONFIG_I2C_GPIO` and `CONFIG_MMC5633` (the module is not on the phone). Probe only 0x30 and 0x49, never the whole bus, because of the device at 0x1A. Leave `&i2c_4` and `&spi_6` disabled.
+3. **IMU over `spi-gpio`** on GPIO 20-23 with `st,lsm6dsm`, no interrupt at first; success is WHO\_AM\_I 0x6a and an `iio:device`. If it reads 0x00 or 0xff, check pin roles, SPI mode and supplies (the sensor regulators are unknown; `pm8953_l10` and `pm8953_l6` are guesses from the siblings).
+4. **Interrupt and mount matrix.** Add GPIO 42, then derive the mount matrix from the registry's axis map (accel 2/-1/3) and check its signs against Android.
+5. **Proximity and light.** TMD3702 needs a new driver or a new variant of an existing one; later.
+6. **Fallback** if the buses cannot be reached: the SMGR driver; first check whether the `persist` backup holds `sensors/sns.reg`.
 7. **Validate against Android** with the table below, then set the mount matrix.
+
+Keep the touch dtb (fix 4) and its `.dtb.orig` as known-good copies before any device-tree experiment.
 
 | Check | Pass condition |
 | --- | --- |
@@ -144,15 +173,17 @@ The G7's motion sensors sit behind Motorola's sensor hub, a separate microcontro
 
 The G7 is already packaged through the generic `device-qcom-msm8953`, so there is no device package to write; the work lands in the kernel and on the wiki.
 
+msm8953-mainline, pmaports and wiki work is written by Alexander himself: barni2000 does not merge AI-assisted work, and Nura's policy and wiki rules forbid AI-assisted contributions (see [docs/upstream/README.md](upstream/README.md)).
+
 | Where | What | Reviewers |
 | --- | --- | --- |
-| [msm8953-mainline/linux](https://github.com/msm8953-mainline/linux) | Sensor-hub driver, its binding and the river device-tree node, coordinated with draft PR #239 | Val Packett (river maintainer) and the MSM8953 team |
-| Upstream Linux (linux-arm-msm and linux-iio lists) | The same driver and binding, once settled in the MSM8953 tree | Kernel maintainers |
+| [msm8953-mainline/linux](https://github.com/msm8953-mainline/linux) | River sensor device-tree nodes (existing drivers `st_lsm6dsx`, `mmc5633`); a new driver only for TMD3702, later | Val Packett (river maintainer) and the MSM8953 team |
+| Upstream Linux (linux-arm-msm and linux-iio lists) | The same nodes, after the river board dts is in mainline (only with Val Packett, see [docs/upstream/kernel.md](upstream/kernel.md) section 2); a TMD3702 driver and binding if written | Kernel maintainers |
 | [Nura pmaports](https://gitlab.nura.eco/nura/pmaports) | Kernel package bump; `iio-sensor-proxy` rules if needed | Nura team |
-| Nura wiki | G7 page: sensors, install steps, the stale lk2nd note | Anyone |
+| Nura wiki | G7 page: sensors, install steps, the stale lk2nd note | Page maintainer ValPackett; any wiki editor |
 
-- [ ] Ask in the MSM8953 Matrix room whether anyone has started on the Motorola hub; other Motorola MSM8953 phones may share it
-- [ ] Open the driver against msm8953-mainline/linux
+- [ ] Ask in the MSM8953 Matrix room whether anyone has started on river's sensors or on the SMGR driver
+- [ ] Open a PR with the sensor nodes against msm8953-mainline/linux
 - [ ] Fix the wiki note that says lk2nd lacks river panel support
 
 ## Phase 4 — Community category
@@ -167,7 +198,7 @@ Categories depend on maintainer commitment, not features ([Device Categorization
 | Automatic kernel upgrades work | lk2nd loads the kernel from the rootfs, so upgrades apply on reboot | Verify |
 | Upgraded through 3 kernel releases | Test each generic kernel release on the G7 | Needs months |
 | Maintainers join release testing | Test each Nura release on the G7 | Ongoing |
-| Maintainer owns the device | You and Val Packett | Met once unlocked |
+| Maintainer owns the device | You and Val Packett | Met (unlocked 2026-12-09) |
 
 1. Agree with Val Packett and the MSM8953 maintainers that river is ready.
 2. Show each requirement above in that thread.
@@ -175,21 +206,28 @@ Categories depend on maintainer commitment, not features ([Device Categorization
 
 ## Risks and open questions
 
-The two risks that could end the G7 plan both show up in Phase 0: Motorola refusing the unlock and a touch chip Linux cannot drive.
+The two risks that could have ended the G7 plan, Motorola refusing the unlock and a touch chip Linux cannot drive, are resolved. The open risks are in Phase 2.
 
 | Risk | Effect | Fallback |
 | --- | --- | --- |
-| Replaced screen uses an unsupported touch chip | Display works, touch does not | SSH plus a USB-OTG mouse; ask Val Packett for a matching device tree |
-| Sensor hub protocol is undocumented | Phase 2 takes longer | The downstream `stml0xx` / `motosh` source is the specification |
-| Hub needs Motorola firmware loaded by Linux | A proprietary blob in the package | Check Phase 2 step 5 before writing the driver |
-| eMMC wear on a 2019 phone | Storage errors | Run the rootfs from microSD |
+| ~~Motorola rejects the unlock data~~ | Resolved: unlocked 2026-12-09 | — |
+| ~~Replaced screen uses an unsupported touch chip~~ | Resolved: Himax HX83112A on the BOE panel; patched driver and device tree (fix 4) | A kernel package upgrade needs the out-of-tree module rebuilt |
+| SSC bus mapping is inferred (SPI `0x1006` to GPIO 20-23, pin roles) | IMU does not answer, or a wrong pin role drives against the IMU's output | Magnetometer on I2C first; read pinmux first; fall back to the SMGR driver |
+| ADSP firmware or TZ owns the sensor buses | Bus contention; enabling the hardware QUP may reset the phone | Bit-bang only, keep `&i2c_4` and `&spi_6` disabled; siblings show this works for I2C |
+| Unknown "Moto dsp" device at 0x1A on SSC I2C bus 4 | A full bus scan may upset it | Probe only 0x30 and 0x49 |
+| Wrong interrupt polarity on GPIO 42/43 | Interrupt storm, boot hang | First experiment without interrupts |
+| Bad device tree stops boot | No Nura until repaired | Keep the touch dtb and `.dtb.orig`; recovery path from lk2nd not yet tested |
+| eMMC wear on a 2019 phone | Storage errors | The rootfs is on internal `userdata` now; move it to microSD if errors appear |
 | Draft PR #239 changes under you | Rebase work | Build on top of it and stay in touch with its author |
 
 **Open questions**
 
-- [ ] Does Motorola still issue unlock codes for the XT1962-4?
-- [ ] Which driver and chips sit behind the G7's sensor hub?
-- [ ] Does the packaged lk2nd include the March 2026 river panel support?
+- [x] Does Motorola still issue unlock codes for the XT1962-4? Yes: code received and bootloader unlocked on 2026-12-09.
+- [x] Which driver and chips sit behind the G7's sensor hub? No hub: LSM6DSM, MMC5603NJ and TMD3702 on the Qualcomm SSC, driven by the ADSP on stock (Phase 2).
+- [x] Does the packaged lk2nd include the March 2026 river panel support? Yes: lk2nd 23.1-r0-postmarketos from the v26.12 image detects the BOE panel and the screen works.
+- [ ] Do SSC SPI bus `0x1006` and I2C bus 4 map to GPIO 20-23 and 14/15, and does TZ block the hardware QUPs on river?
+- [ ] Which regulators feed the sensors?
+- [ ] Does river's `persist` hold `sensors/sns.reg` (needed by the SMGR route)?
 
 ## References
 
@@ -197,7 +235,8 @@ The two risks that could end the G7 plan both show up in Phase 0: Motorola refus
 - [Nura wiki: Qualcomm MSM8953 generic port](<https://wiki.nura.eco/wiki/Qualcomm_MSM8953_(qcom-msm8953)>)
 - [lk2nd PR #654: panels and touchscreens for SDM632 Motorola phones](https://github.com/msm8916-mainline/lk2nd/pull/654) and [lk2nd releases](https://github.com/msm8916-mainline/lk2nd/releases)
 - [msm8953-mainline/linux draft PR #239: Moto G7 device tree, cameras, battery](https://github.com/msm8953-mainline/linux/pull/239)
-- [Reverse engineering the Motorola sensor hub (Ristovski)](https://ristovski.github.io/posts/moto-sensorhub/)
+- [Reverse engineering the Motorola sensor hub (Ristovski)](https://ristovski.github.io/posts/moto-sensorhub/) (Moto G5 Plus; river has no such hub)
 - [Downstream kernel for river (androidblobs)](https://github.com/androidblobs/kernel_motorola_river)
+- [River sensor registry, LineageOS device tree (`sensor_def_qcomdev.conf`)](https://raw.githubusercontent.com/LineageOS/android_device_motorola_river/lineage-23.0/configs/sensors/sensor_def_qcomdev.conf)
 - [Motorola bootloader unlock site](https://motorola-global-portal.custhelp.com/app/standalone/bootloader/unlock-your-device-a)
 - [Nura Device Categorization](https://docs.nura.eco/pmaports/main/packaging/device-categorization.html)

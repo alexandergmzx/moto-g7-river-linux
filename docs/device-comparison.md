@@ -1,8 +1,12 @@
 # Device comparison
 
 > Imported from the earlier planning document "Linux mobile - IMU & Community Roadmap", tab "Device comparison", on 2026-12-10. This file is now the source; the doc is no longer updated.
+>
+> Updated 2026-12-10 with the results of the first install; see [devices/river/device.md](../devices/river/device.md) for the log.
 
 The POCO F5 is the only device with both a 3.5 mm jack and an IR blaster that also runs Nura today; the F5 Pro is the fastest phone and the best Android and ROS 2 machine; the Moto G7 is the cheap mainline test bench; the Arduino boards are robot controllers, not phones.
+
+The POCO F5 is no longer in the lab (decided 2026-12-09); its column stays for reference.
 
 # Device comparison
 
@@ -55,12 +59,12 @@ Telcel uses LTE bands 4, 7 and 66; all three phones support them.
 
 | Feature | Moto G7 | POCO F5 | POCO F5 Pro |
 | --- | --- | --- | --- |
-| Nura | Boots: mainline, generic MSM8953 port | Boots: one developer's fork, kernel 7.2.8, no commits since October 20 | Does not boot |
+| Nura | Boots: mainline, generic MSM8953 port; touch on this unit's BOE replacement panel works with a patched driver (Himax HX83112A) | Boots: one developer's fork, kernel 7.2.8, no commits since October 20 | Does not boot |
 | Best other OS | — | — | Official LineageOS (Android 17) |
-| Wi-Fi, data, SMS, GPS on Nura | Work | Work (GPS needs patched packages) | — |
+| Wi-Fi, data, SMS, GPS on Nura | Wi-Fi, LTE data and SMS work after local fixes; GPS untested | Work (GPS needs patched packages) | — |
 | Audio and 3.5 mm jack on Nura | Audio broken | Audio works; the jack is untested | No jack |
 | IR blaster | No hardware | Not working on Nura yet | Works on Android |
-| IMU | Broken; needs a sensor hub driver | Works through the SLPI | Works on Android |
+| IMU | Broken; no sensor hub: the sensors sit on the Qualcomm SSC (ADSP) buses and have no device-tree nodes yet | Works through the SLPI | Works on Android |
 | Bootloader unlock | Motorola code by email; no queue | Xiaomi approval, then about 72 hours | Xiaomi approval, then about 72 hours |
 
 ## Phones against the Arduino boards
