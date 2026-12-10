@@ -4,6 +4,8 @@ What is done and what is left on the G7, kept current. Tick items as they close 
 evidence. Priority (decided 2026-12-10): **a daily-usable phone first** (audio, battery,
 haptics), then the IMU, cameras and the rest.
 
+**Next hands-on session:** [next-session.md](next-session.md) (short list, replaced each time).
+
 Details per item: [device.md](device.md) (state, timeline), [fixes/README.md](fixes/README.md)
 (what is installed on the phone), [research notes](../../docs/research/river-subsystems-2026-12-10.md)
 (hardware, mainline status, tests, upstream route per subsystem),
