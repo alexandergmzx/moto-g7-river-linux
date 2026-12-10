@@ -174,7 +174,9 @@ driver) · **n/a** (not feasible or no hardware).
 - [ ] Kernel config in the custom kernel: `SLIMBUS`, `SLIM_QCOM_NGD_CTRL`, `MFD_MADERA`,
   `MFD_MADERA_SPI`, `MFD_CS47L35`, `SND_SOC_CS35L41_I2C`; `SND_SOC_CS47L35` is a hidden symbol
   and needs a `select` from the machine driver. **config**
-- [ ] SLIMbus controller nodes for msm8953 (NGD at `0xc140000`, BAM at `0xc104000`); the NGD
+- [x] **SLIMbus controller up, 2026-12-10** (test kernel river6, [log](logs/2026-12-10-river6-slimbus.txt)): NGD at `0xc140000` and BAM
+  at `0xc104000` exchange capabilities with the ADSP; load the NGD module before starting the
+  ADSP. Earlier plan: SLIMbus controller nodes for msm8953 (NGD at `0xc140000`, BAM at `0xc104000`); the NGD
   `disable_stream` power fix is already in mainline (099460e42aa8). No extra q6afe DAI entries
   are needed. **dts**
 - [ ] CS47L35 codec on spi_7 (IRQ GPIO 46, reset GPIO 68, MCLK2 32 kHz; the binding also
