@@ -8,7 +8,8 @@ It is local test work, not code or text for submission.
 | | |
 | --- | --- |
 | Code | Branch `river-charger3` of the kernel clone (`src/linux-msm8953`): seven upstream backports, the SMB5 series v4, and local commits adding a PMI632 entry with its safeguards. Patches: `src/patches/river-charger3/` |
-| Kernel for the test | A complete build of that branch with its own version (`7.1.3-river2-…`); never mix its modules with `river1` |
+| Kernel for the test | Built 2026-12-10: `7.1.3-river2-g97ba6d713a47` (clang 18, 818 modules, the charger module links). Never mix its modules with `river1` |
+| Files | `artifacts/river/river2/` (sums in `artifacts/SHA256SUMS`): boot image `ramboot-…img` (`557cebe0…`; cmdline with `oops=panic panic=10 modprobe.blacklist=qcom_smbx`, the charger module is not in its initramfs), `modules-…-without-charger.tar` for the phone's `/usr/lib/modules/` (the charger module removed and `depmod` rerun, so it can be loaded neither by name nor by hardware match), `qcom_smbx-…ko` (`da14d845…`) to copy to `/tmp` for the test, the dtb (`7b8ed779…`, the reviewed one) |
 | First-test limits | Float 4.20 V, charge current 1 A, input 500 mA: the values the chip already holds |
 | Reviews | Two fix rounds. Last round: one reviewer "safe to try with the plan", one "needs fixes first" with two blockers, both in the plan; they are the corrections below. History: [prototypes and reviews](../research/river-prototypes-2026-12-10.md) |
 
