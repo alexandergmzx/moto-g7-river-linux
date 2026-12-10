@@ -95,9 +95,12 @@ driver) · **n/a** (not feasible or no hardware).
 
 - **Never boot draft PR #239's `qcom_smbx` charger code on river:** it writes the float voltage
   in SMB2 encoding, which on the PMI632 means about **4.82 V** instead of 4.4 V (overcharge).
-- [ ] Battery voltage today, without a driver: PMI632 ADC `vbat_sns` (read-only). **config**
+- [x] Battery voltage today, without a driver: PMI632 ADC `vbat_sns` (read-only): 4.08 V on
+  USB, 2026-12-10 ([log](logs/2026-12-10-battery-gpu-baseline.txt)).
 - [ ] Charging baseline without a driver (read-only): `vbat_sns`, `usb_in_v_div_16` and
   `usb_in_i_uv` plugged vs unplugged, to see whether the hardware charges on its own. **config**
+  Plugged reading done: VPH_PWR 4.21 V above VBAT 4.08 V, USB 5.01 V, so the charger supplies
+  the system; unplugged reading still needed.
 - [ ] Custom kernel track set up: pmbootstrap on the PC with a local pmaports fork; the
   kernel package patched with the series below; build only, no flash yet. Needs `pmbootstrap`,
   `clang`, `lld` installed (sudo, Alexander). **config**
@@ -163,7 +166,8 @@ driver) · **n/a** (not feasible or no hardware).
 
 #### Tests with the gear on hand (no new kernel)
 
-- [ ] GPU frequency scaling: `/sys/class/devfreq/1c00000.gpu` idle vs load (read-only).
+- [ ] GPU frequency scaling: `/sys/class/devfreq/1c00000.gpu` idle vs load (read-only). Idle
+  done: `simple_ondemand`, 19.2 MHz, nine steps up to 725 MHz; load reading still needed.
 - [ ] USB OTG from SSH over Wi-Fi: flash drive, keyboard, unplug returns to device mode,
   reverse orientation; note the 1 A VBUS limit.
 - [ ] microSD: hot insert and remove, read speed, exFAT/FAT32, survives suspend.
@@ -186,6 +190,11 @@ driver) · **n/a** (not feasible or no hardware).
   [kernel.md](../../docs/upstream/kernel.md): probe, 45 s position test, 10 screen off/on
   cycles, suspend/resume, 5 cold boots, `rmmod`/`insmod`, probe with the screen off. Alexander
   writes and sends the reply himself.
+  - [x] Module and dtb built and installed (2026-12-10); clean probe, IRQ named `hx83112a`
+    ([log](logs/2026-12-10-hx83112a-luca-v1.txt)).
+  - [ ] Touch tests with the screen on (first capture ran with the panel off: no result).
+  - [ ] Check that `l10` (now unused, 0 users) is not feeding the touch chip: if touch fails
+    after ~30 s with the screen on, the dts needs the supply back.
 - [ ] **msm8953-mainline:** the river dts touch node (`himax,hx83112a` at 0x48, disabled for
   lk2nd to enable) and the Novatek node disabled. Ask barni2000 which base branch first.
   Written by Alexander ([msm8953-mainline.md](../../docs/upstream/msm8953-mainline.md)).

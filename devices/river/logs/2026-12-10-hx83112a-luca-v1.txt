@@ -1,0 +1,41 @@
+# River: Luca Weiss's HX83112A series v1 (patchwork 1149516), test log
+# 2026-12-10, Nura v26.12, kernel 7.1.3-msm8953, lk2nd 23.1
+# Status: IN PROGRESS. Probe passes; touch tests not yet run (panel was off).
+
+## Installed (desktop -> phone, by Alexander)
+module  /lib/modules/7.1.3-msm8953/updates/himax_hx83112b.ko
+        2de9ee34879b74d6a7a98cc371419ecc16add87ea8248dec7a4cadf939763262
+        = artifacts/river/himax_hx83112b-luca-v1-7.1.3.ko (patches 1/3 + 2/3; ID-table hunk hand-backported)
+dtb     /boot/sdm632-motorola-river.dtb and /boot/dtbs/qcom/sdm632-motorola-river.dtb
+        8f7e06e18a78cb82231e778d609c398256ecfaedceffffc2fdbb8e17d27cefb5
+        = devices/river/fixes/dt/river-himax-hx83112a-nol10.dts (no regulator-always-on/boot-on on l10)
+
+## Probe (boot, uptime 1 min)
+[    0.550347] l10: Bringing 0uV into 2800000-2800000uV
+[    0.588191] i2c_qup 78b7000.i2c: using default clock-frequency 100000
+[   11.149225] himax_hx83112b: loading out-of-tree module taints kernel.
+[   11.149260] himax_hx83112b: module verification failed: signature and/or required key missing - tainting kernel
+[   11.310787] input: Himax Touchscreen as /devices/platform/soc@0/78b7000.i2c/i2c-0/0-0048/input/input3
+No errors from the driver. IRQ line name shows the hx83112a chip data is in use:
+ 72:   16   0 0 0 0 0 0 0  msmgpio  65 Edge      hx83112a
+/proc/bus/input/devices: Name="Himax Touchscreen", Sysfs=.../78b7000.i2c/i2c-0/0-0048/input/input3, Handlers=event3
+
+## 45 s position test, attempt 1: NOT A RESULT
+evtest /dev/input/event3 for 45 s: 0 touch events, IRQ count stayed at 16.
+At the time the panel was off: card0-DSI-1 "connected Off disabled", backlight bl_power 4.
+The chip only answers while the panel is on, so this attempt does not count. Repeat with the
+screen on.
+
+## Open question: l10 now unused
+regulator_summary after boot: both l10 entries show use 0, open 0, enabled 0 (2.8 V set).
+With always-on removed, regulator late cleanup may switch l10 off ~30 s after boot. If touch
+then fails with the screen on, l10 likely feeds the touch AVDD and the river dts needs a supply
+(or keeps always-on); Luca's binding has no supply properties for this chip.
+
+## Remaining checklist (docs/upstream/kernel.md)
+[ ] 45 s position test, screen on (count positions; corners reach 0..1079 / 0..2269 or similar)
+[ ] 10 screen off/on cycles, touch after each
+[ ] suspend/resume (s2idle), touch after
+[ ] 5 cold boots, touch after each
+[ ] rmmod / insmod with screen on
+[ ] probe with screen off (insmod while off, then screen on)

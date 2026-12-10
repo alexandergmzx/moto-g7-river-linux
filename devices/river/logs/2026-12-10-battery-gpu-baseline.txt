@@ -1,0 +1,24 @@
+# River: battery, charger and GPU baseline without a battery driver (read-only)
+# 2026-12-10, Nura v26.12, kernel 7.1.3-msm8953, USB cable to the desktop, screen off
+
+## PMI632 ADC5 (/sys/bus/iio/devices/iio:device1, 200f000.spmi:pmic@2:adc@3100)
+in_voltage_vbat_sns_input       4079388   (uV)  battery 4.08 V
+in_voltage_vph_pwr_input        4209018   (uV)  system rail above VBAT: charger is supplying
+in_voltage_usb_in_v_div_16_input 5008640  (uV)  USB in 5.01 V
+in_voltage_usb_in_i_uv_input    24783     raw sense voltage; scaling to mA not known yet
+in_temp_chg_temp_input          23537     (m°C)
+in_temp_die_temp_input          25390     (m°C)
+in_temp_bat_id_input            1328265   (bat_id channel; value as read)
+in_voltage_vref_1p25_input      1250021
+## Power supply class
+only tcpm-source-psy-...typec@1500: online 1, type USB. No battery or charger supply.
+## Thermal zones (m°C)
+cpu0..7 28400-29100, gpu 28100, pmi632 37000, pm8953 27774
+## GPU devfreq (/sys/class/devfreq/1c00000.gpu)
+governor simple_ondemand; cur 19200000 at idle
+available 19.2 133.3 216 320 400 510 560 650 725 MHz
+## Sleep
+/sys/power/state: freeze mem disk; mem_sleep: [s2idle]
+## Still to do
+Unplugged reading of the same channels (needs someone to pull the cable; SSH over Wi-Fi).
+GPU under load: watch cur_freq while running a GL app.

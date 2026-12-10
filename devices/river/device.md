@@ -94,6 +94,7 @@ are floor values, not the phone's limits.
 | 2026-12-09 | SMS to own number sent and received (Chatty); call to *264 connected (no audio) |
 | 2026-12-09 | 2G/3G/4G each tested; see Network |
 | 2026-12-10 | Patched dtb also installed at `/boot/dtbs/qcom/` (stock kept as `.orig`) so package upgrades cannot revert touch |
+| 2026-12-10 | Testing Luca Weiss's HX83112A series v1: his module (`2de9ee34`) and a dtb without `l10` always-on (`8f7e06e1`) installed in `updates/` and both dtb paths; clean probe. `river-apply-fixes.sh --check` reports fix 4 as different until a version is chosen |
 | 2026-12-09 | Decision: the POCO F5 (marble) leaves the lab; the G7 is the development phone |
 
 ## Backups
