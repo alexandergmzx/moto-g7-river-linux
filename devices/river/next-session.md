@@ -50,7 +50,7 @@ Three test kernels are built; files and sums under `artifacts/river/`. None is i
 
 | Kernel | Carries | First thing to do with it |
 | --- | --- | --- |
-| `river2` (`7.1.3-river2-g97ba6d713a47`) | The charger driver | **Read [charger-first-test.md](../../docs/guides/charger-first-test.md) and approve its register list.** Then the supervised 10-minute test: pre-flight reads, load armed, confirmation loop on the phone, unload, check that Motorola's fastboot still charges. You at the desk the whole time |
+| `river2` (`7.1.3-river2-g97ba6d713a47`) | The charger driver | **Read the one-page [charger-approval.md](../../docs/guides/charger-approval.md)** (full plan: [charger-first-test.md](../../docs/guides/charger-first-test.md)) and decide. Then the supervised 10-minute test: pre-flight reads, load armed, confirmation loop on the phone, unload, check that Motorola's fastboot still charges. You at the desk the whole time |
 | `river3` (`7.1.3-river3-g0c16db04294b`) | Sleep statistics node (module blacklisted), fuel gauge with a follow-the-current mode (off by default), `i2c_2` enabled with no devices | See the list below |
 | `river1` | What ran on 2026-12-10 | Reference |
 
