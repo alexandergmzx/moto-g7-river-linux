@@ -42,3 +42,13 @@ ad52b1b846f312f08a0bfa6eb6742e581f975f3b1a9437e348d6b7611b664e25  river/river6/I
 2a4198eeb84444eccb3de06271298cc6fd55dad5851f076877fdd3088c3fea28  river/river6/modules-7.1.3-river6-g8d408a88a564.tar
 6c0f2ce7937688a2652d84193a3fea7fa6142de1233d5ae51bdb52cda2648508  river/river6/ramboot-7.1.3-river6-g8d408a88a564.img
 1a700f073836c142c6a1382bd0a01c4141ddd80365e0c665232a258d01a22304  river/river6/sdm632-motorola-river.river6.dtb
+b44ca27d2915c5329d81f9eabd95ed228918b85a6403d08222debb767c14c644  river/river7/config-7.1.3-river7
+48f21da8595fbf1124cbe6835a6a95cc21ba9440e6ef54bf2c603f8d0a9524b2  river/river7/Image.gz-7.1.3-river7-g7ef15a8cc294
+0f4f11010a95e30df99054ae706068afd83e7d511fe76ade37f990c0df895d0f  river/river7/modules-7.1.3-river7-g7ef15a8cc294.tar
+36b57e9369a5fe15d25802843584763534bd8f4644611a1b4bc9d88977dcf656  river/river7/ramboot-7.1.3-river7-g7ef15a8cc294.img
+f6683f955a8a9308e5468f2df278c4ffce9976279462b1cfd392836c132df2a2  river/river7/sdm632-motorola-river.river7.dtb
+eb6bf861bbe3839e1b6bcbf85ed42b0f7535f20359f05e6f7d6ae9163f37c513  river/river8/config-7.1.3-river8
+a7d7879e26d3a7ab0437256a53640d3b4a4fc7d8d24389b31ab94bcc23ab2b83  river/river8/Image.gz-7.1.3-river8-g8f07a824dc95
+d69b83332f4cec77a1a47e40e4e4cbf382dd45e67f1f9b6706579adbf1ea336e  river/river8/modules-7.1.3-river8-g8f07a824dc95.tar
+563ce3dbb77617b0e6bc2a9adf7f1d53ec382f370ead6a43f86ee020d308a2e0  river/river8/ramboot-7.1.3-river8-g8f07a824dc95.img
+2981ccdf8ca6ac4a04af871a8aaf49622733c2246a46852fdc1b3bc2bd534cdf  river/river8/sdm632-motorola-river.river8.dtb
