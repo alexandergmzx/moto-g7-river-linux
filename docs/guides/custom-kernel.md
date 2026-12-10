@@ -1,0 +1,109 @@
+# Custom kernel for river (plan, not yet run)
+
+Battery percentage, charging state, the torch and later haptics and audio all need kernel
+code that Nura v26.12's kernel (msm8953-mainline `v7.1.3-r0`) does not carry. This guide
+sets up a build of that same kernel with pending upstream series added, on the PC. Nothing
+here has been run yet (2026-12-10); each section says what is still unknown.
+
+Background for every series below: [river-subsystems-2026-12-10.md](../research/river-subsystems-2026-12-10.md).
+Track: [worklist.md](../../devices/river/worklist.md), Track 1.
+
+## Rules that apply to this track
+
+- **Never boot draft PR #239's `qcom_smbx` PMI632 entry on river.** It programs the float
+  voltage in SMB2 encoding, about 4.82 V on the PMI632 instead of 4.4 V. Any charger build
+  must use the PMI632 encoding (3.6 V + 10 mV per step) and be checked by reading the
+  register back before the battery is left on the charger.
+- Leave `pmi632_vib` disabled (river's vibrator is the AW8691, not the PMIC).
+- No kernel package upgrade on the phone until the touch module is rebuilt (fix 4).
+- The first boots are RAM-only (`fastboot boot` from lk2nd), never a flash. A flash or a
+  package install on the phone needs Alexander's yes, like every other write.
+
+## 1. Tools on the PC (Alexander, needs sudo)
+
+    sudo apt install git clang lld llvm make bc flex bison libssl-dev libelf-dev \
+        dwarves python3-venv b4 shellcheck git-filter-repo
+    pipx install pmbootstrap        # or: python3 -m venv ~/.venvs/pmb && ~/.venvs/pmb/bin/pip install pmbootstrap
+
+`dwarves` provides `pahole`; the kernel config needs it (see
+[building-the-touch-module.md](building-the-touch-module.md)). Nura's kernel was built with
+clang 23.1.6; for an image that only replaces the kernel the PC's clang version does not
+need to match, but out-of-tree modules (the touch module) must be rebuilt against the new
+kernel either way.
+
+Open question: whether pmbootstrap can point at Nura's renamed pmaports and image server
+(`gitlab.nura.eco`, `images.nura.eco`) without changes. Check `pmbootstrap init` against a
+local clone before relying on it; if it cannot, use route B.
+
+## 2. Sources
+
+    scripts/upstream-clone.sh linux-msm8953     # msm8953-mainline/linux into src/linux-msm8953
+    git -C src/linux-msm8953 checkout -b river-custom v7.1.3-r0
+    zcat /proc/config.gz > src/config-7.1.3-msm8953     # run on the phone, copy over SSH
+
+Fetch the series with `b4` into `src/patches/` (git-ignored), one folder each, and record
+the message IDs in this guide when done:
+
+| Series | Version | What river gets | Expected trouble |
+| --- | --- | --- | --- |
+| QGauge fuel gauge, Val Packett | v1, 2026-11-12, 5 patches, changes requested | `qcom_qg` driver, ADC5 100k NTC, `bat_therm` channel, `fuel-gauge@4800` node | v1 needs OCV tables; no coulomb counting; watch for v2 |
+| SMB5 for `qcom_smbx`, Robin Snyders | v4, 2026-08-20, 2 patches | SMB5 generation support | No PMI632 entry: a local one with the correct float-voltage encoding is needed |
+| PMI632 flash LED, Konrad Dybcio | 2026-12-02 (patchwork 1229749) | Torch and camera flash | Small; probably applies cleanly |
+| HX83112A touch, Luca Weiss | v1 (patchwork 1149516) | Touch in-tree, no out-of-tree module | ID-table hunk needs the hand backport already in `src/patches/hx83112a-v1/work/` |
+
+    b4 am -o src/patches/qgauge-v1 <message-id>
+    git -C src/linux-msm8953 am ../patches/qgauge-v1/*.mbx
+
+Apply in the order above; commit any hand fixes separately in `src/linux-msm8953` so they can be
+listed in the test reports.
+
+## 3. River device tree
+
+Start from `devices/river/fixes/dt/river-himax-hx83112a.dts` (the running touch fix) and add:
+
+- `battery: battery { compatible = "simple-battery"; ... }`: 3000 mAh
+  (`charge-full-design-microamp-hours = <3000000>`), 3.4 to 4.4 V,
+  `constant-charge-current-max-microamp = <1500000>`, and `ocv-capacity-celsius` plus
+  `ocv-capacity-table-N` converted from Motorola's `qg-batterydata-jg30-*.dtsi`
+  (6 temperatures × 56 points). The conversion script is still to write
+  (`scripts/`, Python, from the downstream LineageOS kernel tree).
+- `&pmi632_qgauge { monitored-battery = <&battery>; status = "okay"; }`.
+- Charger node only once a PMI632 entry with the right encoding exists.
+- Flash LED node per Konrad's binding, with river's downstream current limits.
+
+## 4. Build
+
+Route A, pmbootstrap: a local pmaports fork, the kernel package
+`device/community/linux-postmarketos-qcom-msm8953` pointed at `src/linux-msm8953`, then
+`pmbootstrap build --src=src/linux-msm8953 linux-postmarketos-qcom-msm8953`. This yields an
+installable package, which is what a daily phone needs eventually.
+
+Route B, plain cross build (no pmbootstrap, useful first):
+
+    cd src/linux-msm8953
+    cp ../config-7.1.3-msm8953 .config
+    scripts/config -m BATTERY_QCOM_QG -m LEDS_QCOM_FLASH -e CHARGER_QCOM_SMB2   # names to confirm per series
+    make ARCH=arm64 LLVM=1 olddefconfig
+    make ARCH=arm64 LLVM=1 -j32 Image.gz dtbs modules
+
+Set `LOCALVERSION` so the new kernel cannot be confused with Nura's (`-river1`); its
+modules then install to their own `/lib/modules/` folder and leave Nura's alone.
+
+## 5. First boot: RAM only
+
+lk2nd can boot an Android boot image from RAM with `fastboot boot`; nothing is written. Build
+one from `Image.gz`, the river dtb and Nura's current initramfs (copied from the phone's
+`/boot`), with the same command line as the running system (`/proc/cmdline`). The modules
+must be reachable: either copied to the phone under the new version first (a write on the
+phone, needs a yes) or built in (`=y`) for the drivers under test.
+
+Still unknown: whether lk2nd 23.1 on river accepts `fastboot boot` with an appended dtb and
+which header version it wants; try it with an unchanged kernel first.
+
+## 6. Tests
+
+Per series, from the research notes: `upower -d` and the Phosh percentage, charge and
+discharge state, temperature plausible, capacity after a screen-off rest; torch on and off
+from the quick settings; then a reboot back into Nura's own kernel to confirm nothing on
+disk changed. Results go to `devices/river/logs/` and the worklist; `Tested-by` replies are
+written by Alexander.

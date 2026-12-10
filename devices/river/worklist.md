@@ -104,6 +104,7 @@ driver) · **n/a** (not feasible or no hardware).
 - [ ] Custom kernel track set up: pmbootstrap on the PC with a local pmaports fork; the
   kernel package patched with the series below; build only, no flash yet. Needs `pmbootstrap`,
   `clang`, `lld` installed (sudo, Alexander). **config**
+  Plan written: [custom-kernel.md](../../docs/guides/custom-kernel.md); tools not installed yet.
 - [ ] Fuel gauge: Val Packett's QGauge series v1 (changes requested; v2 pending) in the custom
   kernel; river battery node (3000 mAh, 3.4-4.4 V) with OCV tables converted from Motorola's
   `qg-batterydata-jg30-*` (6 temperatures × 56 points). **dts+drv**
