@@ -10,6 +10,7 @@ to a phone need Alexander's yes first (lab safety rules).
 | [backups.md](backups.md) | `scripts/backup-modem.sh` with `fastboot fetch`, what the 2026-12-09 backup holds, and the no-restore rule |
 | [modem-and-sim.md](modem-and-sim.md) | Modem fixes in symptom order, SIM PIN, Telcel data, SMS, bands and 2G/3G/4G results |
 | [building-the-touch-module.md](building-the-touch-module.md) | Building the patched Himax module on the phone against the running kernel |
+| [river9-session.md](river9-session.md) | Session sheet for first sound: river9, codec over SPI, SLIMbus, the tone generator, then playback measured on the PC first |
 | [audio-plan.md](audio-plan.md) | River audio bring-up: milestones from codec control to Phosh, merged from three draft plans after two reviews |
 | [slimbus-first-test.md](slimbus-first-test.md) | First audio step: bring up only the SLIMbus controller and check that the codec answers on the bus, with test kernel river6. Not yet run |
 | [charger-approval.md](charger-approval.md) | One page: what the charger test changes, what protects the battery, what does not, and what Alexander approves step by step |

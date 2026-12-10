@@ -215,3 +215,11 @@ Serial: everything on the one phone, 3-4 kernels per session.
   (4) the screen rotates; (5) vibration on notification and keyboard; (6) one kernel carries
   all of it plus gauge and touch, with a tested way back; (7) everything that worked on
   2026-12-10 still works (Wi-Fi, LTE, SMS, touch, sleep near 30 mA).
+
+## Status log
+
+- 2026-12-10, unattended block 0 done ([reports and reviews](research/river-block0-2026-12-10.md)):
+  river9 (audio M0) built, session sheet corrected ([river9-session.md](guides/river9-session.md));
+  camera driver sources on branch `river-camera-src` (S5K4H7, S5K5E9, OV12A10, LC898217XC build
+  on 7.1.3); sensor pin table with confidences (D0); river10 with an AW8691 driver (E1); river11
+  daily kernel (G1); GPS readiness read-only (C1); notes refreshed (H). Nothing new ran on the phone.
