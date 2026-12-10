@@ -114,6 +114,7 @@ are floor values, not the phone's limits.
 | 2026-12-10 | lk2nd built with `LK2ND_FORCE_FASTBOOT=1` started from RAM out of Motorola's fastboot: hands-free way into lk2nd's fastboot. `fastboot continue` booted Nura's own kernel, which is what runs now |
 | 2026-12-10 | Put in Motorola's fastboot to charge (battery 4.045 V at rest); booted back into Nura after about a minute, 4.049 V, so no real charge yet |
 | 2026-12-10 | In Motorola's fastboot again to charge (4.046 V at rest when entering). Leave for an hour or more; back with `fastboot reboot`. The Power key there selects START and boots |
+| 2026-12-10 | Back from 95 min in Motorola's fastboot (`fastboot reboot`): battery rests at 4.092 V, charging had finished ("Battery OK"). Full for the bootloader is about 80 % of the cell's design capacity (4.20 V float; the cell allows 4.40 V) |
 | 2026-12-09 | Decision: the POCO F5 (marble) leaves the lab; the G7 is the development phone |
 
 ## Backups
@@ -145,7 +146,7 @@ boot did not write `modemst1`/`modemst2`.
 | GPS | | |
 | Audio | | Broken (known) |
 | Battery level | Works | Not in Nura's kernel. Works in the test kernel 7.1.3-river1 (QGauge series): 79 %, voltage, current, temperature; the percentage only updates from resting samples |
-| Charging | Works | **Does not charge under Linux**: the charger is disabled from the hand-over on, USB only powers the phone. Charges in Motorola's fastboot (`sudo reboot bootloader`, back with `fastboot reboot`). Needs a charger driver |
+| Charging | Works | **Does not charge under Linux**: the charger is disabled from the hand-over on, USB only powers the phone. Charges in Motorola's fastboot (`sudo reboot bootloader`, back with `fastboot reboot`): about 1.5 h from half, up to 4.09 V at rest, about 80 % of the design capacity. Needs a charger driver |
 | Torch / flash LED | Works | Not in Nura's kernel. Torch works in the test kernel (PMI632 flash series); strobe untested |
 | Suspend | | s2idle works (55 min, Power key wakes; two presses needed to get the screen), but drains up to about 7 %/h. USB plugged wakes it at once |
 | microSD | | Works, UHS SDR104, 74 MB/s read |

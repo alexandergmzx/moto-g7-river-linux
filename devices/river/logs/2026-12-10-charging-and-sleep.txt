@@ -67,3 +67,14 @@ lk2nd 23.1 built on the PC with LK2ND_FORCE_FASTBOOT=1 LK2ND_QCDTBS= (ST arm-non
   fastboot continue -> Nura boots normally (7.1.3-msm8953).
 Nothing written. So: reboot bootloader -> fastboot boot <that lk2nd> -> fastboot boot <test
 kernel image>, without touching the phone.
+
+## 95 minutes in Motorola's fastboot
+Resting battery voltage under Nura (USB plugged, 0 mA): 4045911 uV before, 4091652 uV after
+(+46 mV). The fastboot screen changed from "Battery OK (Charging)" to "Battery OK" before the
+end. The first value of the day, before any test, was 4.08 V.
+=> The bootloader charges to completion and stops with the battery resting near 4.09 V. That
+   fits the 4.20 V float in the chip (0x1070 = 0x3c) and a cell that sags under load: about
+   80 % of the design capacity of a 4.40 V cell, which is also what the fuel gauge said
+   (78-79 %). Not proven: the bootloader's own termination settings were not read.
+After the boot: 1006 47, 1042 00, 1070 3c, 1061 14, 1370 0a, 1340 00 (disabled again);
+chg_temp 30 degC.
