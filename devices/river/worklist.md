@@ -262,6 +262,9 @@ driver) · **n/a** (not feasible or no hardware).
 
 #### SIM-dependent (weekend)
 
+- [x] GPS readiness, read-only (2026-12-10, [log](logs/2026-12-10-gps-readiness.txt)): ModemManager
+  1.25.95 offers gps-raw/nmea and both A-GPS modes with XTRA; memshare loaded; geoclue has the
+  modem source. Without a SIM the modem stays `failed: sim-missing`, so the outdoor test needs the SIM.
 - [ ] GPS outdoors (memshare, which the modem's GPS needs, is already loaded):
   `mmcli -m any --location-enable-gps-nmea`, time to first fix; engine lock
   (`qmicli -d qrtr://0 --loc-set-engine-lock=none`) and XTRA injection if needed; geoclue and

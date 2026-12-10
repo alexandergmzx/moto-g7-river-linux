@@ -1,0 +1,18 @@
+# River: GPS readiness, read-only (Track C1 of docs/feature-roadmap.md)
+# 2026-12-11, Nura's own kernel 7.1.3-msm8953, no SIM in the phone.
+
+ModemManager 1.25.95; modem /org/freedesktop/ModemManager1/Modem/0 [QUALCOMM INCORPORATED],
+primary port qrtr0 (qmi), rmnet_ipa0 (net).
+State: failed, reason sim-missing, power state off.
+Location capabilities: 3gpp-lac-ci, gps-raw, gps-nmea, agps-msa, agps-msb; signals: no.
+GPS: refresh rate 3600 s; supported assistance: xtra; assistance servers
+  https://xtrapath1.izatcloud.net/xtra3grcej.bin (and xtrapath2, xtrapath3).
+Kernel side: qrtr, qrtr_smd, qcom_memshare and qmi_helpers loaded; reserved memory gps@93000000
+(2048 KiB) in the boot log.
+geoclue: active; /etc/geoclue/geoclue.conf enables [modem-gps], [network-nmea], [3g], [wifi]
+(ichnaea), and the agent whitelist includes sm.puri.Phosh.
+
+=> Nothing to build for GPS. Blocker: the modem refuses to start without a SIM ("failed:
+   sim-missing"), so every GPS step waits for the SIM (weekend session, Track C2).
+Note for scripts/redact.sh: its phone-number rule also masks 10-digit hex strings such as
+memory addresses in dmesg (seen here on the reserved-memory line).
