@@ -10,5 +10,5 @@ to a phone need Alexander's yes first (lab safety rules).
 | [backups.md](backups.md) | `scripts/backup-modem.sh` with `fastboot fetch`, what the 2026-12-09 backup holds, and the no-restore rule |
 | [modem-and-sim.md](modem-and-sim.md) | Modem fixes in symptom order, SIM PIN, Telcel data, SMS, bands and 2G/3G/4G results |
 | [building-the-touch-module.md](building-the-touch-module.md) | Building the patched Himax module on the phone against the running kernel |
-| [custom-kernel.md](custom-kernel.md) | Plan for a river kernel with the pending battery, charger, flash and touch series; RAM-only first boot (not yet run) |
+| [custom-kernel.md](custom-kernel.md) | Plan for a river kernel with the pending battery, charger, flash and touch series; RAM-only first boot. Sources ready, not yet built for arm64 |
 | [upgrading-river.md](upgrading-river.md) | `apk upgrade` without losing the fixes: what the kernel package owns, the hold, the check before reboot |

@@ -108,7 +108,10 @@ driver) · **n/a** (not feasible or no hardware).
 - [ ] Custom kernel track set up: pmbootstrap on the PC with a local pmaports fork; the
   kernel package patched with the series below; build only, no flash yet. Needs `pmbootstrap`,
   `clang`, `lld` installed (sudo, Alexander). **config**
-  Plan written: [custom-kernel.md](../../docs/guides/custom-kernel.md); tools not installed yet.
+  Plan written: [custom-kernel.md](../../docs/guides/custom-kernel.md). 2026-12-10: sources
+  ready on branch `river-custom` (QGauge, PMI632 flash, HX83112A, river dts), drivers
+  compile-tested, river dtb builds and the stock one reproduces Nura's byte for byte. Missing:
+  an arm64 compiler on the desktop (clang install, or allow the kernel.org cross gcc).
 - [ ] Fuel gauge: Val Packett's QGauge series v1 (changes requested; v2 pending) in the custom
   kernel; river battery node (3000 mAh, 3.4-4.4 V) with OCV tables converted from Motorola's
   `qg-batterydata-jg30-*` (6 temperatures × 56 points). **dts+drv**
@@ -165,6 +168,8 @@ driver) · **n/a** (not feasible or no hardware).
 
 - [ ] Konrad Dybcio's PMI632 flash series (2026-12-02) in the custom kernel,
   `CONFIG_LEDS_QCOM_FLASH=m`, a river node (torch about 100 mA, flash about 625 mA). **dts+drv**
+  2026-12-10: applies cleanly to `v7.1.3-r0` and compiles; river node in the local dts
+  (channel 1, flash 625 mA, torch 100 mA, timeout 1.28 s, from Motorola's river overlay).
 - [ ] Tests: torch on and off, flash strobe with timeout, Phosh torch toggle.
 - [ ] Upstream: `Tested-by` from river (PMI632 on SDM632 is a second SoC for it).
 

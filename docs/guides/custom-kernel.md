@@ -1,12 +1,25 @@
-# Custom kernel for river (plan, not yet run)
+# Custom kernel for river (sources ready, not yet built for arm64)
 
 Battery percentage, charging state, the torch and later haptics and audio all need kernel
 code that Nura v26.12's kernel (msm8953-mainline `v7.1.3-r0`) does not carry. This guide
 sets up a build of that same kernel with pending upstream series added, on the PC. Nothing
-here has been run yet (2026-12-10); each section says what is still unknown.
+here has been booted yet; see the status below.
 
 Background for every series below: [river-subsystems-2026-12-10.md](../research/river-subsystems-2026-12-10.md).
 Track: [worklist.md](../../devices/river/worklist.md), Track 1.
+
+## Status (2026-12-10, night)
+
+Done on the desktop, no phone involved:
+
+| Step | Result |
+| --- | --- |
+| Patches | Fetched from lore.kernel.org (`/all/<message-id>/t.mbox.gz`; patchwork and lore search refuse scripts) into `src/patches/{qgauge-v1,smb5-v4,pmi632-flash-v1}/`, replies dropped, full threads kept as `thread.mbox` |
+| Branch | `src/linux-msm8953`, branch `river-custom` from `v7.1.3-r0`: QGauge 5/5 (2/5 needed `-C1`, a newer Makefile line), PMI632 flash 3/3 clean, Luca's HX83112A binding and driver (ID table by hand), SMB5 binding only, one backport commit, one local river dts commit. Exported to `src/patches/river-custom-series/` |
+| SMB5 driver (2/2) | **Not applied**: 12 of 36 hunks reject; it is based on newer `qcom_smbx` changes in linux-next. Needs those prerequisites first. Charger stays out until then (and the PMI632 float-voltage rule above applies) |
+| Compile test | x86 `COMPILE_TEST`, gcc, `W=1`: `qcom_qg`, `qcom-spmi-adc5`, `leds-qcom-flash`, `himax_hx83112b` build with no warnings after one backport (`devm_kzalloc_obj` → `devm_kzalloc`) |
+| Device tree | `make ARCH=arm64 qcom/sdm632-motorola-river.dtb` works with the host tools; unmodified `v7.1.3-r0` reproduces Nura's stock dtb byte for byte (`756cca29…`). With the local commit (battery + OCV, QGauge, flash LED at 625 mA flash / 100 mA torch from Motorola's overlay, HX83112A touch) it builds with no `W=1` warnings |
+| Full arm64 kernel | Not built: needs a cross compiler. The kernel.org gcc 16.2 aarch64 build was downloaded and verified against kernel.org's `sha256sums.asc`, but running it was not allowed in the unattended session; the alternative is the `clang lld llvm` install in section 1 |
 
 ## Rules that apply to this track
 
@@ -14,7 +27,7 @@ Track: [worklist.md](../../devices/river/worklist.md), Track 1.
   voltage in SMB2 encoding, about 4.82 V on the PMI632 instead of 4.4 V. Any charger build
   must use the PMI632 encoding (3.6 V + 10 mV per step) and be checked by reading the
   register back before the battery is left on the charger.
-- Leave `pmi632_vib` disabled (river's vibrator is the AW8691, not the PMIC).
+- Leave `pmi632_vib` disabled (river's vibrator is an AW8691 or a DRV2624 on i2c_2, not the PMIC).
 - No kernel package upgrade on the phone until the touch module is rebuilt (fix 4).
 - The first boots are RAM-only (`fastboot boot` from lk2nd), never a flash. A flash or a
   package install on the phone needs Alexander's yes, like every other write.
@@ -41,8 +54,13 @@ local clone before relying on it; if it cannot, use route B.
     git -C src/linux-msm8953 checkout -b river-custom v7.1.3-r0
     zcat /proc/config.gz > src/config-7.1.3-msm8953     # run on the phone, copy over SSH
 
-Fetch the series with `b4` into `src/patches/` (git-ignored), one folder each, and record
-the message IDs in this guide when done:
+Series and message IDs (cover letters; `b4 am <id>` or lore's `t.mbox.gz` gets the thread):
+
+- QGauge v1: `20261112170841.2189322-1-val@packett.cool`
+- SMB5 v4: `20260820-submit-qcom-smbx-send-v1-v4-0-818dabb2771e@snyders.xyz`
+- PMI632 flash v1: `20261202-topic-pmi632_flash-v1-0-b4a092729377@oss.qualcomm.com`
+- HX83112A v1: patchwork series 1149516 (mboxes in `src/patches/hx83112a-v1/`)
+
 
 | Series | Version | What river gets | Expected trouble |
 | --- | --- | --- | --- |
