@@ -2,8 +2,8 @@
 
 Read-only research into what is left on river after the first install: hardware (from Motorola's
 downstream kernel and device configs), mainline status, what river lacks, effort, checks, tests and
-upstream routes. Each area was cross-checked by a second reader; corrections follow each area.
-These are notes for planning, not text for submission upstream. The worklist is
+upstream routes. Each area was cross-checked by a second reader; its corrections follow each area
+and take precedence. These are notes for planning, not text for submission upstream. The worklist is
 [devices/river/worklist.md](../../devices/river/worklist.md).
 
 
@@ -757,10 +757,42 @@ zcat /proc/config.gz | grep MEDIA_RADIO
 - Is Val Packett's AW8691 adaptation of the AW8695 driver published anywhere? It is not in valpackett/linux branch 'river'. What is the exact DT compatible in Luca Weiss's 2022 AW8695 binding? lore.kernel.org was not readable from here.
 - Is the msm8953 SLIMbus NGD hardware version actually v1.5.0? The FP3 work assumes it and it works there; downstream only says qcom,ea-pc = <0x200>.
 
-### Cross-check
+### Cross-check (takes precedence)
 
-_Not finished when these notes were written._
+12 claims confirmed, 5 refuted or unverifiable.
 
+- **refuted** (Nura kernel config): CONFIG_SLIMBUS, CONFIG_MFD_MADERA and CONFIG_SND_SOC_CS35L41_I2C are unset. Enabling SLIMBUS, SLIM_QCOM_NGD_CTRL, MFD_MADERA, MFD_MADERA_SPI, MFD_CS47L35, SND_SOC_CS47L35 and SND_SOC_CS35L41_I2C is a config-only step.
+  **Correction:** The unset symbols are confirmed (https://gitlab.nura.eco/nura/pmaports/-/raw/main/device/community/linux-postmarketos-qcom-msm8953/config-postmarketos-qcom-msm8953.aarch64). The step is not config-only, though. SND_SOC_CS47L35 and SND_SOC_MADERA are hidden tristates with no prompt (https://raw.githubusercontent.com/torvalds/linux/master/sound/soc/codecs/Kconfig, around line 1129). Only SND_SOC_ALL_CODECS implies them, or a machine-driver Kconfig select, so a defconfig line alone gets dropped. The machine-driver Kconfig (apq8016_sbc or a new river card) must select or imply SND_SOC_CS47L35. The list is also missing two symbols: REGULATOR_ARIZONA_MICSUPP (the CS47L35 MFD registers madera-micsupp, which supplies MICVDD and the micbiases) and GPIO_MADERA. MFD_CS47L35 is a bool that depends on MFD_MADERA (https://raw.githubusercontent.com/torvalds/linux/master/drivers/mfd/Kconfig).
+
+- **refuted** (SLIMbus disable_stream fix): The disable_stream fix exists only in llg179's AI-co-authored fork (693f4e5c99f6), so it is unusable for an upstreamable route.
+  **Correction:** A human-authored equivalent is in mainline: "slimbus: qcom-ngd-ctrl: Implement disable_stream callback" by Viken Dadhaniya (Qualcomm), signed off by Srinivas Kandagatla, commit 099460e42aa8c2ff941d2650a047937073ef9f7f, committed 2026-10-02 (https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=099460e42aa8c2ff941d2650a047937073ef9f7f). Upstream master (7.4-rc6) has qcom_slim_ngd_disable_stream at line 1094. The fork's v7.1.3-r0 does not have it (only enable_stream, at line 996). Cherry-pick or backport the upstream commit, or wait for the fork to rebase. The llg179 commit 693f4e5c99f6 does carry an AI co-author trailer.
+
+- **refuted** (q6afe DT entries): River needs q6afedai dai entries for SLIMBUS_0_RX/TX in msm8953.dtsi.
+  **Correction:** Not needed. q6afe-dai.c registers every port, SLIMbus included, from q6dsp_audio_ports_set_config(). of_q6afe_parse_dai_data() only reads DT children for MI2S qcom,sd-lines (https://raw.githubusercontent.com/torvalds/linux/master/sound/soc/qcom/qdsp6/q6afe-dai.c, lines 1072-1170). db820c uses SLIMBUS_6_RX and SLIMBUS_0_TX without any q6afedai dai@ entries. What is actually needed: q6slim_set_channel_map (line 451) needs the slave channel numbers. The machine driver must call snd_soc_dai_get_channel_map() on the codec DAI and then set_channel_map() on the CPU DAI, as apq8096.c does at lines 39-82. So the new Madera SLIMbus DAI ops must implement get_channel_map (downstream madera-slimbus.c has madera_get_channel_map at line 421).
+
+- **refuted** (CS47L35 DT details): Binding supplies are AVDD, DBVDD1, CPVDD1, DCVDD and MICVDD. The downstream properties (cirrus,micbias1/2, cirrus,gpio-defaults, inmode, out-mono) can be carried over. Getting DCVDD wrong in DT could stress the codec.
+  **Correction:** (1) For cirrus,cs47l35 the mainline binding also requires SPKVDD-supply, DBVDD2-supply and CPVDD2-supply, plus gpio-controller, #gpio-cells, interrupt-controller and #interrupt-cells (https://raw.githubusercontent.com/torvalds/linux/master/Documentation/devicetree/bindings/mfd/cirrus,madera.yaml). SPKVDD feeds SPKOUT, which drives the earpiece on production boards. Downstream used dummy_vreg, so the physical rail (probably vph_pwr) still has to be identified. (2) cirrus,gpio-defaults and the cirrus,micbiasN arrays are downstream-only. Mainline uses madera pinctrl groups (aif1/aif2/aif3; AIF1 is needed for the CS35L41 link) and MICBIASx regulator child nodes (wlf,arizona.yaml schema). cirrus,inmode and cirrus,out-mono do exist in the mainline sound binding. (3) madera-core never calls regulator_set_voltage on DCVDD. It only enables it (line 299), and CS47L35 has no internal LDO1 (only CS47L85/WM1840 do, lines 506-528). Pointing DCVDD-supply at pm8953_s4 therefore cannot change the codec's voltage. The real risk is editing S4's constraints in the river DTS. Whether S4 physically feeds DCVDD is still unverified.
+
+- **unverifiable** (Effort classes): Effort classes: SLIMbus controller = dts plus existing driver change; CS47L35 = dts-only; CS35L41 = dts-only; Madera SLIMbus glue = new driver; jack = driver port; AW8691 = driver port (1-2 weeks).
+  **Correction:** Broadly reasonable, with three adjustments. (1) CS47L35 is not dts-only: it needs a Kconfig select for the hidden SND_SOC_CS47L35, an MCLK2 32 kHz clock model (PM8953 gpio6 'dtest3'; fixed-clock plus pinctrl is a guess) and the SPKVDD rail identified. (2) The SLIMbus controller driver change is now a cherry-pick of upstream 099460e42aa8, but ADSP framer bring-up for a Madera satellite is an unknown that could block everything. (3) The AW8691 work is a revive-and-extend of an unmerged 2022 series plus a new binding, likely the smallest self-contained upstreamable item. Every Madera audio item depends on the SLIMbus framer working on river, and that has not been tested.
+
+**Suggested priority:** 1) Identify the board and the parts, read-only, before writing any code. Board-id or hardware revision. One test DTB that enables i2c_2 with no drivers bound, then single i2cget reads at 0x5b register 0x00 (expect 0x91) and 0x5a. Do not scan the whole bus: cs35l41@40, sx933x@28 and tps61280@75 share it. 2) Haptics (AW8691). It is independent of audio and the fastest daily-use win (feedbackd/Phosh). Revive Luca Weiss's 2022 'awinic,aw8695' series with his agreement, add an AW8691 variant that skips F0 detection, then add the river node on &i2c_2 (reset PMI632 gpio8, IRQ PM8953 gpio5). Route: linux-input plus a devicetree binding; the river DTS through msm8953-mainline (human-authored). Ask Val Packett whether the AW8691 change can be shared. 3) Audio stage A, control path only: &spi_7 CS47L35 and &i2c_2 CS35L41 nodes that probe, with no sound yet. Needs the Kconfig select for SND_SOC_CS47L35, REGULATOR_ARIZONA_MICSUPP, the MCLK2 32 kHz clock, and the SPKVDD/DCVDD rails checked. Ask Val, who already got both to attach. 4) Audio stage B, SLIMbus controller: slimbam and slim-ngd nodes in msm8953.dtsi, written independently from downstream, the upstream msm8996/db820c layout and z3ntu's human 2022 FP3 branch; backport upstream 099460e42aa8. The test that decides everything after it: does the Madera satellite get a logical address? 5) Audio stage C: Madera SLIMbus slim_device driver (stream setup plus get/set_channel_map, FLL to SLIMCLK). Ask Cirrus (Charles Keepax, Richard Fitzgerald) first. This is the main new code and the largest upstream contribution. 6) Machine driver: SLIMbus back ends plus a CS47L35 AIF1 to CS35L41 codec-to-codec link, in apq8016_sbc or a small new river card. Then a UCM2 profile based on mixer_paths.xml and the wm5102 UCM sequences. 7) Voice: q6voice-dai SLIMBUS_0 ports and a q6voiced device number for river's card. 8) Jack detection (port extcon-madera into ASoC, like arizona-jack). Low priority, because headphones can be selected by hand. 9) DRV2624 only if the 0x5a read shows one; FM radio is parked.
+
+**Missed by the first reader:**
+
+- A human-authored msm8953 SLIMbus DT reference exists: Luca Weiss's branch https://github.com/z3ntu/linux/commits/msm8953-5.16-fp3audio/ (commits e49f019a, 7822cb3e, dc4249d5). Luca cited it in https://github.com/msm8953-mainline/linux/issues/255. It is usable as a non-AI reference, unlike the llg179 commits.
+- The NGD disable_stream fix is already in mainline as human-authored commit 099460e42aa8c2ff941d2650a047937073ef9f7f (Viken Dadhaniya / Srinivas Kandagatla, 2026-10-02). Backport it instead of pointing at the AI-co-authored 693f4e5c99f6.
+- SND_SOC_CS47L35 and SND_SOC_MADERA are hidden Kconfig symbols, so a defconfig change is not enough; a machine-driver select or imply is needed. Also missing from the config list: REGULATOR_ARIZONA_MICSUPP and GPIO_MADERA (https://raw.githubusercontent.com/torvalds/linux/master/sound/soc/codecs/Kconfig).
+- The mainline cirrus,madera binding requires SPKVDD-, DBVDD2- and CPVDD2-supply for cs47l35. SPKVDD powers the SPKOUT earpiece path on production boards, and its real rail is unknown (downstream uses dummy_vreg).
+- Downstream cirrus,gpio-defaults and cirrus,micbiasN arrays have no mainline equivalent. Use madera pinctrl groups (aif1 for the amp link) and MICBIAS regulator child nodes (wlf,arizona.yaml).
+- q6afe SLIMbus DAIs need no DT dai@ entries. The required piece is the channel-map handshake: the codec DAI's get_channel_map feeds q6slim_set_channel_map, as apq8096.c does. So the new Madera SLIMbus DAI ops must provide get_channel_map.
+- madera-core never sets the DCVDD voltage. The DCVDD risk lies only in changing pm8953_s4 constraints in the river DTS, not in the DCVDD-supply phandle.
+- Val Packett already got cs47l35 and cs35l41 to attach (PR #239 text). Asking for those DT fragments would save stage-A work.
+- The AW8695 2022 compatible is verifiable: "awinic,aw8695" (https://lkml.iu.edu/hypermail/linux/kernel/2204.1/00512.html). Its binding is built around F0 properties that the AW8691 reportedly lacks, so the binding needs per-variant optional properties.
+- msm8953-mainline/alsa-ucm-conf includes ucm2/codecs/wm5102 (Arizona, the closest Cirrus relative to Madera), a better starting template than msm8953-wcd.
+- The Nura wiki also lists status_haptics = N for river. The checklist should flip it, along with status_audio and status_calls, after testing.
+- The audio overlay is included by every river board variant through the common overlay. Only the earpiece path (SPKOUT vs EPOUT on EVT/EVT2) and the CS35L41 tuning (-na bins on NA EVT/EVT2) differ by variant.
+- Not re-verified by this pass: the ocean TFA9874 / other-device audio claims, the wm_adsp firmware-name line numbers, msm-firmware-loader's flat linking, and the TPS61280's role (only its enable pin, TLMM gpio111 output-high, was confirmed).
 
 ## Power and platform
 
@@ -1592,10 +1624,97 @@ For the slots, after 5 consecutive reboots: `qbootctl -c` still prints a and `-n
 - Does the pclk0 WARN also appear on ocean, potter and mido? They list GCC_MDSS_PCLK0_CLK in simple-framebuffer in v7.1.3-r0; not verified on those phones.
 - Out of area but related to PMI632: river's haptics. PMI632 has vibrator@5700 (qcom,pmi632-vib), but downstream river uses an Awinic aw869x_haptic@5B and PR #239 says AW8691; which one is wired on this unit?
 
-### Cross-check
+### Cross-check (takes precedence)
 
-_Not finished when these notes were written._
+19 claims confirmed, 2 refuted or unverifiable.
 
+- **refuted** (Charger (PMI632 SMB5 / SCHG)): The PMI632 delta for qcom_smbx is small and already written in PR #239 (pmi632_match_data). It only waits on SMB5 v4 landing.
+  **Correction:** Do not test PR #239's charger code on river. In PR #239's qcom_smbx.c, the only float-voltage write (lines 1133-1134) uses the SMB2 encoding for every generation: sel = (voltage_max_design_uv - 3487500)/7500 + 1 = 122 for 4.4 V. PMI632 encodes float voltage as 3.6 V + 10 mV per step (downstream qpnp-smb5.c smb5_pmi632_params: min_u 3600000, max_u 4800000, step_u 10000, register CHGR_BASE 0x1000 + 0x70). Selector 122 therefore asks for about 4.82 V on a 4.4 V cell. PR #242 independently read back 0x50 for 4.400 V on PMI632, which confirms the encoding.
+
+SMB5 itself is also not settled:
+- v4 has review comments from David Heidelberg (2026-09/10).
+- Robin announced v5 with a second reg entry in the binding (0x1000 plus 0x1100 on SMB5), and OTG is being moved out of smbx into qcom_usb_vbus-regulator.
+- So PR #239's single-reg charger@1000 node and its match data will have to be redone against v5 fields (fv_min_uv, fv_step_uv, fcc_step_ua, icl_step_ua).
+
+Sources:
+- https://github.com/valpackett/linux/blob/b4f0fceaa9c92aa6d943ff7dc493b9bc617ef1f6/drivers/power/supply/qcom_smbx.c
+- https://github.com/LineageOS/android_kernel_motorola_sdm632/blob/lineage-23.0/drivers/power/supply/qcom/qpnp-smb5.c (lines 34-48)
+- https://github.com/LineageOS/android_kernel_motorola_sdm632/blob/lineage-23.0/drivers/power/supply/qcom/smb5-reg.h (line 88)
+- https://github.com/msm8953-mainline/linux/pull/242
+- https://patchwork.kernel.org/project/linux-arm-msm/patch/20260820-submit-qcom-smbx-send-v1-v4-2-818dabb2771e@snyders.xyz/
+
+- **refuted** (SoC low-power states (RPM stats, MPM)): Effort unknown: which qcom_stats compatible fits msm8953's 0x200000 plus offset-at-0x290014 layout needs checking.
+  **Correction:** This can be resolved from source:
+- Mainline qcom_stats.c 'qcom,rpm-stats' uses rpm_data with dynamic_offset = true and reads the stats offset at reg + RPM_DYNAMIC_ADDR (0x14). That is exactly downstream msm8953's offset_addr <0x290014>.
+- Mainline sdm630.dtsi already has 'sram@290000 { compatible = "qcom,rpm-stats"; reg = <0x00290000 0x10000>; }', and msm8996, sm6115 and sm6125 use the same compatible.
+- So the likely fix is one SoC-dtsi node (dts-only, SoC-wide), with CONFIG_QCOM_STATS=m already set in Nura. It is not yet verified on msm8953 hardware.
+- Master stats need CONFIG_QCOM_RPM_MASTER_STATS, which is off, plus 'qcom,rpm-master-stats' nodes.
+- Mainline msm8953.dtsi also has no stats node.
+The rest of the item is confirmed: no stats or MPM node in v7.1.3-r0, QCOM_MPM off, PR #153 closed unmerged, the Vladimir 'MPM ... hard to enter' quote, and downstream wake-gic@601d4 with GIC SPI 171 and 96 IRQs.
+Sources:
+- https://github.com/torvalds/linux/blob/master/drivers/soc/qcom/qcom_stats.c (lines 20, 255-257, 355-362, 399-406)
+- https://github.com/torvalds/linux/blob/master/arch/arm64/boot/dts/qcom/sdm630.dtsi (line 1266)
+- https://github.com/LineageOS/android_kernel_motorola_sdm632/blob/lineage-23.0/arch/arm64/boot/dts/qcom/msm8953-pm.dtsi
+
+**Suggested priority:** 1. Protect what already works (now, process only). Expect that any upgrade firing a mkinitfs trigger (firmware, udev, systemd, deviceinfo, kernel) will put the stock river dtb back and kill touch. Check with 'apk upgrade --simulate', hold the kernel, and run river-apply-fixes.sh --check after every upgrade. This matters most for daily use.
+
+2. Charging safety baseline, read-only, before Dec 13. Watch the PMI632 ADC vbat_sns, usb_in_v_div_16 and usb_in_i_uv plugged vs unplugged to see whether the hardware charges with no driver loaded (FP3 does). If debugfs regmap is exposed, read FLOAT_VOLTAGE_CFG (pmic@2 0x1070) read-only. Never boot PR #239's qcom_smbx on river: it programs about 4.82 V.
+
+3. s2idle baseline for the v26.12 test report:
+   - power-key wake, then touch, Wi-Fi and modem after resume
+   - 10 cycles with rtcwake using the pm8953 RTC alarm
+   - overnight drain from vbat_sns readings
+   - pstore/ramoops (already in the river dts) to catch crashes
+   - whether Phosh suspends at all without a battery supply
+   Report it in your own words.
+
+4. Wake-on-call/SMS test (expected: no). Report the river result against the PR #153 evidence.
+
+5. Quick verifications for the same report: OTG over Wi-Fi SSH, cpufreq range, thermal throttling, GPU devfreq.
+
+6. Battery percentage. Build a test kernel from v7.1.3-r0 plus the QGauge series (v1 now, v2 when posted), plus a river battery node with converted ATL and SCUD pc-temp-v2-lut OCV tables and constant-charge-voltage-max 4.4 V. Without a charger driver, nothing writes float voltage. Compare drift and send an honest Tested-by on v2 for what was exercised. This is the biggest daily-use gain and the most upstream-useful contribution.
+
+7. Charger. Wait for SMB5 v5 (second reg entry, OTG moved out). Then test a PMI632 entry using the 3.6 V / 10 mV float-voltage encoding and confirm the readback is 0x50, never unattended at first. Send a Tested-by.
+
+8. Panel power. Once Dmitry Baryshkov's LCDB driver (in-next) and a pmi632 LCDB node land, the river panel needs vsp/vsn supplies (today they are dummies). This is a dts follow-up for the river dts owner and saves power at screen-off.
+
+9. RPM stats node for msm8953 ('qcom,rpm-stats' at sram@290000, as on sdm630). It is SoC-wide and dts-only, and gives vdd-min/XO-shutdown visibility. Raise it as an observation for the maintainers.
+
+10. pclk0 warning: capture the trace and report it with the PR #229 context. It is cosmetic and upstream acceptance is uncertain.
+
+11. Later or optional: board thermistors (msm_therm, chg_therm, quiet_therm), the PMI632 flash LED (needs charger reverse-boost coordination), a charging LED via the PMI632 LPG, and BCL/low-SOC protection.
+
+**Missed by the first reader:**
+
+- PR #239's charger float-voltage bug. qcom_smbx.c line 1133 encodes float voltage the SMB2 way (3487.5 mV base, 7.5 mV steps, +1) even for gen=SMB5 PMI632. PMI632 uses 3.6 V plus 10 mV per step, up to 4.8 V (downstream qpnp-smb5.c smb5_pmi632_params), so 4.4 V design becomes selector 122, about 4.82 V. The researcher listed PR #239's pmi632 match data as reusable. Sources: https://github.com/valpackett/linux/blob/b4f0fceaa9c92aa6d943ff7dc493b9bc617ef1f6/drivers/power/supply/qcom_smbx.c and https://github.com/LineageOS/android_kernel_motorola_sdm632/blob/lineage-23.0/drivers/power/supply/qcom/qpnp-smb5.c
+- SMB5 is heading to v5 with a binding change: charger reg becomes <0x1000>, <0x1100> on SMB5, and OTG moves to qcom_usb_vbus-regulator (David Heidelberg and Robin Snyders, 2026-10-27/28). PMI632 already has a separate usb-vbus-regulator@1100 node, so the future PMI632 charger node and match data must follow v5, not PR #239. Source: https://patchwork.kernel.org/project/linux-arm-msm/patch/20260820-submit-qcom-smbx-send-v1-v4-2-818dabb2771e@snyders.xyz/
+- LCDB panel bias:
+- River's panel driver logs 'panel-boe-624-v0 1a94000.dsi.0: supply vsn not found, using dummy regulator' and the same for vsp (local dmesg lines 349-350).
+- Downstream river uses vsp_disp-supply = <&lcdb_ldo_vreg> and vsn_disp-supply = <&lcdb_ncp_vreg> (overlay lines 359-360).
+- Dmitry Baryshkov's 'regulator: add Qualcomm LCDB driver' v2 is in-next; its binding has qcom,pmi632-lcdb with a pm8150l-lcdb fallback.
+- Val posted 'arm64: dts: qcom: pmi632: Add LCDB regulator node' (pmi632_lcdb: regulator@ec00 on pmic@3, 2026-11-09, changes-requested), and Luca posted FP3 LCDB wiring (2026-11-13).
+- Today the bias stays as the bootloader left it and cannot be cut at screen-off.
+Source: https://patchwork.kernel.org/project/linux-arm-msm/list/?q=lcdb
+- The RPM stats compatible can be settled from source: 'qcom,rpm-stats' with dynamic offset at +0x14 matches downstream offset_addr 0x290014, and sdm630.dtsi uses sram@290000 with this compatible. That makes the item dts-only, not 'unknown'.
+- RTC alarm wake:
+- pm8953.dtsi has an enabled rtc@6000 'qcom,pm8941-rtc' with no allow-set-time, and Nura has RTC_DRV_PM8XXX=m.
+- rtcwake with /sys/class/rtc/rtc0/wakealarm is the natural way to automate s2idle cycles, and alarm-clock wakeups depend on it.
+- Whether the RTC can be set, or alarms work on river, could not be verified.
+Source: https://github.com/msm8953-mainline/linux/blob/v7.1.3-r0/arch/arm64/boot/dts/qcom/pm8953.dtsi
+- pstore/ramoops is already set up for crash capture: the river dts reserves ramoops@ef000000 (console-size 0x40000, pmsg), and dmesg lines 160-163 show it registered. Check /sys/fs/pstore after a failed suspend or resume.
+- Contribution-policy nuance: the QGauge v1 driver patch itself carries 'Assisted-by: LLM'. Marc Lainez said in PR #242 that he 'heavily used AI'. msm8953-mainline's no-AI rule could therefore matter for whether it carries the series, independent of the user's own testing.
+- Ready-made msm8953 test base for charger and gauge: z3ntu's branch msm8953-6.17.7/main-wip-charger carries smb5 and qgauge and 'seems to work fine on FP3' (issue #117). Check its float-voltage handling before using it on river. Source: https://github.com/msm8953-mainline/linux/issues/117
+- Luca Weiss's generic battery-NTC series (bat-temp-adc v2, 2026-02-20) is the alternative to QG v1's hardcoded ADC5_BAT_THERM_100K_PU. Luca says PMI632 with a 100k NTC (FP3) is 'fine-ish' as-is; river's 100k NTC with beta 4250 probably is too (not verified).
+- PMI632 flash LED (camera torch; wiki status_cameraflash = N):
+- Konrad Dybcio posted 'PMI632 flash/torch support' (leds-qcom-flash, 2026-12-02).
+- CONFIG_LEDS_QCOM_FLASH is not set in Nura.
+- z3ntu warned in PR #242 that PMI632 flash is powered by the charger in reverse boost and needs charger coordination (VBUS limited to 5 V).
+Source: https://patchwork.kernel.org/series/1229749/
+- Battery-protection features downstream river has and mainline lacks for PMI632: &bcl_soc and &pmi632_low_soc (brownout and low-SOC mitigation). The Qualcomm PMIC BCL hwmon series v5 (2026-11-23) covers newer PMICs, not PMI632. A charging LED (&pmi632_rgb red labelled 'charging') would need the pmi632 LPG enabled plus a charger power_supply.
+- Converting the OCV tables raw maps 0% to about 2.8-2.9 V OCV, far below the 3.35 V cutoff. Expect sudden shutdowns at a few percent unless the dts owner rescales the tables or upower's critical action is set conservatively.
+- Effort labels: pclk0 is driver-only (no dts), and wake-on-call is a driver change plus maybe a binding property for the QRTR ports, not a dts change.
+- Phosh-side wake keys are configured by gmobile hwdb. device-qcom-msm8953 ships 61-gmobile-wakeup-lenovo-cd18781y.hwdb for one board only, so 'wake with volume down' may wake the kernel without lighting the screen in Phosh. Source: https://gitlab.nura.eco/nura/pmaports/-/blob/v26.12/device/community/device-qcom-msm8953/61-gmobile-wakeup-lenovo-cd18781y.hwdb
+- Off-mode charging (phone off and plugged in, Motorola bootloader then lk2nd) was not addressed; could not verify how river behaves.
 
 ## Cameras, fingerprint and other peripherals
 
@@ -2452,6 +2571,64 @@ Alternatives in the same DT: TI DRV2624 at 0x5A (status disabled in the river ov
 - Val's DT values to confirm by testing: s5k4h7yx link-frequencies 600 MHz is marked FIXME; s5k5e9 MCLK is 19.2 MHz versus downstream 24 MHz; the rotation values (90 and 270) are not literal copies of Android's mount angles (270 and 90), so check image orientation.
 - libcamera's own policy on AI-assisted contributions was not checked; check it before planning any libcamera sensor-helper work.
 
-### Cross-check
+### Cross-check (takes precedence)
 
-_Not finished when these notes were written._
+14 claims confirmed, 9 refuted or unverifiable.
+
+- **refuted** (River camera DT (PR #239 commit 4f8f847cb5c6)): Val's DT has s5k4h7yx@10 on cci_i2c0 (reset GPIO132 active-low, data-lanes <1 2 3 4>, link 600 MHz "// FIXME", rotation 90, orientation 0) and s5k5e9@2d on cci_i2c1 (MCLK2 19.2 MHz, reset GPIO129 active-high, 480 MHz, rotation 270, orientation 1), camss vdda-supply = pm8953_s3. The test checklist expects the GPIO50 VANA supply to turn off after the app closes.
+  **Correction:** The node values are correct. The power-off test is wrong: the shared fixed regulator vreg_cam_front_wide_vana_2p8 (gpio = <&tlmm 50>, vin-supply = <&pm8953_l22>) is marked regulator-always-on, so GPIO50 VANA never turns off with this DT. Only L23 and L6 can drop. Expect a review request to remove always-on before any upstream river camera DT. The commit also defines pin group cam_sensor_main_default (gpio40/47/35) with no user. Sources: https://github.com/valpackett/linux/commit/4f8f847cb5c6.patch , https://github.com/msm8953-mainline/linux/pull/239
+
+- **refuted** (Camera orientation): Val's rotation values (90 front, 270 aux) are not literal copies of Android's mount angles (270, 90), so orientation needs checking.
+  **Correction:** The swap follows the standard convention. libcamera's Android layer computes orientation_ = (360 - *rotation) % 360 (src/android/camera_device.cpp line 362), so Android 270 maps to DT rotation 90 (front) and Android 90 maps to DT rotation 270 (aux). The main OV12A10 (Android MountAngle 90) should therefore get rotation = <270>, which is also what the tissot OV12A10 node uses. A visual check is still worth doing. Source: https://gitlab.freedesktop.org/camera/libcamera/-/raw/master/src/android/camera_device.cpp
+
+- **refuted** (Aux S5K5E9 upstream route): Vitalii Skorkin "also appears as a co-developer on the LC898217XC series".
+  **Correction:** Versions v1 through v5 of the LC898217XC series (2025-03-04 to 2026-04-11) carry only "Signed-off-by: Vasiliy Doylov <nekocwd@mainlining.org>". There is no Co-developed-by and no Skorkin anywhere. The researcher probably confused Vitalii with Vasiliy. Source: https://patchwork.kernel.org/api/1.3/patches/14521296/ (also 14335006, 14001331)
+
+- **refuted** (Rear main OV12A10 driver): Hikmah Gumelar's tissot series v5 (2026-11-27) adds ovti,ov12a10 (drivers/media/i2c/ov12a10.c, 770 lines), the msm8953 CAMSS node (6/7) and the gcc csiphy-timer fix (1/7). Its state is changes-requested, and Zapolskiy asked for a 3-byte chip ID, one field per line and CCI interfaces. The test plan says "Capture each mode over 4 lanes, then full-resolution stills".
+  **Correction:** The series, the files and the review comments are confirmed. The test plan is not possible with this driver: v5 has a single struct ov12a10_mode default_mode of 1280x720 (hts_def 1440). Probe rejects anything except 4 data lanes, exactly one link frequency of 216000000, and a 24 MHz xvclk. With v5 the river main camera would give 720p only, and 12 MP stills need new mode tables from the author. Patchwork state: the linux-arm-msm copy is "changes-requested", while the linux-media copy (15030011) is "new". v1 to v5 were all posted in 5 days (Nov 23-27). Bryan O'Donoghue reviewed only the commit message of 1/7. The fix is in neither the tag nor mainline gcc-msm8953.c, and Val reports the front and aux cameras work without it. Sources: https://patchwork.kernel.org/api/1.3/patches/15030004/ , https://patchwork.kernel.org/api/1.3/covers/14177462/ , https://patchwork.kernel.org/api/1.3/patches/15030011/comments/ , https://patchwork.kernel.org/api/1.3/patches/15030007/comments/
+
+- **refuted** (Rear main OV12A10 I2C address): River's OV12A10 address could not be verified. If it is 0x10 (as on tissot), it collides with s5k4h7yx@10 on the same cci_i2c0.
+  **Correction:** Strong evidence says the address is 0x36. I parsed the sensor slave-info struct of libmmcamera_mot_ov12a10.so in memory, read-only from TheMuppets lineage-23.0. Right after the 32-byte name it has slave_addr 0x006c (8-bit, so 7-bit 0x36), then a second u16 0x0020, then the ID register 0x300b with value 0x1241. That ID is consistent with the 3-byte 0x561241 Zapolskiy asked for. The same parse of libmmcamera_s5k4h7.so gives 0x0020 (7-bit 0x10, ID 0x487b) and of libmmcamera_mot_s5k5e9.so gives 0x005a (7-bit 0x2d, ID 0x559b), both matching Val's working DT. So the main camera most likely sits at cci_i2c0 0x36, with no clash; the 0x20 field may be a fallback SID address. Confirm with a chip-ID read at bring-up. Source: https://raw.githubusercontent.com/TheMuppets/proprietary_vendor_motorola_river/lineage-23.0/proprietary/vendor/lib/libmmcamera_mot_ov12a10.so
+
+- **unverifiable** (Main camera VCM (LC898217XH)): The actuator's address could not be verified, and whether the pending LC898217XC driver handles the XH could not be verified. Effort: unknown.
+  **Correction:** New evidence makes compatibility likely; it is still unproven. The .data of libactuator_lc898217xh.so holds maker "onsemi", name "lc898217xh" and i2c_addr 0xe4 (7-bit 0x72), and register 0x84 appears in its params. The XC driver writes its DAC at LC898217XC_DAC_ADDR CCI_REG16(0x84). As a calibration check, libactuator_dw9763.so gives 0x18 (7-bit 0x0c, the usual DW9763 address). The XC binding example is camera-lens@74 ("onnn,lc898217xc", OnePlus 6). The effort class is probably "DT plus a compatible", not unknown. The XC series is stale: v5 was 2026-04-11, Sakari Ailus reviewed it on 2026-04-21, and no v6 has appeared. Sources: https://raw.githubusercontent.com/TheMuppets/proprietary_vendor_motorola_river/lineage-23.0/proprietary/vendor/lib/libactuator_lc898217xh.so , https://patchwork.kernel.org/api/1.3/patches/14521296/ , https://patchwork.kernel.org/api/1.3/patches/14521298/
+
+- **refuted** (Camera userspace (libcamera)): simple.cpp has { "qcom-camss", {}, true }, and there are no sensor property or helper entries for s5k4h7yx/s5k5e9/ov12a10. libcamera's AI policy was not checked; sensor-helper patches are a later upstream route.
+  **Correction:** The code facts are confirmed: simple.cpp line 267, and neither camera_sensor_properties.cpp nor camera_sensor_helper.cpp has any s5k* or ov12a10 entry. The policy is now checked. Documentation/contributing.rst says "libcamera does not accept contributions made with generative AI", explicitly including "code, documentation, commit messages, bug reports or any other material used in human-to-human communication, in full or in part" and "AI agents to interact with the project's infrastructure". So libcamera is not a route for this project, and even bug reports there must be entirely the user's own work. Source: https://gitlab.freedesktop.org/camera/libcamera/-/raw/master/Documentation/contributing.rst
+
+- **refuted** (GPS / memshare): Whether memshare is in mainline was not verified. 'memshare not loaded' is a possible GPS blocker.
+  **Correction:** Both points are now resolved. Memshare is NOT in mainline: torvalds drivers/soc/qcom has no memshare.c, and mainline msm8953.dtsi has no memshare or gps_mem node. It exists only in msm8953-mainline (memshare.c, memshare_qmi_msg.c, and node memshare_gps: gps@0 using gps@93000000). It is already loaded on the phone: devices/river/logs/2026-12-09-nura-i2c-modules.txt line 56 shows 'qcom_memshare 20480 0', and dmesg line 16 shows gps@93000000 reserved. So the remaining GPS unknowns are engine lock, XTRA and the SIM PIN. Sources: https://github.com/torvalds/linux/tree/master/drivers/soc/qcom , https://raw.githubusercontent.com/torvalds/linux/master/arch/arm64/boot/dts/qcom/msm8953.dtsi , \<REPO>/devices/river/logs/2026-12-09-nura-i2c-modules.txt
+
+- **unverifiable** (Alternate main sensor S5K3L6): libmmcamera_mot_s5k3l6.so is shipped but not listed in camera_config.xml, so it is probably not used on river.
+  **Correction:** The vendor tree ships the lib plus a full libchromatix_mot_s5k3l6_* set, which points to a dual-sourced main sensor. Parsing the lib gives slave 0x5a (7-bit 0x2d) and chip ID 0x30c6. camera_config.xml lists only mot_ov12a10, so river's stock config never probes it. Whether some river units have an S5K3L6 cannot be verified. Read the main sensor's chip ID at first bring-up. Source: https://raw.githubusercontent.com/LineageOS/android_device_motorola_river/lineage-23.0/proprietary-files.txt
+
+**Suggested priority:** 1) Before Dec 13, no code needed: run the read-only checks, do the outdoor GPS test (memshare is already loaded; check the SIM PIN, engine lock and XTRA), and write the #5102 report yourself. Mark camera, flash, haptics and fingerprint as not working and NFC/IR as not present on the shipped v26.12 image.
+2) Torch/flash: backport Konrad's 3-patch series 1229749 locally, set CONFIG_LEDS_QCOM_FLASH=m, and add an &pmi632_flash child for river (625 mA flash / 100 mA torch, from downstream). This is the cheapest visible daily-use feature. Reply with a Tested-by from SDM632 hardware and the kernel's AI disclosure.
+3) Haptics, which matter for daily use (vibration for calls and notifications): first find out whether your unit has an AW8691, AW8695 or DRV2624. That needs i2c_2 enabled, which SAR and the CS35L41 also need. Test AW8695 v4 and/or AW8697 v3, then report the AW8691 f0 behaviour on the list.
+4) Front and depth cameras, local build only: cherry-pick b02a266ffad9, 34f57e7c8127, 4f8f847cb5c6 and b4f0fceaa9c9 onto v7.1.3-r0. Do not apply all of PR #239, because its branch carries hundreds of old base commits. This gives a working selfie camera. Nothing here is yours to upstream; ask Luca Weiss and Vitalii Skorkin whether they plan to post to linux-media, and give a Tested-by later.
+5) Main OV12A10: test the tissot series (v5 or later) on river at cci_i2c0 0x36, CSIPHY1, 4 lanes, rotation <270>, with fixed regulators on GPIO47 and GPIO35. v5 gives 720p only. A second-device Tested-by is a useful upstream contribution; 12 MP modes are the author's work.
+6) VCM: try the LC898217XC v5 driver with an LC898217XH at 0x72 (vendor lib: same register 0x84), plus GT24P64B EEPROM through the at24 fallback, after main-camera images work.
+7) Notification LED: do the visual check first, then about 10 lines of LPG DT.
+8) Low priority: SX9331 SAR (new IIO driver plus a ModemManager bridge), jack detection (after audio), FM radio.
+9) Do not pursue: fingerprint (TrustZone-owned), NFC and IR (no hardware).
+Policy gates: Nura, msm8953-mainline and libcamera accept no AI-assisted work (libcamera's ban includes bug reports); the kernel requires disclosure.
+
+**Missed by the first reader:**
+
+- libcamera bans generative-AI contributions outright, including bug reports and any agent use of its lists or forges (Documentation/contributing.rst). The libcamera sensor-helper/properties route has to be dropped or done entirely by hand: https://gitlab.freedesktop.org/camera/libcamera/-/raw/master/Documentation/contributing.rst
+- The OV12A10 v5 driver supports exactly one 1280x720 mode at 216 MHz over 4 lanes with a 24 MHz xvclk, so river's main camera would be 720p until the author adds modes. The downstream kernel has no sensor register tables to borrow; they live in the proprietary userspace lib: https://patchwork.kernel.org/api/1.3/patches/15030004/
+- OV12A10 address evidence: the vendor libmmcamera_mot_ov12a10.so gives slave 0x6c (7-bit 0x36) and ID register 0x300b = 0x1241. The same parse matches Val's working addresses for s5k4h7 (0x10) and s5k5e9 (0x2d), so no 0x10 clash is expected: https://raw.githubusercontent.com/TheMuppets/proprietary_vendor_motorola_river/lineage-23.0/proprietary/vendor/lib/libmmcamera_mot_ov12a10.so
+- LC898217XH evidence: the vendor libactuator_lc898217xh.so gives I2C 0xe4 (7-bit 0x72) and register 0x84, the same DAC register as the LC898217XC driver. The XC series has stalled since its April 2026 v5 and Sakari's review.
+- Val's shared GPIO50 VANA regulator is regulator-always-on, so it wastes power and the planned power-off test will fail. It would also need changing before any upstream river camera DT.
+- d07c7775ca17 (CCI v2 timing) is only in v7.4-rc1, not in the 7.1.3 Nura kernel, and it depends on follow-up patches that enforce a 37.5 MHz CCI clock. Do not cherry-pick it alone.
+- Nura has '# CONFIG_V4L2_FLASH_LED_CLASS is not set' (needed for the sensor flash-leds link) and '# CONFIG_MFD_MADERA is not set' (needed for the codec and jack).
+- Nura issue #4043 (xiaomi-daisy) uses PMI8950 (msm8953-xiaomi-common.dtsi includes pmi8950.dtsi), so Konrad's PMI632 series will not fix it. Do not cite it as the same problem.
+- A second pending AW869x-family haptics driver exists: AW8697 v3 by Armandas Kvietkus (2026-10-13). Your unit's haptic chip (AW8691, AW8695 or DRV2624) has not been identified yet: https://patchwork.kernel.org/api/1.3/patches/14885600/
+- Two S5K5E8 drivers are pending (Hikmah Gumelar's tissot v5, and Tuan Kiet Huynh's v4 from 2026-12-01; tissot's S5K5E8 is also at CCI 0x2d). linux-media reviewers may ask whether S5K5E9 can share a driver. Register compatibility could not be verified.
+- River's vendor blobs include libchromatix_ov12a10_ocean_*, which suggests the Moto G7 Power (ocean, also in msm8953-mainline, whose dts has no camera nodes) uses the same OV12A10. River OV12A10 testing may help ocean too. Ocean's hardware itself could not be verified.
+- Memshare is msm8953-mainline-only (not in torvalds), so modem GPS on river depends on an out-of-tree driver. qcom_memshare is already loaded on the phone, which rules out the 'memshare not loaded' blocker.
+- Wiki status_camera = P describes Val's branch, not the v26.12 kernel. The test report should describe the shipped image.
+- docs/roadmap.md says to 'Apply PR #239'. The PR branch lists hundreds of older base commits (2020-2025), so cherry-pick the 4 river camera commits instead. Also update the roadmap: OV12A10 'No driver yet' should become 'v5 on the list, 720p only', and VCM 'Missing' should become 'LC898217XH, XC driver pending, likely compatible'.
+- FM radio: GSMArena lists FM radio for the Moto G7, and the downstream sdm632-common enables FM audio features. Mainline drivers/media/radio has no Qualcomm/WCN FM driver. Low priority and needs a wired headset as the antenna.
+- A possible dual-sourced main sensor: river's vendor tree ships an S5K3L6 lib plus a full chromatix set (CCI 0x2d, ID 0x30c6). Read the main sensor's chip ID at first bring-up.
+- The aux camera is a 5 MP depth/bokeh unit (1.98 mm, f/2.2, fixed focus), not a wide-angle lens. It has low daily value despite being the easiest to bring up.

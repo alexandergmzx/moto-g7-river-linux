@@ -93,7 +93,11 @@ driver) · **n/a** (not feasible or no hardware).
 
 #### Battery and charging
 
+- **Never boot draft PR #239's `qcom_smbx` charger code on river:** it writes the float voltage
+  in SMB2 encoding, which on the PMI632 means about **4.82 V** instead of 4.4 V (overcharge).
 - [ ] Battery voltage today, without a driver: PMI632 ADC `vbat_sns` (read-only). **config**
+- [ ] Charging baseline without a driver (read-only): `vbat_sns`, `usb_in_v_div_16` and
+  `usb_in_i_uv` plugged vs unplugged, to see whether the hardware charges on its own. **config**
 - [ ] Custom kernel track set up: pmbootstrap on the PC with a local pmaports fork; the
   kernel package patched with the series below; build only, no flash yet. Needs `pmbootstrap`,
   `clang`, `lld` installed (sudo, Alexander). **config**
@@ -101,8 +105,8 @@ driver) · **n/a** (not feasible or no hardware).
   kernel; river battery node (3000 mAh, 3.4-4.4 V) with OCV tables converted from Motorola's
   `qg-batterydata-jg30-*` (6 temperatures × 56 points). **dts+drv**
 - [ ] Battery temperature: the ADC5 `BAT_THERM_100K_PU` patch and `channel@4a`. **dts+drv**
-- [ ] Charger: SMB5 series for `qcom_smbx` plus a PMI632 entry (already written in PR #239).
-  **dts+drv**
+- [ ] Charger: SMB5 series for `qcom_smbx` plus a PMI632 entry with the PMI632 float-voltage
+  encoding (3.6 V + 10 mV per step; PR #239's entry is wrong, see above). **dts+drv**
 - [ ] Tests: percentage in Phosh and `upower -d`; charging and discharging state; charge
   current with the charger; temperature plausible; reboot keeps the learned capacity.
 - [ ] Upstream: `Tested-by` on the QGauge and SMB5 series from river (kernel lists; disclosure).
@@ -111,10 +115,14 @@ driver) · **n/a** (not feasible or no hardware).
 
 - [ ] Do **not** enable the generic msm8953 codec (`audio-codec@f000`): it is not wired on river.
 - [ ] Kernel config in the custom kernel: `SLIMBUS`, `SLIM_QCOM_NGD_CTRL`, `MFD_MADERA`,
-  `MFD_MADERA_SPI`, `MFD_CS47L35`, `SND_SOC_CS47L35`, `SND_SOC_CS35L41_I2C`. **config**
-- [ ] SLIMbus controller nodes for msm8953 (NGD at `0xc140000`, BAM at `0xc104000`). **dts**
-- [ ] CS47L35 codec on spi_7 (IRQ GPIO 46, reset GPIO 68, supplies, MCLK2 32 kHz); check the
-  DCVDD voltage before powering it. **dts**
+  `MFD_MADERA_SPI`, `MFD_CS47L35`, `SND_SOC_CS35L41_I2C`; `SND_SOC_CS47L35` is a hidden symbol
+  and needs a `select` from the machine driver. **config**
+- [ ] SLIMbus controller nodes for msm8953 (NGD at `0xc140000`, BAM at `0xc104000`); the NGD
+  `disable_stream` power fix is already in mainline (099460e42aa8). No extra q6afe DAI entries
+  are needed. **dts**
+- [ ] CS47L35 codec on spi_7 (IRQ GPIO 46, reset GPIO 68, MCLK2 32 kHz; the binding also
+  requires SPKVDD, DBVDD2, CPVDD2 and the GPIO/IRQ controller properties); check the DCVDD
+  voltage before powering it. **dts**
 - [ ] CS35L41 speaker amp on i2c_2 at 0x40 (reset GPIO 94, IRQ GPIO 63, boost values copied
   exactly from Motorola's tree); first sound with the DSP bypassed, low volume. **dts**
 - [ ] Madera SLIMbus data path: new glue between the codec and the Qualcomm SLIMbus stack
@@ -130,6 +138,9 @@ driver) · **n/a** (not feasible or no hardware).
 
 #### Haptics
 
+- [ ] Identify the chip first: a test dtb enabling i2c_2 with no drivers bound, then single reads
+  of register 0x00 at 0x5B (expect 0x91, AW8691) and 0x5A; no full bus scan (the amp, SAR sensor
+  and a boost converter share the bus). **dts**
 - [ ] AW8691 at i2c_2 0x5B (reset PMI632 GPIO 8, IRQ PM8953 GPIO 5): the pending AW8695 driver
   (v4) plus an AW8691 tweak (no F0 read); i2c_2 enablement. **port**
 - [ ] Leave `pmi632_vib` disabled (Motorola deletes it on river).
@@ -161,7 +172,8 @@ driver) · **n/a** (not feasible or no hardware).
 
 #### SIM-dependent (weekend)
 
-- [ ] GPS outdoors: `mmcli -m any --location-enable-gps-nmea`, time to first fix; engine lock
+- [ ] GPS outdoors (memshare, which the modem's GPS needs, is already loaded):
+  `mmcli -m any --location-enable-gps-nmea`, time to first fix; engine lock
   (`qmicli -d qrtr://0 --loc-set-engine-lock=none`) and XTRA injection if needed; geoclue and
   GNOME Maps.
 - [ ] Incoming call while idle and while suspended; SMS from another number.
@@ -198,10 +210,12 @@ driver) · **n/a** (not feasible or no hardware).
 
 - [ ] Enable CAMSS and CCI in the river dts (Val's commit `4f8f847cb5c6` on PR #239). **dts**
 - [ ] Front S5K4H7 and wide S5K5E9: drivers only on PR #239's branch; build and test. **port**
-- [ ] Main OV12A10: driver now on the list (tissot series v5); I2C address on river unknown
-  (may clash with the front camera at 0x10). **dts+drv**
+- [ ] Main OV12A10: driver now on the list (tissot series v5, 720p mode only so far; 12 MP needs
+  new mode tables from its author); river's address is most likely 0x36 (from Motorola's
+  camera library), so no clash with the front camera; DT rotation 270. **dts+drv**
 - [ ] Autofocus VCM (LC898217XH) and module EEPROM (GT24P64B). **dts+drv**
-- [ ] libcamera: `cam -l`, captures, gnome-snapshot. **config**
+- [ ] libcamera: `cam -l`, captures, gnome-snapshot. **config** (libcamera refuses AI-assisted
+  contributions; any sensor-helper patch is Alexander's own work.)
 - [ ] Upstream: `Tested-by` on the tissot CAMSS/OV12A10 patches and on sensor drivers when posted.
 
 ### Track 5: platform polish
@@ -209,7 +223,8 @@ driver) · **n/a** (not feasible or no hardware).
 - [ ] Boot warning `pclk0_clk_src: rcg didn't update its configuration`: harmless;
   `CLK_OPS_PARENT_ENABLE` in `gcc-msm8953.c` fixed it on sdm660 (SoC-wide change). **dts+drv**
 - [ ] Board thermistors (msm, charger, quiet) as thermal zones. **dts**
-- [ ] RPM sleep statistics node, to see whether deep sleep is ever reached. **dts**
+- [ ] RPM sleep statistics: one `qcom,rpm-stats` node at `0x290000` (as on sdm630), to see
+  whether deep sleep is ever reached. **dts**
 - [ ] Notification LED: check visually whether one exists (charging, phone off) before any dts.
 - [ ] SAR sensor SX9331 (i2c_2 0x28): new driver, low value; only RF power back-off. **new**
 
