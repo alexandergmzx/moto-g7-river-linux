@@ -120,6 +120,7 @@ are floor values, not the phone's limits.
 | 2026-12-10 | Sleep current measured: about 30.6 mA in s2idle ([log](logs/2026-12-10-river3-sleep-current.txt)) |
 | 2026-12-10 evening | Module folders for test kernels river4-8 copied to `/usr/lib/modules/` (new folders). river4 booted from RAM: haptics chip identified, AW8691 at i2c_2 0x5B ([log](logs/2026-12-10-river4-haptics-id.txt)) |
 | 2026-12-10 evening | river7 booted from RAM: touch as a panel follower works, including a load with the screen off ([log](logs/2026-12-10-river7-touch-follower.txt)) |
+| 2026-12-10 evening | river5 booted from RAM: spi_7 (GPIO 135-138) probes from Linux, no reset ([log](logs/2026-12-10-river5-spi7-bus.txt)) |
 | 2026-12-09 | Decision: the POCO F5 (marble) leaves the lab; the G7 is the development phone |
 
 ## Backups

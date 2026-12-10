@@ -25,7 +25,8 @@ driver) · **n/a** (not feasible or no hardware).
   pinctrl dumps. Motorola's tree also lists GPIO 0-3 and 135-138 as TrustZone
   (`qcom,tz_gpio`). For 135-138 (spi_7, the audio codec) the same downstream device tree drives
   the bus from Linux on every river variant, so source says Linux owns it; that contradicts
-  Motorola's own list and is not tested on the phone ([audio/haptics research](../../docs/research/river-audio-haptics-2026-12-10.md)). Test it alone first: the bus
+  Motorola's own list. **Tested 2026-12-10: the spi_7 controller probes and reads its registers
+  from Linux without any fault ([log](logs/2026-12-10-river5-spi7-bus.txt)).** GPIO 0-3 stay off limits. (Earlier note: not tested on the phone ([audio/haptics research](../../docs/research/river-audio-haptics-2026-12-10.md)). Test it alone first: the bus
   without any device, from RAM, nothing else new in that kernel. Never touch GPIO 0-3.
 - Every write to the phone (files on its system, `/boot`, modules) is shown first and needs a
   yes; partitions only through `scripts/flash.sh`.
