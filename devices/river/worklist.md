@@ -184,6 +184,8 @@ driver) · **n/a** (not feasible or no hardware).
   and a boost converter share the bus). **dts**
   Test dtb built 2026-12-10 (`fixes/dt/river-i2c2.dts`, not installed). Motorola's common overlay
   lists a TI DRV2624 at 0x5A, so both chips are possible on river units.
+  2026-12-10, test kernel river3 with `i2c_2` enabled: neither 0x5A nor 0x5B answers a single
+  read ([log](logs/2026-12-10-river3-sleep-current.txt)). Next: release the chip's reset line (PMI632 GPIO 8 for the AW8691) and read again.
   Since 2026-12-10 no install is needed: enable `i2c_2` in the test kernel's dts and boot it
   from RAM without keys ([custom-kernel.md](../../docs/guides/custom-kernel.md), section 5).
 - [ ] AW8691 at i2c_2 0x5B (reset PMI632 GPIO 8, IRQ PM8953 GPIO 5): the pending AW8695 driver
@@ -207,7 +209,10 @@ driver) · **n/a** (not feasible or no hardware).
 - [x] Suspend baseline, 2026-12-10: 146 s in s2idle unplugged, woken by the Power key; touch
   and Wi-Fi work afterwards ([log](logs/2026-12-10-hx83112a-luca-v1.txt)). With USB plugged the
   phone wakes again within a second.
-- [x] Idle drain asleep, 2026-12-10: 55 min of s2idle cost about 54 mV under load, at most
+- [x] **Sleep current measured, 2026-12-10: about 30.6 mA in s2idle** (about 1 %/h, four days of
+  standby), from the fuel gauge's own samples taken during a 7.5-minute sleep ([log](logs/2026-12-10-river3-sleep-current.txt)). Not a
+  deep sleep (a collapsed SoC would be a few mA), but no longer urgent.
+- [x] Superseded estimate, 2026-12-10: 55 min of s2idle cost about 54 mV under load, at most
   about 7 %/h (around 200 mA; upper bound, [log](logs/2026-12-10-charging-and-sleep.txt)). s2idle is not a deep sleep here: see the RPM
   statistics item in Track 5.
 - [ ] Waking needs two Power presses: the first wakes the phone, the screen blinks and goes
