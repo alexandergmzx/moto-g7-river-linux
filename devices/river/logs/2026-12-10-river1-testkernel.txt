@@ -97,3 +97,7 @@ new good OCV arrives. good-ocv interrupts so far: 0.
 - Volume Down held from power-on: Motorola's fastboot ("Volume down key pressed"). Pressed
   only once the screen lights up: lk2nd.
 - Battery ID from Motorola's fastboot: battid SB18C34004 (the ATL cell).
+
+## Follow-up the same day
+Sleep test, charger registers and the hands-free lk2nd route: 2026-12-10-charging-and-sleep.txt.
+The "Open at the time of writing" items above are answered there, except the flash strobe.

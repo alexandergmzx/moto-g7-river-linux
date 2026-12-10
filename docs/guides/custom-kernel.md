@@ -157,11 +157,15 @@ What lk2nd 23.1 needs, from its source and confirmed on the phone:
 
 Steps, each write or boot with Alexander's yes:
 
-1. Reach lk2nd's fastboot: restart, and press Volume Down only once the screen lights up.
-   `fastboot getvar lk2nd:version` must answer `23.1…`; if `getvar version-bootloader` says
-   `MBM-…` it is Motorola's fastboot: `fastboot reboot` and try again. There is no way in
-   without the key: `reboot bootloader` stops in Motorola's fastboot, and lk2nd started from
-   there with `fastboot boot lk2nd.img` boots straight on.
+1. Reach lk2nd's fastboot. Without keys (verified 2026-12-10): `sudo reboot bootloader` on the
+   phone stops in Motorola's fastboot; from there
+   `fastboot boot artifacts/river/lk2nd-forcefastboot/lk2nd-23.1-forcefastboot-msm8953.img`
+   starts an lk2nd from RAM that always stops in its fastboot (built from tag 23.1 with
+   `make TOOLCHAIN_PREFIX=arm-none-eabi- LK2ND_FORCE_FASTBOOT=1 LK2ND_QCDTBS= lk2nd-msm8953`;
+   Nura's own `lk2nd.img` started this way boots straight on). `fastboot continue` there
+   boots the installed system. With keys: restart and press Volume Down only once the screen
+   lights up. Either way `fastboot getvar lk2nd:version` must answer `23.1…`; if
+   `getvar version-bootloader` says `MBM-…` it is still Motorola's fastboot.
 2. Release every key (the initramfs reads Volume Down as "debug shell", Volume Up as "halt").
 3. `fastboot boot <image>`. SSH answers after about 25 s.
 4. First boot of a new build: `--debug-shell` and `--blacklist` for the drivers under test.

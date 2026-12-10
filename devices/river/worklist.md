@@ -109,9 +109,12 @@ driver) · **n/a** (not feasible or no hardware).
   above VBAT 4.08 V, USB 5.01 V, battery current about 0 (the charger feeds the system).
   Unplugged: VBAT 3.99 V falling to 3.90 V, VPH below VBAT, USB 0.009 V; the charger
   temperature channel reads 377 °C without USB (meaningless then).
-- [ ] **Charging stops at about 4.08 V (78-79 %)** with no charger driver: plugged for 8+ hours
-  the battery never rose. The cell's maximum is 4.4 V. Find out what the PMIC's default is and
-  whether it can be raised safely (research running 2026-12-10; a charger driver is the fix).
+- [x] **Why the battery does not charge under Linux** (2026-12-10, [log](logs/2026-12-10-charging-and-sleep.txt)): the PMI632 charger is
+  in its DISABLE state with the charge-enable bit off from the first seconds of a boot; USB
+  only feeds the system. Limits left in the chip: 4.20 V, 1 A, 500 mA input. Motorola's
+  fastboot does charge ("Battery OK (Charging)", +44 mV in 10 min).
+- [ ] **Until a charger driver exists, charge in Motorola's fastboot:** `sudo reboot bootloader`,
+  later `fastboot reboot`. The charger driver is now the first daily-use item.
 - [x] Custom kernel built and booted from RAM, 2026-12-10 ([log](logs/2026-12-10-river1-testkernel.txt)):
   branch `river-custom` on `v7.1.3-r0` (QGauge, PMI632 flash, HX83112A, river dts), Ubuntu
   clang 18, release `7.1.3-river1-g29dc0087d85a`; boot image from
@@ -125,7 +128,9 @@ driver) · **n/a** (not feasible or no hardware).
   79 %, 4.09 V, 27 °C; on battery the current reads -250 to -390 mA. **dts+drv**
   - [ ] Limit of v1: the percentage is an OCV lookup only (power-on, or the PMIC's resting
     sample); it does not follow the current, so it stands still while the phone is awake.
-    Test whether a resting sample arrives in s2idle (started 2026-12-10).
+    Tested 2026-12-10: **no resting sample in 55 min of s2idle**, so the percentage is frozen
+    after boot ([log](logs/2026-12-10-charging-and-sleep.txt)). Needs the driver to configure the PMIC's rest detection or to count
+    charge; feedback for the series.
   - [x] OCV tables converted, both variants (ATL and SCUD), checked with `dtc` (2026-12-10):
     `fixes/dt/river-battery-jg30-*-ocv.dtsi`.
   - [x] Which battery is fitted: **ATL** (Motorola fastboot `getvar battid` = SB18C34004,
@@ -193,7 +198,9 @@ driver) · **n/a** (not feasible or no hardware).
 - [x] Suspend baseline, 2026-12-10: 146 s in s2idle unplugged, woken by the Power key; touch
   and Wi-Fi work afterwards ([log](logs/2026-12-10-hx83112a-luca-v1.txt)). With USB plugged the
   phone wakes again within a second.
-- [ ] Idle drain asleep: 30-minute test on battery started 2026-12-10 with the fuel gauge.
+- [x] Idle drain asleep, 2026-12-10: 55 min of s2idle cost about 54 mV under load, at most
+  about 7 %/h (around 200 mA; upper bound, [log](logs/2026-12-10-charging-and-sleep.txt)). s2idle is not a deep sleep here: see the RPM
+  statistics item in Track 5.
 - [ ] Waking needs two Power presses: the first wakes the phone, the screen blinks and goes
   dark again (the press is also handled as a normal key press). With it, the BOE panel driver
   logs `SET_DISPLAY_OFF failed: -110` when suspending with the screen off and again after

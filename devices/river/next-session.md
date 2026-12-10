@@ -1,78 +1,70 @@
 # River: next session with Alexander
 
 Short list for the next hands-on session; the full list is [worklist.md](worklist.md).
-Replace this file's contents each time. Written 2026-12-10.
+Replace this file's contents each time. Written 2026-12-10, after the session
+that finished the touch tests and first booted a self-built kernel.
 
-## 1. Finish the touch tests for Luca Weiss's series (about 15 minutes)
+## State of the phone
 
-Installed now: his module (`2de9ee34…`) and the dtb without `l10` always-on (`8f7e06e1…`).
-Passed so far: probe, 45 s position test, screen off/on cycles
-([log](logs/2026-12-10-hx83112a-luca-v1.txt)). From the desktop, in the repo:
+- Runs Nura's own kernel (`7.1.3-msm8953`), Luca's touch module and the dtb without `l10`
+  always-on. No partition was written today.
+- Added today, each with its undo in [fixes/README.md](fixes/README.md): no screen lock,
+  swipe unlock, automatic login; the test kernel's module folder
+  `/usr/lib/modules/7.1.3-river1-g29dc0087d85a/`.
+- **The battery does not charge while Linux runs.** To charge:
+  `ssh … user@172.16.42.1 'sudo reboot bootloader'`, leave it in Motorola's fastboot
+  ("Battery OK (Charging)"), come back with `fastboot reboot`.
 
-    OPTS="-o UserKnownHostsFile=devices/river/.known_hosts -o IdentitiesOnly=yes -i $HOME/.ssh/id_ed25519"
+## 1. Yours to write
 
-| Test | Command (desktop) | Phone side |
-| --- | --- | --- |
-| Suspend/resume | `ssh -t $OPTS user@172.16.42.1 'sudo systemd-run --on-active=5 systemctl suspend'` | Wait 15 s after the screen goes off, press Power, swipe. Then read `/sys/power/suspend_stats/success` (should be 1) and the kernel log |
-| Module reload, screen on | `ssh -t $OPTS user@172.16.42.1 'sudo modprobe -r himax_hx83112b && sudo modprobe himax_hx83112b'` | Screen on during the command; swipe afterwards |
-| Probe with the screen off | Same command | Screen off first, run it, then screen on and swipe |
-| 5 cold boots | `ssh -t $OPTS user@172.16.42.1 'sudo poweroff'`, then hold Power to start | After each boot, unlock with touch. Wait for SSH before the next one |
+- **Tested-by reply on Luca Weiss's HX83112A series** (kernel list; disclosure per
+  [kernel.md](../../docs/upstream/kernel.md)). Evidence:
+  [the log](logs/2026-12-10-hx83112a-luca-v1.txt). Everything passes; one finding to mention:
+  a probe while the panel is off fails without a message and is never retried.
+- **Nura v26.12 test report** for pmaports issue 5102, by 2026-12-13.
+- Feedback on the QGauge and PMI632 flash series, if you want to give it: the logs are
+  [test kernel](logs/2026-12-10-river1-testkernel.txt) and
+  [charging and sleep](logs/2026-12-10-charging-and-sleep.txt). In short: the torch works on
+  river; the gauge reads voltage, current and temperature correctly but its percentage never
+  moves after boot (no resting sample in 55 min of s2idle).
 
-The touches (`evtest`) and the interrupt count for each test are captured and added
-to the log.
+## 2. Decide: which touch version stays installed
 
-## 2. Choose which touch version stays
+Luca's version is what upstream will carry and it passed. If you agree, the desktop swaps the
+artifact names on the desktop (no phone write), updates `artifacts/SHA256SUMS`,
+`fixes/README.md` (fix 4) and `device.md`, and `river-apply-fixes.sh --check` then reports
+all four fixes present. Details of the swap: the 2026-12-10 day version of this file
+(git history).
 
-If everything passes, keep Luca's version (it is what upstream will carry). Then, on the
-desktop only (no phone writes):
+## 3. No hands needed any more for kernel tests
 
-- copies the current files to `artifacts/river/himax_hx83112b-local-7.1.3-msm8953.ko` and
-  `artifacts/river/sdm632-motorola-river.himax-hx83112a-l10on.dtb`, then copies Luca's module
-  and the no-`l10` dtb over the names `river-apply-fixes.sh` expects
-  (`himax_hx83112b-7.1.3-msm8953.ko`, `sdm632-motorola-river.himax-hx83112a.dtb`);
-- rewrites `artifacts/SHA256SUMS` to match, keeps `river-himax-hx83112a.dts` as the
-  no-`l10` source and records the old one;
-- runs `scripts/river-apply-fixes.sh --check` (should report all four fixes present);
-- updates `fixes/README.md` (fix 4), `device.md` and the worklist; commits.
+    ssh … user@172.16.42.1 'sudo reboot bootloader'                      # Motorola fastboot
+    fastboot boot artifacts/river/lk2nd-forcefastboot/lk2nd-23.1-forcefastboot-msm8953.img
+    fastboot getvar lk2nd:version                                         # 23.1-forcefastboot
+    fastboot boot <image from scripts/river-ramboot-image.sh>             # or: fastboot continue
 
-If something fails, revert with the commands from the 2026-12-10 session (old module and
-dtb back, reboot) and the log records what failed.
+Each boot still needs your yes in chat. Guide: [custom-kernel.md](../../docs/guides/custom-kernel.md).
 
-## 3. Your Tested-by reply
+## 4. Next work, in order of value for daily use
 
-Yours to write and send (kernel list, the series' thread on lore, `b4` can reply). Evidence:
-the log above. Disclosure per [kernel.md](../../docs/upstream/kernel.md).
+1. **Charger driver.** The SMB5 series applies to 7.1.3 with seven prerequisite commits (all
+   in mainline by 7.4-rc1; only applying was tried, not a build) but has no PMI632 entry yet. First test only with the float
+   register read back (4.40 V = `0x50`; today the chip holds `0x3c` = 4.20 V) and low current
+   limits. Never PR #239's code. Notes:
+   [open questions](../../docs/research/river-open-questions-2026-12-10.md).
+2. **Sleep.** s2idle costs up to about 7 %/h. The RPM statistics dtb (built, not installed)
+   would show whether the SoC ever powers down; see the guarded test in the worklist, Track 5.
+3. **Fuel gauge percentage.** Needs driver work (rest detection or charge counting); follow
+   the series' v2.
+4. **Haptics chip:** the `i2c2` candidate dtb and two single register reads (worklist, Haptics).
+5. Flash strobe test; the two-press wake and the panel's `SET_DISPLAY_OFF -110`.
 
-## 4. Installs on the desktop (sudo)
 
-    sudo apt install git clang lld llvm make bc flex bison libssl-dev libelf-dev \
-        dwarves python3-venv b4 shellcheck git-filter-repo
+
+## 6. Installs on the desktop (sudo), when convenient
+
+    sudo apt install dwarves b4 shellcheck git-filter-repo
     pipx install pmbootstrap
 
-The series are already fetched and applied (branch `river-custom`, see the status in
-[custom-kernel.md](../../docs/guides/custom-kernel.md)). What blocks the arm64 kernel build is
-a compiler. Choose one: install `clang lld llvm` with the line above (matches how Nura builds),
-or allow running the kernel.org cross gcc 16.2 already downloaded and checksum-verified in
-its scratch folder (was refused by the permission check in the unattended session).
-
-
-
-## 6. Optional: two candidate device trees (built 2026-12-10, not installed)
-
-Both are the no-`l10` touch dtb plus small changes; sources in `fixes/dt/`, binaries and sums in
-`artifacts/river/`. No buttons needed, but each needs a reboot and your yes for the install.
-
-| Candidate | Change | Risk | What it gives |
-| --- | --- | --- | --- |
-| `…-i2c2.dtb` (`5d02560c…`) | `i2c@78b6000` (mainline `i2c_2`, pins GPIO 6/7) enabled, no devices on it | Low: a bus controller with nothing bound | Single register reads to identify the haptics chip (DRV2624 at 0x5A in Motorola's common overlay, AW8691 at 0x5B in the research), the SAR sensor (0x28) and the speaker amp (0x40) |
-| `…-i2c2-rpmstats.dtb` (`00baf422…`) | the above plus `sram@290000` `qcom,rpm-stats` | Medium: 0x290000 is mainline's address on msm8996/8998/sdm630; downstream msm8953 uses base 0x200000 with the offset at 0x290014, so not confirmed here. A wrong address read could crash | `/sys/kernel/debug/qcom_stats/`: whether the SoC ever reaches deep sleep |
-
-Order: the i2c2 one first. For the stats one, blacklist the driver before rebooting
-(`echo 'blacklist qcom_stats' | sudo tee /etc/modprobe.d/river-test.conf`), then load it by
-hand over SSH (`sudo modprobe qcom_stats`); if the phone resets, it boots fine again without the
-module. Remove the blacklist file afterwards.
-
-Reads after the i2c2 boot (bus number from `ls /sys/bus/i2c/devices`; the touch may move from
-i2c-0 to i2c-1, nothing in the repo depends on the number): `sudo i2cget -y <bus> 0x5a 0x00`,
-`sudo i2cget -y <bus> 0x5b 0x00` (AW8691 answers 0x91, but its reset is on PMI632 GPIO 8, so
-no answer can also mean "held in reset"). No `i2cdetect` scan.
+`dwarves` gives the test kernel BTF like Nura's; `pmbootstrap` is for building the kernel as
+an installable package once the series are worth installing.

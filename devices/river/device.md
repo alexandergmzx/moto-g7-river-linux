@@ -19,7 +19,7 @@ Logs are stripped of them with `scripts/redact.sh`.
 
 | | Motorola fastboot | lk2nd fastboot |
 | --- | --- | --- |
-| How to enter | Power + Volume Down from off; also Volume Down held from power-on, and `reboot bootloader` from Linux (no keys) | Press and hold Volume Down **only**, and only once the screen lights up (earlier lands in Motorola's; both volume keys = EDL; leave EDL by holding Power 10 to 15 s). No way without keys found |
+| How to enter | Power + Volume Down from off; also Volume Down held from power-on, and `reboot bootloader` from Linux (no keys) | Press and hold Volume Down **only**, and only once the screen lights up (earlier lands in Motorola's; both volume keys = EDL; leave EDL by holding Power 10 to 15 s). Without keys: start `artifacts/river/lk2nd-forcefastboot/…img` from Motorola's fastboot with `fastboot boot` (RAM only) |
 | USB ID | 22b8:2e80 "Fastboot river S" | 18d1:d00d |
 | `getvar product` | `river` | `lk2nd-msm8953` |
 | Identity | `sku XT1962-4` | `lk2nd:device river`, `lk2nd:compatible motorola,river` |
@@ -109,6 +109,9 @@ are floor values, not the phone's limits.
 | 2026-12-10 | **Self-built kernel 7.1.3-river1 booted from RAM** through lk2nd `fastboot boot` (debug shell, nothing mounted): fuel gauge, ADC, flash LED and in-tree HX83112A load; torch lights at 100 mA ([log](logs/2026-12-10-river1-testkernel.txt)) |
 | 2026-12-10 | Test kernel's modules copied to `/usr/lib/modules/7.1.3-river1-g29dc0087d85a/` (new folder; Nura's untouched) |
 | 2026-12-10 | 7.1.3-river1 booted from RAM again, full system: Wi-Fi, modem, GPU, touch; battery 79 % in Phosh, torch button works. The installed kernel is still Nura's 7.1.3-msm8953 |
+| 2026-12-10 | 55 min of s2idle on battery (test kernel): no fuel-gauge resting sample, about 54 mV lost ([log](logs/2026-12-10-charging-and-sleep.txt)) |
+| 2026-12-10 | Charger registers read: charging is disabled under Linux; Motorola's fastboot charges |
+| 2026-12-10 | lk2nd built with `LK2ND_FORCE_FASTBOOT=1` started from RAM out of Motorola's fastboot: hands-free way into lk2nd's fastboot. `fastboot continue` booted Nura's own kernel, which is what runs now |
 | 2026-12-09 | Decision: the POCO F5 (marble) leaves the lab; the G7 is the development phone |
 
 ## Backups
@@ -140,9 +143,9 @@ boot did not write `modemst1`/`modemst2`.
 | GPS | | |
 | Audio | | Broken (known) |
 | Battery level | Works | Not in Nura's kernel. Works in the test kernel 7.1.3-river1 (QGauge series): 79 %, voltage, current, temperature; the percentage only updates from resting samples |
-| Charging | Works | Hardware default only: stops near 4.08 V (78-79 %); no charger driver |
+| Charging | Works | **Does not charge under Linux**: the charger is disabled from the hand-over on, USB only powers the phone. Charges in Motorola's fastboot (`sudo reboot bootloader`, back with `fastboot reboot`). Needs a charger driver |
 | Torch / flash LED | Works | Not in Nura's kernel. Torch works in the test kernel (PMI632 flash series); strobe untested |
-| Suspend | | s2idle works (146 s, Power key wakes; two presses needed to get the screen). USB plugged wakes it at once |
+| Suspend | | s2idle works (55 min, Power key wakes; two presses needed to get the screen), but drains up to about 7 %/h. USB plugged wakes it at once |
 | microSD | | Works, UHS SDR104, 74 MB/s read |
 | IMU | Works | Broken (known; sensor hub) |
 
