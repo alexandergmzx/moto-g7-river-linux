@@ -75,3 +75,13 @@ own kernel. Readiness is checked ([log](logs/2026-12-10-gps-readiness.txt)). Ste
   vibration section.
 - **Daily kernel** (river11): boot it and leave it running on battery to soak (touch follower,
   moving battery percentage, haptics reset). No hands.
+
+## Ready for later sessions (built and reviewed, no hands needed for the first three steps)
+
+| Kernel | Tests | Needs you |
+| --- | --- | --- |
+| river13 (`7.1.3-river13-g513bf05ad1e3`) | Front camera S5K4H7: chip ID, then a raw frame (after decision 4: camera tools) | No; the frame is viewed with `scripts/raw10-to-png.py` |
+| river14 (`7.1.3-river14-g01adf4e9b33e`) | Magnetometer MMC5603 on bit-banged GPIO 14/15, loaded by name | 2 minutes: move a magnet or a metal object near the phone |
+| river15 (`7.1.3-river15-ga49892903fcf`) | Pin-claim test GPIO 20-23 (does TrustZone own the IMU pins?) | No; watch for a reset at boot if you are there |
+
+Steps and reviews: [block-0b notes](../../docs/research/river-block0b-2026-12-11.md).

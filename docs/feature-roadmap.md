@@ -225,3 +225,6 @@ Serial: everything on the one phone, 3-4 kernels per session.
   daily kernel (G1); GPS readiness read-only (C1); notes refreshed (H). Nothing new ran on the phone.
 - 2026-12-11: river12 (camera platform B1: CAMSS and CCI, no sensors) built and reviewed, safe
   to try; camera tools found missing on the phone (decision 4 of the weekend list).
+- 2026-12-11: river13 (front camera B2), river14 (magnetometer D1) and river15 (pin claim D2,
+  with the TLMM hog fix `981aefd53b3c`) built and reviewed, all safe to try
+  ([notes](research/river-block0b-2026-12-11.md)).
