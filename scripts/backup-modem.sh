@@ -7,8 +7,8 @@
 #         except userdata, system*, vendor*, oem* (the big, replaceable ones).
 #
 # The phone must be in a fastboot that implements `fetch` (lk2nd does).
-# Identity comes from devices/<codename>/device.md and flash.conf: the serial in
-# device.md, and the `product` / `expect lk2nd:device` lines of the lk2nd stage.
+# Identity comes from devices/<codename>/private.md (the "Serial:" line, git-ignored) and
+# flash.conf (the `product` / `expect` lines of the stage the phone is in).
 #
 # Each partition is read twice into separate new files, compared, and its size
 # checked against partition-size. Output: backups/<codename>/<UTC>-fetch/ with
@@ -22,9 +22,10 @@ die() { echo "ERROR: $*" >&2; exit 1; }
 codename="${1:?usage: backup-modem.sh <codename> [--all | partition...]}"; shift
 dev="$root/devices/$codename"
 [[ -f $dev/device.md ]] || die "no $dev/device.md"
+[[ -f $dev/private.md ]] || die "no $dev/private.md (git-ignored; holds the serial)"
 
-serial=$(sed -n 's/^| Serial | \([A-Za-z0-9]*\) |.*/\1/p' "$dev/device.md")
-[[ -n $serial ]] || die "no '| Serial | ... |' row in device.md"
+serial=$(sed -n 's/^- Serial: `\([A-Za-z0-9]*\)`.*/\1/p' "$dev/private.md" | head -1)
+[[ -n $serial ]] || die "no '- Serial: \`...\`' line in $dev/private.md"
 
 fb() { timeout 30 "$FASTBOOT" -s "$serial" "$@"; }
 # Read one variable: stderr, '(bootloader) ' prefix, 'name: value' or 'name:value'.
@@ -78,7 +79,7 @@ mkdir "$out" || die "$out already exists"
 tmp="$out/.tmp"; mkdir "$tmp"
 trap 'rm -f "$tmp"/* 2>/dev/null; rmdir "$tmp" 2>/dev/null || true' EXIT
 
-echo "Phone: $codename ($product), reading ${#parts[@]} partitions into $out"
+echo "Phone: $codename ($product), reading ${#parts[@]} partitions into ${out#$root/}"
 zeros=()
 for p in "${parts[@]}"; do
   [[ $p =~ ^[A-Za-z0-9_]+$ ]] || die "odd partition name '$p'"

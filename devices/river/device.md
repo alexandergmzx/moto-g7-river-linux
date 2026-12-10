@@ -86,7 +86,7 @@ are floor values, not the phone's limits.
 | 2026-12-09 | Debug shell tried (Volume Down at the splash): not entered; this image's ramdisk has no `telnetd` anyway |
 | 2026-12-09 | lk2nd fastboot: `userdata` ← `…-sshd.img` (SSH by key enabled); boots; SSH by key works |
 | 2026-12-09 | Wi-Fi fixed (NV file), modem fixed (rmtfs `-S a`, persist RFS copy for tqftpserv); IMEI matches; registered on TELCEL LTE. See `fixes/README.md` |
-| 2026-12-09 | Mobile data bearer connects but traffic stalls (IPA); open |
+| 2026-12-09 | Mobile data bearer connects but traffic stalls (first SIM: line without a data plan; see the next rows) |
 | 2026-12-09 | Wi-Fi joined; internet works |
 | 2026-12-09 | Touch fixed: Himax HX83112A at 0x48, patched driver + device tree (fix 4); survives reboot |
 | 2026-12-09 | SMS to own number: sent to the network, rejected by the SMS centre (RP cause 21) |

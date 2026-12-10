@@ -1,6 +1,8 @@
 # Fixes applied on the running Nura system (river)
 
 All are files on Nura's own root filesystem; no partition is written.
+`scripts/river-apply-fixes.sh --check` reports which are present; without `--check` it
+re-applies missing ones, asking before each.
 
 ## 1. Wi-Fi: WCNSS NV file (2026-12-09)
 
@@ -38,16 +40,22 @@ Symptom: modem up but `mmcli -m any -e` fails with `Invalid transition`; `qmicli
 --dms-get-operating-mode` says `shutting-down`; tqftpserv logs `unable to open
 /readwrite/mot_rfs/imei_sv`, `/readwrite/datablock/id_00`, `/readwrite/ticf.bin`.
 Cause: Motorola modems read per-phone files (IMEI-SV, datablocks) from
-`persist/rfs/msm/mpss/` over tqftpserv. Nura's `moto-modem-rfs-setup` (in
-soc-qcom-msm8953-modem) is OpenRC-only and targets `/tmp/tqftpserv`; tqftpserv 1.3 under
-systemd uses `/var/lib/tqftpserv`.
+`persist/rfs/msm/mpss/` over tqftpserv. tqftpserv 1.3 serves them from `/var/lib/tqftpserv`
+and ships a one-shot unit that fills it, but the unit is disabled on Nura v26.12. Nura's
+`moto-modem-rfs-setup` (soc-qcom-msm8953) is OpenRC-only and targets the old `/tmp/tqftpserv`.
+
+Preferred fix (the shipped unit; mounts `persist` read-only, copies once, then writes
+`/var/lib/tqftpserv/readwrite_ready`):
+
+    sudo systemctl enable tqftpserv-populate-readwrite.service
+
+Applied on 2026-12-09 by hand instead (same effect, `persist` stays read-only):
 
     sudo mkdir -p /var/lib/tqftpserv
     sudo cp -a /run/msm-firmware-loader/mnt/persist/rfs/msm/mpss/. /var/lib/tqftpserv/
 
-A copy: `persist` stays mounted read-only and is never written. The modem writes into the
-copy. These files are unique to this phone; they are not stored in the repository (the
-partition backup has them). Undo: empty `/var/lib/tqftpserv`.
+These files are unique to this phone; they are not stored in the repository (the partition
+backup has them). Undo: empty `/var/lib/tqftpserv` (and disable the unit).
 
 Result (after reboot + SIM PIN): operating mode `online`, registered on TELCEL (334020),
 LTE, home, packet service attached.
@@ -81,11 +89,11 @@ Tests, in order (all on this phone):
 Files:
 - `touch/0001-himax-add-hx83112a.patch`: the driver change (13 lines).
 - `touch/himax_hx83112b.c`, `touch/Kbuild`: the patched source and the module build file.
-- `touch/himax_hx83112b-7.1.3-msm8953.ko`: module built on the phone with clang 23.1.6
+- `../../../artifacts/river/himax_hx83112b-7.1.3-msm8953.ko` (git-ignored, sum in `artifacts/SHA256SUMS`): module built on the phone with clang 23.1.6
   against tag v7.1.3-r0 and the running `/proc/config.gz` (pahole must be installed or
   `struct module` differs). Unsigned: loading it taints the kernel.
-- `dt/sdm632-motorola-river.orig.dtb`: the stock Nura v26.12 device tree.
-- `dt/sdm632-motorola-river.himax-hx83112a.dtb` (from `dt/river-himax-hx83112a.dts`):
+- `../../../artifacts/river/sdm632-motorola-river.orig.dtb` (git-ignored): the stock Nura v26.12 device tree.
+- `../../../artifacts/river/sdm632-motorola-river.himax-hx83112a.dtb` (git-ignored; built from `dt/river-himax-hx83112a.dts`):
   Novatek node disabled, `touchscreen@48` (`himax,hx83112a`, irq GPIO 65, reset GPIO 64
   active-low), `l10` (touch supply) always-on.
 
