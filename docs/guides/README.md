@@ -10,5 +10,6 @@ to a phone need Alexander's yes first (lab safety rules).
 | [backups.md](backups.md) | `scripts/backup-modem.sh` with `fastboot fetch`, what the 2026-12-09 backup holds, and the no-restore rule |
 | [modem-and-sim.md](modem-and-sim.md) | Modem fixes in symptom order, SIM PIN, Telcel data, SMS, bands and 2G/3G/4G results |
 | [building-the-touch-module.md](building-the-touch-module.md) | Building the patched Himax module on the phone against the running kernel |
+| [charger-first-test.md](charger-first-test.md) | Plan, complete register list and pre-flight reads for the first supervised test of a local PMI632 charger driver. Not yet run |
 | [custom-kernel.md](custom-kernel.md) | A river kernel with the pending battery, flash and touch series: build on the PC, boot from RAM through lk2nd with `scripts/river-ramboot-image.sh`. Built and booted 2026-12-10 |
 | [upgrading-river.md](upgrading-river.md) | `apk upgrade` without losing the fixes: what the kernel package owns, the hold, the check before reboot |

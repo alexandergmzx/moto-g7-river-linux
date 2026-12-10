@@ -141,6 +141,11 @@ driver) · **n/a** (not feasible or no hardware).
   the fuel-gauge node needs `io-channels`/`io-channel-names = "batt-therm"` (2026-12-10). **dts+drv**
 - [ ] Charger: SMB5 series for `qcom_smbx` plus a PMI632 entry with the PMI632 float-voltage
   encoding (3.6 V + 10 mV per step; PR #239's entry is wrong, see above). **dts+drv**
+  2026-12-10: local driver written on branch `river-charger3` (seven backports, SMB5 v4, a
+  PMI632 entry that writes nothing unless armed, charges only while userspace confirms every
+  20 s, trips on voltage and temperature, and restores every register on unload); two review
+  rounds. **Not run.** Plan, register list for approval and pre-flight reads:
+  [charger-first-test.md](../../docs/guides/charger-first-test.md).
 - [ ] Tests: percentage in Phosh and `upower -d` (done: shown, 79 %); temperature plausible
   (done); discharge current (done). Open: charging state and current (needs the charger
   driver), behaviour over a full cycle, whether a reboot keeps the learned capacity
