@@ -1,6 +1,7 @@
 # River: Luca Weiss's HX83112A series v1 (patchwork 1149516), test log
 # 2026-12-10, Nura v26.12, kernel 7.1.3-msm8953, lk2nd 23.1
-# Status: IN PROGRESS. Probe passes; touch tests not yet run (panel was off).
+# Status: IN PROGRESS. Probe, position test and screen cycles pass; suspend, cold boots,
+# rmmod/insmod and screen-off probe still to run.
 
 ## Installed (desktop -> phone, by Alexander)
 module  /lib/modules/7.1.3-msm8953/updates/himax_hx83112b.ko
@@ -32,9 +33,28 @@ With always-on removed, regulator late cleanup may switch l10 off ~30 s after bo
 then fails with the screen on, l10 likely feeds the touch AVDD and the river dts needs a supply
 (or keeps always-on); Luca's binding has no supply properties for this chip.
 
+## 45 s position test, attempt 2 (screen on): PASS
+IRQ 72 count 30 -> 749 during the capture.
+593 ABS_MT_POSITION_X and 639 ABS_MT_POSITION_Y events, 52 touch-downs, 0 SYN_DROPPED.
+X range 13..1079 (axis 0..1079), Y range 5..2267 (axis 0..2269): full screen, corners reached.
+l10 at that time (6 min uptime): use 0, open 0, enabled 0, yet touch works. Either l10 is not
+the touch supply, or the late cleanup left it on; not decided yet.
+
+## Screen off/on cycles: PASS
+Round 1 (capture failed, sudo without a terminal): about 10 cycles, IRQ 749 -> 1424.
+Round 2, evtest + DSI dpms polled every 0.2 s for 120 s:
+9 Off->On transitions recorded; touch-downs per on-window: 1 (initial), 12, 10, 8, 8, 8, 8, 9, 8,
+final 7. Total 79, 0 SYN_DROPPED, no driver messages in dmesg.
+One more manual off/on (intended suspend, see below): touch worked, IRQ 1773 -> 1870.
+
+## Suspend/resume: NOT RUN
+`(sleep 3; systemctl suspend) &` from SSH was killed with the SSH session (journal: "Killing
+process (sleep) with signal SIGTERM"); /sys/power/suspend_stats/success stays 0. Use
+`systemd-run --on-active=5 systemctl suspend` next time.
+
 ## Remaining checklist (docs/upstream/kernel.md)
-[ ] 45 s position test, screen on (count positions; corners reach 0..1079 / 0..2269 or similar)
-[ ] 10 screen off/on cycles, touch after each
+[x] 45 s position test, screen on
+[x] 10 screen off/on cycles, touch after each (about 20 in total)
 [ ] suspend/resume (s2idle), touch after
 [ ] 5 cold boots, touch after each
 [ ] rmmod / insmod with screen on

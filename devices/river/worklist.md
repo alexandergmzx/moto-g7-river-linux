@@ -193,9 +193,11 @@ driver) · **n/a** (not feasible or no hardware).
   writes and sends the reply himself.
   - [x] Module and dtb built and installed (2026-12-10); clean probe, IRQ named `hx83112a`
     ([log](logs/2026-12-10-hx83112a-luca-v1.txt)).
-  - [ ] Touch tests with the screen on (first capture ran with the panel off: no result).
-  - [ ] Check that `l10` (now unused, 0 users) is not feeding the touch chip: if touch fails
-    after ~30 s with the screen on, the dts needs the supply back.
+  - [x] Position test (full screen, 52 touches) and screen off/on cycles (79 touches over 9
+    recorded cycles) pass, 2026-12-10.
+  - [ ] Still to run: suspend/resume (first try never suspended), 5 cold boots, `rmmod`/`insmod`,
+    probe with the screen off.
+  - [x] `l10` without always-on: touch still works minutes after boot with `l10` at 0 users.
 - [ ] **msm8953-mainline:** the river dts touch node (`himax,hx83112a` at 0x48, disabled for
   lk2nd to enable) and the Novatek node disabled. Ask barni2000 which base branch first.
   Written by Alexander ([msm8953-mainline.md](../../docs/upstream/msm8953-mainline.md)).
