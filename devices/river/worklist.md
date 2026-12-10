@@ -22,8 +22,11 @@ driver) · **n/a** (not feasible or no hardware).
 ## Safety notes for all work below
 
 - Never read or dump GPIO 96-99 (TrustZone, fingerprint SPI); no `/sys/kernel/debug/gpio` or
-  pinctrl dumps. Motorola's tree also lists GPIO 135-138 (spi_7, the audio codec) as
-  TrustZone; open question until settled.
+  pinctrl dumps. Motorola's tree also lists GPIO 0-3 and 135-138 as TrustZone
+  (`qcom,tz_gpio`). For 135-138 (spi_7, the audio codec) the same downstream device tree drives
+  the bus from Linux on every river variant, so source says Linux owns it; that contradicts
+  Motorola's own list and is not tested on the phone ([audio/haptics research](../../docs/research/river-audio-haptics-2026-12-10.md)). Test it alone first: the bus
+  without any device, from RAM, nothing else new in that kernel. Never touch GPIO 0-3.
 - Every write to the phone (files on its system, `/boot`, modules) is shown first and needs a
   yes; partitions only through `scripts/flash.sh`.
 - Keep the stock files (`.orig`) and the backup (`backups/river/2026-12-10-fetch/`, copy it
@@ -157,7 +160,16 @@ driver) · **n/a** (not feasible or no hardware).
 
 #### Audio (weeks; river uses a Cirrus codec over SLIMbus, unlike other msm8953 phones)
 
-- [ ] Do **not** enable the generic msm8953 codec (`audio-codec@f000`): it is not wired on river.
+- [ ] Do **not** enable the generic msm8953 codec (`audio-codec@f000`): it is not wired on river,
+  and its pins collide with river's: GPIO 68 is the CS47L35 reset, 63 and 94 the amp's IRQ and
+  reset.
+- Research 2026-12-10 ([audio/haptics research](../../docs/research/river-audio-haptics-2026-12-10.md)): the full map (codec on spi_7 at 26 MHz, reset GPIO 68, IRQ 46,
+  32 kHz clock on PM8953 GPIO 6; amp at i2c_2 0x40 fed from the codec's AIF1; SLIMbus NGD at
+  `0xc140000` with BAM at `0xc104000`; no MI2S path to the codec, so no shortcut around
+  SLIMbus). Missing in mainline: Madera SLIMbus stream glue (new code), Madera jack detection,
+  the NGD `disable_stream` fix (in master, not in 7.1.3), and the NGD only comes up if its
+  module loads before the ADSP boots. First steps, each alone: the NGD controller with no
+  codec; the codec ID read over SPI after the spi_7 bus test.
 - [ ] Kernel config in the custom kernel: `SLIMBUS`, `SLIM_QCOM_NGD_CTRL`, `MFD_MADERA`,
   `MFD_MADERA_SPI`, `MFD_CS47L35`, `SND_SOC_CS35L41_I2C`; `SND_SOC_CS47L35` is a hidden symbol
   and needs a `select` from the machine driver. **config**
@@ -187,6 +199,11 @@ driver) · **n/a** (not feasible or no hardware).
   and a boost converter share the bus). **dts**
   Test dtb built 2026-12-10 (`fixes/dt/river-i2c2.dts`, not installed). Motorola's common overlay
   lists a TI DRV2624 at 0x5A, so both chips are possible on river units.
+  Research 2026-12-10 ([audio/haptics research](../../docs/research/river-audio-haptics-2026-12-10.md)): production river has the Awinic AW869x at 0x5B (the DRV2624
+  node is only for EVT0 boards); its reset is PMI632 GPIO 8, which mainline never configures,
+  and downstream accepts only ID 0x91 (AW8691). Next test: drive PMI632 GPIO 8 high as a
+  push-pull output, then a single read of register 0x00 at 0x5B (expect 0x91). No mainline
+  driver covers the AW8691 (the pending AW8695 v4 accepts only 0x95).
   2026-12-10, test kernel river3 with `i2c_2` enabled: neither 0x5A nor 0x5B answers a single
   read ([log](logs/2026-12-10-river3-sleep-current.txt)). Next: release the chip's reset line (PMI632 GPIO 8 for the AW8691) and read again.
   Since 2026-12-10 no install is needed: enable `i2c_2` in the test kernel's dts and boot it
