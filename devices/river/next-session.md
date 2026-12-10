@@ -49,9 +49,11 @@ the log above. Disclosure per [kernel.md](../../docs/upstream/kernel.md).
         dwarves python3-venv b4 shellcheck git-filter-repo
     pipx install pmbootstrap
 
-With `b4` in place the desktop fetches the QGauge, SMB5 and PMI632 flash series (patchwork's bot
-check blocks plain downloads) and can start the cross build in
-[custom-kernel.md](../../docs/guides/custom-kernel.md).
+The series are already fetched and applied (branch `river-custom`, see the status in
+[custom-kernel.md](../../docs/guides/custom-kernel.md)). What blocks the arm64 kernel build is
+a compiler. Choose one: install `clang lld llvm` with the line above (matches how Nura builds),
+or allow running the kernel.org cross gcc 16.2 already downloaded and checksum-verified in
+its scratch folder (was refused by the permission check in the unattended session).
 
 
 
