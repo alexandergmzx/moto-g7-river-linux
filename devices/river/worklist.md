@@ -5,6 +5,8 @@ evidence. Priority (decided 2026-12-10): **a daily-usable phone first** (audio, 
 haptics), then the IMU, cameras and the rest.
 
 **Next hands-on session:** [next-session.md](next-session.md) (short list, replaced each time).
+**Feature roadmap** (decided 2026-12-10: audio, cameras, GPS, rotation, vibration, then the rest):
+[feature-roadmap.md](../../docs/feature-roadmap.md); audio in detail: [audio-plan.md](../../docs/guides/audio-plan.md).
 
 Details per item: [device.md](device.md) (state, timeline), [fixes/README.md](fixes/README.md)
 (what is installed on the phone), [research notes](../../docs/research/river-subsystems-2026-12-10.md)

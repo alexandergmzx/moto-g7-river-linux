@@ -1,5 +1,8 @@
 # Moto G7 on Nura — IMU, CV & Community Roadmap
 
+
+> Feature roadmap for river from 2026-12-10 on (priorities, tracks, sessions): [feature-roadmap.md](feature-roadmap.md).
+
 > Imported from the earlier planning document "Linux mobile - IMU & Community Roadmap", tab "Moto G7 on Nura", on 2026-12-10. This file is now the source; the doc is no longer updated.
 >
 > Updated 2026-12-10 with the results of the first install; see [devices/river/device.md](../devices/river/device.md) for the log.
