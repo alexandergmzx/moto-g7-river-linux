@@ -278,6 +278,11 @@ driver) · **n/a** (not feasible or no hardware).
   - [x] Suspend/resume (146 s s2idle), 5 of 5 cold boots and module reload pass, 2026-12-10.
   - [x] Probe with the screen off: **fails silently and is never retried**; touch stays dead
     until the module is reloaded with the screen on. Worth reporting with the Tested-by.
+  - [x] Local fix tested 2026-12-10 (test kernel river7, [log](logs/2026-12-10-river7-touch-follower.txt)): with the driver as a panel
+    follower that starts the chip at the first panel enable, a load with the screen off binds,
+    waits, and touch works as soon as the screen comes on. Boot, reload and off/on cycles pass;
+    suspend and cold boot not run yet. Branch `river-touch2`; local, not for submission (the
+    binding has no `panel` property).
   - [x] Also works built into the tree (test kernel), given `touchscreen-size-x/y` in the node.
   - [x] Two fingers: pinch gestures work in Firefox (seen by Alexander, 2026-12-10).
   - [x] Installed version chosen 2026-12-10: Luca's. Artifacts and sources renamed so that

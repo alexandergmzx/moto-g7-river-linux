@@ -1,0 +1,20 @@
+# River: touch driver as a panel follower (test kernel river7)
+# 2026-12-10 evening. 7.1.3-river7-g7ef15a8cc294 = river-custom + branch river-touch2 (Himax
+# HX83112A driver starts the chip once, at the first panel enable; touch node has
+# panel = <&panel>). Booted from RAM without keys. No failed units, no Oops/WARNING.
+# Touch is i2c-0 0-0048 in this kernel (no i2c_2).
+
+Boot:            1.81 s input3; 1.97 s "Himax-hx83112b-TS 0-0048: Chip started after panel enable".
+                 Swipes: IRQ 0 -> 607. PASS
+Reload, screen on: modprobe -r / modprobe rc 0; input4; "Chip started after panel enable" at
+                 once (panel already enabled). IRQ 607 -> 654. PASS
+Reload, screen OFF (the case that failed on 2026-12-10 with Luca's v1 alone: probe -ENXIO,
+                 silent, never retried): rc 0, driver bound, input5 registered, no chip start yet.
+                 Screen on: 165.02 s "Chip started after panel enable"; swipes IRQ 1392 -> 1507. PASS
+Two screen off/on cycles with swipes: IRQ 1507 -> 1652, no new driver messages (the chip is
+                 not restarted, only its IRQ re-enabled). PASS
+Not run in this session: suspend/resume, cold boot.
+
+Panel side note: "panel-boe-624-v0 1a94000.dsi.0: sending DCS SET_DISPLAY_OFF failed: -110"
+appeared once in this boot, at the first screen-off (111 s), and not at the two later ones.
+Earlier logs had it around suspend; it is not suspend-specific.
