@@ -118,6 +118,7 @@ are floor values, not the phone's limits.
 | 2026-12-10 | Touch version decided: Luca Weiss's series stays installed (nothing changed on the phone; artifact and source names swapped on the desktop; `--check` reports four fixes present) |
 | 2026-12-10 | Test kernel's modules copied to `/usr/lib/modules/7.1.3-river3-g0c16db04294b/` (new folder); 7.1.3-river3 booted from RAM without keys |
 | 2026-12-10 | Sleep current measured: about 30.6 mA in s2idle ([log](logs/2026-12-10-river3-sleep-current.txt)) |
+| 2026-12-10 evening | Module folders for test kernels river4-8 copied to `/usr/lib/modules/` (new folders). river4 booted from RAM: haptics chip identified, AW8691 at i2c_2 0x5B ([log](logs/2026-12-10-river4-haptics-id.txt)) |
 | 2026-12-09 | Decision: the POCO F5 (marble) leaves the lab; the G7 is the development phone |
 
 ## Backups

@@ -139,7 +139,7 @@ Not fixes: conveniences for a test phone, and files of the test kernel. Not cove
 | No screen lock after blanking | `gsettings set org.gnome.desktop.screensaver lock-enabled false` (as `user`, with `DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/10000/bus`) | `gsettings reset org.gnome.desktop.screensaver lock-enabled` |
 | Lock screen opens with a swipe | `gsettings set mobi.phosh.shell.lockscreen require-unlock false` | `gsettings reset mobi.phosh.shell.lockscreen require-unlock` |
 | No PIN at boot | `/etc/phrog/greetd-config.toml`: the `[initial_session]` block enabled (`command = "systemd-cat phosh-session"`, `user = "user"`); now `9b36d03a…`, original kept as `greetd-config.toml.orig` (`a699fd6e…`) | `sudo cp /etc/phrog/greetd-config.toml.orig /etc/phrog/greetd-config.toml` |
-| Test kernels' modules | `/usr/lib/modules/7.1.3-river1-g29dc0087d85a/` and `/usr/lib/modules/7.1.3-river3-g0c16db04294b/` (818 modules and 57 MB each, from `artifacts/river/river{1,3}/modules-…tar`). Nura's kernel ignores the folders; a RAM-booted test kernel needs its own for Wi-Fi, modem and GPU | `sudo rm -r /usr/lib/modules/7.1.3-river1-g29dc0087d85a /usr/lib/modules/7.1.3-river3-g0c16db04294b` |
+| Test kernels' modules | `/usr/lib/modules/7.1.3-river<N>-g…/` for N = 1, 3, 4, 5, 6, 7, 8 (about 818 modules and 57 MB each, from `artifacts/river/river<N>/modules-…tar`). Nura's kernel ignores the folders; a RAM-booted test kernel needs its own for Wi-Fi, modem and GPU | `sudo rm -r /usr/lib/modules/7.1.3-river[0-9]-g*` |
 
 The boot PIN is the login screen (the `phrog` greeter under `greetd`), not the lock screen:
 the two `gsettings` keys do not affect it. Without a login the GNOME keyring stays locked, so

@@ -194,7 +194,8 @@ driver) · **n/a** (not feasible or no hardware).
 
 #### Haptics
 
-- [ ] Identify the chip first: a test dtb enabling i2c_2 with no drivers bound, then single reads
+- [x] **Chip identified 2026-12-10: Awinic AW8691 at i2c_2 0x5B, ID `0x91`**, once PMI632 GPIO 8
+  (its reset) is driven high ([log](logs/2026-12-10-river4-haptics-id.txt)). Earlier plan: identify the chip first: a test dtb enabling i2c_2 with no drivers bound, then single reads
   of register 0x00 at 0x5B (expect 0x91, AW8691) and 0x5A; no full bus scan (the amp, SAR sensor
   and a boost converter share the bus). **dts**
   Test dtb built 2026-12-10 (`fixes/dt/river-i2c2.dts`, not installed). Motorola's common overlay
