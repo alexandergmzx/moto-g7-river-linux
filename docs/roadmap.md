@@ -26,13 +26,13 @@ The table is this unit's state on 2026-12-09 on Nura v26.12, after four local fi
 | Feature | State | Note |
 | --- | --- | --- |
 | Flashing, USB networking, storage, microSD | Works | Flashed from lk2nd's fastboot; stock fastboot refuses `userdata`. microSD not tried on this unit |
-| Screen, touch | Works | Panel support merged into lk2nd on March 4, 2026 ([PR #654](https://github.com/msm8916-mainline/lk2nd/pull/654)). This unit's replaced screen is the BOE panel with a Himax HX83112A touch chip: works after fix 4 (patched driver and device tree, out of tree) |
+| Screen, touch | Works | Panel support merged into lk2nd on March 4, 2026 ([PR #654](https://github.com/msm8916-mainline/lk2nd/pull/654)). This unit's replaced screen is the BOE panel with a Himax HX83112A touch chip: works after fix 4 (patched driver and device tree, out of tree). Luca Weiss's pending upstream HX83112A series also works here (2026-12-10: full-screen position test and screen off/on cycles pass; suspend, cold boots and reload still to test) |
 | 3D acceleration | Works | Adreno 506; the generic package needs the GPU firmware installed by hand ([MSM8953 port](<https://wiki.nura.eco/wiki/Qualcomm_MSM8953_(qcom-msm8953)>)) |
 | Wi-Fi, Bluetooth | Works | Wi-Fi after fix 1; Bluetooth not tested on this unit |
 | Mobile data, SMS | Works | After fixes 2 and 3; LTE, 3G and 2G register on Telcel; data needs a SIM with a data plan |
 | GPS | Untested | The wiki lists it as working |
 | Calls | Partial | Calls connect; no audio path |
-| Battery | Partial | Fuel gauge overreacts to voltage swings ([draft PR #239](https://github.com/msm8953-mainline/linux/pull/239)) |
+| Battery | Partial on PR #239 only | Nura v26.12's kernel has no gauge or charger driver; the voltage can be read from the PMI632 ADC (4.08 V on USB, 2026-12-10). The fuel gauge on [draft PR #239](https://github.com/msm8953-mainline/linux/pull/239) overreacts to voltage swings; the route is Val Packett's QGauge series with OCV tables already converted for river ([custom-kernel.md](guides/custom-kernel.md)). **Never boot PR #239's charger code on river (about 4.82 V float)** |
 | Camera | Partial | Front and wide sensors in the draft PR; the main camera has no driver |
 | Audio, haptics | Broken |  |
 | Accelerometer, gyroscope, magnetometer, light, proximity | Broken | No device-tree nodes; the Phase 2 target |
