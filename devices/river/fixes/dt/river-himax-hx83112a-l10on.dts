@@ -828,6 +828,9 @@
 
 					l10 {
 
+						regulator-always-on;
+
+						regulator-boot-on;
 						regulator-min-microvolt = <0x2ab980>;
 						regulator-max-microvolt = <0x2dc6c0>;
 						phandle = <0x8b>;

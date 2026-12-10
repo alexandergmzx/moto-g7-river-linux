@@ -115,6 +115,7 @@ are floor values, not the phone's limits.
 | 2026-12-10 | Put in Motorola's fastboot to charge (battery 4.045 V at rest); booted back into Nura after about a minute, 4.049 V, so no real charge yet |
 | 2026-12-10 | In Motorola's fastboot again to charge (4.046 V at rest when entering). Leave for an hour or more; back with `fastboot reboot`. The Power key there selects START and boots |
 | 2026-12-10 | Back from 95 min in Motorola's fastboot (`fastboot reboot`): battery rests at 4.092 V, charging had finished ("Battery OK"). Full for the bootloader is about 80 % of the cell's design capacity (4.20 V float; the cell allows 4.40 V) |
+| 2026-12-10 | Touch version decided: Luca Weiss's series stays installed (nothing changed on the phone; artifact and source names swapped on the desktop; `--check` reports four fixes present) |
 | 2026-12-09 | Decision: the POCO F5 (marble) leaves the lab; the G7 is the development phone |
 
 ## Backups

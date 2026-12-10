@@ -86,16 +86,28 @@ Tests, in order (all on this phone):
 3. Patched driver with an `hx83112a` entry using the hx83112b read path → 1,246 positions
    in 45 s, X 16..1075, Y 586..2253, no checksum errors.
 
+Installed since 2026-12-10: **Luca Weiss's upstream series** (v1, patches 1/3 and 2/3) in
+place of the local patch, and a device tree without `l10` always-on. It passed the whole test
+checklist on this phone ([log](../logs/2026-12-10-hx83112a-luca-v1.txt)); it is what
+mainline will carry, so the local variant is kept only for reference.
+
 Files:
-- `touch/0001-himax-add-hx83112a.patch`: the driver change (13 lines).
-- `touch/himax_hx83112b.c`, `touch/Kbuild`: the patched source and the module build file.
-- `../../../artifacts/river/himax_hx83112b-7.1.3-msm8953.ko` (git-ignored, sum in `artifacts/SHA256SUMS`): module built on the phone with clang 23.1.6
-  against tag v7.1.3-r0 and the running `/proc/config.gz` (pahole must be installed or
-  `struct module` differs). Unsigned: loading it taints the kernel.
+- `touch/himax_hx83112b.c`, `touch/Kbuild`: the driver with Luca's series applied (his patch
+  2/3; the ID-table hunk backported by hand to 7.1.3) and the module build file. The series
+  as posted: `src/patches/hx83112a-v1/` (git-ignored).
+- `touch/himax_hx83112b.local.c`, `touch/0001-himax-add-hx83112a.patch`: the earlier local
+  13-line variant (same read path, no init sequence). Not installed.
+- `../../../artifacts/river/himax_hx83112b-7.1.3-msm8953.ko` (git-ignored, sum in
+  `artifacts/SHA256SUMS`, `2de9ee34…`): Luca's version, built with clang 23.1.6 against tag
+  v7.1.3-r0 and the running `/proc/config.gz` (pahole must be installed or `struct module`
+  differs). Unsigned: loading it taints the kernel. The local variant is kept as
+  `himax_hx83112b-local-7.1.3-msm8953.ko` (`f19f44ed…`).
 - `../../../artifacts/river/sdm632-motorola-river.orig.dtb` (git-ignored): the stock Nura v26.12 device tree.
-- `../../../artifacts/river/sdm632-motorola-river.himax-hx83112a.dtb` (git-ignored; built from `dt/river-himax-hx83112a.dts`):
-  Novatek node disabled, `touchscreen@48` (`himax,hx83112a`, irq GPIO 65, reset GPIO 64
-  active-low), `l10` (touch supply) always-on.
+- `../../../artifacts/river/sdm632-motorola-river.himax-hx83112a.dtb` (git-ignored, `8f7e06e1…`;
+  built from `dt/river-himax-hx83112a.dts`): Novatek node disabled, `touchscreen@48`
+  (`himax,hx83112a`, irq GPIO 65, reset GPIO 64 active-low, size 1080 x 2270), no supply and
+  `l10` not forced on (touch works with `l10` unused). The earlier tree with `l10` always-on
+  is `dt/river-himax-hx83112a-l10on.dts` / `…-l10on.dtb` (`9a0847d1…`).
 
 Installed on the phone:
 
@@ -106,14 +118,16 @@ Installed on the phone:
     /lib/modules/7.1.3-msm8953/updates/himax_hx83112b.ko  (then depmod -a)
 
 Caveats: the touch part of this chip only answers while the panel is on (it is a combined
-display/touch IC); the mainline driver is not a panel follower, so a probe while the screen
-is off fails with -ENXIO (bind again with the screen on:
-`echo 0-0048 > /sys/bus/i2c/drivers/Himax-hx83112b-TS/bind`). A kernel package upgrade
+display/touch IC); the driver is not a panel follower, so a probe while the screen is off
+fails with -ENXIO, without a kernel message, and is not retried (reload the module with the
+screen on, or bind again: `echo 0-0048 > /sys/bus/i2c/drivers/Himax-hx83112b-TS/bind`). At
+boot the module loads with the panel on (5 of 5 cold boots). A kernel package upgrade
 replaces `/boot` and needs the module rebuilt.
 Undo: delete the module in `updates/`, `depmod -a`, copy `.dtb.orig` back over the dtb.
 
-Upstream candidates: the hx83112a entry for `himax_hx83112b.c`; a BOE touch node for the
-river dts; lk2nd's BOE mapping (it points at `syna,rmi4-i2c`).
+Upstream: the driver side is Luca Weiss's series (a `Tested-by` from river is Alexander's to
+send); still open are a BOE touch node for the river dts and lk2nd's BOE mapping (it points at
+`syna,rmi4-i2c`).
 
 ## Local settings and test files (2026-12-10)
 

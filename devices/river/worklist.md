@@ -248,8 +248,11 @@ driver) · **n/a** (not feasible or no hardware).
   - [x] Probe with the screen off: **fails silently and is never retried**; touch stays dead
     until the module is reloaded with the screen on. Worth reporting with the Tested-by.
   - [x] Also works built into the tree (test kernel), given `touchscreen-size-x/y` in the node.
-  - [ ] The reply itself (Alexander). Then choose the installed version
-    ([next-session.md](next-session.md)).
+  - [x] Two fingers: pinch gestures work in Firefox (seen by Alexander, 2026-12-10).
+  - [x] Installed version chosen 2026-12-10: Luca's. Artifacts and sources renamed so that
+    `river-apply-fixes.sh --check` reports all four fixes present; the local variant is kept as
+    `…-local…ko` and `…-l10on.dtb` ([fixes/README.md](fixes/README.md), fix 4).
+  - [ ] The reply itself (Alexander).
   - [x] `l10` without always-on: touch still works minutes after boot with `l10` at 0 users.
 - [ ] **msm8953-mainline:** the river dts touch node (`himax,hx83112a` at 0x48, disabled for
   lk2nd to enable) and the Novatek node disabled. Ask barni2000 which base branch first.

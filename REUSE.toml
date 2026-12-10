@@ -18,7 +18,7 @@ SPDX-License-Identifier = "MIT"
 [[annotations]]
 path = ["devices/river/fixes/touch/*.c", "devices/river/fixes/touch/*.patch", "devices/river/fixes/touch/Kbuild"]
 precedence = "override"
-SPDX-FileCopyrightText = ["2022 Job Noorman", "2026 Alexander Gomez"]
+SPDX-FileCopyrightText = ["2022 Job Noorman", "2026 Luca Weiss", "2026 Alexander Gomez"]
 SPDX-License-Identifier = "GPL-2.0-only"
 
 # Decompiled from / derived from the river device tree (BSD-3-Clause upstream)

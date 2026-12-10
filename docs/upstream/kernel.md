@@ -87,7 +87,7 @@ as an external module on Nura's kernel (7.1.3-msm8953) and built in-tree on v7.1
 | --- | --- |
 | Probe with Luca's init | Pass: clean probe, IRQ named `hx83112a` |
 | 45-second position test | Pass: 52 touch-downs, X 13..1079, Y 5..2267, 0 `SYN_DROPPED` |
-| Multitouch, two slots | **Not tested yet** |
+| Multitouch, two slots | Pinch gestures work in Firefox (seen by Alexander; no `evtest` capture of the slots) |
 | Screen off/on cycles | Pass: about 20 cycles, touch after each (the init does not rerun and is not needed again) |
 | Suspend/resume | Pass: 146 s and 55 min of s2idle, touch works after resume |
 | 5 cold boots | Pass, 5 of 5 (probe at about 11 s each) |

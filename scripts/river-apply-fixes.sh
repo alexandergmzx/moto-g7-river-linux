@@ -119,7 +119,10 @@ status() {
       elif [[ ${P[tq_unit]} == no ]]; then st=refused; why="$TQ_UNIT does not exist on the phone"
       else why="$TQ_UNIT is '${P[tq_enabled]:-?}', $TQ_DIR/mot_rfs: ${P[tq_mot_rfs]}"; fi ;;
     4)
-      local mods=${P[modules]:-}; mods=${mods% }
+      # Folders of self-built test kernels (7.1.3-river1-g..., booted from RAM only, see
+      # docs/guides/custom-kernel.md) are not a pending package upgrade: leave them out.
+      local mods= m
+      for m in ${P[modules]:-}; do [[ $m == *-river[0-9]* ]] || mods+="${mods:+ }$m"; done
       if [[ ${P[uname]} != "$KREL" ]]; then
         st=refused; why="phone runs ${P[uname]}, module was built for $KREL: rebuild it (docs/guides/building-the-touch-module.md)"
       elif [[ $mods != "$KREL" ]]; then
