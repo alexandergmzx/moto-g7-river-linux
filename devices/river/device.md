@@ -113,6 +113,7 @@ are floor values, not the phone's limits.
 | 2026-12-10 | Charger registers read: charging is disabled under Linux; Motorola's fastboot charges |
 | 2026-12-10 | lk2nd built with `LK2ND_FORCE_FASTBOOT=1` started from RAM out of Motorola's fastboot: hands-free way into lk2nd's fastboot. `fastboot continue` booted Nura's own kernel, which is what runs now |
 | 2026-12-10 | Put in Motorola's fastboot to charge (battery 4.045 V at rest); booted back into Nura after about a minute, 4.049 V, so no real charge yet |
+| 2026-12-10 | In Motorola's fastboot again to charge (4.046 V at rest when entering). Leave for an hour or more; back with `fastboot reboot`. The Power key there selects START and boots |
 | 2026-12-09 | Decision: the POCO F5 (marble) leaves the lab; the G7 is the development phone |
 
 ## Backups
