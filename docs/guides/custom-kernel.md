@@ -82,9 +82,23 @@ Route B, plain cross build (no pmbootstrap, useful first):
 
     cd src/linux-msm8953
     cp ../config-7.1.3-msm8953 .config
-    scripts/config -m BATTERY_QCOM_QG -m LEDS_QCOM_FLASH -e CHARGER_QCOM_SMB2   # names to confirm per series
+    scripts/config -m CHARGER_QCOM_SMB2 -m LEDS_QCOM_FLASH   # plus the QGauge symbol from its series
+    scripts/config -e LOCALVERSION_AUTO --set-str LOCALVERSION -river1
     make ARCH=arm64 LLVM=1 olddefconfig
     make ARCH=arm64 LLVM=1 -j32 Image.gz dtbs modules
+
+Kconfig facts at `v7.1.3-r0` (checked 2026-12-10, against the phone's `/proc/config.gz`):
+
+| Symbol | Nura v26.12 | Notes |
+| --- | --- | --- |
+| `CHARGER_QCOM_SMB2` (`qcom_smbx.c`) | absent | Depends on `MFD_SPMI_PMIC` and `IIO`; the SMB5 series and a PMI632 entry go into this driver |
+| `LEDS_QCOM_FLASH` | not set | Matches `qcom,spmi-flash-led`; PMI632 support comes from Konrad's series |
+| `LEDS_CLASS_FLASH` | `m` | Already there |
+| `QCOM_SPMI_ADC5` | `m` | QGauge's `bat_therm` channel needs the 100k NTC patch from the QGauge series |
+| `NVMEM_SPMI_SDAM` | `m` | QGauge stores learned data in SDAM |
+| `INPUT_PM8XXX_VIBRATOR` | `m` | Keep river's `pmi632_vib` node disabled |
+| `INPUT_AW86927` | not set | Not river's chip (AW8691); no AW869x driver in this tree |
+| QGauge driver | absent | Symbol name comes with Val Packett's series; `LOCALVERSION` is `-msm8953` today |
 
 Set `LOCALVERSION` so the new kernel cannot be confused with Nura's (`-river1`); its
 modules then install to their own `/lib/modules/` folder and leave Nura's alone.
