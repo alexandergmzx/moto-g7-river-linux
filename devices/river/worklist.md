@@ -85,7 +85,7 @@ driver) · **n/a** (not feasible or no hardware).
   `/boot/dtbs/qcom/sdm632-*.dtb` to `/boot` on firmware, udev or deviceinfo upgrades, not only
   kernel upgrades. Install the patched dtb at `/boot/dtbs/qcom/sdm632-motorola-river.dtb` too
   (stock kept as `.orig`); make `river-apply-fixes.sh` check both paths. **config**
-- [ ] **Upgrade routine:** before `apk upgrade`, run `apk version -l '<'`; hold
+- [x] **Upgrade routine:** written down in [upgrading-river.md](../../docs/guides/upgrading-river.md) (2026-12-10; the kernel package owns `/boot/dtbs/qcom/sdm632-motorola-river.dtb`, so a kernel upgrade overwrites it directly). Before `apk upgrade`, run `apk version -l '<'`; hold
   `linux-postmarketos-qcom-msm8953` until the touch module can be rebuilt; after any upgrade
   and reboot run `scripts/river-apply-fixes.sh --check`. Document in the guides. **config**
   2026-12-10: 15 upgrades pending (Python, wpa_supplicant, sudo-rs, stevia, libs); no kernel,
