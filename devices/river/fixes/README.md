@@ -100,6 +100,9 @@ Files:
 Installed on the phone:
 
     /boot/sdm632-motorola-river.dtb               ← himax-hx83112a.dtb (original kept as .dtb.orig)
+    /boot/dtbs/qcom/sdm632-motorola-river.dtb     ← the same (original kept as .dtb.orig); boot-deploy
+                                                    copies this one to /boot on firmware, udev,
+                                                    deviceinfo or kernel upgrades (added 2026-12-10)
     /lib/modules/7.1.3-msm8953/updates/himax_hx83112b.ko  (then depmod -a)
 
 Caveats: the touch part of this chip only answers while the panel is on (it is a combined

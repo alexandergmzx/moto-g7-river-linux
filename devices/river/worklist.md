@@ -79,7 +79,7 @@ driver) · **n/a** (not feasible or no hardware).
 
 ### Track 0: keep what works
 
-- [ ] **Touch survives package upgrades.** boot-deploy copies the stock
+- [x] **Touch survives package upgrades** (done 2026-12-10: patched dtb also in `/boot/dtbs/qcom/`, `--check` covers both). boot-deploy copies the stock
   `/boot/dtbs/qcom/sdm632-*.dtb` to `/boot` on firmware, udev or deviceinfo upgrades, not only
   kernel upgrades. Install the patched dtb at `/boot/dtbs/qcom/sdm632-motorola-river.dtb` too
   (stock kept as `.orig`); make `river-apply-fixes.sh` check both paths. **config**

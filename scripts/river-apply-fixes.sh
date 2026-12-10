@@ -47,6 +47,9 @@ RMTFS_DST=/etc/systemd/system/rmtfs.service.d/slot.conf
 TQ_UNIT=tqftpserv-populate-readwrite.service
 TQ_DIR=/var/lib/tqftpserv
 DTB_DST=/boot/sdm632-motorola-river.dtb
+# boot-deploy copies this one over $DTB_DST whenever mkinitfs runs (firmware, udev,
+# deviceinfo or kernel upgrades), so it must hold the patched dtb too.
+DTB_SRC=/boot/dtbs/qcom/sdm632-motorola-river.dtb
 DTB_LOCAL="$root/artifacts/river/sdm632-motorola-river.himax-hx83112a.dtb"
 KO_LOCAL="$root/artifacts/river/himax_hx83112b-$KREL.ko"
 KO_DST="/lib/modules/$KREL/updates/himax_hx83112b.ko"
@@ -84,6 +87,8 @@ elif [ ! -e $TQ_DIR ] || [ -x $TQ_DIR ]; then echo tq_mot_rfs=no;
 else echo tq_mot_rfs=unknown; fi
 echo "dtb=\$(h $DTB_DST)"
 echo "dtb_orig=\$(h $DTB_DST.orig)"
+echo "dtbsrc=\$(h $DTB_SRC)"
+echo "dtbsrc_orig=\$(h $DTB_SRC.orig)"
 echo "ko=\$(h $KO_DST)"
 echo "modules=\$(for d in /lib/modules/*; do [ -d "\$d" ] && printf '%s ' "\${d##*/}"; done)"
 EOF
@@ -125,9 +130,12 @@ status() {
         st=refused; why="$DTB_DST is ${P[dtb]}"
       elif [[ ${P[dtb]} != "$dtb_want" && ! ${P[dtb_orig]} =~ ^([0-9a-f]{64}|missing)$ ]]; then
         st=refused; why="$DTB_DST.orig is ${P[dtb_orig]}"
-      elif [[ ${P[dtb]} == "$dtb_want" && ${P[ko]} == "$ko_want" ]]; then st=present
+      elif [[ ${P[dtbsrc]} != "$dtb_want" && ! ${P[dtbsrc]} =~ ^([0-9a-f]{64}|missing)$ ]]; then
+        st=refused; why="$DTB_SRC is ${P[dtbsrc]}"
+      elif [[ ${P[dtb]} == "$dtb_want" && ${P[dtbsrc]} == "$dtb_want" && ${P[ko]} == "$ko_want" ]]; then st=present
       else
         [[ ${P[dtb]} == "$dtb_want" ]] || why+="dtb is ${P[dtb]:0:16}, want ${dtb_want:0:16}; "
+        [[ ${P[dtbsrc]} == "$dtb_want" ]] || why+="$DTB_SRC is ${P[dtbsrc]:0:16} (an upgrade would revert touch); "
         [[ ${P[ko]} == "$ko_want" ]] || why+="module is ${P[ko]:0:16}, want ${ko_want:0:16}"
       fi ;;
   esac
@@ -238,6 +246,15 @@ for n in 1 2 3 4; do
           fi
         fi
         cmds+=("install -m644 $stage/river.dtb $DTB_DST")
+      fi
+      if [[ ${P[dtbsrc]} != "$dtb_want" ]]; then
+        make_stage; upload "$DTB_LOCAL" river.dtb
+        if [[ ${P[dtbsrc]} != missing && ${P[dtbsrc_orig]} == missing ]]; then
+          cmds+=("cp -a $DTB_SRC $DTB_SRC.orig")
+        elif [[ ${P[dtbsrc]} != missing && ${P[dtbsrc]} != "${P[dtbsrc_orig]}" ]]; then
+          cmds+=("cp -a $DTB_SRC $DTB_SRC.orig.${P[dtbsrc]:0:12}")
+        fi
+        cmds+=("install -m644 $stage/river.dtb $DTB_SRC")
       fi
       if [[ ${P[ko]} != "$ko_want" ]]; then
         make_stage; upload "$KO_LOCAL" himax_hx83112b.ko

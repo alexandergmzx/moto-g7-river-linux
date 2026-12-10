@@ -93,6 +93,7 @@ are floor values, not the phone's limits.
 | 2026-12-09 | Second Telcel SIM with data: LTE data works (ping 20/20, HTTPS, 5 MB at 1.65 MB/s). The earlier stall was the first line having no data plan |
 | 2026-12-09 | SMS to own number sent and received (Chatty); call to *264 connected (no audio) |
 | 2026-12-09 | 2G/3G/4G each tested; see Network |
+| 2026-12-10 | Patched dtb also installed at `/boot/dtbs/qcom/` (stock kept as `.orig`) so package upgrades cannot revert touch |
 | 2026-12-09 | Decision: the POCO F5 (marble) leaves the lab; the G7 is the development phone |
 
 ## Backups
