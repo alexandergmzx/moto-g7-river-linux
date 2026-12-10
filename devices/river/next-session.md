@@ -52,6 +52,8 @@ Three test kernels are built; files and sums under `artifacts/river/`. None is i
 | --- | --- | --- |
 | `river2` (`7.1.3-river2-g97ba6d713a47`) | The charger driver | **Read the one-page [charger-approval.md](../../docs/guides/charger-approval.md)** (full plan: [charger-first-test.md](../../docs/guides/charger-first-test.md)) and decide. Then the supervised 10-minute test: pre-flight reads, load armed, confirmation loop on the phone, unload, check that Motorola's fastboot still charges. You at the desk the whole time |
 | `river3` (`7.1.3-river3-g0c16db04294b`) | Sleep statistics node (module blacklisted), fuel gauge with a follow-the-current mode (off by default), `i2c_2` enabled with no devices | See the list below |
+| `river4` (`7.1.3-river4-gcb94847aa2f7`) | `river3` plus PMI632 GPIO 8 driven high (releases the haptics chip's reset; Motorola's kernel does the same) | Copy its module folder, boot it, then two single reads: `sudo i2cget -y 0 0x5b 0x00` (AW8691 answers `0x91`) and, only if that fails, `0x5a`. Nothing vibrates without a play command. The pin setting may survive a warm reboot; a power-off clears it (unverified) |
+| `river5` (`7.1.3-river5-g0c385c45be9a`) | Nura's tree plus `spi_7` (GPIO 135-138) enabled with no device on it, nothing else new | Settles whether Linux may use that bus (Motorola lists the pins as TrustZone, its own tree uses them from Linux). Pass: `dmesg` shows `7af7000.spi` and the phone stays up. Fail: a reset at boot, after which the phone comes back on Nura's kernel by itself. Watch the screen: a secure fault may leave no log. Only after it passes: the codec ID read (research notes) |
 | `river1` | What ran on 2026-12-10 | Reference |
 
 With `river3`, in this order, all reads unless marked:
@@ -72,6 +74,9 @@ With `river3`, in this order, all reads unless marked:
    the yes) and compare its percentage with the voltage table over 30 minutes on battery and
    across a suspend. With it on the percentage can reach 0-2 % and make the system power off.
 5. Flash strobe test; the two-press wake and the panel's `SET_DISPLAY_OFF -110`.
+
+Audio's other first step, the SLIMbus controller alone, is not built yet: it needs two config
+symbols and a careful module load order ([audio/haptics research](../../docs/research/river-audio-haptics-2026-12-10.md)).
 
 Not in a kernel yet: the touch driver waiting for the panel (branch `river-touch`). It changes
 behaviour as soon as it is present, so it gets its own test, loaded first with the screen on.
