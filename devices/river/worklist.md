@@ -88,6 +88,8 @@ driver) · **n/a** (not feasible or no hardware).
 - [ ] **Upgrade routine:** before `apk upgrade`, run `apk version -l '<'`; hold
   `linux-postmarketos-qcom-msm8953` until the touch module can be rebuilt; after any upgrade
   and reboot run `scripts/river-apply-fixes.sh --check`. Document in the guides. **config**
+  2026-12-10: 15 upgrades pending (Python, wpa_supplicant, sudo-rs, stevia, libs); no kernel,
+  firmware, udev or deviceinfo package, so they would not recopy the dtb ([log](logs/2026-12-10-platform-readonly.txt)).
 - [ ] **Recovery from a bad device tree** tested once: what happens if `/boot`'s dtb does not
   boot, and how to get back (lk2nd fastboot, re-flash the `-sshd` image, re-apply fixes).
 - [ ] **Second backup copy** of `backups/river/2026-12-10-fetch/` on another disk.
@@ -173,8 +175,9 @@ driver) · **n/a** (not feasible or no hardware).
 
 #### Tests with the gear on hand (no new kernel)
 
-- [ ] GPU frequency scaling: `/sys/class/devfreq/1c00000.gpu` idle vs load (read-only). Idle
-  done: `simple_ondemand`, 19.2 MHz, nine steps up to 725 MHz; load reading still needed.
+- [x] GPU frequency scaling: `/sys/class/devfreq/1c00000.gpu` (read-only). `simple_ondemand`,
+  idles at 19.2 MHz, nine steps to 725 MHz; `trans_stat` shows it scaling, with most busy time
+  at 725 MHz ([log](logs/2026-12-10-platform-readonly.txt)).
 - [ ] USB OTG from SSH over Wi-Fi: flash drive, keyboard, unplug returns to device mode,
   reverse orientation; note the 1 A VBUS limit.
 - [ ] microSD: hot insert and remove, read speed, exFAT/FAT32, survives suspend.
@@ -240,10 +243,14 @@ driver) · **n/a** (not feasible or no hardware).
 
 - [ ] Boot warning `pclk0_clk_src: rcg didn't update its configuration`: harmless;
   `CLK_OPS_PARENT_ENABLE` in `gcc-msm8953.c` fixed it on sdm660 (SoC-wide change). **dts+drv**
-- [ ] Board thermistors (msm, charger, quiet) as thermal zones. **dts**
+  Not seen on this unit so far (not in the saved boot log); recheck after the next reboot ([log](logs/2026-12-10-platform-readonly.txt)).
+- [ ] Board thermistors (msm, charger, quiet) as thermal zones. **dts** Today: only CPU, GPU,
+  PMI632 and PM8953 zones; the PM8953 VADC exposes no thermistor channels ([log](logs/2026-12-10-platform-readonly.txt)).
 - [ ] RPM sleep statistics: one `qcom,rpm-stats` node at `0x290000` (as on sdm630), to see
-  whether deep sleep is ever reached. **dts**
+  whether deep sleep is ever reached. **dts** `CONFIG_QCOM_STATS=m` is there; the node is the
+  only thing missing ([log](logs/2026-12-10-platform-readonly.txt)).
 - [ ] Notification LED: check visually whether one exists (charging, phone off) before any dts.
+  `CONFIG_LEDS_QCOM_LPG=m`; no LED node in the dtb, only the MMC activity LEDs exist ([log](logs/2026-12-10-platform-readonly.txt)).
 - [ ] SAR sensor SX9331 (i2c_2 0x28): new driver, low value; only RF power back-off. **new**
 
 ### Track 6: community and documentation
