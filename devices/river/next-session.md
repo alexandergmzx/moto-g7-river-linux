@@ -52,3 +52,25 @@ the log above. Disclosure per [kernel.md](../../docs/upstream/kernel.md).
 With `b4` in place the desktop fetches the QGauge, SMB5 and PMI632 flash series (patchwork's bot
 check blocks plain downloads) and can start the cross build in
 [custom-kernel.md](../../docs/guides/custom-kernel.md).
+
+
+
+## 6. Optional: two candidate device trees (built 2026-12-10, not installed)
+
+Both are the no-`l10` touch dtb plus small changes; sources in `fixes/dt/`, binaries and sums in
+`artifacts/river/`. No buttons needed, but each needs a reboot and your yes for the install.
+
+| Candidate | Change | Risk | What it gives |
+| --- | --- | --- | --- |
+| `…-i2c2.dtb` (`5d02560c…`) | `i2c@78b6000` (mainline `i2c_2`, pins GPIO 6/7) enabled, no devices on it | Low: a bus controller with nothing bound | Single register reads to identify the haptics chip (DRV2624 at 0x5A in Motorola's common overlay, AW8691 at 0x5B in the research), the SAR sensor (0x28) and the speaker amp (0x40) |
+| `…-i2c2-rpmstats.dtb` (`00baf422…`) | the above plus `sram@290000` `qcom,rpm-stats` | Medium: 0x290000 is mainline's address on msm8996/8998/sdm630; downstream msm8953 uses base 0x200000 with the offset at 0x290014, so not confirmed here. A wrong address read could crash | `/sys/kernel/debug/qcom_stats/`: whether the SoC ever reaches deep sleep |
+
+Order: the i2c2 one first. For the stats one, blacklist the driver before rebooting
+(`echo 'blacklist qcom_stats' | sudo tee /etc/modprobe.d/river-test.conf`), then load it by
+hand over SSH (`sudo modprobe qcom_stats`); if the phone resets, it boots fine again without the
+module. Remove the blacklist file afterwards.
+
+Reads after the i2c2 boot (bus number from `ls /sys/bus/i2c/devices`; the touch may move from
+i2c-0 to i2c-1, nothing in the repo depends on the number): `sudo i2cget -y <bus> 0x5a 0x00`,
+`sudo i2cget -y <bus> 0x5b 0x00` (AW8691 answers 0x91, but its reset is on PMI632 GPIO 8, so
+no answer can also mean "held in reset"). No `i2cdetect` scan.

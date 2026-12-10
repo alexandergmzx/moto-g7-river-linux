@@ -3,3 +3,5 @@
 f19f44ed817bbf1aeb864f2220529e812c13a641f26efc9b1bd373a172860510  river/himax_hx83112b-7.1.3-msm8953.ko
 2de9ee34879b74d6a7a98cc371419ecc16add87ea8248dec7a4cadf939763262  river/himax_hx83112b-luca-v1-7.1.3.ko
 8f7e06e18a78cb82231e778d609c398256ecfaedceffffc2fdbb8e17d27cefb5  river/sdm632-motorola-river.himax-hx83112a-nol10.dtb
+5d02560c7b1c64936cd64ad970df6a9e434f554a8fcaa120b549bf91d42b3de3  river/sdm632-motorola-river.himax-hx83112a-i2c2.dtb
+00baf422d4acd78d8d39013e1a8917351a89c144d8f530fa0e5819bcbadb8e7b  river/sdm632-motorola-river.himax-hx83112a-i2c2-rpmstats.dtb

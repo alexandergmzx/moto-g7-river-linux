@@ -153,6 +153,8 @@ driver) · **n/a** (not feasible or no hardware).
 - [ ] Identify the chip first: a test dtb enabling i2c_2 with no drivers bound, then single reads
   of register 0x00 at 0x5B (expect 0x91, AW8691) and 0x5A; no full bus scan (the amp, SAR sensor
   and a boost converter share the bus). **dts**
+  Test dtb built 2026-12-10 (`fixes/dt/river-i2c2.dts`, not installed). Motorola's common overlay
+  lists a TI DRV2624 at 0x5A, so both chips are possible on river units.
 - [ ] AW8691 at i2c_2 0x5B (reset PMI632 GPIO 8, IRQ PM8953 GPIO 5): the pending AW8695 driver
   (v4) plus an AW8691 tweak (no F0 read); i2c_2 enablement. **port**
 - [ ] Leave `pmi632_vib` disabled (Motorola deletes it on river).
@@ -249,6 +251,8 @@ driver) · **n/a** (not feasible or no hardware).
 - [ ] RPM sleep statistics: one `qcom,rpm-stats` node at `0x290000` (as on sdm630), to see
   whether deep sleep is ever reached. **dts** `CONFIG_QCOM_STATS=m` is there; the node is the
   only thing missing ([log](logs/2026-12-10-platform-readonly.txt)).
+  Candidate dtb built (`fixes/dt/river-i2c2-rpmstats.dts`); the address is unconfirmed for
+  msm8953, see [next-session.md](next-session.md) for the guarded test.
 - [ ] Notification LED: check visually whether one exists (charging, phone off) before any dts.
   `CONFIG_LEDS_QCOM_LPG=m`; no LED node in the dtb, only the MMC activity LEDs exist ([log](logs/2026-12-10-platform-readonly.txt)).
 - [ ] SAR sensor SX9331 (i2c_2 0x28): new driver, low value; only RF power back-off. **new**
