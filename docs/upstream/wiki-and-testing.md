@@ -37,7 +37,30 @@ L = `devices/river/logs/`.
 | SMS, calls | D Timeline; D What works | RP cause 21 on the first line; sent and received on the second; call to *264 active, no audio; incoming call not tested |
 | 2G/3G/4G | D Network | Measured values in that section |
 | Sensors, audio, haptics | D What works | Marked broken (known) |
-| Not yet tested | D What works (no row or empty cell) | Bluetooth, GPS, buttons, brightness, charging, OTG, torch, cameras, suspend: no record |
+| Not yet tested | D What works (no row or empty cell) | GPS, OTG, cameras, Bluetooth pairing, incoming call, brightness control, volume keys under Nura |
+
+### Added 2026-12-10: Nura v26.12's own kernel (7.1.3-msm8953)
+
+These are about the release itself (with the local fixes 1-4 where noted).
+
+| Topic | Where | Raw observation |
+| --- | --- | --- |
+| Charging | L `2026-12-10-charging-and-sleep.txt` | Does not charge while Nura runs: PMI632 charger register 0x1006 = 0x47 (DISABLE), enable bit 0x1042 = 0, from 19 s of uptime on; USB only powers the phone. Motorola's fastboot charges ("Battery OK (Charging)") |
+| Battery level | D What works | No percentage: the kernel has no fuel-gauge or charger driver. Voltage readable from the PMI632 ADC (`vbat_sns`) |
+| Suspend | L `2026-12-10-hx83112a-luca-v1.txt` (suspend section) | s2idle works: 146 s asleep, Power key wakes; waking needs two presses (the screen blinks and goes dark after the first); with USB plugged it wakes again within a second |
+| Display messages around suspend | same log | `panel-boe-624-v0 1a94000.dsi.0: sending DCS SET_DISPLAY_OFF failed: -110` once while suspending and once after resume |
+| microSD | D What works | UHS SDR104, 74 MB/s read (512 MB, `dd` direct) |
+| Bluetooth | worklist "Verified on the phone" | Controller up (`hci0`, powered); no device paired |
+| Touch with Luca Weiss's series | L `2026-12-10-hx83112a-luca-v1.txt` | Full checklist passed on the replacement BOE panel; this is a kernel series, not part of v26.12 |
+| Torch / flash | D What works | No flash LED driver in v26.12's kernel |
+| Package upgrade | L `2026-12-10-platform-readonly.txt` | Still not done: 15 upgrades pending on 2026-12-10, none of them kernel, firmware or boot packages (see [upgrading-river.md](../guides/upgrading-river.md)) |
+
+### Only on self-built test kernels (not v26.12; useful for the extra notes, if at all)
+
+Kernel v7.1.3-r0 plus pending series, booted from RAM: fuel gauge (percentage, current,
+temperature) and torch work; sleep current measured at 30.6 mA; the SoC never reaches its
+RPM low-power modes. Logs: `2026-12-10-river1-testkernel.txt`,
+`2026-12-10-river3-sleep-current.txt`.
 
 **Package upgrade.** Issue 5102 asks prebuilt-image testers to upgrade all packages first.
 The results above come from the image as installed on 2026-12-09; no `apk upgrade` is
