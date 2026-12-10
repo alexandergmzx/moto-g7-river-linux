@@ -55,7 +55,7 @@ It is local test work, not code or text for submission.
 
 ## What the driver does
 
-Branch river-charger3 adds one "LOCAL TEST ONLY: " commit (97ba6d713a47) on top of river-charger2 that fixes both blockers and all three majors in code; it compiles with W=1 without warnings, but nothing has run on a phone and the module link is still unverified. The phone was not contacted; <REPO> is unchanged (git status empty) apart from the new branch and worktree registration in the kernel clone.
+Branch river-charger3 adds one "LOCAL TEST ONLY: " commit (97ba6d713a47) on top of river-charger2 that fixes both blockers and all three majors in code; it compiles with W=1 without warnings, but nothing has run on a phone and the module link is still unverified. The phone was not contacted; the repo is unchanged (git status empty) apart from the new branch and worktree registration in the kernel clone.
 
 All references are to <SCRATCH>/charger3/linux/drivers/power/supply/qcom_smbx.c (SHA-256 bab550c2...6568). Every change is behind `local_strict`, so the other PMIC entries behave as in the series.
 
@@ -345,7 +345,7 @@ Without the stored line the driver refuses to load on its own leftovers, by desi
 - This round is one commit of about 430 added lines; the timer, the notifiers, the retry and the baseline share the stop function. I did not split it or build intermediate states.
 - dt_binding_check and dtbs_check were not run by me; the device tree is byte-identical to the reviewed one (same dtb SHA-256).
 - Carried over unchanged: no termination handling; 0x1358 and 0x1661 not written for PMI632; usbin_current_scale unverified; the gauge has no power-supplies link to the charger; v4 is a moving target; nothing here is for submission.
-- Leftovers, not removed: branch river-charger3 and its worktree registration in <REPO>/src/linux-msm8953; <SCRATCH>/charger3/ with linux/, build/, patches/, the logs, undef.txt, undef-old.txt, undef-new.txt, the helper files edit1.py, edit3.py, newblock.c, newblock2.c, and 0014.superseded.old (first export of the last patch, before the line-length fix).
+- Leftovers, not removed: branch river-charger3 and its worktree registration in src/linux-msm8953; <SCRATCH>/charger3/ with linux/, build/, patches/, the logs, undef.txt, undef-old.txt, undef-new.txt, the helper files edit1.py, edit3.py, newblock.c, newblock2.c, and 0014.superseded.old (first export of the last patch, before the line-length fix).
 
 ## What each review round found
 

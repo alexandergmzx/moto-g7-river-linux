@@ -22,3 +22,8 @@ f19f44ed817bbf1aeb864f2220529e812c13a641f26efc9b1bd373a172860510  river/himax_hx
 da14d84535c5e03f0273458dae176e580c87fc72d8a30770f5ff2b6441f999f6  river/river2/qcom_smbx-7.1.3-river2-g97ba6d713a47.ko
 557cebe09eac5115c95cdc765ee0d81aa76b6f42f5aa598dbbb8b5842190366a  river/river2/ramboot-7.1.3-river2-g97ba6d713a47.img
 7b8ed77904de54f5a9a6e27ee9af22b9a629453dc803936c30d77b47933833ed  river/river2/sdm632-motorola-river.river2.dtb
+97cca811415c7145c536878208cf5b5afb792439e94f6fc3cda41432440654fe  river/river3/config-7.1.3-river3
+b42424a14e0abe3ee2bbc2419ad636112a535fd2503b3c317e60bc2ad20c6fa1  river/river3/Image.gz-7.1.3-river3-g0c16db04294b
+c0d0adfc52aef69504979147f35132f22f69dbcaae9e572af4f5b05c255be3ac  river/river3/modules-7.1.3-river3-g0c16db04294b.tar
+2e88ed70732e92b748c6f458fff17ac87cef6959f304e86a6903512919755dcd  river/river3/ramboot-7.1.3-river3-g0c16db04294b.img
+aa76381863e7bc8b5a6102e487c82b1fa1aa00603759b9252358e916f9306dd2  river/river3/sdm632-motorola-river.river3.dtb

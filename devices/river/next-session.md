@@ -44,19 +44,38 @@ Luca's version stays (2026-12-10). The artifact names are swapped and
 
 Each boot still needs your yes in chat. Guide: [custom-kernel.md](../../docs/guides/custom-kernel.md).
 
-## 4. Next work, in order of value for daily use
+## 4. Ready to test, from RAM, no keys (each boot and each module load needs your yes)
 
-1. **Charger driver.** The SMB5 series applies to 7.1.3 with seven prerequisite commits (all
-   in mainline by 7.4-rc1; only applying was tried, not a build) but has no PMI632 entry yet. First test only with the float
-   register read back (4.40 V = `0x50`; today the chip holds `0x3c` = 4.20 V) and low current
-   limits. Never PR #239's code. Notes:
-   [open questions](../../docs/research/river-open-questions-2026-12-10.md).
-2. **Sleep.** s2idle costs up to about 7 %/h. The RPM statistics dtb (built, not installed)
-   would show whether the SoC ever powers down; see the guarded test in the worklist, Track 5.
-3. **Fuel gauge percentage.** Needs driver work (rest detection or charge counting); follow
-   the series' v2.
-4. **Haptics chip:** the `i2c2` candidate dtb and two single register reads (worklist, Haptics).
+Three test kernels are built; files and sums under `artifacts/river/`. None is installed.
+
+| Kernel | Carries | First thing to do with it |
+| --- | --- | --- |
+| `river2` (`7.1.3-river2-g97ba6d713a47`) | The charger driver | **Read [charger-first-test.md](../../docs/guides/charger-first-test.md) and approve its register list.** Then the supervised 10-minute test: pre-flight reads, load armed, confirmation loop on the phone, unload, check that Motorola's fastboot still charges. You at the desk the whole time |
+| `river3` (`7.1.3-river3-g0c16db04294b`) | Sleep statistics node (module blacklisted), fuel gauge with a follow-the-current mode (off by default), `i2c_2` enabled with no devices | See the list below |
+| `river1` | What ran on 2026-12-10 | Reference |
+
+With `river3`, in this order, all reads unless marked:
+
+1. **Real sleep current** (the key open number): unplugged, note the CPU idle counters
+   (`/sys/devices/system/cpu/cpu*/cpuidle/state*/{name,usage,time}`) and `/proc/interrupts`,
+   suspend 5 minutes, wake, and at once read the gauge's current FIFO (`0x48a0`-`0x48af`, one
+   register per read) and the counters again. The PMIC samples while the SoC sleeps, so this is
+   the sleep current itself, not an estimate from voltages.
+2. **Sleep statistics:** `sudo modprobe qcom_stats` (a load: needs the yes). It reads RPM memory
+   at an address that is right on sibling chips and unconfirmed here; if the phone resets it
+   comes back on Nura's kernel. Then `/sys/kernel/debug/qcom_stats/*`: the file names must be
+   sleep-mode names (`vmin`, `vlow` or `xosd`) and the counts say whether the SoC ever powers down.
+3. **Haptics chip:** `ls /sys/bus/i2c/devices` for the new bus number, then two single reads,
+   `sudo i2cget -y <bus> 0x5a 0x00` and `sudo i2cget -y <bus> 0x5b 0x00` (AW8691 answers 0x91;
+   no answer can also mean "held in reset"). No bus scan.
+4. **Gauge following the current:** reload the gauge with `follow_current=1` (a load: needs
+   the yes) and compare its percentage with the voltage table over 30 minutes on battery and
+   across a suspend. With it on the percentage can reach 0-2 % and make the system power off.
 5. Flash strobe test; the two-press wake and the panel's `SET_DISPLAY_OFF -110`.
+
+Not in a kernel yet: the touch driver waiting for the panel (branch `river-touch`). It changes
+behaviour as soon as it is present, so it gets its own test, loaded first with the screen on.
+Reviews of all four: [prototypes and reviews](../../docs/research/river-prototypes-2026-12-10.md).
 
 
 

@@ -110,6 +110,7 @@ Route B, plain cross build (no pmbootstrap, useful first):
     scripts/config --file $B/.config -m BATTERY_QCOM_QG -m LEDS_QCOM_FLASH \
         -e LOCALVERSION_AUTO --set-str LOCALVERSION -river1
     export PATH=/usr/bin:$PATH     # this desktop has another ld.lld (ST's) earlier in PATH
+    export KBUILD_BUILD_USER=builder KBUILD_BUILD_HOST=host   # else the kernel log names the PC's user and host
     make ARCH=arm64 LLVM=1 O=$B olddefconfig
     make ARCH=arm64 LLVM=1 O=$B -j$(nproc) Image.gz dtbs modules
     make ARCH=arm64 LLVM=1 O=$B INSTALL_MOD_PATH=<empty folder> INSTALL_MOD_STRIP=1 modules_install
