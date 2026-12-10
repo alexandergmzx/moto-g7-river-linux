@@ -67,3 +67,19 @@ Power key at t+27m59s woke it. Whether the difference is the kernel or the charg
 `modprobe -r qcom_qg && modprobe qcom_qg follow_current=1`: rc 0, no kernel message.
 capacity 76, charge_now 2315720, charge_counter 0, charge_full 3047000, voltage_ocv 4094189.
 A systemd sleep inhibitor (keepawake.service) holds the phone awake for the comparison run.
+
+## Result: the gauge's follow-the-current mode
+Logged once a minute over Wi-Fi (sysfs reads only). Cable out at t+32m49s.
+Awake on battery (sleep inhibitor held), 1388 s: charge_counter 0 -> -19672 uAh
+(mean 51 mA), capacity 73 -> 72 (counter says 0.65 %), steps of at most 1 % per minute.
+Note: the first sample after the reload showed capacity 76 -> 73 at once, as the mode
+re-anchored on the gauge's own OCV; current_avg stayed 0 throughout (v1 behaviour).
+Awake until t+3h37m (the inhibitor ran out at about t+1h19m; the phone stayed awake anyway):
+counter -154640 uAh, capacity 68. 5.07 % of 3047 mAh = 154.5 mAh: percentage and counter agree.
+Then s2idle 2474.8 s (BOOTTIME - MONOTONIC 927.9 -> 3402.7), woken by the Power key at t+4h19m.
+Counter after: -176370 uAh, capacity 67, so 21.7 mAh across the sleep plus about 43 s awake.
+Expected from the independent FIFO measurement (30.6 mA asleep, about 200 mA awake): about
+23.4 mAh. Agreement within about 7 %: the mode counts sleep drain from the PMIC's samples.
+=> The prototype works for a test phone. Known limits (see the review): no persistence across
+   reboots, re-anchors on the power-on OCV (taken with USB attached: probably high), can show
+   0-2 % and trigger a power-off near empty.

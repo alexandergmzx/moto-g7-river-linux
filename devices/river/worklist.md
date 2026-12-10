@@ -130,7 +130,10 @@ driver) · **n/a** (not feasible or no hardware).
   79 %, 4.09 V, 27 °C; on battery the current reads -250 to -390 mA. **dts+drv**
   - [ ] Limit of v1: the percentage is an OCV lookup only (power-on, or the PMIC's resting
     sample); it does not follow the current, so it stands still while the phone is awake.
-    Tested 2026-12-10: **no resting sample in 55 min of s2idle**, so the percentage is frozen
+    Local prototype tested 2026-12-10 on river3 ([log](logs/2026-12-10-river3-sleep-current.txt)): with `follow_current=1` the
+    percentage follows a charge counter built from the PMIC's own samples; over 3 h awake and a
+    41-minute sleep it agreed with the independent measurement within about 7 %. Branch
+    `river-gauge`. Tested 2026-12-10: **no resting sample in 55 min of s2idle**, so the percentage is frozen
     after boot ([log](logs/2026-12-10-charging-and-sleep.txt)). Needs the driver to configure the PMIC's rest detection or to count
     charge; feedback for the series.
   - [x] OCV tables converted, both variants (ATL and SCUD), checked with `dtc` (2026-12-10):
