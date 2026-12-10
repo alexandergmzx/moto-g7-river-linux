@@ -908,3 +908,256 @@ Corrections to the report:
 I did not verify anything on hardware; the phone was not contacted. I created no worktree and changed nothing in the build worktree or in the repo.
 
 Leftovers, all under <SCRATCH>/gauge-review0/: kb (build dir), prep.log, ps.log.
+
+## Second round (2026-12-10 evening)
+
+Fix rounds for the touch and gauge prototypes, using the first reviews and the day's
+measurements; each followed by a fresh review. Both reviews: **safe to try with the plan**.
+
+**Gauge, one more change after the review** (commit `6e4530f05764`, by the main session): the
+reviewer showed that a 1 % floor does not stop upower (it acts at 2 % or below) and that a 0 %
+rule on the loaded voltage could fire at 10-20 % under a sustained 0.7-0.8 A. Both rules now
+use the window's mean voltage plus the sag of its mean current through 0.25 ohm (river's data
+give about 0.4 ohm), neither applies before the first window, and the floor is 3 %. Compiles
+with W=1, not reviewed again.
+
+
+#### Report
+
+I added one local commit (7ef15a8cc294) on the new branch river-touch2, on top of river-touch. It reworks follower mode in drivers/input/touchscreen/himax_hx83112b.c. With W=1, both the driver object and river's dtb compile with no warnings. Nothing ran on the phone, and no .ko was linked.
+
+Paths are in the worktree <SCRATCH>/touch/linux.
+
+(a) Reset line during panel power-up: in follower mode, probe now requests the reset GPIO as GPIOD_OUT_LOW, which means deasserted because the line is active low (sdm632-motorola-river.dts:213). Code is at himax_hx83112b.c:450-459. The panel's own init therefore runs with touch out of reset, as in today's passing tests. GPIOD_ASIS would not work: gpiolib refuses to set a value on a line that is not already an output (drivers/gpio/gpiolib.c:3762-3763), so the later reset pulse would do nothing. Without a panel property the request is still GPIOD_OUT_HIGH.
+
+(b) Start the chip once: v7.1.3 has panel_enabled and panel_disabling (include/drm/drm_panel.h:149-177), so the driver now uses those instead of prepared/unpreparing (:413-416). panel_enabled is called after the encoder is enabled: drm_atomic_helper.c:1645 runs the bridge pre_enable, :1732-1736 the encoder enable, :1739 the bridge enable, and bridge/panel.c:148 calls drm_panel_enable. The callback runs even though river's panel has no .enable (drm_panel.c:231-252). himax_panel_enabled (:363-392) runs the full start (reset, product-id check, Luca's init) only while chip_started is false. Later enables only call enable_irq. I did not add the product-id read at screen-on: it is an I2C sequence the passing tests never ran, and touch already survived about 20 cycles and two suspends without it. If the panel is already enabled when the module loads, devm_drm_panel_add_follower calls the callback at once (drm_panel.c:616-621), which is the same sequence as today's passing reload. The one-time start still runs synchronously under the panel's follower lock, about 145 ms once, not at every screen-on.
+
+(c) Stale interrupt: there is no cheap way to clear it. For edge interrupts, pinctrl-msm keeps RAW_STATUS_EN set while the line is masked, so an edge latches (pinctrl-msm.c:855-877). The msm irqchip has no irq_set_irqchip_state (chip ops at pinctrl-msm.c:1385-1398), so a clear would return an error. The core cannot hold a replay either, because msm marks every GPIO IRQ as IRQ_DISABLE_UNLAZY (pinctrl-msm.c:1240) and a masked line never reaches the flow handler. The comment at :380-387 records this. The worst case is one extra event read after screen-on; the checksum check drops stale data. Screen-ons no longer pulse reset, so such an edge is less likely than in the previous version.
+
+(d) Without a panel property, behaviour is unchanged: the GPIO is requested asserted, himax_start runs in probe in the same order (:461-465), the IRQ flags have no NO_AUTOEN, and the PM callbacks still disable and enable the IRQ (:493-512). The only difference is that drm_is_panel_follower(), a property lookup with no side effects, now runs before the GPIO request.
+
+(e) A failed start gets a dev_err "Failed to start the chip, retrying at the next panel enable: %d" (:370-375). chip_started stays false, so every later panel enable retries. A successful first start logs one dev_info "Chip started after panel enable". panel_disabling (:394-411) does disable_irq and releases contacts only when irq_on is set, so the IRQ stays balanced after a failed start and on unbind; drm_panel_remove_follower calls panel_disabling when the panel is enabled (drm_panel.c:646-651). Both flags are changed only under the panel's follower_lock.
+
+| Finding addressed | How | Where |
+| --- | --- | --- |
+| Major: the touch reset line (GPIO 64) stays asserted while the panel initialises when the driver binds before the first panel power-on (GPIOD_OUT_HIGH at the old :423). | In follower mode the reset GPIO is requested with GPIOD_OUT_LOW, which is deasserted for an active-low line. It stays deasserted until the first himax_start, so panel init sees the same reset state as with today's module. Without a panel property the request is still GPIOD_OUT_HIGH. | drivers/input/touchscreen/himax_hx83112b.c:443-459 |
+| Major: the chip may not answer on I2C at panel_prepared, before video starts. | Switched to panel_enabled/panel_disabling. drm_panel_enable runs from the bridge enable after the encoder enable (drm_atomic_helper.c:1645, :1732-1739; bridge/panel.c:148), and it calls followers even though river's panel has no .enable (drm_panel.c:231-252). | himax_hx83112b.c:355-416 |
+| Minor: the full start sequence (two resets plus init) ran at every screen-on, although touch survives screen-off without re-init. | A chip_started flag makes the start run once, at the first successful panel enable. Later enables only call enable_irq. No I2C traffic is added at screen-on. | himax_hx83112b.c:369-389 |
+| Minor: about 145 ms of sleeping under the follower lock at every screen-on. | With the start run once this happens only at the first panel enable (or at module load with the screen on), not at every screen-on. I did not add a work item: the task asks for one only if panel_enabled does not exist. | himax_hx83112b.c:369-378 |
+| Minor: a stale latched edge can be replayed at enable_irq. | Documented in a comment. pinctrl-msm latches edges while masked (pinctrl-msm.c:855-877) and has no irq_set_irqchip_state (ops at :1385-1398), so a clear is not possible. IRQ_DISABLE_UNLAZY (:1240) means the core holds no pending replay of its own. Screen-ons no longer pulse reset, which removes the likeliest edge source. The checksum check covers the rest. | himax_hx83112b.c:380-388 |
+| Failed starts must be logged and retried, not attempted only once. | dev_err with the error code; chip_started stays false, so every later panel enable retries. irq_on keeps disable_irq balanced. | himax_hx83112b.c:369-376, :399-404 |
+| Test plan gaps: order (screen on first), display check after a screen-off load, lk2nd compatible and panel-bound baseline, blacklist check. | Covered in the new test_plan. | test_plan below |
+
+| Not addressed | Why |
+| --- | --- |
+| No .ko linked; modpost has not confirmed devm_drm_panel_add_follower / drm_is_panel_follower resolve. | The task forbids a full kernel build, and a directory build stops at the .o. llvm-nm -u shows only those two DRM symbols undefined; both are EXPORT_SYMBOL in drm_panel.c (:573, :692) with CONFIG_DRM=y and CONFIG_DRM_PANEL=y. The real test-kernel build will confirm the link. |
+| fw_devlink makes the panel a supplier of the touch node (drivers/of/property.c:1388), so touch never binds if the panel driver is missing or the compatible was not rewritten. | This comes from the dts commit and is the intended dependency. Not changed; it is a baseline check in the test plan. |
+| Optional product-id read at later screen-ons to detect a chip that lost state. | Left out on purpose: it is a new I2C AHB sequence at every screen-on that the passing tests never ran. It can be added as a log-only check if the phone test shows touch dying after a screen-on. |
+
+#### Test plan
+
+For Alexander to run; none of this was executed. First build a test kernel from river-touch2 with himax_hx83112b=m and the dtb that has `panel`, then RAM-boot it as in docs/guides/custom-kernel.md. On the phone, use only reads and `modprobe` over Wi-Fi SSH. Wi-Fi rather than USB, so that a black screen does not end the session and USB does not wake the phone from suspend.
+
+0. Baseline. If any check fails, stop.
+- `lsmod | grep himax` is empty. If the module is loaded, the blacklist (`modprobe.blacklist=himax_hx83112b`) did not stop it: stop and fix that first.
+- `tr '\0' '\n' < /proc/device-tree/soc@0/.../panel@0/compatible` starts with `motorola,river-624-boe`, and the panel driver is bound.
+- The `panel` property exists in touchscreen@48.
+- `cat /sys/kernel/debug/devices_deferred`.
+
+1. Load with the screen ON. This is closest to today's passing reload.
+- Confirm `cat /sys/class/drm/card0-DSI-1/dpms` shows On, then `sudo modprobe himax_hx83112b`.
+- Expect `input: Himax Touchscreen`, then `Chip started after panel enable` in dmesg.
+- The hx83112a count in /proc/interrupts rises with a swipe, and touch works in Phosh.
+- No `Failed to start the chip` line.
+
+2. Screen off/on, 10 cycles with the module from step 1.
+- After each On, a swipe raises the IRQ count. While Off, the count stays constant.
+- dmesg shows NO new `Chip started` line (it starts once only), and you count `Wrong event checksum` / `Failed to read input event` lines per screen-on.
+- Hold a finger down while pressing Power; evtest shows the contact released (ABS_MT_TRACKING_ID -1).
+
+3. Reload with the screen on: `sudo modprobe -r himax_hx83112b && sudo modprobe himax_hx83112b`. Expect no `Unbalanced enable/disable for IRQ` and no WARN, and touch works at once.
+
+4. Load with the screen OFF.
+- Blank the screen, confirm dpms Off, then `sudo modprobe -r himax_hx83112b; sudo modprobe himax_hx83112b`.
+- Expect the driver bound, the input device present, and the IRQ count static.
+- The new code makes no I2C access and no reset pulse while the screen is off.
+- Press Power and confirm the PICTURE appears, not only that dpms reads On. Note any delay or flicker.
+- Expect one `Chip started after panel enable` line and working touch.
+- If the screen stays black, run `modprobe -r` and record it.
+- If `Failed to start the chip, retrying at the next panel enable: -6` (or another code) appears, record it, then do one more off/on: the retry should start the chip.
+
+5. Suspend/resume (s2idle), twice, USB unplugged.
+- `sudo systemd-run --on-active=5 systemctl suspend`, wait at least 60 s, wake with Power.
+- Check that /sys/power/suspend_stats/success increased, that touch works, and that there is no new `Chip started` line.
+- Repeat with the screen already off before suspending.
+
+6. Cold boot with the module autoloading. This step comes last, and only if 1-5 pass, still from a RAM boot.
+- Expect `Chip started after panel enable` once and working touch.
+- The display comes up normally.
+
+Record the results in a new log under devices/river/logs/; Alexander writes and commits that file.
+
+#### Open issues
+
+- Nothing was tested on the phone. Only the object and the dtb were compiled; no .ko was linked.
+- Init-once assumes the chip keeps its started state across panel disable/unprepare and suspend. Today's 20 cycles and 2 suspends support that, but they were run with the IRQ left enabled and no follower callbacks. If touch dies after a screen-on, nothing re-initialises the chip, and the only fix is a module reload. Detecting that (a product-id read at enable, log only, or clearing chip_started on read errors in the handler) is a possible follow-up.
+- The first start (about 145 ms: two 20 ms reset pulses and a 100 ms wait) still runs synchronously under the panel's follower lock in the atomic commit, once per bind. A failed start repeats the first reset pulse at every screen-on until it succeeds, with no retry limit. On a board where the id never matches, that means one reset pulse and a dev_err per screen-on.
+- A latched falling edge on GPIO 65 while the screen is off can cause one extra event read after enable_irq; msm offers no clear (pinctrl-msm.c:855-877, :1385-1398). The checksum check drops the stale data. Not measured.
+- The reset line is deasserted from probe onward in follower mode, including when the screen is off. The power-on state before the first load after a cold boot (left by lk2nd) is unverified. Driving it deasserted matches the state today's driver leaves after himax_reset.
+- panel_disabling is called only from drm_panel_disable. If the display pipeline is not bound, or panel-bridge self-refresh skips the disable (bridge/panel.c:159-167), no callback runs. Not relevant to msm on river as far as I can tell, but not verified.
+- Leftovers: worktree <SCRATCH>/touch/linux (branch river-touch2 in src/linux-msm8953), build dir <SCRATCH>/touch/build, patches in <SCRATCH>/touch/patches, and the logs olddefconfig.log, prepare.log, touch-build.log and dtb-build.log in <SCRATCH>/touch/. No tracked file in the repo was modified and nothing was committed there; river-touch and river-custom are unchanged.
+
+#### Review: safe-to-try-with-plan
+
+| Finding | Severity |
+| --- | --- |
+| Init-once has no recovery path. If the chip comes back from a panel-off in safe mode or without its touch algorithm, nothing restarts it: chip_started is never cleared, and the IRQ handler only logs read errors. Today's evidence supports the assumption, because the panel driver asserts panel reset at unprepare and touch still survived about 20 cycles. But those cycles ran with the IRQ left enabled, so they never exercised disable_irq while the panel was off. The report discloses this as an open issue. | minor |
+| Cold boot: if the first start fails at the boot-time modeset (for example the chip is not yet answering), touch stays dead until the screen is blanked and unblanked once, because the retry only runs at the next panel enable. Test-plan step 6 does not say this. It should say to do one off/on and look for the 'Failed to start the chip' line before declaring a cold-boot failure. | minor |
+| Test-plan step 0 uses the placeholder path /proc/device-tree/soc@0/.../panel@0/compatible. Alexander needs the real path, or a find command, to run it as a read. | minor |
+| The first start (two 20 ms reset pulses, 100 ms wait, I2C) runs under panel->follower_lock, after backlight_enable, inside the atomic commit. It runs once per bind, and also at every screen-on while it keeps failing, with no retry limit. Acceptable for a local test and disclosed. A stuck I2C bus would stall each screen-on by the bus timeout until it succeeds. | minor |
+
+The report's claims hold. I found no code defect and no regression against river-touch. All five required design changes (a-e) are implemented as described, and the cited code locations match. Corrections and additions:
+1. The report undersells the switch to enable/disable. On river, panel unprepare already failed once during suspend with -110 (log :79-81). That leaves panel->prepared set, so with the river-touch prepared/unpreparing design touch would have stayed dead after such a resume. The enable/disable design avoids this. It is worth recording as a reason for the change.
+2. Test plan, step 6 (cold boot): if touch is dead, check dmesg for 'Failed to start the chip' and do one screen off/on before calling it a failure, because the retry only runs at a panel enable.
+3. Test plan, step 0: replace the 'soc@0/.../panel@0' placeholder with the real path, e.g. found with `find /proc/device-tree -name compatible -path '*panel*'`.
+4. Test plan, step 2: if touch stops working after a screen-on, the recovery is `modprobe -r himax_hx83112b; modprobe himax_hx83112b` with the screen on. Record which cycle it happened on: that is the init-once assumption failing.
+My build leftovers are all under <SCRATCH>/touch-review/: build/ (the O= directory), olddefconfig.log, prepare.log and touch-build.log.
+
+
+#### Report
+
+I added one local commit, 490b94604173, on the new branch river-gauge2, on top of river-gauge e9806350135b. It touches only drivers/power/supply/qcom_qg.c. It compiles with W=1 and gives no warning for that file. It has not been run on the phone. All the changes take effect only with follow_current=1. With the option off, the driver behaves as v1: the only v1 code that moved is the resume path, which still runs qg_update_ocv before qg_read_vbat.
+
+Line numbers below refer to qcom_qg.c in the new worktree.
+
+**(1) Stale FIFO slots.** The old test compared the time elapsed with the time the fresh slots covered. It is replaced. Slots at or above STATUS3 are now used only when at least (fifo_len + 1) slot periods have passed since the last hold release (:573). That is 691 s with river's config. Otherwise only the slots since the release plus the accumulator are used. The release time is now recorded after every release, including after a read error or an empty window (:630), so those paths can no longer bring stale slots in. use_len is capped at fifo_len.
+
+**(2) Wake-up in the resume estimate, quantified.** The resume figure uses all 8 slots, which is 2048 samples at 300 ms. Waking up before the resume callback takes about 1-2 samples at about 200 mA, against 30.6 mA asleep (river3 log :33-35). Each such sample moves the mean by about 0.08 mA. Over the 2474.8 s sleep that is about 0.06 mAh, about 0.3 % of 21.7 mAh. So the effect is negligible with 76.8 s slots.
+- Cheap fix applied anyway: after a long sleep the partial accumulator is left out (:589). It is the only part that can hold the wake-up, and leaving it out costs nothing because 8 full slots remain.
+- The reviewer also suggested dropping the newest slot. I did not: a slot that ends inside a ~0.3 s wake has about a 0.4 % chance and holds at most 1 of 256 samples.
+- The 7 % gap measured today (21.7 against 23.4 mAh) is about one poll period of awake drain that had not been counted yet: 30 s × about 200 mA = 1.7 mAh. It is not a wake-up bias, which would push the other way. Readings of the counter lag by up to one poll.
+
+**(3) Locking.** A new `follow_lock` (:181), taken before `qg->lock`, protects all follow state: the anchor, the samples, the counter clamp, last_cap, the property readers and debugfs. The good-ocv IRQ and resume now set the anchor and recount under it. power_supply_changed() is called after the lock is released. Two side changes:
+- Setting an anchor now only restarts the clock (:399). It no longer forces an extra hold.
+- The resume count now goes up on every resume (:1350), including one with a new good OCV.
+
+**(4) Minimum poll interval.** Downstream refuses back-to-back on-demand FIFO reads within MIN_FIFO_FULL_TIME_MS = 12000 (ds/qpnp-qg.c:454 and :466-471). The minimum for follow_poll_secs is raised from 5 to 15 s (:116). Holds triggered by the poll, fifo-done or good-ocv are also skipped if the last release was under 12 s ago (:510); they show as `skipped` in debugfs. Suspend and resume always take their sample, as downstream does (ds/qpnp-qg.c:3593-3612). The default stays 30 s, the value tested today.
+
+**(5) The 76 -> 73 jump at reload.** From the code, only qg_update_ocv changes the base percentage, and only when STATUS2 reports a good OCV. It is called from the good-ocv IRQ and from resume. There was no resume between the reload and the first logged sample.
+- Temperature cannot explain it. The OCV lookup is fed decidegrees (about 248), so the 50 °C table is always picked (power_supply_core.c:1134-1158).
+- Probe anchored on the power-on OCV, 4094189 µV. In the 50 °C table (river dts, table-5) that is 76.1 %, matching the logged charge_now of 2315720 = 0.76 × 3047000.
+- 73 % needs an OCV of about 4.057-4.067 V. The counter was still 0, which fits a re-anchor.
+- So a good-ocv interrupt was delivered after the module re-requested its IRQ, and 0x74 held the PMIC's own good OCV of about 4.06 V. That OCV was most likely taken during the sleep. This is inferred; the IRQ count and voltage_ocv were not logged.
+- Fix: at probe the driver now checks STATUS2 and, if a good OCV is pending, uses it as the first anchor (:1229-1240). Debugfs shows `pon_ocv_uv` and `probe_good_ocv`. A good OCV that arrives later is a real correction and still jumps by design.
+
+**(6) Near empty.** The reported values are now 0 % (and charge_now 0) when the voltage is below 3.40 V. They are at least 1 % (and full/100) when it is at or above 3.50 V (:124-125, :694-707). The counter itself is not changed by these rules.
+- The voltage is the mean of the same window as the current, from the V FIFO 0x90 and the V accumulator 0x88; the format is in ds/qpnp-qg.c:375-411. Before the first sample it falls back to the last ADC reading (`qg_follow_vbat`, :649), which is what downstream uses.
+- Basis: downstream holds 1 % while VBAT >= cutoff + 50 mV (ds/qg-soc.c:52-60). The cutoff defaults to 3400 mV (ds/qpnp-qg.c:3205) and is 3350 mV on river (ds/sdm632-river-common-overlay.dtsi:252). 3.50 V is 3 % in river's 25 and 50 °C tables.
+- Debugfs shows `v_rule` (0 = counter, 1 = 1 % floor, 2 = 0 % rule) and `v_rule_uv`.
+
+**(7) current_avg = 0, fixed.** The S2 average registers seem to show the last completed FIFO slot: at boot the S2 average read 4.072 V / 30.7 mA, the same as slot 7 (river3 log :28-29). With a hold and release every 30 s, the FIFO restarts before any 76.8 s slot completes, so those registers never update. That is inferred, not verified. With follow_current=1, current_avg and voltage_avg now report the last window's means (:1082, :1102) and fall back to the registers before the first sample.
+
+**Not done in this round:** nothing is saved across reboots (no new SDAM writes), and that stays open. Nothing in the repo was modified. river-gauge is still e9806350135b and river-custom is still c3ef646d9d66. No phone was contacted.
+
+| Finding addressed | How | Where |
+| --- | --- | --- |
+| (1) Stale FIFO slots averaged in after a wrap or restart: the old test only checked coverage | Slots at or above STATUS3 are used only if since_restart_ms >= (fifo_len + 1) * slot_ms; otherwise only the slots since the release plus the accumulator. The release time is recorded after every release, including after errors and empty windows. use_len is capped at fifo_len. Debugfs shows last_since_restart_ms. | qcom_qg.c:566-575, :630 (worktree <SCRATCH>/gauge/linux) |
+| (2) The resume estimate uses a last FIFO period dominated by wake-up activity | Quantified: about 0.08 mA of bias per wake sample out of 2048 samples, about 0.06 mAh over a 2475 s sleep (about 0.3 %). Cheap fix: after a long sleep the partial accumulator is left out (last_acc_dropped in debugfs). The newest slot is kept (about a 0.4 % chance it holds 1 of 256 wake samples). The measured 7 % gap is explained by the counter lagging up to one poll (30 s x about 200 mA = 1.7 mAh). | qcom_qg.c:588-595 |
+| (3) last_cap and the anchor are not locked against the work, IRQ threads and resume | New follow_lock, taken before qg->lock. It covers the samples, the counter clamp, last_cap, the anchor in the good-ocv IRQ and in resume, the sysfs readers and debugfs. Lockdep asserts are in qg_follow_sample, qg_follow_get, qg_follow_update and qg_update_ocv. power_supply_changed is called outside the lock. The resume count now goes up on every resume. | qcom_qg.c:181, :394-400, :505, :682, :719-736, :749-755, :917-931, :1013-1047, :1229-1240, :1326-1356 |
+| (4) The follow_poll_secs minimum of 5 s is below downstream's 12 s between on-demand holds | The minimum is now 15 s (QG_FOLLOW_MIN_POLL_SECS), with downstream's MIN_FIFO_FULL_TIME_MS 12000 (ds/qpnp-qg.c:454, :466-471) cited. Holds triggered by the poll, fifo-done or good-ocv within 12 s of the last release are skipped and counted as 'skipped'. Suspend and resume are exempt, as downstream's suspend path is (ds/qpnp-qg.c:3593-3612). Default stays 30 s. | qcom_qg.c:112-117, :508-513, :742-745 |
+| (5) Capacity jumped 76 -> 73 at the reload with follow_current=1 | Explained from the code: only qg_update_ocv (good-ocv IRQ or resume) moves the base. Temperature cannot, because decidegrees always select the 50 degC table. 4094189 uV = 76.1 % at 50 degC; 73 % needs an OCV of about 4.06 V. So a good-ocv IRQ delivered after the IRQ was re-requested re-anchored on 0x74, probably measured during the sleep. That part is inferred. Fix: probe now uses a pending good OCV as the first anchor. A later, genuinely new good OCV still jumps by design. | qcom_qg.c:1229-1240; debugfs pon_ocv_uv, probe_good_ocv, anchors |
+| (6) Near empty, a drifted counter can show 0-2 % and make upower power off early | Reported capacity and charge_now are 0 when the window-mean VBAT is below 3.40 V, and at least 1 % (full/100) when it is at or above 3.50 V. The counter is unchanged. Before the first sample the last ADC reading is used. Basis: downstream's 1 % hold at cutoff + 50 mV (ds/qg-soc.c:52-60), cutoff 3400 mV default / 3350 mV on river. | qcom_qg.c:119-125, :647-656, :694-707 |
+| (7) current_avg stayed 0 | Likely cause: the S2 average registers seem to show the last completed slot (river3 log :28-29), and the 30 s hold/release restarts the FIFO before a 76.8 s slot completes. With follow_current=1, current_avg and voltage_avg now report the last window's means, falling back to the registers until the first sample. | qcom_qg.c:1070-1110 |
+| Reviewer: test plan says 'expect resumes +1', which fails if a good OCV arrived during the sleep | n_resume is now incremented in the resume callback itself, whatever the sample does. | qcom_qg.c:1350 |
+
+| Not addressed | Why |
+| --- | --- |
+| Persistence across reboots (downstream SDAM SoC/OCV/time) | Excluded by the task for this round: it would need PMIC writes. Still open. |
+| Charge between the last sample and a good OCV, and drain after a good OCV taken mid-sleep, is dropped; time in S3 without a qualified OCV is charged at pre-S3 current | Inherent to the design: the good OCV has no timestamp. Unchanged; still open. |
+| Smoothing of jumps at resume and at a genuine re-anchor | Not requested. A genuine new good OCV is a correction; only the stale-at-probe case was removed. |
+| Resume path does an ADC/SDAM read (thermistor, learned capacity) | Still the case (qg_follow_get from qg_follow_update). Worked today on hardware; kept as a stop condition in the plan. |
+
+#### Test plan
+
+Every phone step is Alexander's to approve and run. The test is read-only except the module reload with follow_current=1.
+
+**Preparation (desktop, then Alexander)**
+- Build qcom_qg.ko from river-gauge2 into a new build directory (not kb-river*).
+- Put it in the RAM-boot addon or reload it as today: `modprobe -r qcom_qg && modprobe qcom_qg follow_current=1`.
+- Read with: `cat /sys/kernel/debug/qcom_qg/follow` (call it B); `cd /sys/class/power_supply/qcom-qg; grep . capacity charge_now charge_counter current_avg voltage_avg voltage_now` (C); `grep -E 'fifo-done|good-ocv' /proc/interrupts` (D).
+
+**T0, right after the reload (checks finding 5)**
+- Record pon_ocv_uv, probe_good_ocv, anchors and ocv_uv.
+- Pass: capacity right after the reload equals capacity 2-3 min later, within 1 point, while the counter is about 0.
+- If probe_good_ocv=1, ocv_uv must differ from pon_ocv_uv, and no jump may follow.
+- If the value still jumps with anchors rising after probe, D's good-ocv count shows a fresh OCV. Record it: that jump is by design.
+
+**T1, 1 h awake on battery (sleep inhibitor held), B+C every 5 min**
+- skipped stays 0 at the default 30 s poll.
+- last_whole is 0 and last_since_restart_ms is about 30000.
+- last_used_slots is 0 at first, then STATUS3 slots appear only within 77 s of the release.
+- current_avg is now non-zero and matches last_mean_ua. voltage_avg matches vavg_uv and sits a little above voltage_now's floor.
+- counter_uah / (counted_ms / 3.6e6) is within about 5 % of the mean of current_avg.
+- The capacity drop equals -counter / 3047 mAh × 100 within 1 point.
+- Compare with the 50 degC OCV table: look up vavg_uv in table-5 at the start and at the end. The change should agree within 2-3 points; the absolute value reads low under load.
+- Compare with the FIFO-derived current: last_mean_ua against today's awake range of 192-281 mA.
+
+**T2, one 30-minute s2idle on battery**
+- Record B, C and D before; wake with Power; read B, C and D within 1 min.
+- Expect resumes +1, even if anchors also rose.
+- 30 min (1800 s) is more than the 691 s threshold, so expect last_whole=1 and last_acc_dropped=1.
+- sleep_uah / sleep_ms should match about 30.6 mA within about 10 %.
+- With no good OCV during the sleep, the expected counter change is 30.6 mA × 0.5 h = about 15.3 mAh, plus awake time at about 200 mA. Allow up to about 1.7 mAh of lag (one 30 s poll).
+
+**T3, fast check of the 1 % floor and the 3.40 V rule (reasoning from logged values, no discharge)**
+- During T1 and T2, v_rule must stay 0, with v_rule_uv equal to vavg_uv at about 3.9-4.1 V, both far above 3.50 V.
+- From code lines :694-707, with the logged values:
+  - vavg_uv >= 3500000 and a counted capacity of 0 must report 1.
+  - vavg_uv < 3400000 must report 0 whatever the counter says.
+  - Between the two, the counted value is reported.
+- Check this arithmetic against one logged B snapshot by hand: capacity = round((base_uah + counter_uah) × 100 / full). Then confirm the voltage rule would not apply at the logged v_rule_uv.
+- Do not run below about 15 % displayed.
+
+**Stop conditions**
+- errors rising, or 'follow_current: FIFO read failed' in dmesg.
+- An ADC timeout after resume.
+- skipped rising at the 30 s poll.
+- capacity reading 0 or 1 while v_rule_uv is above 3.6 V.
+- Then reload without the option; nothing persistent is changed.
+
+#### Open issues
+
+- Not run on hardware. The 76 -> 73 explanation (a good-ocv IRQ delivered after the IRQ was re-requested, using 0x74 from the sleep) is inferred from the code and the OCV tables. Neither the IRQ count nor voltage_ocv was logged after the reload.
+- The explanation for current_avg = 0 is inferred: the S2 average registers seem to show the last completed slot (river3 log :28-29), and a 30 s restart prevents any 76.8 s slot from completing. voltage_avg in follow mode was not logged today and is now replaced by the window mean anyway.
+- Unknown whether the PMIC FIFO overwrites (ring) or stops when it is full during a long sleep. If it stops, the mean taken after a long sleep is the first 614 s of the sleep, including the suspend-entry tail. Today's 21.7 against about 21.0 mAh of pure sleep drain suggests the effect is small, but it is unverified.
+- The 0 % rule uses the mean voltage of the last window, about 30 s while awake. A sustained heavy load near 10 % charge could pull it below 3.40 V (for example, OCV 3.69 V minus 1.5 A × about 0.2 ohm) and make upower power off. This is intended fail-safe behaviour, but untested. Before the first sample it falls back to the instantaneous LAST_ADC_V.
+- New PMIC accesses with follow_current=1. Probe now reads STATUS2 and writes 0 to it: the same write v1 already does on each resume and good-ocv IRQ, now done once earlier. Each sample also reads 0x4888-0x488A and 0x4890-0x489F (read-only), so the hold is 8+1 register reads longer.
+- Nothing is saved across reboots: each boot anchors on the power-on OCV, which is probably high when taken with USB attached. Unchanged in this round and still open, as instructed.
+- Readings of charge_counter and capacity lag the true value by up to one poll period (30 s, about 1.7 mAh at 200 mA awake). This explains today's 7 % gap after the sleep.
+- checkpatch was not re-run after the final small edit, which moved the INIT-mode f->last assignment ahead of the hold. The W=1 build was run after it.
+- Leftovers, all under <SCRATCH>/gauge/: linux (worktree of river-gauge2), build/, prep.log, ps.log, dtb.log, patches/ (0001 = the original e9806350135b, 0002 = this round), tools/block.c (edit input). To drop them later: git worktree remove, then delete branch river-gauge2.
+
+#### Review: safe-to-try-with-plan
+
+| Finding | Severity |
+| --- | --- |
+| The 1 % floor does not stop upower from powering off. upower takes its critical action when the percentage is at or below PercentageAction, which is 2 by default. A reported 1 % (or 2 %) therefore still triggers the power-off. River's status is always Discharging, so the action applies. Finding (6) is followed to the letter but misses its stated purpose: a drifted counter still powers the phone off early while VBAT is at or above 3.50 V. | major |
+| The 0 % rule at 3.40 V on the 30 s window mean can power the phone off at about 10-20 % under a sustained load. On river's own data the effective cell plus path resistance is about 0.4 ohm, so a 30 s mean of about 0.7-0.8 A at 10-20 % puts the loaded mean below 3.40 V. upower then acts at 0 %. This is stricter than downstream. Downstream reports 0 only when its SOC is already below 1 % and VBAT < cutoff + 50 mV = 3.40 V on river; it never forces 0 from voltage alone at a higher SOC. The report notes the case only 'near 10 % at 1.5 A'. | major |
+| The 76 -> 73 explanation conflicts with v1's own resume, so the probe fix (5) probably does not address the observed jump. v1 was loaded across the sleep. Its resume always reads STATUS2 and writes 0. If the good OCV came from that sleep, v1 consumed and cleared it, so STATUS2 had no pending good OCV at the reload, and neither the new probe check nor the IRQ handler would see one. STATUS2 is not stuck set either: across the later 41-minute sleep the counter carried on (-154640 -> -176370 uAh) instead of resetting, so no anchor happened at that resume. The consistent reading is a genuinely new good OCV between the reload and. Battery current was about 0 on USB, which is the 'awake on USB' S3 case from the research. That jump is then by design, and the probe change neither prevents nor causes it. The change is harmless (it writes STATUS2 = 0, the same write v1 does on each resume), but T0's pass criterion can fail by design. | major |
+| The report's explanation of the 7 % sleep gap (30 s x 200 mA = 1.7 mAh of counter lag) is not supported by the log. The counter's own awake mean was about 50 mA over 3 h: -154640 uAh over 11060 s = 50.3 mA, and 19672 uAh over 1388 s = 51 mA. With that awake current the expected value is 30.6 mA x 2474.8 s + 43 s x 50 mA = 21.04 + 0.60 = 21.6 mAh, against 21.7 measured. Either the 23.4 mAh figure assumed the wrong awake current, or the counter under-counts awake by about 4x against the 192-281 mA the FIFO showed right after the earlier resume. The test plan should settle which. | minor |
+| A resume sample can still count a sleep at awake current through the 'empty' path. If a resume finds no usable samples (whole = 0 with STATUS3 = 0 and acc_cnt = 0, or all slots 0x8000), f->last is left unchanged and the FIFO is restarted. The next 30 s awake window's mean is then multiplied by the whole sleep. This is also possible for sleeps between 614 and 691 s if STATUS3 wraps to the slot position instead of saturating at 8: whole = 0 then uses few slots plus an accumulator that contains the wake-up, and the accumulator is not dropped because acc_dropped needs whole. Both are rare and unverified: STATUS3 behaviour after a wrap is unknown. | minor |
+| Before the first window (about 30 s after probe) the voltage rules use the instantaneous LAST_ADC_V. One sample under boot or reload load near empty can report 0 % and trigger upower. This applies only at low charge and for 30 s. | minor |
+| Pre-existing (v1, not this round): on module removal, devm frees batt_info before the power supply is unregistered. A get_property(CAPACITY) in that window dereferences freed OCV tables. The test plan uses `modprobe -r qcom_qg`. | minor |
+| The 'suspend always takes its sample, as downstream does' citation is slightly off. Downstream's suspend holds only when the real-time FIFO length passes a threshold (process_fifo); it is not unconditional. The prototype's unconditional SUSPEND and RESUME holds can come within 12 s of each other on short or aborted suspends. This is harmless in v1 terms, since the same hold bit was used, but it is not 'as downstream'. | minor |
+
+Summary: this round is safe to try under the test plan as written, with the corrections below. Nothing here touches touch or the dts. With follow_current=0 the driver is v1 code. With it on, the only new PMIC write is STATUS2 = 0 once at probe, the same write v1 makes on each resume. The build claims hold: I rebuilt with W=1 myself, re-ran checkpatch on the final file, and quoted the output under confirmed. My main objection is to point (6). As implemented it does not achieve what it was for, and its 0 % rule can itself power the phone off early.
+
+1. The 1 % floor is at or below upower's PercentageAction (2), so upower still powers off at 1-2 %. Raise the floor to 3 % (/etc/UPower/UPower.conf:67 on the desktop; the phone's config is unverified).
+2. "0 % below 3.40 V regardless" fires on the 30 s loaded mean. With river's measured effective resistance of about 0.43 ohm (river3 log :24-29), a sustained load of about 0.64 A at 10 %, or about 0.76 A at 20 %, is enough to trip it. Downstream never forces 0 above 1 % SOC (ds/qg-soc.c:52-60). Gate the rule on the counted capacity (<= about 5 %) or compensate with mean_ua x R. Until then, add a stop condition: v_rule = 2 while the counted capacity is above 5 %.
+3. The 76 -> 73 mechanism in the report is inconsistent. v1's resume reads STATUS2 and clears it (qcom_qg.c:1355-1357, :379). The later 41-minute sleep shows STATUS2 is not stuck. A fresh good OCV after the reload, with the battery at about 0 mA on USB, fits better. If so, the probe change neither prevents nor causes such a jump, and T0's "no jump" criterion can fail by design. Log the good-ocv IRQ count and voltage_ocv at T0, and record probe_good_ocv at one cold boot.
+4. The "7 % gap = one poll of lag at 200 mA" explanation does not match the log. The counter's own awake mean was about 50 mA (154640 uAh / 11060 s); at that current the expected value is 21.6 mAh against 21.7 measured. The plan should independently check the awake current: last_mean_ua against current_now, with part of the run with the screen on.
+5. Downstream's suspend hold is conditional (ds/qpnp-qg.c:3586-3593), so the prototype's unconditional suspend hold is not quite "as downstream".
+
+Other residual risks: the empty-path and STATUS3-after-wrap cases can still charge a sleep at awake current (qcom_qg.c:573-603), so record `empty` and last_rt_len after one 10-11 minute sleep. The voltage rules use LAST_ADC_V for the first 30 s (:649-656). There is a pre-existing v1 use-after-free window on rmmod (:1269-1282 against power_supply_core.c:839-853).
+
+I did not contact the phone and did not modify their worktree or the repo. My only outputs are under <SCRATCH>/gauge-review/: build/, prep.log, ps.log, dtb.log. A copy of the river-gauge..river-gauge2 diff is at <SCRATCH>/gauge-review-diff.txt.

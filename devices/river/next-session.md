@@ -78,8 +78,11 @@ With `river3`, in this order, all reads unless marked:
 Audio's other first step, the SLIMbus controller alone, is not built yet: it needs two config
 symbols and a careful module load order ([audio/haptics research](../../docs/research/river-audio-haptics-2026-12-10.md)).
 
-Not in a kernel yet: the touch driver waiting for the panel (branch `river-touch`). It changes
-behaviour as soon as it is present, so it gets its own test, loaded first with the screen on.
+Not in a kernel yet: the touch driver waiting for the panel (branch `river-touch2`, second
+round reviewed: safe to try with its plan). It changes behaviour as soon as it is present, so
+it gets its own test, loaded first with the screen on. The gauge's second round
+(`river-gauge2`: stale samples, locking, near-empty rules that cannot power the phone off
+early) would replace `river-gauge` in the next test kernel.
 Reviews of all four: [prototypes and reviews](../../docs/research/river-prototypes-2026-12-10.md).
 
 
