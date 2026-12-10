@@ -1,25 +1,25 @@
-# Custom kernel for river (sources ready, not yet built for arm64)
+# Custom kernel for river (built, boots from RAM)
 
 Battery percentage, charging state, the torch and later haptics and audio all need kernel
 code that Nura v26.12's kernel (msm8953-mainline `v7.1.3-r0`) does not carry. This guide
-sets up a build of that same kernel with pending upstream series added, on the PC. Nothing
-here has been booted yet; see the status below.
+builds that same kernel with pending upstream series added, on the PC, and starts it from RAM
+through lk2nd without writing it to the phone. First booted on 2026-12-10; see the status below.
 
 Background for every series below: [river-subsystems-2026-12-10.md](../research/river-subsystems-2026-12-10.md).
 Track: [worklist.md](../../devices/river/worklist.md), Track 1.
 
-## Status (2026-12-10, night)
-
-Done on the desktop, no phone involved:
+## Status (2026-12-10)
 
 | Step | Result |
 | --- | --- |
 | Patches | Fetched from lore.kernel.org (`/all/<message-id>/t.mbox.gz`; patchwork and lore search refuse scripts) into `src/patches/{qgauge-v1,smb5-v4,pmi632-flash-v1}/`, replies dropped, full threads kept as `thread.mbox` |
-| Branch | `src/linux-msm8953`, branch `river-custom` from `v7.1.3-r0`: QGauge 5/5 (2/5 needed `-C1`, a newer Makefile line), PMI632 flash 3/3 clean, Luca's HX83112A binding and driver (ID table by hand), SMB5 binding only, one backport commit, one local river dts commit. Exported to `src/patches/river-custom-series/` |
-| SMB5 driver (2/2) | **Not applied**: 12 of 36 hunks reject; it is based on newer `qcom_smbx` changes in linux-next. Needs those prerequisites first. Charger stays out until then (and the PMI632 float-voltage rule above applies) |
-| Compile test | x86 `COMPILE_TEST`, gcc, `W=1`: `qcom_qg`, `qcom-spmi-adc5`, `leds-qcom-flash`, `himax_hx83112b` build with no warnings after one backport (`devm_kzalloc_obj` → `devm_kzalloc`) |
-| Device tree | `make ARCH=arm64 qcom/sdm632-motorola-river.dtb` works with the host tools; unmodified `v7.1.3-r0` reproduces Nura's stock dtb byte for byte (`756cca29…`). With the local commit (battery + OCV, QGauge, flash LED at 625 mA flash / 100 mA torch from Motorola's overlay, HX83112A touch) it builds with no `W=1` warnings |
-| Full arm64 kernel | Not built: needs a cross compiler. The kernel.org gcc 16.2 aarch64 build was downloaded and verified against kernel.org's `sha256sums.asc`, but running it was not allowed in the unattended session; the alternative is the `clang lld llvm` install in section 1 |
+| Branch | `src/linux-msm8953`, branch `river-custom` from `v7.1.3-r0`, 14 commits: QGauge 5/5 (2/5 needed `-C1`, a newer Makefile line), PMI632 flash 3/3 clean, Luca's HX83112A binding and driver (ID table by hand), SMB5 binding only, one backport commit (`devm_kzalloc_obj` → `devm_kzalloc`), two local river dts commits. Exported to `src/patches/river-custom-series/` |
+| SMB5 driver (2/2) | **Not applied**: 12 of 36 hunks reject; it is based on newer `qcom_smbx` changes in linux-next. Charger stays out until then (and the PMI632 float-voltage rule below applies) |
+| Device tree | Unmodified `v7.1.3-r0` reproduces Nura's stock dtb byte for byte (`756cca29…`). The local commits add the battery with the ATL OCV tables, QGauge with its `batt-therm` channel, the flash LED (625 mA flash, 100 mA torch, from Motorola's overlay) and the HX83112A touch node with its size; no `W=1` warnings |
+| Kernel | Built with Ubuntu clang 18.1.3 (`LLVM=1`), 5 min 18 s, 818 modules, release `7.1.3-river1-g29dc0087d85a`. Warnings only in two files Nura's tree already has. BTF is off (no `pahole`) |
+| Boot | **Boots from RAM** with lk2nd 23.1 `fastboot boot`, twice: into the initramfs debug shell, then into full Nura (Wi-Fi, modem, GPU, touch, no failed units) |
+| Results | Fuel gauge: 79 %, voltage, current and temperature, shown by Phosh. Torch: lights at 100 mA, Phosh button works. In-tree HX83112A touch works. [Log](../../devices/river/logs/2026-12-10-river1-testkernel.txt) |
+| Files | `artifacts/river/river1/` (kernel, dtb, config, modules, boot image); the modules are also on the phone in `/usr/lib/modules/7.1.3-river1-g29dc0087d85a/` |
 
 ## Rules that apply to this track
 
@@ -106,10 +106,19 @@ Route B, plain cross build (no pmbootstrap, useful first):
 
     cd src/linux-msm8953
     cp ../config-7.1.3-msm8953 .config
-    scripts/config -m CHARGER_QCOM_SMB2 -m LEDS_QCOM_FLASH   # plus the QGauge symbol from its series
-    scripts/config -e LOCALVERSION_AUTO --set-str LOCALVERSION -river1
-    make ARCH=arm64 LLVM=1 olddefconfig
-    make ARCH=arm64 LLVM=1 -j32 Image.gz dtbs modules
+    B=<build folder outside the tree>; mkdir -p $B; cp ../config-7.1.3-msm8953 $B/.config
+    scripts/config --file $B/.config -m BATTERY_QCOM_QG -m LEDS_QCOM_FLASH \
+        -e LOCALVERSION_AUTO --set-str LOCALVERSION -river1
+    export PATH=/usr/bin:$PATH     # this desktop has another ld.lld (ST's) earlier in PATH
+    make ARCH=arm64 LLVM=1 O=$B olddefconfig
+    make ARCH=arm64 LLVM=1 O=$B -j$(nproc) Image.gz dtbs modules
+    make ARCH=arm64 LLVM=1 O=$B INSTALL_MOD_PATH=<empty folder> INSTALL_MOD_STRIP=1 modules_install
+
+This is what was built on 2026-12-10. `CHARGER_QCOM_SMB2` stays off: its series is not applied.
+Commit every change before building: with an uncommitted change the version gets `-dirty`
+appended, and modules and kernel must carry the same version. `olddefconfig` changes only
+options that depend on the compiler version (clang 18 here, 23 at Nura) and drops BTF without
+`pahole`.
 
 Kconfig facts at `v7.1.3-r0` (checked 2026-12-10, against the phone's `/proc/config.gz`):
 
@@ -127,16 +136,45 @@ Kconfig facts at `v7.1.3-r0` (checked 2026-12-10, against the phone's `/proc/con
 Set `LOCALVERSION` so the new kernel cannot be confused with Nura's (`-river1`); its
 modules then install to their own `/lib/modules/` folder and leave Nura's alone.
 
-## 5. First boot: RAM only
+## 5. Boot from RAM (verified 2026-12-10)
 
-lk2nd can boot an Android boot image from RAM with `fastboot boot`; nothing is written. Build
-one from `Image.gz`, the river dtb and Nura's current initramfs (copied from the phone's
-`/boot`), with the same command line as the running system (`/proc/cmdline`). The modules
-must be reachable: either copied to the phone under the new version first (a write on the
-phone, needs a yes) or built in (`=y`) for the drivers under test.
+lk2nd starts an Android boot image from RAM with `fastboot boot`; no partition is written.
+`scripts/river-ramboot-image.sh` builds the image and checks it:
 
-Still unknown: whether lk2nd 23.1 on river accepts `fastboot boot` with an appended dtb and
-which header version it wants; try it with an unchanged kernel first.
+    ssh … user@172.16.42.1 'cat /boot/initramfs' > <copy>      # read-only
+    scripts/river-ramboot-image.sh --build $B --modules <modules_install folder> \
+        --initramfs <copy> --cmdline "$(ssh … user@172.16.42.1 cat /proc/cmdline)" --out <folder>
+
+What lk2nd 23.1 needs, from its source and confirmed on the phone:
+
+| Point | Requirement |
+| --- | --- |
+| Format | Boot image header version 0, page size 2048. The header's load addresses are ignored |
+| Device tree | Appended directly after the gzip stream (`cat Image.gz river.dtb`). An uncompressed `Image` with an appended dtb is not found. lk2nd applies its usual changes to it (memory, panel, serial, MAC) |
+| Command line | Passed through unchanged; only the first 511 bytes are read |
+| Initramfs | Nura's own, with a second zstd cpio appended that holds the new kernel's copies of the modules it loads. They must sit under `usr/lib/modules/<version>/`: `lib` is a symlink there, and an archive with a real `lib/` folder would replace it and leave `init` without its libraries |
+| Modules on the phone | For a full system, copy the module folder to `/usr/lib/modules/<version>/` first (needs a yes; a new folder, removed with one `rm -r`). Without it only the initramfs modules load: no Wi-Fi, modem or GPU |
+
+Steps, each write or boot with Alexander's yes:
+
+1. Reach lk2nd's fastboot: restart, and press Volume Down only once the screen lights up.
+   `fastboot getvar lk2nd:version` must answer `23.1…`; if `getvar version-bootloader` says
+   `MBM-…` it is Motorola's fastboot: `fastboot reboot` and try again. There is no way in
+   without the key: `reboot bootloader` stops in Motorola's fastboot, and lk2nd started from
+   there with `fastboot boot lk2nd.img` boots straight on.
+2. Release every key (the initramfs reads Volume Down as "debug shell", Volume Up as "halt").
+3. `fastboot boot <image>`. SSH answers after about 25 s.
+4. First boot of a new build: `--debug-shell` and `--blacklist` for the drivers under test.
+   The boot stops before the root filesystem is touched; `telnet 172.16.42.1`, load the
+   drivers one at a time with `modprobe`, then `pmos_continue_boot` or `reboot -f`.
+5. Back to Nura's kernel: any restart. `panic=10` is always on the command line, so a panic
+   restarts by itself; a silent hang needs Power held for 10 to 15 s.
+
+A full boot does write to the root filesystem like any boot (fsck, journal, state). Take a
+file backup first (`devices/river/device.md`, Backups).
+
+Ubuntu's `mkbootimg` package fails with `No module named 'gki'`; the script supplies an empty
+stand-in, since that module only signs GKI images.
 
 ## 6. Tests
 

@@ -45,7 +45,9 @@ driver) · **n/a** (not feasible or no hardware).
 
 - [x] SSH-enabled image built from the official one (sshd on, key only) and
   flashed; SSH by key works ([guide](../../docs/guides/shell-without-touch.md))
-- [x] Initramfs debug-shell route evaluated: not usable on this image (no `telnetd`)
+- [x] Initramfs debug-shell route evaluated: not usable on this image as shipped (`telnetd` is
+  inside `busybox-extras` without a link). 2026-12-10: works in a RAM-booted image that adds the
+  link (`scripts/river-ramboot-image.sh --debug-shell`), telnet 172.16.42.1.
 
 ### Fixes on the running system (`scripts/river-apply-fixes.sh --check`: all present)
 
@@ -101,29 +103,39 @@ driver) · **n/a** (not feasible or no hardware).
   in SMB2 encoding, which on the PMI632 means about **4.82 V** instead of 4.4 V (overcharge).
 - [x] Battery voltage today, without a driver: PMI632 ADC `vbat_sns` (read-only): 4.08 V on
   USB, 2026-12-10 ([log](logs/2026-12-10-battery-gpu-baseline.txt)).
-- [ ] Charging baseline without a driver (read-only): `vbat_sns`, `usb_in_v_div_16` and
-  `usb_in_i_uv` plugged vs unplugged, to see whether the hardware charges on its own. **config**
-  Plugged reading done: VPH_PWR 4.21 V above VBAT 4.08 V, USB 5.01 V, so the charger supplies
-  the system; unplugged reading still needed.
-- [ ] Custom kernel track set up: pmbootstrap on the PC with a local pmaports fork; the
-  kernel package patched with the series below; build only, no flash yet. Needs `pmbootstrap`,
-  `clang`, `lld` installed (sudo, Alexander). **config**
-  Plan written: [custom-kernel.md](../../docs/guides/custom-kernel.md). 2026-12-10: sources
-  ready on branch `river-custom` (QGauge, PMI632 flash, HX83112A, river dts), drivers
-  compile-tested, river dtb builds and the stock one reproduces Nura's byte for byte. Missing:
-  an arm64 compiler on the desktop (clang install, or allow the kernel.org cross gcc).
-- [ ] Fuel gauge: Val Packett's QGauge series v1 (changes requested; v2 pending) in the custom
-  kernel; river battery node (3000 mAh, 3.4-4.4 V) with OCV tables converted from Motorola's
-  `qg-batterydata-jg30-*` (6 temperatures × 56 points). **dts+drv**
+- [x] Charging baseline without a driver (read-only), 2026-12-10. Plugged: VPH_PWR 4.21 V
+  above VBAT 4.08 V, USB 5.01 V, battery current about 0 (the charger feeds the system).
+  Unplugged: VBAT 3.99 V falling to 3.90 V, VPH below VBAT, USB 0.009 V; the charger
+  temperature channel reads 377 °C without USB (meaningless then).
+- [ ] **Charging stops at about 4.08 V (78-79 %)** with no charger driver: plugged for 8+ hours
+  the battery never rose. The cell's maximum is 4.4 V. Find out what the PMIC's default is and
+  whether it can be raised safely (research running 2026-12-10; a charger driver is the fix).
+- [x] Custom kernel built and booted from RAM, 2026-12-10 ([log](logs/2026-12-10-river1-testkernel.txt)):
+  branch `river-custom` on `v7.1.3-r0` (QGauge, PMI632 flash, HX83112A, river dts), Ubuntu
+  clang 18, release `7.1.3-river1-g29dc0087d85a`; boot image from
+  `scripts/river-ramboot-image.sh`, started with lk2nd's `fastboot boot`; nothing written to a
+  partition. Full Nura runs on it (Wi-Fi, modem, GPU, touch, no failed units). Guide:
+  [custom-kernel.md](../../docs/guides/custom-kernel.md).
+- [ ] The same as an installable package (pmbootstrap, local pmaports fork), for daily use.
+  Needs `pmbootstrap` installed. **config**
+- [x] Fuel gauge works in the test kernel (2026-12-10, [log](logs/2026-12-10-river1-testkernel.txt)): Val Packett's QGauge series v1,
+  river battery node (3000 mAh, 3.4-4.4 V) with the ATL OCV tables. Phosh and upower show
+  79 %, 4.09 V, 27 °C; on battery the current reads -250 to -390 mA. **dts+drv**
+  - [ ] Limit of v1: the percentage is an OCV lookup only (power-on, or the PMIC's resting
+    sample); it does not follow the current, so it stands still while the phone is awake.
+    Test whether a resting sample arrives in s2idle (started 2026-12-10).
   - [x] OCV tables converted, both variants (ATL and SCUD), checked with `dtc` (2026-12-10):
     `fixes/dt/river-battery-jg30-*-ocv.dtsi`.
-  - [ ] Which battery is fitted: the label says SB18C34004 (ATL) or SB18C34005 (SCUD); needs
-    the back cover off, or a downstream boot log. Both share battery ID 82 kΩ.
-- [ ] Battery temperature: the ADC5 `BAT_THERM_100K_PU` patch and `channel@4a`. **dts+drv**
+  - [x] Which battery is fitted: **ATL** (Motorola fastboot `getvar battid` = SB18C34004,
+    2026-12-10; no need to open the phone).
+- [x] Battery temperature: the ADC5 `BAT_THERM_100K_PU` patch and `channel@4a` give 27-31 °C;
+  the fuel-gauge node needs `io-channels`/`io-channel-names = "batt-therm"` (2026-12-10). **dts+drv**
 - [ ] Charger: SMB5 series for `qcom_smbx` plus a PMI632 entry with the PMI632 float-voltage
   encoding (3.6 V + 10 mV per step; PR #239's entry is wrong, see above). **dts+drv**
-- [ ] Tests: percentage in Phosh and `upower -d`; charging and discharging state; charge
-  current with the charger; temperature plausible; reboot keeps the learned capacity.
+- [ ] Tests: percentage in Phosh and `upower -d` (done: shown, 79 %); temperature plausible
+  (done); discharge current (done). Open: charging state and current (needs the charger
+  driver), behaviour over a full cycle, whether a reboot keeps the learned capacity
+  (`charge_full` read 3047 mAh from the PMIC's memory on first load).
 - [ ] Upstream: `Tested-by` on the QGauge and SMB5 series from river (kernel lists; disclosure).
 
 #### Audio (weeks; river uses a Cirrus codec over SLIMbus, unlike other msm8953 phones)
@@ -166,17 +178,24 @@ driver) · **n/a** (not feasible or no hardware).
 
 #### Torch and camera flash
 
-- [ ] Konrad Dybcio's PMI632 flash series (2026-12-02) in the custom kernel,
-  `CONFIG_LEDS_QCOM_FLASH=m`, a river node (torch about 100 mA, flash about 625 mA). **dts+drv**
-  2026-12-10: applies cleanly to `v7.1.3-r0` and compiles; river node in the local dts
-  (channel 1, flash 625 mA, torch 100 mA, timeout 1.28 s, from Motorola's river overlay).
-- [ ] Tests: torch on and off, flash strobe with timeout, Phosh torch toggle.
+- [x] Konrad Dybcio's PMI632 flash series (2026-12-02) in the test kernel,
+  `CONFIG_LEDS_QCOM_FLASH=m`, river node (channel 1, flash 625 mA, torch 100 mA, timeout
+  1.28 s, from Motorola's river overlay). **dts+drv** 2026-12-10: the torch lights at 100 mA
+  (registers confirm the current), no fault, and Phosh's torch button works ([log](logs/2026-12-10-river1-testkernel.txt)).
+- [ ] Tests left: flash strobe with timeout. Torch on/off and the Phosh toggle pass; the
+  smallest step (5 mA) is too dim to see.
 - [ ] Upstream: `Tested-by` from river (PMI632 on SDM632 is a second SoC for it).
 
 #### Power and wake
 
-- [ ] Suspend baseline: one s2idle cycle, wake by power key; touch, Wi-Fi, modem and USB
-  networking still work afterwards. Record idle drain once the battery driver exists.
+- [x] Suspend baseline, 2026-12-10: 146 s in s2idle unplugged, woken by the Power key; touch
+  and Wi-Fi work afterwards ([log](logs/2026-12-10-hx83112a-luca-v1.txt)). With USB plugged the
+  phone wakes again within a second.
+- [ ] Idle drain asleep: 30-minute test on battery started 2026-12-10 with the fuel gauge.
+- [ ] Waking needs two Power presses: the first wakes the phone, the screen blinks and goes
+  dark again (the press is also handled as a normal key press). With it, the BOE panel driver
+  logs `SET_DISPLAY_OFF failed: -110` when suspending with the screen off and again after
+  resume. Research running 2026-12-10.
 - [ ] Wake on incoming call or SMS from s2idle: not supported in the kernel today (SMD/QRTR
   interrupts are not wake-enabled). Test after the weekend with the SIM. **dts+drv**
 
@@ -187,7 +206,8 @@ driver) · **n/a** (not feasible or no hardware).
   at 725 MHz ([log](logs/2026-12-10-platform-readonly.txt)).
 - [ ] USB OTG from SSH over Wi-Fi: flash drive, keyboard, unplug returns to device mode,
   reverse orientation; note the 1 A VBUS limit.
-- [ ] microSD: hot insert and remove, read speed, exFAT/FAT32, survives suspend.
+- [ ] microSD: hot insert and remove, exFAT/FAT32, survives suspend. Read speed done
+  2026-12-10: UHS SDR104 (200 MHz, 4-bit), 74 MB/s (`dd`, 512 MB, direct).
 - [ ] Bluetooth: pair a device; audio over Bluetooth waits for audio support.
 - [ ] Headset: plug test waits for audio and jack detection.
 
@@ -211,8 +231,12 @@ driver) · **n/a** (not feasible or no hardware).
     ([log](logs/2026-12-10-hx83112a-luca-v1.txt)).
   - [x] Position test (full screen, 52 touches) and screen off/on cycles (79 touches over 9
     recorded cycles) pass, 2026-12-10.
-  - [ ] Still to run: suspend/resume (first try never suspended), 5 cold boots, `rmmod`/`insmod`,
-    probe with the screen off.
+  - [x] Suspend/resume (146 s s2idle), 5 of 5 cold boots and module reload pass, 2026-12-10.
+  - [x] Probe with the screen off: **fails silently and is never retried**; touch stays dead
+    until the module is reloaded with the screen on. Worth reporting with the Tested-by.
+  - [x] Also works built into the tree (test kernel), given `touchscreen-size-x/y` in the node.
+  - [ ] The reply itself (Alexander). Then choose the installed version
+    ([next-session.md](next-session.md)).
   - [x] `l10` without always-on: touch still works minutes after boot with `l10` at 0 users.
 - [ ] **msm8953-mainline:** the river dts touch node (`himax,hx83112a` at 0x48, disabled for
   lk2nd to enable) and the Novatek node disabled. Ask barni2000 which base branch first.

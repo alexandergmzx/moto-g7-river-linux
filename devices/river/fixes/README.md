@@ -114,3 +114,22 @@ Undo: delete the module in `updates/`, `depmod -a`, copy `.dtb.orig` back over t
 
 Upstream candidates: the hx83112a entry for `himax_hx83112b.c`; a BOE touch node for the
 river dts; lk2nd's BOE mapping (it points at `syna,rmi4-i2c`).
+
+## Local settings and test files (2026-12-10)
+
+Not fixes: conveniences for a test phone, and files of the test kernel. Not covered by
+`river-apply-fixes.sh`. Each line gives the undo.
+
+| What | Change | Undo |
+| --- | --- | --- |
+| No screen lock after blanking | `gsettings set org.gnome.desktop.screensaver lock-enabled false` (as `user`, with `DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/10000/bus`) | `gsettings reset org.gnome.desktop.screensaver lock-enabled` |
+| Lock screen opens with a swipe | `gsettings set mobi.phosh.shell.lockscreen require-unlock false` | `gsettings reset mobi.phosh.shell.lockscreen require-unlock` |
+| No PIN at boot | `/etc/phrog/greetd-config.toml`: the `[initial_session]` block enabled (`command = "systemd-cat phosh-session"`, `user = "user"`); now `9b36d03a…`, original kept as `greetd-config.toml.orig` (`a699fd6e…`) | `sudo cp /etc/phrog/greetd-config.toml.orig /etc/phrog/greetd-config.toml` |
+| Test kernel's modules | `/usr/lib/modules/7.1.3-river1-g29dc0087d85a/` (818 modules, 57 MB, from `artifacts/river/river1/modules-…tar`). Nura's kernel ignores the folder; a RAM-booted `7.1.3-river1` needs it for Wi-Fi, modem and GPU | `sudo rm -r /usr/lib/modules/7.1.3-river1-g29dc0087d85a` |
+
+The boot PIN is the login screen (the `phrog` greeter under `greetd`), not the lock screen:
+the two `gsettings` keys do not affect it. Without a login the GNOME keyring stays locked, so
+an app that uses it may ask for the PIN once. `greetd-config.toml` belongs to the package
+`greetd-phrog`; an upgrade keeps the edited file and writes the new one as `.apk-new`.
+Anyone holding the phone now gets in without the PIN: fine for a test phone without a SIM,
+to be undone before daily use.

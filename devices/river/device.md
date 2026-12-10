@@ -19,7 +19,7 @@ Logs are stripped of them with `scripts/redact.sh`.
 
 | | Motorola fastboot | lk2nd fastboot |
 | --- | --- | --- |
-| How to enter | Power + Volume Down from off | Hold Volume Down **only** while lk2nd starts (both volume keys = EDL; leave EDL by holding Power 10 to 15 s) |
+| How to enter | Power + Volume Down from off; also Volume Down held from power-on, and `reboot bootloader` from Linux (no keys) | Press and hold Volume Down **only**, and only once the screen lights up (earlier lands in Motorola's; both volume keys = EDL; leave EDL by holding Power 10 to 15 s). No way without keys found |
 | USB ID | 22b8:2e80 "Fastboot river S" | 18d1:d00d |
 | `getvar product` | `river` | `lk2nd-msm8953` |
 | Identity | `sku XT1962-4` | `lk2nd:device river`, `lk2nd:compatible motorola,river` |
@@ -27,6 +27,12 @@ Logs are stripped of them with `scripts/redact.sh`.
 | Writes | refused `userdata` ("flash permission denied") | accepts every partition, protected ones included |
 | Reads | none | `fastboot fetch`, `max-fetch-size` 0x1FE00000 |
 | lk2nd version | | 23.1-r0-postmarketos, panel `qcom,mdss_dsi_mot_boe_624_1080p_vid_v0` |
+| `fastboot boot` | starts `lk2nd.img` from RAM, which then boots Nura directly | starts a kernel image from RAM (header v0, dtb appended to `Image.gz`); see [custom-kernel.md](../../docs/guides/custom-kernel.md) |
+| Other | `getvar battid`: SB18C34004 (ATL battery); `getvar reason` says why it stopped here | |
+
+After `reboot bootloader` the reboot reason stays stored: leave Motorola's fastboot with
+`fastboot reboot`, which clears it. Leaving any other way (starting lk2nd from RAM) makes the
+next plain reboot stop in Motorola's fastboot again.
 
 Sizes: `system_a` 2,952,790,016 bytes (the 3.25 GB rootfs image does not fit), `userdata`
 53,729,016,832 bytes, `dtbo_a` 8 MiB.
@@ -43,7 +49,9 @@ Official images boot with SSH off and touch does not work, so the installed imag
 `/home/user/.ssh/authorized_keys` (this PC's `id_ed25519.pub`, 10000:10000, 700/600) and
 `/etc/ssh/sshd_config.d/10-local.conf` (`PasswordAuthentication no`,
 `KbdInteractiveAuthentication no`), written with `debugfs -w` and checked with `e2fsck -fn`.
-The initramfs debug shell is not an option on this image: its ramdisk has no `telnetd`.
+The initramfs debug shell does not work on this image as shipped: `telnetd` exists only inside
+`busybox-extras`, without a link. A RAM-booted image that adds the link works
+(`scripts/river-ramboot-image.sh --debug-shell`, then `telnet 172.16.42.1`).
 Local settings, user credentials among them, are not documented here.
 
 ## Touchscreen
@@ -95,6 +103,12 @@ are floor values, not the phone's limits.
 | 2026-12-09 | 2G/3G/4G each tested; see Network |
 | 2026-12-10 | Patched dtb also installed at `/boot/dtbs/qcom/` (stock kept as `.orig`) so package upgrades cannot revert touch |
 | 2026-12-10 | Testing Luca Weiss's HX83112A series v1: his module (`2de9ee34`) and a dtb without `l10` always-on (`8f7e06e1`) installed in `updates/` and both dtb paths; clean probe. `river-apply-fixes.sh --check` reports fix 4 as different until a version is chosen |
+| 2026-12-10 | Luca's series: module reload, suspend/resume (146 s s2idle) and 5 cold boots pass; a probe with the screen off fails silently and is not retried ([log](logs/2026-12-10-hx83112a-luca-v1.txt)) |
+| 2026-12-10 | Root filesystem and `/boot` backed up over SSH (`2026-12-10-rootfs`) |
+| 2026-12-10 | Settings: screen lock off, swipe unlock, automatic login (`greetd` `initial_session`); see `fixes/README.md` |
+| 2026-12-10 | **Self-built kernel 7.1.3-river1 booted from RAM** through lk2nd `fastboot boot` (debug shell, nothing mounted): fuel gauge, ADC, flash LED and in-tree HX83112A load; torch lights at 100 mA ([log](logs/2026-12-10-river1-testkernel.txt)) |
+| 2026-12-10 | Test kernel's modules copied to `/usr/lib/modules/7.1.3-river1-g29dc0087d85a/` (new folder; Nura's untouched) |
+| 2026-12-10 | 7.1.3-river1 booted from RAM again, full system: Wi-Fi, modem, GPU, touch; battery 79 % in Phosh, torch button works. The installed kernel is still Nura's 7.1.3-msm8953 |
 | 2026-12-09 | Decision: the POCO F5 (marble) leaves the lab; the G7 is the development phone |
 
 ## Backups
@@ -102,6 +116,8 @@ are floor values, not the phone's limits.
 | Folder (under `backups/river/`) | Method | Content |
 | --- | --- | --- |
 | `2026-12-10-fetch` | `scripts/backup-modem.sh river` from lk2nd fastboot, after the first Nura boot | 58 partitions, 495 MB: everything except `userdata`, `system_*`, `vendor_*`, `oem_*`. Each read twice and identical; `persist` passes `e2fsck -fn`. |
+
+| `2026-12-10-rootfs` | `sudo tar --one-file-system` of `/` and `/boot` over SSH, zstd on the desktop, before the first self-built kernel | 1.59 GB, 145,561 entries, reads back end to end. File-level, taken from the running system: for restoring files, not a partition image. Holds the home folder and network secrets: keep it private. |
 
 Truly empty on this phone: `boot_a` past lk2nd, `carrier`, `devinfo`, `dpo`, `fsc`, `metadata`,
 `mota`, `msadp`, `padA`, `ssd`, `syscfg`, `vbmeta_a`, `vbmeta_b`. Slot b holds firmware
@@ -123,6 +139,11 @@ boot did not write `modemst1`/`modemst2`.
 | Calls | | Connect (call to *264 went active); no audio on mainline |
 | GPS | | |
 | Audio | | Broken (known) |
+| Battery level | Works | Not in Nura's kernel. Works in the test kernel 7.1.3-river1 (QGauge series): 79 %, voltage, current, temperature; the percentage only updates from resting samples |
+| Charging | Works | Hardware default only: stops near 4.08 V (78-79 %); no charger driver |
+| Torch / flash LED | Works | Not in Nura's kernel. Torch works in the test kernel (PMI632 flash series); strobe untested |
+| Suspend | | s2idle works (146 s, Power key wakes; two presses needed to get the screen). USB plugged wakes it at once |
+| microSD | | Works, UHS SDR104, 74 MB/s read |
 | IMU | Works | Broken (known; sensor hub) |
 
 ## Images

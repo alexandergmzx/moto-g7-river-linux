@@ -22,7 +22,7 @@ The POCO F5 (`marble`) left the lab; its plan is archived in
 | `devices/<codename>/` | `device.md` (facts, timeline, what works), `flash.conf` (flash plan), `flash.log`, dated `logs/`, and for river `fixes/` (what is installed on the phone, with undo). `private.md` holds serials and IMEIs and is git-ignored. |
 | `devices/_template/` | Copy it to add a phone. |
 | `docs/` | [Roadmap](docs/roadmap.md), [device comparison](docs/device-comparison.md), [guides](docs/guides/README.md), [upstream contribution notes](docs/upstream/README.md), archive. |
-| `scripts/` | `flash.sh`, `backup-modem.sh`, `river-apply-fixes.sh`, `upstream-clone.sh`, privacy helpers. |
+| `scripts/` | `flash.sh`, `backup-modem.sh`, `river-apply-fixes.sh`, `river-ramboot-image.sh`, `upstream-clone.sh`, privacy helpers. |
 | `tests/` | `run.sh`: tests for `flash.sh` against a fake fastboot; no phone involved. |
 | `images/`, `backups/`, `artifacts/` | Git-ignored binaries; their SHA-256 sums are tracked. |
 | `src/` | Git-ignored clones of upstream projects (`scripts/upstream-clone.sh`). |
@@ -37,6 +37,7 @@ scripts/flash.sh river                   # also read the attached phone; writes 
 scripts/flash.sh river --execute         # flash, from a terminal, after typing the codename
 scripts/backup-modem.sh river            # read partitions back from lk2nd's fastboot
 scripts/river-apply-fixes.sh --check     # which river fixes are on the running phone
+scripts/river-ramboot-image.sh --help    # boot image for trying a self-built kernel from RAM
 ```
 
 ## Safety
