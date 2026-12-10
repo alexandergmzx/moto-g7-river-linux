@@ -223,3 +223,5 @@ Serial: everything on the one phone, 3-4 kernels per session.
   camera driver sources on branch `river-camera-src` (S5K4H7, S5K5E9, OV12A10, LC898217XC build
   on 7.1.3); sensor pin table with confidences (D0); river10 with an AW8691 driver (E1); river11
   daily kernel (G1); GPS readiness read-only (C1); notes refreshed (H). Nothing new ran on the phone.
+- 2026-12-11: river12 (camera platform B1: CAMSS and CCI, no sensors) built and reviewed, safe
+  to try; camera tools found missing on the phone (decision 4 of the weekend list).

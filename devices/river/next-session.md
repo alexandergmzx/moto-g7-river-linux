@@ -23,6 +23,9 @@ Replace this file's contents each time. Written 2026-12-11.
    a USB sound card with line-in)? The first tones are measured on the PC before anyone listens.
 3. **Cirrus:** will you email them, in your own words, about Madera SLIMbus and jack code
    ([audio-plan.md](../../docs/guides/audio-plan.md), decisions)? No effect on this session.
+4. **Camera tools:** `v4l-utils` (`media-ctl`, `v4l2-ctl`) and `libcamera-tools` (`cam`) are not
+   installed. The first camera frames (B2 on) need them: OK to run
+   `sudo apk add v4l-utils libcamera-tools` on the phone (a package install, recorded in device.md)?
 
 ## 2. Audio: first sound (river9, about 40 minutes)
 
@@ -39,9 +42,20 @@ and the result goes to a desktop fix round.
 
 ## 3. Cameras: the platform (river12, about 10 minutes, no hands)
 
-`river12` = Nura's tree plus CAMSS and CCI switched on, **no sensors**. Pass: two CCI adapters,
-`media-ctl -p` shows the camera pipeline, display and touch unaffected. Status: built and under
-review when this was written; see the [roadmap status log](../../docs/feature-roadmap.md).
+`7.1.3-river12-g1195dad63f45` = Nura's tree plus CAMSS and CCI switched on, **no sensors**
+(`artifacts/river/river12/`, boot image `45cad171…`). Review: safe to try; nothing is powered or
+sent on the camera buses at probe. Steps: copy its module folder (a new folder: the camera
+drivers are modules and load only from it), boot hands-free, then reads only:
+
+1. `lsmod | grep -E 'qcom_camss|i2c_qcom_cci'` lists both; `dmesg | grep -iE 'camss|cci|csid|csiphy|ispif|vfe'`
+   shows no "CCI reset timeout" or probe error.
+2. Exactly two "Qualcomm-CCI" adapters: `for a in /sys/bus/i2c/devices/i2c-*; do echo "$a $(cat $a/name)"; done`.
+3. The pipeline: `cat /sys/class/video4linux/*/name` lists msm_csiphy0-2, msm_csid0-2, msm_ispif and
+   msm_vfe0/1 nodes (`media-ctl` is not installed, see decision 4).
+4. Display and touch still work; no new mdss/dsi errors. A suspend test only with its own yes.
+
+No `i2cdetect` on the camera buses (the sensors are unpowered, and scans are against the rules);
+no pinmux reads.
 
 ## 4. GPS outdoors (about 40 minutes, with the SIM)
 
