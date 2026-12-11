@@ -103,3 +103,12 @@ after PipeWire's sockets were stopped holds only the mixer control device (no PC
 which overwrote the mic name used for the file name (all floor files were saved as
 "floor-None-…", so only IN2R's survived); same actions. Rerun with v3, then river23 part A,
 approved by Alexander on 2026-12-11 in chat: "yes, rerun with v3, then river23 part A".
+
+## 10. Unattended mic sweep (same limits: capture only, no playback)
+
+After the tap test (no mic on IN1L:A, IN2L, IN2R), Alexander asked for a method that needs him
+less; plan approved 2026-12-11: `r22-sweep.sh` (sum in `artifacts/SHA256SUMS`; v3 plus input
+mux positions and a `sweep` mode) records every input position (IN1L A/B, IN1R A/B, IN2L, IN2R)
+paired with every bias partner (IN1L:A = MICBIAS2A, IN2L = 2A + GP switch, IN2R = 2B,
+IN1R:B = 1B), 5 s each, PGA 12, while music plays in the room. Run as
+`sudo timeout 300 sh /tmp/r22-sweep.sh sweep`.

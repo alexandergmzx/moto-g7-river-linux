@@ -151,3 +151,4 @@ c671bcefc99970837cd84fa2bd8b179b415ed2f520badceb6e466b7017345250  river/river23/
 8b1a11bd89ad590e4ade574c1cc2a383663a4e95555693d227db9e298d341905  river/river23/test-files/spk-997-m20-2s.wav
 40577c3c11bdff2a0a49f562849f20636fe718703587e90c45abbfab1c28dacb  river/river22/test-files/r22-mics-v2.sh
 dc3f321fad0a6192c3c4dbc6ad2cbf119de3cafeabfcb727527958274ce09db4  river/river22/test-files/r22-mics-v3.sh
+f9431862bc5fbb59ad10e9f1e7f60c24eca82a0e6b242bf5bfb0e6c8f9c50ba9  river/river22/test-files/r22-sweep.sh
