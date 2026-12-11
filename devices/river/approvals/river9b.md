@@ -96,4 +96,4 @@ folder). Undo it: `sudo rm -r /usr/lib/modules/7.1.3-river9b-g9a21a099a50e`.
 
 ## 8. Approval
 
-Not yet approved.
+Approved by Alexander on 2026-12-11 in chat: "yes, I approve" (river9b, river17b and river18 were offered together).
