@@ -243,3 +243,6 @@ Serial: everything on the one phone, 3-4 kernels per session.
   river9b (the audio hang traced to `q6asm-dai` and fixed; a candidate fix for the start click),
   river17b (main camera: CAMSS graph and a driver deadlock fixed), river18 (IMU over spi-gpio).
   Approval sheets written; waiting for Alexander's yes.
+- 2026-12-11: **river9b on the phone: the playback hang is fixed** (q6asm-dai fix; 4+2 files in
+  one call and 20 separate starts, no -11). No click in 23 recorded starts at raw 96; stopped
+  before the raw-48 click check by a too-short recording ([log](../devices/river/logs/2026-12-11-river9b-audio.txt)).

@@ -127,6 +127,7 @@ are floor values, not the phone's limits.
 | 2026-12-11 | Packages installed with Alexander's yes: `v4l-utils` 1.32.0-r1 (with `v4l-utils-libs`), `libcamera-tools` (with `gtest`), for camera tests (`media-ctl`, `v4l2-ctl`, `cam`) |
 | 2026-12-11 | river12, river13, river16 under approved sheets: camera platform up; front and depth sensors answer ([log](logs/2026-12-11-camera-sheets.txt)) |
 | 2026-12-11 | river15 under its sheet: GPIO 20-23 claimed from Linux without a fault; ADSP unaffected after 5 min ([log](logs/2026-12-11-river15-pin-claim.txt)) |
+| 2026-12-11 | river9b under its sheet: the river9 playback hang is fixed (several files in one call, 20 separate starts, no -11); stopped at step 8 because the PC recording was too short for all 20 starts (my timing error); back on Nura's kernel ([log](logs/2026-12-11-river9b-audio.txt)) |
 | 2026-12-09 | Decision: the POCO F5 (marble) leaves the lab; the G7 is the development phone |
 
 ## Backups

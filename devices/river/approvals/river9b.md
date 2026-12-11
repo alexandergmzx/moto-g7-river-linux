@@ -97,3 +97,13 @@ folder). Undo it: `sudo rm -r /usr/lib/modules/7.1.3-river9b-g9a21a099a50e`.
 ## 8. Approval
 
 Approved by Alexander on 2026-12-11 in chat: "yes, I approve" (river9b, river17b and river18 were offered together).
+
+## 9. Run 1 and a proposed amendment (not approved yet)
+
+Run 1 (2026-12-11) stopped at step 8: all 20 plays returned rc 0 with no `-11`, but
+the 60 s recording held only 17 starts (a cycle takes 3.3 s, not 2.5 s). Log:
+[2026-12-11-river9b-audio.txt](../logs/2026-12-11-river9b-audio.txt).
+
+Proposed for run 2, only with a fresh yes: boot again as in section 3, set and read back the
+volume and routing (steps 2-5), then step 8 with a 75 s recording and step 9 with a 40 s
+recording; everything else unchanged.
