@@ -41,3 +41,10 @@ path = "devices/river/fixes/dt/river-battery-*.dtsi"
 precedence = "override"
 SPDX-FileCopyrightText = "2018 The Linux Foundation"
 SPDX-License-Identifier = "GPL-2.0-only"
+
+# UCM2 audio profile draft for river (alsa-ucm-conf is BSD-3-Clause)
+[[annotations]]
+path = "devices/river/fixes/ucm/**"
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Alexander Gomez"
+SPDX-License-Identifier = "BSD-3-Clause"
