@@ -282,3 +282,6 @@ Serial: everything on the one phone, 3-4 kernels per session.
   yet (wrong pins suspected; tap test next). A7a passes: river23 probes the CS35L41 (rev B0),
   boost set to Motorola's parts, caps in place ([mics](../devices/river/logs/2026-12-11-river22-mics.txt),
   [amp](../devices/river/logs/2026-12-11-river23-amp-probe.txt)).
+- 2026-12-11: **A7b first step: the loudspeaker plays** (river23, clean at the written ceiling,
+  bass filter measured); louder signals and a higher cap still to test
+  ([log](../devices/river/logs/2026-12-11-river23-first-sound.txt)).

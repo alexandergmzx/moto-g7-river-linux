@@ -1,0 +1,31 @@
+# river23 part B on the phone, 2026-12-11 (sheet devices/river/approvals/river23-2.md)
+# Alexander at the desk. Booted river23 from RAM hands-free; battery 3.97-3.98 V
+# throughout (floor 3.7 V). 3.5 mm cable in the PC line-in (for B1).
+
+B0: PipeWire/WirePlumber services and sockets and feedbackd stopped; the PulseAudio daemon
+that libpulse had auto-started was stopped too (pkill), so nothing could open /dev/snd; fuser
+empty. Tone files copied, sums match. modprobe snd_soc_cs35l41_i2c rc 0: CS35L41 (35a40) rev B0;
+"speaker caps: digital 817, analog 8, AIF1TX inputs 32; DSP preloader cut". Saved state from
+part A restored quietly (SPK Digital 577, Analog 0, AIF1TX1 Input 1 None). Amp IRQ 0.
+
+## B1, high-pass on the headphone output (speaker path None): PASS
+LHPF1 High-pass, coefficients 0xf0,0xc4 (Motorola's); L = SLIMRX1 through LHPF1, R = SLIMRX1
+unfiltered; HPOUT1 96. Four-tone file, aplay rc 0, amp IRQ 0. Band levels L - R:
+  100 Hz -11.8 dB | 200 Hz -6.6 dB | 400 Hz -2.8 dB | 1 kHz -0.6 dB
+(pass: 1 kHz within 1.5 dB, 100 Hz at least 10 dB down; -3 dB point about 400 Hz).
+
+## B2-B3, speaker bursts (997 Hz, -20 dBFS, 2 s, through LHPF1 at 26, AIF1TX1 32)
+Order changed with Alexander's explicit yes ("Can you do the loud first?" -> one quiet start-up
+burst, then the maximum; "ok, go" ... "go"):
+| burst | SPK Digital | SPK Analog | aplay | amp IRQ | dmesg | Alexander |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | 577 (-30 dB) | 0 (0.5 dB) | rc 0 | 0 -> 0 | nothing | "heard it" |
+| 2 | 817 (0 dB) | 8 (8.5 dB, the cap) | rc 0 | 0 -> 0 | nothing | "heard it well", "pretty dim" |
+No cs35l41 error of any kind (no short, temperature, VBST, LBST, OTP), no i2c error.
+=> **First loudspeaker sound under Linux**, clean, at the written ceiling. "Dim" is expected:
+   -20 dBFS signal and 8.5 dB analog gain against stock's 18 dB, roughly 25-30 dB under stock's
+   maximum.
+
+B5: AIF1TX1 Input 1 None, LHPF1 inputs None, SPK Digital 577, SPK Analog 0 (read back).
+Next proposed (fresh yes): louder signal at the same cap (-14/-10/-6/-3 dBFS bursts), then
+perhaps a higher analog cap in a new kernel.

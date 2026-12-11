@@ -138,6 +138,7 @@ are floor values, not the phone's limits.
 | 2026-12-11 | river21b second session: **sound through PipeWire** with the UCM profile (100 % = raw 120, the ceiling; 150 % stays at 120) and **three cameras through libcamera** as the user ([log](logs/2026-12-11-river21b-pipewire-libcamera.txt)) |
 | 2026-12-11 | river22: mic supply and bias come up as on stock (registers), but **the mics record no sound** (converter noise only, music playing, cable in or out); tap test next ([log](logs/2026-12-11-river22-mics.txt)) |
 | 2026-12-11 | river23 part A: **the loudspeaker amplifier answers** (CS35L41 rev B0), boost configured to Motorola's parts, caps in place, nothing routed ([log](logs/2026-12-11-river23-amp-probe.txt)) |
+| 2026-12-11 | river23 part B with Alexander: **first loudspeaker sound** (CS35L41, no firmware), clean, at the kernel cap; quiet as expected at -20 dBFS ([log](logs/2026-12-11-river23-first-sound.txt)) |
 | 2026-12-09 | Decision: the POCO F5 (marble) leaves the lab; the G7 is the development phone |
 
 ## Backups
