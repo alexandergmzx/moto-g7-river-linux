@@ -96,3 +96,20 @@ Interrupts at the end: BAM 225, slim-ngd 114, GPIO 46 0. Battery 3.99 V (USB pow
 => First sound: Linux -> q6asm -> ADSP -> SLIMbus -> CS47L35 -> HPOUT1 works, clean and
    level-accurate up to the ceiling. Open: an occasional small stream-start click; the earbud
    listening check (needs Alexander); M4 earpiece (GPIO 46 still never seen firing).
+
+## Earbud check (Alexander listening, earbuds in the phone's jack, resting, not inserted)
+Raw 48 (twice) and raw 72: nothing heard (the first two with the PC cable still in the jack;
+the cheap earbuds also need more level). Raw 96, aplay of the 5 s tone four times in ONE call
+(`aplay F F F F`): Alexander heard the tone ("great, I listened it").
+
+## FAULT: stream restart inside one aplay call
+The four-file aplay did not finish: after the first file the stream stayed in PREPARED
+(status: state PREPARED, avail 24960), and the kernel logged
+  q6asm-dai c200000.remoteproc:smd-edge:apr:service@7:dais: Error queuing playback buffer -11
+7445 times, which overwrote the whole kernel ring buffer (no earlier lines left to save).
+aplay was killed; the stream closed; GPIO 46 still 0; BAM 289, slim-ngd 146 interrupts.
+Separate aplay calls (eleven of them this session) all worked; only re-preparing an open
+stream between files failed. Suspects for the desktop round: q6asm-dai's prepare path after a
+drain on msm8953's ADSP, or the new glue's hw_free/prepare ordering (slim stream freed in
+hw_free but the q6asm side re-prepared without hw_params). STOP per the approval rule; phone
+rebooted to Nura's own kernel.
