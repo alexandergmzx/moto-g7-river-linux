@@ -111,3 +111,7 @@ the pin's status toggles). Bias on vs bias off (MICVDD up): IN1L +28.0 dB, IN2L 
 IN2R +29.4 dB. Chip reads with the cache bypassed during capture equal stock:
 0x200=0005 0x213=0444 0x219=816d 0x21e=0023/0023/0032 0x2c8=0/1/0 0x300=2/8/4.
 Back on Nura's kernel t+5m38s, river-apply-fixes.sh --check: 4 fixes present.
+
+## Listening check
+Alexander listened to the amplified clip (on, other, on, on; +42 dB) and confirmed in chat:
+"Yes, the recording is my music, not noise".
