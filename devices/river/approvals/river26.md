@@ -93,4 +93,15 @@ Any reboot returns to Nura's kernel. Undo the module folder:
 
 ## 8. Approval
 
-Not yet approved.
+Approved by Alexander on 2026-12-11 in chat: "yes, I approve river26, run it".
+
+## 9. Outcome
+
+Run 2026-12-12 ([log](../logs/2026-12-12-river26.txt)). Step 1 passed; river26
+booted with the card and amplifier loading by themselves; the FLL1 message once at card bind;
+no other error. Through the copied profile each mic switched on exactly its own bias (Mic2 also
+the GP switch), MICBIAS1B never, and everything off after disable; the amplifier read Off in all
+70 direct samples; both channels bit-identical. Levels: Mic -70.5, Mic2 -72.4, Mic3 -67.8 dBFS
+RMS (the music was quieter than in river25; Mic still shows its bass line). **One pass criterion
+missed by 0.4 dB:** Mic2 is 14.6 dB above river22's floor, not 15. Not a stop condition; the
+level depends on the room. Back on Nura's kernel; fixes present.

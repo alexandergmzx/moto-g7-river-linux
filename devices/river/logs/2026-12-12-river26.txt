@@ -1,0 +1,75 @@
+# river26 on the phone, 2026-12-12 (sheet devices/river/approvals/river26.md)
+
+## Step 1 (Nura's kernel, read only): asound.state AIF1TX/SLIMTX all None, SPK 577/0, IN1R mux A: PASS
+
+## Boot (hands-free RAM boot), battery 4.10 V
+CS47L35 rev 1; MICVDD alias and 'Bringing 2500000uV into 2800000-2800000uV'; CS35L41 rev B0 loaded by itself;
+'speaker caps: digital 817, analog 8, AIF1TX inputs 32; DSP preloader cut'; card bound; devices_deferred empty.
+No 'Missing MCLK2', no 'MICVDD not found'. 'FLL1: Timed out waiting for lock' exactly once (12.95 s, card bind; accepted by the sheet).
+Whole dmesg after the captures: no further FLL, SLIMbus, AFE, ADSP, cs35l41 error; no Oops/BUG/WARN.
+GPIO 46 = 1, TLMM 63 = 0 at boot, after 60 s and at the end.
+
+## r26-test.sh state and ucm /tmp/ucm26 (mics-v2 HiFi.conf 04baac49...)
+=== 2026-12-12 t+0m00s 7.1.3-river26-g66ebb339eb28 state
+MICVDD:  MICVDD 0 1 1 unknown 1800mV 0mA 2800mV 2800mV ; cs47l35-codec-MICVDD 0 0mA 0mV 0mV;
+dapm: AIF1TX1: Off ;AIF1TX2: Off ;GPSW: Off ;IN1L: Off ;IN1R: Off ;IN2L: Off ;IN2R: Off ;MICBIAS1: Off ;MICBIAS1A: Off ;MICBIAS1B: Off ;MICBIAS2: Off ;MICBIAS2A: Off ;MICBIAS2B: Off ;MICVDD: Off ;SLIMTX1: Off ;SLIMTX2: Off ;SPK ASPRX1: ASPRX1: Off;SPK Main AMP: (see amp-watch);SPK SPK: SPK: Off;
+mix:  AIF1TX1.1=0 AIF1TX1.2=0 AIF1TX1.3=0 AIF1TX1.4=0 AIF1TX2.1=0 AIF1TX2.2=0 AIF1TX2.3=0 AIF1TX2.4=0 SPKdig=577 SPKana=0 IN1Rmux=0
+=== done
+=== 2026-12-12 t+1m20s 7.1.3-river26-g66ebb339eb28 ucm /tmp/ucm26 (04baac49a5ddfb80)
+verbs:  0: HiFi HiFi (default) 
+devices:  0: Headphones Headphones 1: Mic Bottom microphone 2: Mic2 Top microphone 3: Mic3 Back microphone 
+--- Mic enable rc=0 
+--- Mic enabled:
+dapm: AIF1TX1: Off ;AIF1TX2: Off ;GPSW: Off ;IN1L: Off ;IN1R: Off ;IN2L: Off ;IN2R: Off ;MICBIAS1: Off ;MICBIAS1A: Off ;MICBIAS1B: Off ;MICBIAS2: Off ;MICBIAS2A: Off ;MICBIAS2B: Off ;MICVDD: Off ;SLIMTX1: Off ;SLIMTX2: Off ;SPK ASPRX1: ASPRX1: Off;SPK Main AMP: (see amp-watch);SPK SPK: SPK: Off;
+mix:  AIF1TX1.1=0 AIF1TX1.2=0 AIF1TX1.3=0 AIF1TX1.4=0 AIF1TX2.1=0 AIF1TX2.2=0 AIF1TX2.3=0 AIF1TX2.4=0 SPKdig=577 SPKana=0 IN1Rmux=0
+--- Mic during capture:
+dapm: AIF1TX1: Off ;AIF1TX2: Off ;GPSW: Off ;IN1L: On ;IN1R: Off ;IN2L: Off ;IN2R: Off ;MICBIAS1: Off ;MICBIAS1A: Off ;MICBIAS1B: Off ;MICBIAS2: On ;MICBIAS2A: On ;MICBIAS2B: Off ;MICVDD: On ;SLIMTX1: On ;SLIMTX2: On ;SPK ASPRX1: ASPRX1: Off;SPK Main AMP: (see amp-watch);SPK SPK: SPK: Off;
+mix:  AIF1TX1.1=0 AIF1TX1.2=0 AIF1TX1.3=0 AIF1TX1.4=0 AIF1TX2.1=0 AIF1TX2.2=0 AIF1TX2.3=0 AIF1TX2.4=0 SPKdig=577 SPKana=0 IN1Rmux=0
+--- Mic arecord rc=0
+--- Mic disable rc=0 
+--- Mic after disable:
+dapm: AIF1TX1: Off ;AIF1TX2: Off ;GPSW: Off ;IN1L: Off ;IN1R: Off ;IN2L: Off ;IN2R: Off ;MICBIAS1: Off ;MICBIAS1A: Off ;MICBIAS1B: Off ;MICBIAS2: Off ;MICBIAS2A: Off ;MICBIAS2B: Off ;MICVDD: Off ;SLIMTX1: Off ;SLIMTX2: Off ;SPK ASPRX1: ASPRX1: Off;SPK Main AMP: (see amp-watch);SPK SPK: SPK: Off;
+mix:  AIF1TX1.1=0 AIF1TX1.2=0 AIF1TX1.3=0 AIF1TX1.4=0 AIF1TX2.1=0 AIF1TX2.2=0 AIF1TX2.3=0 AIF1TX2.4=0 SPKdig=577 SPKana=0 IN1Rmux=0
+--- Mic2 enable rc=0 
+--- Mic2 enabled:
+dapm: AIF1TX1: Off ;AIF1TX2: Off ;GPSW: Off ;IN1L: Off ;IN1R: Off ;IN2L: Off ;IN2R: Off ;MICBIAS1: Off ;MICBIAS1A: Off ;MICBIAS1B: Off ;MICBIAS2: Off ;MICBIAS2A: Off ;MICBIAS2B: Off ;MICVDD: Off ;SLIMTX1: Off ;SLIMTX2: Off ;SPK ASPRX1: ASPRX1: Off;SPK Main AMP: (see amp-watch);SPK SPK: SPK: Off;
+mix:  AIF1TX1.1=0 AIF1TX1.2=0 AIF1TX1.3=0 AIF1TX1.4=0 AIF1TX2.1=0 AIF1TX2.2=0 AIF1TX2.3=0 AIF1TX2.4=0 SPKdig=577 SPKana=0 IN1Rmux=0
+--- Mic2 during capture:
+dapm: AIF1TX1: Off ;AIF1TX2: Off ;GPSW: On ;IN1L: Off ;IN1R: Off ;IN2L: On ;IN2R: Off ;MICBIAS1: Off ;MICBIAS1A: Off ;MICBIAS1B: Off ;MICBIAS2: On ;MICBIAS2A: On ;MICBIAS2B: Off ;MICVDD: On ;SLIMTX1: On ;SLIMTX2: On ;SPK ASPRX1: ASPRX1: Off;SPK Main AMP: (see amp-watch);SPK SPK: SPK: Off;
+mix:  AIF1TX1.1=0 AIF1TX1.2=0 AIF1TX1.3=0 AIF1TX1.4=0 AIF1TX2.1=0 AIF1TX2.2=0 AIF1TX2.3=0 AIF1TX2.4=0 SPKdig=577 SPKana=0 IN1Rmux=0
+--- Mic2 arecord rc=0
+--- Mic2 disable rc=0 
+--- Mic2 after disable:
+dapm: AIF1TX1: Off ;AIF1TX2: Off ;GPSW: Off ;IN1L: Off ;IN1R: Off ;IN2L: Off ;IN2R: Off ;MICBIAS1: Off ;MICBIAS1A: Off ;MICBIAS1B: Off ;MICBIAS2: Off ;MICBIAS2A: Off ;MICBIAS2B: Off ;MICVDD: Off ;SLIMTX1: Off ;SLIMTX2: Off ;SPK ASPRX1: ASPRX1: Off;SPK Main AMP: (see amp-watch);SPK SPK: SPK: Off;
+mix:  AIF1TX1.1=0 AIF1TX1.2=0 AIF1TX1.3=0 AIF1TX1.4=0 AIF1TX2.1=0 AIF1TX2.2=0 AIF1TX2.3=0 AIF1TX2.4=0 SPKdig=577 SPKana=0 IN1Rmux=0
+--- Mic3 enable rc=0 
+--- Mic3 enabled:
+dapm: AIF1TX1: Off ;AIF1TX2: Off ;GPSW: Off ;IN1L: Off ;IN1R: Off ;IN2L: Off ;IN2R: Off ;MICBIAS1: Off ;MICBIAS1A: Off ;MICBIAS1B: Off ;MICBIAS2: Off ;MICBIAS2A: Off ;MICBIAS2B: Off ;MICVDD: Off ;SLIMTX1: Off ;SLIMTX2: Off ;SPK ASPRX1: ASPRX1: Off;SPK Main AMP: (see amp-watch);SPK SPK: SPK: Off;
+mix:  AIF1TX1.1=0 AIF1TX1.2=0 AIF1TX1.3=0 AIF1TX1.4=0 AIF1TX2.1=0 AIF1TX2.2=0 AIF1TX2.3=0 AIF1TX2.4=0 SPKdig=577 SPKana=0 IN1Rmux=0
+--- Mic3 during capture:
+dapm: AIF1TX1: Off ;AIF1TX2: Off ;GPSW: Off ;IN1L: Off ;IN1R: Off ;IN2L: Off ;IN2R: On ;MICBIAS1: Off ;MICBIAS1A: Off ;MICBIAS1B: Off ;MICBIAS2: On ;MICBIAS2A: Off ;MICBIAS2B: On ;MICVDD: On ;SLIMTX1: On ;SLIMTX2: On ;SPK ASPRX1: ASPRX1: Off;SPK Main AMP: (see amp-watch);SPK SPK: SPK: Off;
+mix:  AIF1TX1.1=0 AIF1TX1.2=0 AIF1TX1.3=0 AIF1TX1.4=0 AIF1TX2.1=0 AIF1TX2.2=0 AIF1TX2.3=0 AIF1TX2.4=0 SPKdig=577 SPKana=0 IN1Rmux=0
+--- Mic3 arecord rc=0
+--- Mic3 disable rc=0 
+--- Mic3 after disable:
+dapm: AIF1TX1: Off ;AIF1TX2: Off ;GPSW: Off ;IN1L: Off ;IN1R: Off ;IN2L: Off ;IN2R: Off ;MICBIAS1: Off ;MICBIAS1A: Off ;MICBIAS1B: Off ;MICBIAS2: Off ;MICBIAS2A: Off ;MICBIAS2B: Off ;MICVDD: Off ;SLIMTX1: Off ;SLIMTX2: Off ;SPK ASPRX1: ASPRX1: Off;SPK Main AMP: (see amp-watch);SPK SPK: SPK: Off;
+mix:  AIF1TX1.1=0 AIF1TX1.2=0 AIF1TX1.3=0 AIF1TX1.4=0 AIF1TX2.1=0 AIF1TX2.2=0 AIF1TX2.3=0 AIF1TX2.4=0 SPKdig=577 SPKana=0 IN1Rmux=0
+=== done
+
+amp-watch (direct read of 'SPK Main AMP' every second during the captures): 0 On of 70 samples
+
+## Analysis (r22-analyse.py)
+== ucm-Mic.wav: 2 ch, 48000 Hz, 10.00 s
+ ch0: rms -70.5 dBFS peak -53.2 dBFS dc -0.00001 clipped 0 100-1k -74.6 1k-8k -81.1
+ ch1: rms -70.5 dBFS peak -53.2 dBFS dc -0.00001 clipped 0 100-1k -74.6 1k-8k -81.1
+== ucm-Mic2.wav: 2 ch, 48000 Hz, 10.00 s
+ ch0: rms -72.4 dBFS peak -57.8 dBFS dc -0.00001 clipped 0 100-1k -75.6 1k-8k -82.7
+ ch1: rms -72.4 dBFS peak -57.8 dBFS dc -0.00001 clipped 0 100-1k -75.6 1k-8k -82.7
+== ucm-Mic3.wav: 2 ch, 48000 Hz, 10.00 s
+ ch0: rms -67.8 dBFS peak -53.2 dBFS dc -0.00001 clipped 0 100-1k -70.5 1k-8k -77.3
+ ch1: rms -67.8 dBFS peak -53.2 dBFS dc -0.00001 clipped 0 100-1k -70.5 1k-8k -77.3
+Both channels bit-identical in all three files (dual mono).
+Mic: dominant pitch moves as a bass line (84, 108, 64 Hz...), music quieter than in river25. Mic2, Mic3: mostly a steady 200 Hz (source unknown: room or electrical).
+Criterion 'at least 15 dB above -87 dBFS': Mic +16.5, Mic2 +14.6 (missed by 0.4 dB), Mic3 +19.2.
+
+Back on Nura's kernel ~t+6m16s; river-apply-fixes.sh --check: 4 fixes present.
