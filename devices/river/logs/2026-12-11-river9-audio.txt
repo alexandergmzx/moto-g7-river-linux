@@ -1,0 +1,52 @@
+# River: audio over SLIMbus works in both directions (test kernel river9)
+# 2026-12-11. 7.1.3-river9-g05910d14dcb7 under the approved sheet
+# devices/river/approvals/river9.md; session sheet docs/guides/river9-session.md.
+# Booted from RAM hands-free; battery 3.87 V at start (USB plugged). No failed units.
+
+## Setup
+Module folder copied (sha256 checked on the phone, 831 files). Test tones copied to /tmp after boot.
+User services pipewire.socket, pipewire-pulse.socket, wireplumber.service, pipewire.service
+stopped for this boot (feedbackd is not a user unit here). Nothing new loaded at boot.
+
+## M1: codec over spi_7: PASS
+modprobe irq_madera, pinctrl_madera, madera_spi (rc 0); power/control = on right after.
+[51.019478] madera spi0.0: Missing MCLK2, requires 32kHz clock      (expected: MCLK2 left out)
+[51.024345] madera spi0.0: CS47L35 silicon revision 1
+GPIO 46 ("madera IRQ") count 0, and 0 again ten seconds later.
+
+## M2 part 1: SLIMbus and ADSP: PASS (as on river6)
+modprobe slimbus dyndbg=+p, slim-qcom-ngd-ctrl dyndbg=+p, qcom_q6v5_pas: rc 0 each.
+[72.774799] remote processor adsp is now up
+[72.830891] SLIM SAT: Rcvd master capability ; SLIM controller Registered; 7 APR services.
+
+## M2 part 2: glue, codec driver, card: card PASS, FLL lock deferred
+modprobe snd_soc_madera_slimbus: "madera slim: bound", "status UP, laddr 0x8a (valid 1)".
+q6asm_dai, q6routing, q6afe_dai, q6adm, q6asm, q6afe, q6core loaded by themselves.
+modprobe snd_soc_cs47l35, snd_soc_river_madera: rc 0.
+[95.927097] madera spi0.0: FLL1: Timed out waiting for lock   (no SLIMbus stream yet)
+Card 0 "rivercs47l35" (river-cs47l35): device 0 MultiMedia1 (playback), device 1 MultiMedia2
+(capture); 1506 controls; HPOUT1 Demux = HPOUT; defaults HPOUT1 Digital Volume 128,128,
+HPOUT1L Input 1 Volume 32, routes None.
+Registers idle: 0101=0404 0171=0001 (FLL1 on) 05e3=0006 (gear) 1881=0000 (not locked).
+
+## L2 (digital only): codec tone generator -> SLIMTX -> ADSP -> Linux capture: PASS
+SLIMTX1/2 Input 1 = Tone Generator 1; MultiMedia2 Mixer SLIMBUS_0_TX on.
+arecord -D hw:0,1 -f S16_LE -r 48000 -c 2 -d 5: rc 0; during the stream 1881=0100 (FLL1 LOCKED).
+scripts/wavcheck.py: both channels 1000.0 Hz, RMS -3.0 dBFS, THD+N -93.1 dB, steady in every
+1 s window (the generator is full scale; "clipped" counts are digital full-scale peaks, no
+analog output was routed).
+
+## L3 (digital only): Linux playback -> ADSP -> SLIMRX -> codec -> SLIMTX -> capture: PASS
+SLIMBUS_0_RX Audio Mixer MultiMedia1 on; SLIMTX1/2 Input 1 = SLIMRX1/2; HPOUT1 inputs left None.
+arecord 7 s with aplay of sine997_-20dBFS_48k_s16_5s.wav started 1 s in: aplay rc 0, arecord rc 0;
+during the stream 05f5/05f6/05f7 = 0003, 1881 = 0100.
+wavcheck --expect-freq 997: PASS both channels; per 1 s window with the tone: RMS -23.0 dBFS,
+peak -20.0 dBFS, 997.0 Hz: the level sent came back unchanged (bit-exact path).
+Interrupts after all streams: BAM 50, slim-ngd 26, madera IRQ (GPIO 46) 0.
+
+## Result
+Audio data crosses SLIMbus in both directions between Linux (q6asm/q6afe on the ADSP) and the
+CS47L35, with the new Madera SLIMbus glue and the river machine driver. The codec's FLL locks
+to the SLIMbus clock while a stream runs. What remains for first sound is the analog output
+(M2 tone and M3 on HPOUT1), which waits for the 3.5 mm line-in cable.
+GPIO 46 has not fired in any of this (no event that would raise it); M4 stays gated.

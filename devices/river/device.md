@@ -123,6 +123,7 @@ are floor values, not the phone's limits.
 | 2026-12-10 evening | river7 booted from RAM: touch as a panel follower works, including a load with the screen off ([log](logs/2026-12-10-river7-touch-follower.txt)) |
 | 2026-12-10 evening | river5 booted from RAM: spi_7 (GPIO 135-138) probes from Linux, no reset ([log](logs/2026-12-10-river5-spi7-bus.txt)) |
 | 2026-12-10 evening | river6 booted from RAM: SLIMbus controller up, talks to the ADSP; the CS47L35 codec answers on SLIMbus (logical address 0x8a) ([log](logs/2026-12-10-river6-slimbus.txt)) |
+| 2026-12-11 | river9 under its approval sheet: codec over SPI, SLIMbus, sound card; tone capture and playback loopback pass ([log](logs/2026-12-11-river9-audio.txt)) |
 | 2026-12-09 | Decision: the POCO F5 (marble) leaves the lab; the G7 is the development phone |
 
 ## Backups
@@ -155,7 +156,7 @@ change nothing installed. Plans: [feature roadmap](../../docs/feature-roadmap.md
 | SMS | | Works both ways (to own number; incoming lands in Chatty). A line without credit gets RP cause 21 | |
 | Calls | | Connect (call to *264 went active); no audio | |
 | GPS | | Untested: ModemManager offers GPS and XTRA; the modem needs a SIM first ([log](logs/2026-12-10-gps-readiness.txt)) | |
-| Audio | | None | SLIMbus up and the codec answers on it (river6); codec bus `spi_7` usable (river5); no sound yet |
+| Audio | | None | **Audio data crosses SLIMbus both ways** (river9, [log](logs/2026-12-11-river9-audio.txt)): codec on SPI, sound card, capture of the codec's tone and a bit-exact playback loopback. Analog output (headphones) not tested yet |
 | Battery level | Works | None (no gauge driver) | Works; with `follow_current=1` the percentage tracks real use (river3, river8) |
 | Charging | Works | **No charging while Linux runs**; charges in Motorola's fastboot (`sudo reboot bootloader`, back with `fastboot reboot`), up to 4.09 V at rest, about 80 % of design | Charger driver built (river2), test parked |
 | Torch / flash LED | Works | None | Torch works, Phosh button too; strobe untested |

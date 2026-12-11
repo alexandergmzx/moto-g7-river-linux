@@ -228,3 +228,6 @@ Serial: everything on the one phone, 3-4 kernels per session.
 - 2026-12-11: river13 (front camera B2), river14 (magnetometer D1) and river15 (pin claim D2,
   with the TLMM hog fix `981aefd53b3c`) built and reviewed, all safe to try
   ([notes](research/river-block0b-2026-12-11.md)).
+- 2026-12-11: **river9 on the phone: M1 passes, and audio crosses SLIMbus both ways** (tone capture
+  and a bit-exact playback loopback, digital only). M2's analog tone and M3 wait for the line-in
+  cable ([log](../devices/river/logs/2026-12-11-river9-audio.txt)).
