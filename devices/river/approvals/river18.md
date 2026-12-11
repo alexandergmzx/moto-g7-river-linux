@@ -76,3 +76,5 @@ Any reboot returns to Nura's kernel (RAM boot). Undo the module folder:
 ## 8. Approval
 
 Approved by Alexander on 2026-12-11 in chat: "yes, I approve" (river9b, river17b and river18 were offered together).
+
+Run after the river17b stop approved by Alexander on 2026-12-11 in chat: "yes, I approve river17c, run both".
