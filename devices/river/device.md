@@ -139,6 +139,7 @@ are floor values, not the phone's limits.
 | 2026-12-11 | river22: mic supply and bias come up as on stock (registers), but **the mics record no sound** (converter noise only, music playing, cable in or out); tap test next ([log](logs/2026-12-11-river22-mics.txt)) |
 | 2026-12-11 | river23 part A: **the loudspeaker amplifier answers** (CS35L41 rev B0), boost configured to Motorola's parts, caps in place, nothing routed ([log](logs/2026-12-11-river23-amp-probe.txt)) |
 | 2026-12-11 | river23 part B with Alexander: **first loudspeaker sound** (CS35L41, no firmware), clean, at the kernel cap; quiet as expected at -20 dBFS ([log](logs/2026-12-11-river23-first-sound.txt)) |
+| 2026-12-12 | Android trip go/no-go, read only: Motorola fastboot `slot-successful:_a` Yes, `slot-bootable:_a` Yes, `slot-retry-count:_a` 6, `slot-successful:_b` No, `slot-retry-count:_b` 0, `max-download-size` 512 MB; lk2nd `max-download-size`/`max-fetch-size` 0x1fe00000. Partition backup `2026-12-12-fetch` |
 | 2026-12-09 | Decision: the POCO F5 (marble) leaves the lab; the G7 is the development phone |
 
 ## Backups
@@ -151,6 +152,7 @@ are floor values, not the phone's limits.
 | `2026-12-11-stock-vendor-oem` | `sudo dd` of `vendor_a`, `oem_a`, `system_a` over SSH from Nura (read-only), each sum equal to the one taken on the phone (twice) | Stock QPUS30.52-16-2-13 system/vendor/oem: Motorola's shipped audio, touch and haptics modules, mixer files, firmware; the answer key for the Linux drivers |
 | `2026-12-11-rootfs` | as `2026-12-10-rootfs`, before the Android trip | 1.97 GB zstd, 169,379 entries (equal to `find -xdev` on the phone); restore source |
 | `2026-12-11-restore-image` | built on the desktop (fakeroot, `mke2fs -d`) from the -sshd image's layout and the rootfs copy above | `20261211-nura-river-restore.img`, 10.2 GB, same UUIDs; `e2fsck` clean; flashed to `userdata` by `devices/river-return/flash.conf` |
+| `2026-12-12-fetch` | `scripts/backup-modem.sh river` from lk2nd fastboot (RAM boot), before the Android trip | 58 partitions, each read twice; `persist` e2fsck clean; modemst1/2, fsg_a/b, persist, persist2, frp, misc, utags, devinfo byte-identical to `2026-12-10-fetch` |
 
 Truly empty on this phone: `boot_a` past lk2nd, `carrier`, `devinfo`, `dpo`, `fsc`, `metadata`,
 `mota`, `msadp`, `padA`, `ssd`, `syscfg`, `vbmeta_a`, `vbmeta_b`. Slot b holds firmware
