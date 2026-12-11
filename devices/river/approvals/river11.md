@@ -48,4 +48,4 @@ Any reboot returns to Nura's kernel (RAM boot). Undo the module folder:
 
 ## 8. Approval
 
-Not yet approved.
+Not approved: Alexander declined this sheet on 2026-12-11 when approving river12, 13, 15 and 16.

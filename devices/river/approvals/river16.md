@@ -49,4 +49,5 @@ Any reboot returns to Nura's kernel (RAM boot). Undo the module folder:
 
 ## 8. Approval
 
-Not yet approved.
+Approved by Alexander on 2026-12-11 in chat: "give me the command to install. I approve all
+except the river11" (river11, 12, 13, 15 and 16 were offered).
