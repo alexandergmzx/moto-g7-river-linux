@@ -248,3 +248,6 @@ Serial: everything on the one phone, 3-4 kernels per session.
   before the raw-48 click check by a too-short recording ([log](../devices/river/logs/2026-12-11-river9b-audio.txt)).
 - 2026-12-11: **river9b passes** on the rerun: 20 starts at raw 96 and 10 at raw 48, all clean,
   no click above the line-in noise. A5's "20 play/stop cycles" is met for this kernel.
+- 2026-12-11: **B4 partly**: river17b on the phone, the main camera OV12A10 is identified, binds and
+  links; the first frame fails at stream start (CSIPHY1 timer clock stuck off)
+  ([log](../devices/river/logs/2026-12-11-river17b-main-camera.txt)). Under investigation.
