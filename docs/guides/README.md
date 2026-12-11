@@ -5,6 +5,7 @@ to a phone need Alexander's yes first (lab safety rules).
 
 | Guide | What it covers |
 | --- | --- |
+| [new-phone-before-linux.md](new-phone-before-linux.md) | **Step one for any new phone:** test every feature and capture stock Android's ground truth before unlocking or installing Linux, and why |
 | [flashing-river.md](flashing-river.md) | Both fastboots, DTBO and lk2nd from Motorola's, the rootfs to `userdata` from lk2nd's |
 | [shell-without-touch.md](shell-without-touch.md) | Build an SSH-enabled copy of the official image with `debugfs`, and why the debug shell did not work |
 | [backups.md](backups.md) | `scripts/backup-modem.sh` with `fastboot fetch`, what the 2026-12-09 backup holds, and the no-restore rule |
@@ -17,4 +18,4 @@ to a phone need Alexander's yes first (lab safety rules).
 | [charger-first-test.md](charger-first-test.md) | Plan, complete register list and pre-flight reads for the first supervised test of a local PMI632 charger driver. Not yet run |
 | [custom-kernel.md](custom-kernel.md) | A river kernel with the pending battery, flash and touch series: build on the PC, boot from RAM through lk2nd with `scripts/river-ramboot-image.sh`. Built and booted 2026-12-10 |
 | [upgrading-river.md](upgrading-river.md) | `apk upgrade` without losing the fixes: what the kernel package owns, the hold, the check before reboot |
-| [android-harvest.md](android-harvest.md) | Ground truth from stock Android: what to capture per subsystem, the session order (U0, H, O, U1), the blocklist, privacy, and the read-only kit `scripts/android-harvest/` with its self-test. Not yet run |
+| [android-harvest.md](android-harvest.md) | Ground truth from stock Android: what to capture per subsystem, the session order (U0, H, O, U1), the blocklist, privacy, and the read-only kit `scripts/android-harvest/` with its self-test. River run started 2026-12-12 |

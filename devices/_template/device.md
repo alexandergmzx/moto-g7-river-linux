@@ -7,6 +7,15 @@ block them from commits. Strip logs with `scripts/redact.sh`.
 To add a phone: copy `devices/_template/` to `devices/<codename>/`, fill this file and
 `flash.conf`, put images under `images/<codename>/` and their sums in `images/SHA256SUMS`.
 
+## Before anything else: stock Android ground truth
+
+Done before the unlock (and, for root, right after it, before any other flash); see
+`docs/guides/new-phone-before-linux.md`:
+
+- [ ] Every feature tested on stock Android, one recording per microphone included; results noted here
+- [ ] Stock images and the full firmware package of the installed build saved, sums recorded
+- [ ] `scripts/android-harvest/` run (U0, the hands-on steps), output under `backups/<codename>/`
+
 ## Identity
 
 | Field | Value |
