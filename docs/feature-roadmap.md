@@ -270,3 +270,7 @@ Serial: everything on the one phone, 3-4 kernels per session.
 - 2026-12-11: **river21b passes**: on one kernel, with nothing loaded by hand, the headphone tests,
   main and front camera captures and the rotation sensor all pass; iio-sensor-proxy polls the
   sensor at boot (G1 met in substance; daily boot method still open).
+- 2026-12-11: **A8 in substance and B7's base**: on river21b, sound plays through PipeWire with
+  the UCM profile and the kernel cap (Phosh's maximum = raw 120); libcamera lists and runs all
+  three cameras as the user, frames processed by the software ISP
+  ([log](../devices/river/logs/2026-12-11-river21b-pipewire-libcamera.txt)).
