@@ -64,3 +64,35 @@ FAILS. Narrow band 1 kHz +-20 Hz: baseline -92, before -86.5, tone on -70.3, aft
 => Analog output works on both channels; the written criterion was too strict for a -64 dB tone
    against broadband hum. Stopped here per the approval rule (failed pass criterion); asked
    Alexander for a fresh yes to continue with a narrow-band criterion. GPIO 46 still 0.
+
+## M3: playback over SLIMbus to HPOUT1, recorded on the PC line-in: PASS (amended criterion)
+Alexander approved continuing after the M2 stop with a narrow-band criterion: the 997 Hz band
+(+-20 Hz) at least 10 dB above the same band with nothing playing, about +6 dB per volume step,
+no clipping, no start/stop peak above the tone's peak.
+Routing (sheet 4.1): SLIMBUS_0_RX Audio Mixer MultiMedia1 on; HPOUT1L/R Input 1 = SLIMRX1/2;
+HPOUT1L/R Input 1 Volume 32 (0 dB); SLIMTX inputs set back to None. Test file
+sine997_-20dBFS_48k_s16_5s.wav, aplay -D hw:0,0, rc 0 every time.
+
+| HPOUT1 Digital Volume (raw) | 997 Hz band, tone | above off | step | clipped | edges vs tone peak |
+| 48  | -67.1 dBFS | +23.8 dB | -     | 0 | below |
+| 60  | -61.1      | +26.6    | +6.0  | 0 | below |
+| 72  | -55.1      | +27.0    | +6.0  | 0 | below |
+| 84  | -49.1      | +26.6    | +6.0  | 0 | below |
+| 96  | -43.1      | +27.2    | +6.0  | 0 | below |
+| 108 | -37.0      | +28.8    | +6.1  | 0 | below |
+| 120 | -31.0      | +27.2    | +6.0  | 0 | below (ceiling; never higher) |
+Both channels equal in every step. Tone-region THD+N improves with level (-5.9 dB at 60 to
+-35.9 dB at 120): the PC's noise floor, not phone distortion. Volume set back to 48 afterwards.
+At raw 120 (-4 dB) a -20 dBFS sine arrives at -31 dBFS RMS on the PC: full-scale output would
+be about -7 dBFS at this line-in.
+
+## 4.6: two more plays at raw 48 (stream stop/restart, disable_stream)
+Both rc 0, both -67.1 dBFS in the band. Replay 2: a start transient at t = 2.02 s, one sample
+-38.7 dBFS, about 2 ms at about -55 dBFS RMS, 3.6 dB above the quiet tone's peak (the baseline
+never exceeds -44 dBFS). Not seen in the other nine plays. STOP condition of the sheet met
+(start peak above the tone's peak): playback stopped, reported to Alexander.
+Interrupts at the end: BAM 225, slim-ngd 114, GPIO 46 0. Battery 3.99 V (USB powered).
+
+=> First sound: Linux -> q6asm -> ADSP -> SLIMbus -> CS47L35 -> HPOUT1 works, clean and
+   level-accurate up to the ceiling. Open: an occasional small stream-start click; the earbud
+   listening check (needs Alexander); M4 earpiece (GPIO 46 still never seen firing).

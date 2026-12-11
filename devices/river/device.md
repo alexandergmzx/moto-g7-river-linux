@@ -156,7 +156,7 @@ change nothing installed. Plans: [feature roadmap](../../docs/feature-roadmap.md
 | SMS | | Works both ways (to own number; incoming lands in Chatty). A line without credit gets RP cause 21 | |
 | Calls | | Connect (call to *264 went active); no audio | |
 | GPS | | Untested: ModemManager offers GPS and XTRA; the modem needs a SIM first ([log](logs/2026-12-10-gps-readiness.txt)) | |
-| Audio | | None | **Audio data crosses SLIMbus both ways** (river9, [log](logs/2026-12-11-river9-audio.txt)): codec on SPI, sound card, capture of the codec's tone and a bit-exact playback loopback. Analog output (headphones) not tested yet |
+| Audio | | None | **Audio data crosses SLIMbus both ways** (river9, [log](logs/2026-12-11-river9-audio.txt)): codec on SPI, sound card, capture of the codec's tone and a bit-exact playback loopback. **Headphone output works**: playback from Linux measured on a PC line-in, clean and exact in +6 dB steps up to the ceiling |
 | Battery level | Works | None (no gauge driver) | Works; with `follow_current=1` the percentage tracks real use (river3, river8) |
 | Charging | Works | **No charging while Linux runs**; charges in Motorola's fastboot (`sudo reboot bootloader`, back with `fastboot reboot`), up to 4.09 V at rest, about 80 % of design | Charger driver built (river2), test parked |
 | Torch / flash LED | Works | None | Torch works, Phosh button too; strobe untested |

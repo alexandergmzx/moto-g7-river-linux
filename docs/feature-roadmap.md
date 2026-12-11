@@ -231,3 +231,6 @@ Serial: everything on the one phone, 3-4 kernels per session.
 - 2026-12-11: **river9 on the phone: M1 passes, and audio crosses SLIMbus both ways** (tone capture
   and a bit-exact playback loopback, digital only). M2's analog tone and M3 wait for the line-in
   cable ([log](../devices/river/logs/2026-12-11-river9-audio.txt)).
+- 2026-12-11: **first sound (A3/M3) passes**, measured on the PC line-in: playback from Linux over
+  SLIMbus to the headphone output, +6.0 dB per step, no clipping up to the ceiling. One small
+  stream-start click seen once; earbud check and earpiece still open.
