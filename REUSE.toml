@@ -44,7 +44,7 @@ SPDX-License-Identifier = "GPL-2.0-only"
 
 # UCM2 audio profile draft for river (alsa-ucm-conf is BSD-3-Clause)
 [[annotations]]
-path = "devices/river/fixes/ucm/**"
+path = ["devices/river/fixes/ucm/**", "devices/river/fixes/ucm-drafts/**"]
 precedence = "override"
 SPDX-FileCopyrightText = "2026 Alexander Gomez"
 SPDX-License-Identifier = "BSD-3-Clause"

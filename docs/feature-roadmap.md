@@ -274,3 +274,7 @@ Serial: everything on the one phone, 3-4 kernels per session.
   the UCM profile and the kernel cap (Phosh's maximum = raw 120); libcamera lists and runs all
   three cameras as the user, frames processed by the software ISP
   ([log](../devices/river/logs/2026-12-11-river21b-pipewire-libcamera.txt)).
+- 2026-12-11: river22 (microphones: MICVDD, bias, input caps) and river23 (loudspeaker amplifier
+  CS35L41 with kernel gain caps, no protection firmware) built and reviewed (code and safety, all
+  "safe to try" or "with plan"); sheets river22, river23 (probe) and river23-2 (first sound,
+  Alexander watching) written.

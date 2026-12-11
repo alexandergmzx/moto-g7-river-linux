@@ -135,3 +135,17 @@ ce88f42d231ab2bb083b56b34608b152fa48564224f9ac6f9d0e5890351b2f60  river/river19b
 01ce504aac131a19eff0ea6ef2f96b98c2fe862691b7ff6418f13909e2284f7b  river/river21b/modules-7.1.3-river21b-ge81dce618190.tar
 fa36bde4bdb154ca4a4ce97598fde380ee3e27db3a77ac94cdc989de3c21adb5  river/river21b/ramboot-7.1.3-river21b-ge81dce618190.img
 345e62aca6159105befa8d507e978476341ede7797f48b0db036caa753fb3839  river/river21b/sdm632-motorola-river.river21b.dtb
+a2a920daa36e23eac80ba94d1310b7a2b6d8dd51057cf9566179b8e18bccba5e  river/river22/config-7.1.3-river22
+e699c2633bfb655b8b3c65263164fbe409b41ed44282d6d63d95615db78a24c1  river/river22/Image.gz-7.1.3-river22-g9a6f2bdea648
+d324774ef7bebdef9c41552d01d351b7b32c0d5e87c6c8e724c02f2d47c780af  river/river22/modules-7.1.3-river22-g9a6f2bdea648.tar
+08adc9f0556c97d2f7936325b0291aa18607fbb150d7c2492a5e451388c789c7  river/river22/ramboot-7.1.3-river22-g9a6f2bdea648.img
+4c032764dea35b31056b56ae41a58f52d3f71555a2dd03d294a0f25664e705ae  river/river22/sdm632-motorola-river.river22.dtb
+77061598003c72c09a4381d2e2bfd06214a1604d4451e25fb241bc7cd1e78723  river/river23/config-7.1.3-river23
+dc8224ef024eee93186a9c15cf22ba4417e5f79444999e73573add59f3f8fbb7  river/river23/Image.gz-7.1.3-river23-g61ddbf8b8efc
+43d94c3ace251e0afa68fda7b17ee5806691e47c61939afa85d4f98bad94b9d4  river/river23/modules-7.1.3-river23-g61ddbf8b8efc.tar
+c671bcefc99970837cd84fa2bd8b179b415ed2f520badceb6e466b7017345250  river/river23/ramboot-7.1.3-river23-g61ddbf8b8efc.img
+07ba2f7bda83302e58ae14aa7508dcbbe6e0da3626d28222834a8dff77cb1caf  river/river23/sdm632-motorola-river.river23.dtb
+969b1c8935b3a25a80b246c545e5947f07648079c22e59a2dd9911bd0f5ac450  river/river22/test-files/r22-analyse.py
+9b976ce42c02625264bee78c09c1b0ef4697132aa7172f7920a4b4318d2c4040  river/river22/test-files/r22-mics.sh
+3c71d7ea6adef84611f222c89d28ae554960177415e9ec2fcf7e898d22057fb2  river/river23/test-files/hpf-100-200-400-1000-m20.wav
+8b1a11bd89ad590e4ade574c1cc2a383663a4e95555693d227db9e298d341905  river/river23/test-files/spk-997-m20-2s.wav
