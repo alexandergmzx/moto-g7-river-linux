@@ -1,0 +1,28 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# Fake systemd-run for tests/mic-harness: --unit=U --collect -p RuntimeMaxSec=S
+# -p TimeoutStopSec=T -p ExecStopPost=CMD COMMAND...; runs COMMAND in the background under
+# timeout S, then ExecStopPost, like a transient service. The unit's pid goes to
+# $ROOT/units/U.pid. STUB_UNIT_CRASH=1: the main command is replaced by one that exits 5 at
+# once, writing nothing (a unit that dies before its status file exists).
+[ -f "${ROOT:-/nonexistent}/.mic-run-fake-tree" ] || exit 1
+echo "systemd-run $*" >>"$ROOT/systemd-run.calls"
+unit= max= post= stop=
+while [ $# -gt 0 ]; do
+	case $1 in
+	--unit=*) unit=${1#--unit=}; shift ;;
+	--collect) shift ;;
+	-p) case $2 in RuntimeMaxSec=*) max=${2#*=} ;; TimeoutStopSec=*) stop=${2#*=} ;; ExecStopPost=*) post=${2#*=} ;; esac; shift 2 ;;
+	*) break ;;
+	esac
+done
+[ -n "$unit" ] && [ -n "$max" ] && [ -n "$stop" ] && [ -n "$post" ] || { echo "fake systemd-run: unit, RuntimeMaxSec, TimeoutStopSec and ExecStopPost needed" >&2; exit 1; }
+mkdir -p "$ROOT/units"
+[ "${STUB_UNIT_CRASH:-}" = 1 ] && set -- sh -c 'exit 5'
+: >"$ROOT/units/$unit.pid" # before the start, so a unit that ends at once is seen ending
+(
+	timeout "$max" "$@" >"$ROOT/units/$unit.journal" 2>&1
+	EXIT_STATUS=$? sh -c "$post" >>"$ROOT/units/$unit.journal" 2>&1
+	rm -f "$ROOT/units/$unit.pid"
+) </dev/null >/dev/null 2>&1 &
+echo "Running as unit: $unit.service"

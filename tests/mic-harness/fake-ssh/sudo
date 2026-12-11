@@ -1,0 +1,9 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# Fake sudo for tests/mic-harness: -S -p '' CMD...; reads one line (the PIN) from stdin,
+# records only whether one came, then runs CMD.
+[ -f "${ROOT:-/nonexistent}/.mic-run-fake-tree" ] || exit 1
+[ "$1" = -S ] && [ "$2" = -p ] || { echo "fake sudo: want -S -p ''" >&2; exit 1; }
+shift 3
+if IFS= read -r pin && [ -n "$pin" ]; then echo "sudo (pin given) $*" >>"$ROOT/sudo.calls"; else echo "fake sudo: no PIN on stdin" >&2; exit 1; fi
+exec "$@" </dev/null

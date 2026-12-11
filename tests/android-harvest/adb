@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
+# A fake adb for tests/android-harvest/run.sh. Never talks to a phone.
+# "exec-out <command>" runs <command> with $HV_TEST_SH (dash, busybox ash, ...) the way the
+# phone's shell would, with bin/ (su, getprop, dumpsys, ... stubs) first in PATH; su rewrites
+# absolute phone paths into the fake tree $HV_TEST_FAKE and logs every root command.
+# State: $HV_TEST_FAKE/.adb-state ("device" unless the file says otherwise).
+set -u
+printf '%s\n' "$*" >>"${HV_TEST_LOG:?}.adb"
+[[ ${1:-} == -s ]] && shift 2
+case "${1:-}" in
+  get-state) cat "$HV_TEST_FAKE/.adb-state" 2>/dev/null || echo device ;;
+  wait-for-device) exit 0 ;;
+  exec-out)
+    shift
+    PATH="$HV_TEST_BIN:$PATH" exec ${HV_TEST_SH:-dash} -c "$*" ;;
+  *) echo "fake adb: unsupported: $*" >&2; exit 1 ;;
+esac

@@ -1,0 +1,12 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# Stub fuser for tests/mic-harness: nobody uses /dev/snd unless STUB_FUSER_BUSY=1, or
+# STUB_FUSER_BUSY_FROM=N: busy from the Nth call on (PipeWire coming back mid-run).
+[ -f "$ROOT/.mic-run-fake-tree" ] || exit 99
+echo "fuser $*" >>"$ROOT/fuser.calls"
+if [ "${STUB_FUSER_BUSY:-}" = 1 ]; then echo " 4242"; exit 0; fi
+if [ -n "${STUB_FUSER_BUSY_FROM:-}" ] && [ "$(grep -c . "$ROOT/fuser.calls")" -ge "$STUB_FUSER_BUSY_FROM" ]; then
+	echo " 4343"
+	exit 0
+fi
+exit 1

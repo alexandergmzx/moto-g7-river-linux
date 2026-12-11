@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
+# Fake Magisk su for tests/android-harvest: logs the command, maps phone paths into the fake
+# tree, runs it with $HV_TEST_SH and maps the paths in its output back.
+set -u
+[[ ${1:-} == -c ]] || { echo "fake su: only -c is supported" >&2; exit 1; }
+cmd="$2"
+printf '%s\n' "$cmd" >>"${HV_TEST_LOG:?}"
+F="${HV_TEST_FAKE:?}"
+roots='dev/block|sys|proc|vendor|system|data|mnt|d|sdcard|persist|firmware'
+mapped="$(sed -E "s#(^|[[:space:]\"'=(:<>])/($roots)(/|[[:space:]\"';)]|\$)#\\1$F/\\2\\3#g; s#(^|[[:space:]\"'=(:<>])/($roots)(/|[[:space:]\"';)]|\$)#\\1$F/\\2\\3#g" <<<"$cmd")"
+# output goes back with the fake prefix removed, so the kit sees phone paths as on the phone
+set -o pipefail
+${HV_TEST_SH:-dash} -c "$mapped" | sed "s#$F##g"

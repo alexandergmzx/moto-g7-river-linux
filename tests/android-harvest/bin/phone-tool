@@ -1,0 +1,20 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# One stub for the Android tools the kit calls; dispatched by the name it is called as.
+n="${0##*/}"
+case "$n" in
+  id) echo 'uid=0(root) gid=0(root) groups=0(root) context=u:r:magisk:s0' ;;
+  getprop) if [ $# -gt 0 ]; then echo "reboot,test"; else printf '[ro.product.device]: [river]\n[ro.serialno]: [ZY000FAKE01]\n[ro.build.fingerprint]: [motorola/river/river:10/QPUS30.52-16-2-13/fake:user/release-keys]\n'; fi ;;
+  getenforce) echo Enforcing ;;
+  uname) echo 'Linux localhost 4.9.206-perf+ #1 SMP PREEMPT aarch64' ;;
+  dmesg) printf '[    0.000000] Booting Linux on physical CPU 0x0\n[    1.000000] madera spi7.0: CS47L35 revision B\n' ;;
+  logcat) printf '12-11 22:00:00.000 1 1 I fake: line one\n12-11 22:00:01.000 1 1 I fake: line two\n' ;;
+  dumpsys) case "${1:-}" in -l) echo media.audio_flinger;; battery) printf 'Current Battery Service state:\n  level: 77\n';; *) echo "dumpsys $* (fake)";; esac ;;
+  service) echo 'Found 2 services:'; echo '0 audio: [android.media.IAudioService]' ;;
+  lshal) echo 'android.hardware.audio@5.0::IDevicesFactory/default' ;;
+  ps) echo 'PID PPID USER NAME'; echo '1 0 root init' ;;
+  pm) [ "$1 $2" = "list packages" ] || { echo "fake pm: refused $*" >&2; exit 1; }; echo 'package:/system/app/Fake.apk=com.example.fake' ;;
+  sm) case "$1" in list-disks|list-volumes) echo "disk:179,64";; *) echo "fake sm: refused" >&2; exit 1;; esac ;;
+  getevent) case "$1" in -lp) echo 'add device 1: /dev/input/event0'; echo '  name:     "gpio-keys"';; *) echo '[ 100.000000] /dev/input/event0: EV_KEY KEY_VOLUMEUP DOWN';; esac ;;
+  *) echo "fake phone-tool: unknown $n" >&2; exit 1 ;;
+esac

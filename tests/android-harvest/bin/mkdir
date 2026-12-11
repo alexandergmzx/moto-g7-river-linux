@@ -1,0 +1,8 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# mkdir of the trace instance copies a template, as tracefs would populate it.
+for t in "$@"; do :; done
+case "$t" in
+  */instances/harvest) /bin/mkdir "$t" && /bin/cp -r "$HV_TEST_FAKE/.instance-template/." "$t/" ;;
+  *) exec /bin/mkdir "$@" ;;
+esac

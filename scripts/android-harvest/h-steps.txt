@@ -1,0 +1,62 @@
+# SPDX-License-Identifier: MIT
+# Steps of the prompted hands-on sitting (h.sh). One step per line:
+#   id | kinds | mode | setup | hold | end
+# kinds: snapshot kinds (audio, power, usb, sensors, camera, haptics, display, charge)
+# mode:  online  = phone stays on the PC cable; snapshots before, during (while you hold the
+#                  state) and after; write trace over the whole step
+#        events  = online, plus the touch/key/sensor input events recorded during "hold"
+#        offline = the PC cable comes out during "hold"; trace, kernel and Android logs are
+#                  read from the phone's buffers after you plug it back in
+# setup: what to prepare (then Enter); hold: what to do and keep doing while the PC takes the
+# "during" snapshot (then Enter); end: how to finish (then Enter). "-" = nothing to do.
+# Order and timing follow the plan (Stage 2, step 4); about 40 minutes in total.
+# Mic positions: devices/river/logs/2026-12-11-river22-mics.txt:65-67.
+#
+R0|power|online|Rehearsal: nothing to do, leave the phone on the desk.|Keep leaving it there.|-
+# --- keys, LED, display, touch (about 5 min)
+k01|display|events|Screen on, unlocked.|Press and release, slowly and once each: Volume Up, Volume Down, then Power twice (screen off, screen on). Then press Enter.|-
+k02|power|online|Phone on the cable, screen off (press Power once).|Look at the front top edge: is there a notification or charging LED lit? Type what you see (e.g. 'led red' or 'no led') and press Enter.|Press Power to turn the screen back on.
+d01|display|events|Screen on and unlocked, on the home screen.|With one finger draw slowly along all four edges and into each corner, then a two-finger pinch in the middle. Press Enter when done.|-
+d02|display|online|Open quick settings (swipe down twice).|Drag the brightness slider fully to the left (minimum) and leave it there.|Drag it fully to the right, then back to the middle.
+# --- sensors (about 8 min); the phone lies still for each pose
+s01|sensors|online|Put the phone flat on the desk, screen up, and let go.|Do not touch it.|-
+s02|sensors|online|Turn it over: flat, screen down, let go.|Do not touch it.|-
+s03|sensors|online|Stand it upright in portrait (top edge up), lean it on something, let go.|Do not touch it.|-
+s04|sensors|online|Stand it upside down in portrait (top edge down), let go.|Do not touch it.|-
+s05|sensors|online|Stand it in landscape with the left edge down, let go.|Do not touch it.|-
+s06|sensors|online|Stand it in landscape with the right edge down, let go.|Do not touch it.|-
+s07|sensors|events|Pick the phone up, screen facing you.|Rotate it slowly: a full turn about the long axis, then about the short axis, then spin it flat on the desk. Press Enter when done.|Put it down flat.
+s08|sensors|events|Have the magnet ready, phone flat screen up.|Move the magnet slowly over the whole front, then the back, about 1 cm away, for 20 s. Press Enter.|Put the magnet away (more than 30 cm).
+s09|sensors|events|Screen on, phone flat.|Cover the top of the front (above the screen) with your hand for 2 s, uncover; three times. Press Enter.|-
+s10|sensors|online|Screen on, phone flat, room light on.|Shine a bright light (another phone's torch) on the front top for 5 s, then cover it with your hand for 5 s. Press Enter.|-
+# --- vibration (about 2 min)
+v01|haptics|events|Settings > Sound > Advanced: turn on 'Vibrate for calls' and touch vibration; open the keyboard in any text field.|Type about ten letters on the keyboard, then long-press an icon on the home screen. Press Enter.|-
+# --- loudspeaker at three volumes (about 3 min)
+a01|audio|online|Settings > Sound: set Media volume to 2 steps from the bottom.|Play a ringtone preview (Settings > Sound > Phone ringtone, tap one) and keep it playing.|Stop it (back out of the ringtone list).
+a02|audio|online|Set Media volume to the middle.|Play the same ringtone preview and keep it playing.|Stop it.
+a03|audio|online|Set Media volume to the maximum.|Play the same ringtone preview and keep it playing.|Stop it, then set Media volume back to the middle.
+# --- microphones (about 8 min). Recordings stay on the phone; u1.sh final pulls them.
+a04|audio|online|Open the voice recorder app (if there is none, use the camera in video mode, rear camera). Do not start yet.|Start recording. Tap 3x near each mic hole: top edge next to the SIM tray, bottom edge front centre, back near the bottom right corner. Then say 'one two three four five' close to the bottom. Keep recording.|Stop the recording.
+a05|audio,camera|online|Camera app, video mode, rear camera.|Start a video. Say 'rear video test' and tap the back near the bottom right corner 3x. Keep it recording.|Stop the video.
+a06|audio,camera|online|Camera app, video mode, switch to the front camera.|Start a video. Say 'front video test' and tap the top edge 3x. Keep it recording.|Stop the video.
+a07|audio|online|Only if the guide's factory-test package was found in u0/id/packages.txt: open it at its audio or microphone test. Otherwise type 's' to skip.|Run its microphone or loopback test and keep it running.|Leave the test.
+# --- jack: headphones and 4-pole headset (about 4 min)
+a08|audio|events|Have the 4-pole headset ready, media volume at the bottom.|Plug the headset in. Play the ringtone preview, keep it playing; press the headset's button(s) once each. Press Enter while it plays.|Stop the sound.
+a09|audio|online|Headset still plugged in. Open the voice recorder (or video).|Record and say 'headset microphone' into the headset mic. Keep recording.|Stop recording, then unplug the headset.
+# --- a call: earpiece, speakerphone, headset (about 4 min; needs the SIM and a second phone)
+a10|audio|online|Call the second phone (or a number that answers) from the Phone app.|When it is connected, hold the phone to your ear and speak 'earpiece test' for 5 s. Keep the call on.|-
+a11|audio|online|Keep the call on.|Turn on the speakerphone and speak 'speaker test' for 5 s. Keep the call on.|Turn the speakerphone off.
+a12|audio|events|Keep the call on.|Plug the headset in and speak 'headset call' for 5 s; press its button once (may end the call).|End the call and unplug the headset.
+# --- cameras (about 6 min)
+c01|camera|online|Camera app, rear camera, photo mode. Have a printed page ready.|Hold the page 10 cm from the camera, tap it to focus, take a photo; then point at something across the room and take a photo.|-
+c02|camera|online|Rear camera, flash set to ON (not auto).|Take one photo of the room with the flash.|Set the flash back to auto.
+c03|camera|online|Open quick settings.|Turn the flashlight (torch) on and leave it on.|Turn it off.
+c04|camera|online|Rear camera, portrait mode (if offered; otherwise skip with 's').|Take one portrait photo of an object 50 cm away.|-
+c05|camera|online|Front camera, photo mode.|Take one photo.|Close the camera app.
+# --- USB-C both directions (about 8 min). Offline steps: the PC loses the phone for a while.
+u01|usb,power,charge|online|Phone on the PC cable. Pull down the notification and set 'USB' to 'File transfer'.|Leave it connected.|Set USB back to 'No data transfer' (charging only) if asked; leave the cable in.
+u02|usb,power,charge|offline|Have the USB-C flash drive (or OTG adapter with a drive) ready.|Unplug the PC cable. Plug the drive in one way round; wait until Android shows it (notification), open it in Files, then unplug it. Flip it and plug it in the other way round; wait for the notification again, then unplug. Plug the PC cable back in, then press Enter.|-
+u03|usb,power,charge|offline|Have the wall charger ready.|Unplug the PC cable, plug in the wall charger, wait 2 minutes (screen off), unplug it, plug the PC cable back in, then press Enter.|-
+u04|usb,display|offline|Only if a USB-C to HDMI/DisplayPort adapter and a monitor are at hand; otherwise type 's'.|Unplug the PC cable, plug in the adapter with the monitor on, wait 30 s and note whether anything appears; unplug, plug the PC cable back in, then press Enter.|-
+# --- back to idle
+x01|audio,power,usb,sensors,haptics|online|Close all apps, screen on, phone flat on the desk.|Do not touch it.|-

@@ -1,0 +1,5 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# Stub systemd-run for tests/mic-harness: present for the tool check, records calls, does nothing.
+[ -n "${ROOT:-}" ] && echo "systemd-run $*" >>"$ROOT/systemd-run.calls"
+exit 0

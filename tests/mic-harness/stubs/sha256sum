@@ -1,0 +1,6 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# Stub sha256sum for tests/mic-harness: records the call, then the real tool does the work.
+[ -n "${ROOT:-}" ] && echo "sha256sum $*" >>"$ROOT/sha256sum.calls"
+for d in /usr/bin /bin; do [ -x "$d/sha256sum" ] && exec "$d/sha256sum" "$@"; done
+exit 127

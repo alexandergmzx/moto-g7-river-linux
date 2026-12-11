@@ -1,0 +1,42 @@
+IN1L Analog Mux|ENUMERATED|||A;B|A
+IN1R Analog Mux|ENUMERATED|||A;B|A
+IN1 Mode|ENUMERATED|||Analog;Digital|Analog
+IN2 Mode|ENUMERATED|||Analog;Digital|Analog
+IN HPF Cutoff Frequency|ENUMERATED|||2.5Hz;5Hz;10Hz;20Hz;40Hz|2.5Hz
+IN1L HPF Switch|BOOLEAN||||off
+IN1R HPF Switch|BOOLEAN||||off
+IN2L HPF Switch|BOOLEAN||||off
+IN2R HPF Switch|BOOLEAN||||off
+IN1L Volume|INTEGER|0|18||0
+IN1R Volume|INTEGER|0|18||0
+IN2L Volume|INTEGER|0|18||0
+IN2R Volume|INTEGER|0|18||0
+IN1L Digital Volume|INTEGER|0|128||128
+IN1R Digital Volume|INTEGER|0|128||128
+IN2L Digital Volume|INTEGER|0|128||128
+IN2R Digital Volume|INTEGER|0|128||128
+SLIMTX1 Input 1|ENUMERATED|||None;Tone Generator 1;IN1L;IN1R;IN2L;IN2R;SLIMRX1;SLIMRX2|None
+SLIMTX2 Input 1|ENUMERATED|||None;Tone Generator 1;IN1L;IN1R;IN2L;IN2R;SLIMRX1;SLIMRX2|None
+SLIMTX1 Input 1 Volume|INTEGER|0|48||32
+SLIMTX2 Input 1 Volume|INTEGER|0|48||32
+MultiMedia2 Mixer SLIMBUS_0_TX|BOOLEAN||||off
+SLIMBUS_0_RX Audio Mixer MultiMedia1|BOOLEAN||||off
+LHPF1 Mode|ENUMERATED|||Low-pass;High-pass|Low-pass
+LHPF1 Coefficients|BYTES||||0x00,0x00
+LHPF1 Input 1|ENUMERATED|||None;Tone Generator 1;SLIMRX1;SLIMRX2|None
+LHPF1 Input 2|ENUMERATED|||None;Tone Generator 1;SLIMRX1;SLIMRX2|None
+LHPF1 Input 1 Volume|INTEGER|0|48||32
+LHPF1 Input 2 Volume|INTEGER|0|48||32
+AIF1TX1 Input 1|ENUMERATED|||None;Tone Generator 1;LHPF1;SLIMRX1|None
+AIF1TX1 Input 1 Volume|INTEGER|0|32||32
+SPK PCM Source|ENUMERATED|||ASP;DSP|ASP
+SPK Digital PCM Volume|INTEGER|0|817||577
+SPK Analog PCM Volume|INTEGER|0|8||0
+HPOUT1L Input 1|ENUMERATED|||None;Tone Generator 1;LHPF1;SLIMRX1|None
+HPOUT1R Input 1|ENUMERATED|||None;Tone Generator 1;LHPF1;SLIMRX2|None
+Test MICBIAS1A Force Switch|BOOLEAN||||off
+Test MICBIAS1B Force Switch|BOOLEAN||||off
+Test MICBIAS2A Force Switch|BOOLEAN||||off
+Test MICBIAS2B Force Switch|BOOLEAN||||off
+Test GPSW Force Switch|BOOLEAN||||off
+Tone Generator 1 Volume|INTEGER|0|48||32

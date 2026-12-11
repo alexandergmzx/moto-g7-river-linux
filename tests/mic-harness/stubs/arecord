@@ -1,0 +1,57 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# Stub arecord for tests/mic-harness: -D hw:C,D -d S FILE (S16_LE 48 kHz stereo assumed).
+# Writes the WAV in 0.1 s chunks in real time and keeps $ROOT/proc/asound/cardC/pcmDc/sub0/status
+# at "state: RUNNING" with an advancing hw_ptr. STUB_ARECORD_FAIL=1: exit 1 at once.
+# STUB_ARECORD_STALL=1: open but never RUNNING. STUB_ARECORD_SHORT=1: one chunk short.
+# STUB_ARECORD_DELAY=S: the capture starts S seconds after launch (the ADSP open time); the
+# hw_ptr counts from the start, like the kernel's. STUB_ARECORD_STUCK=1: ignores TERM and
+# stays 30 s after the capture (a recorder that will not go away; only KILL ends it).
+[ -f "$ROOT/.mic-run-fake-tree" ] || { echo "stub arecord: no fake tree" >&2; exit 99; }
+echo "arecord $*" >>"$ROOT/arecord.calls"
+dev=
+secs=
+file=
+while [ $# -gt 0 ]; do
+	case $1 in
+	-D) dev=$2; shift 2 ;;
+	-d) secs=$2; shift 2 ;;
+	-f | -r | -c) shift 2 ;;
+	-q) shift ;;
+	*) file=$1; shift ;;
+	esac
+done
+[ "${STUB_ARECORD_FAIL:-}" = 1 ] && { echo "arecord: stub failure" >&2; exit 1; }
+c=${dev#hw:}; c=${c%%,*}; d=${dev##*,}
+st=$ROOT/proc/asound/card$c/pcm${d}c/sub0/status
+mkdir -p "${st%/*}"
+if [ "${STUB_ARECORD_STUCK:-}" = 1 ]; then trap '' TERM INT; else trap 'echo closed >"$st"; exit 143' TERM INT; fi
+[ -n "${STUB_ARECORD_DELAY:-}" ] && sleep "$STUB_ARECORD_DELAY"
+n=$((secs * 10))
+[ "${STUB_ARECORD_SHORT:-}" = 1 ] && n=$((n - 1))
+o() { printf "\\$(printf %03o "$1")"; }
+le16() { o $(($1 & 255)); o $((($1 >> 8) & 255)); }
+le32() { le16 $(($1 & 65535)); le16 $((($1 >> 16) & 65535)); }
+dl=$((n * 19200))
+{ printf RIFF; le32 $((36 + dl)); printf 'WAVEfmt '; le32 16; le16 1; le16 2; le32 48000; le32 192000
+  le16 4; le16 16; printf data; le32 $dl; } >"$file" # 44 bytes, like arecord -d
+now_ds() { read -r u _ </proc/uptime; echo $((${u%.*} * 10 + $(printf '%.1s' "${u#*.}"))); }
+t0=$(now_ds)
+i=0
+while [ $i -lt $n ]; do
+	# keep pace with the wall clock (one 0.1 s chunk per tenth), like a real capture
+	due=$(($(now_ds) - t0 + 1))
+	[ $due -gt $n ] && due=$n
+	while [ $i -lt $due ]; do
+		i=$((i + 1))
+		head -c 19200 /dev/zero >>"$file"
+	done
+	if [ "${STUB_ARECORD_STALL:-}" != 1 ]; then
+		printf 'state: RUNNING\nowner_pid   : %s\n-----\nhw_ptr      : %s\nappl_ptr    : %s\n' $$ $((i * 4800)) $((i * 4800)) >"$st.tmp"
+		mv -f "$st.tmp" "$st"
+	fi
+	[ $i -lt $n ] && sleep 0.05
+done
+echo closed >"$st"
+[ "${STUB_ARECORD_STUCK:-}" = 1 ] && sleep 30
+exit 0

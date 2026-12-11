@@ -1,0 +1,8 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# rmdir of the trace instance removes it with its (fake) files, as tracefs does.
+for t in "$@"; do :; done
+case "$t" in
+  */instances/harvest) /bin/rm -rf "$t" ;;
+  *) exec /bin/rmdir "$@" ;;
+esac

@@ -6,6 +6,8 @@
 !/backups/*/*/SHA256SUMS
 /artifacts/**
 !/artifacts/SHA256SUMS
+# Local copies of harness runs (scripts/river-mic-harness.sh): recordings stay out of git
+/captures/
 *.img
 *.xz
 *.zip

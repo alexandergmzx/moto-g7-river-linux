@@ -1,0 +1,20 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# Fake systemctl for tests/mic-harness: stop U (TERM to the unit's processes, then waits for
+# its ExecStopPost) and is-active U.
+[ -f "${ROOT:-/nonexistent}/.mic-run-fake-tree" ] || exit 1
+echo "systemctl $*" >>"$ROOT/systemctl.calls"
+u=${2:-}
+case $1 in
+stop)
+	[ -f "$ROOT/units/$u.pid" ] || exit 0
+	# the main process only (not the ExecStopPost cleanup, which shares the script path)
+	pkill -TERM -f "^/bin/sh [^ ]*/mic-run\.sh (selftest|loopdigital|matrix|acoustic) ${u#rmic-}( |\$)" 2>/dev/null
+	i=0
+	while [ -f "$ROOT/units/$u.pid" ] && [ $i -lt 100 ]; do sleep 0.1; i=$((i + 1)); done
+	;;
+is-active)
+	if [ -f "$ROOT/units/$u.pid" ]; then echo active; else echo inactive; exit 3; fi
+	;;
+esac
+exit 0
