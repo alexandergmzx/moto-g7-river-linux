@@ -133,6 +133,9 @@ for sh in "${shells[@]}"; do
   check "offline step sampled power_supply into the trace" "grep -qP '\tu02\tsampler-on' '$R/h/steps.tsv' && grep -q 'tracing_mark_write: harvest-ps /sys/class/power_supply/usb POWER_SUPPLY_REAL_TYPE=USB' '$R/h/u02/trace.txt'"
   check "step logs: dmesg and logcat per step" "[[ -s '$R/h/k02/dmesg.txt' && -s '$R/h/k02/logcat.txt' ]]"
   check "still no blocklisted read after h.sh" blocklist_ok
+  # --fast: only the during snapshot (and after for offline steps)
+  printf '\n\nok\n\n\n\n' | HV_NONINTERACTIVE=0 "$kit/h.sh" --fast --only m01,u03 >"$tmp/h4.out" 2>&1; rc=$?
+  check "--fast keeps during (online) and after (offline), skips the rest" "[[ $rc == 0 && -d '$R/h/m01/during' && ! -d '$R/h/m01/before' && ! -d '$R/h/m01/after' && -d '$R/h/u03/after' && ! -d '$R/h/u03/before' ]] && grep -qP '\tm01\tbefore-skipped-fast' '$R/h/steps.tsv'"
   printf 's\n' | HV_NONINTERACTIVE=0 "$kit/h.sh" --only k02 >"$tmp/h3.out" 2>&1
   check "s at the setup prompt skips the step" "grep -qP '\tk02\tskipped' '$R/h/steps.tsv'"
 

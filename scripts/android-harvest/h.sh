@@ -8,13 +8,15 @@
 # Usage: scripts/android-harvest/h.sh [--rehearse] [--only ID,ID] [--from ID] [--dry-run]
 #                                      [--run DIR] [--serial S] [--steps FILE]
 #   --rehearse   only step R0 (no hands): proves snapshots, trace and logs end to end
+#   --fast       keep only the "during" snapshot (and "after" for offline steps), the trace
+#                and the logs: much less waiting; idle state comes from U0
 #   --only/--from  a subset of steps; default: every step except R0
 # At each prompt: Enter = go on; s = skip the step; q = stop the sitting (cleanup still runs);
 # any other text is kept as a note in steps.tsv. Guide: docs/guides/android-harvest.md
 set -uo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
-steps_file="$HV_KIT/h-steps.txt" only="" from="" rehearse=0
+steps_file="$HV_KIT/h-steps.txt" only="" from="" rehearse=0 fast=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --dry-run) HV_DRY=1 ;;
@@ -24,6 +26,7 @@ while [[ $# -gt 0 ]]; do
     --only) only="$2"; shift ;;
     --from) from="$2"; shift ;;
     --rehearse) rehearse=1 ;;
+    --fast) fast=1 ;;
     -h|--help) sed -n '2,14p' "$0"; exit 0 ;;
     *) echo "h.sh: unknown option $1" >&2; exit 2 ;;
   esac
@@ -82,7 +85,7 @@ run_step() { # id kinds mode setup hold end
     case "$a" in q) steplog "$id" quit; return 2 ;; s) steplog "$id" skipped; return 0 ;; '') ;; *) steplog "$id" note "$a" ;; esac
   fi
   ensure_device "$id"
-  hv_snap "$S/before" "$kinds"; steplog "$id" before-snap
+  if [[ $fast == 1 ]]; then steplog "$id" before-skipped-fast; else hv_snap "$S/before" "$kinds"; steplog "$id" before-snap; fi
   t0="$(phone_epoch)"; steplog "$id" phone-epoch "$t0"
   hv_trace_start >"$HV_OUT/$S.trace-events.txt" 2>&1 && steplog "$id" trace-on || steplog "$id" trace-failed
   if [[ $mode == offline ]]; then
@@ -114,7 +117,7 @@ run_step() { # id kinds mode setup hold end
   hv_cap_cmd dmesg.txt 60 dmesg
   hv_cap logcat.txt 120 "logcat -d -b all -v threadtime -v UTC -v year -T $t0.000 2>&1"
   HV_OUT="$save"
-  hv_snap "$S/after" "$kinds"; steplog "$id" after-snap
+  if [[ $fast == 1 && $mode != offline ]]; then steplog "$id" after-skipped-fast; else hv_snap "$S/after" "$kinds"; steplog "$id" after-snap; fi
   steplog "$id" end
   [[ $a == q ]] && return 2
   return 0
