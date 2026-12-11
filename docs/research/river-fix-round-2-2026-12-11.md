@@ -119,3 +119,18 @@ left-up and z > 0 face-up (`orientation.c`, checked in its source; no other inve
 uses `"1,0,0; 0,-1,0; 0,0,-1"` (det +1) for Phosh. Before any upstream dts, this conflict between
 the binding text and iio-sensor-proxy needs Alexander's look at what other upstream phones do.
 The sysfs file is `mount_matrix` (shared by all channels).
+
+## river20: front and depth cameras with the clock fix
+
+River16 + tissot v5 1/7; dtb identical to river16. Review (one reviewer per driver, each re-checked
+in a second review): both "safe to try with plan".
+- s5k4h7yx (front): no state_lock, each op takes the driver mutex once, controls use the `__`
+  variants: no self-deadlock. One mode 3264x2448 SGRBG10. Advertised link 600 MHz, register table
+  350 MHz (OP PLL 700 MHz, 4 lanes): settle count 11 instead of 12, may give no frame. Keeping
+  600 MHz avoids the GPLL0_DIV2 entries of csi/vfe clocks (`gcc-msm8953.c:855-856, 1646-1647`).
+  PHY timer 157.5 MHz minimum -> 200 MHz from GPLL0/4. Analogue gain default 0 (dark frame likely).
+- s5k5e9 (depth): state_lock = control-handler lock, no private mutex: no deadlock. One mode
+  2592x1944, 2 lanes, link 480 MHz advertised vs about 438 MHz in its table (settle 12 either way).
+  Default gain 1024 (32x): set 64 before streaming.
+- Both: CAMSS starts stages from the video node toward the sensor and does not unwind on a sensor
+  start failure; no hung-task detector in this config, so timeouts and D-state checks by hand.
