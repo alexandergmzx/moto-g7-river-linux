@@ -246,3 +246,5 @@ Serial: everything on the one phone, 3-4 kernels per session.
 - 2026-12-11: **river9b on the phone: the playback hang is fixed** (q6asm-dai fix; 4+2 files in
   one call and 20 separate starts, no -11). No click in 23 recorded starts at raw 96; stopped
   before the raw-48 click check by a too-short recording ([log](../devices/river/logs/2026-12-11-river9b-audio.txt)).
+- 2026-12-11: **river9b passes** on the rerun: 20 starts at raw 96 and 10 at raw 48, all clean,
+  no click above the line-in noise. A5's "20 play/stop cycles" is met for this kernel.
