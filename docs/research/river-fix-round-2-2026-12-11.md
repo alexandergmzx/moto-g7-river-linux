@@ -107,3 +107,15 @@ in a second review, then a synthesis):
 
 River17c = river17b + tissot v5 patch 1/7 applied unchanged with `git am` (author kept),
 nothing else. Not for upstream from here: the tissot series carries the fix.
+
+## river19 / river19b: the IMU mount matrix
+
+Measured (river18 runs 2-3): upright the chip reads +1 g on Y; flat, screen up, -1 g on Z.
+By the kernel binding (`Documentation/devicetree/bindings/iio/mount-matrix.txt`: screen up
+z = +g, top up y = +g) that is `"-1,0,0; 0,1,0; 0,0,-1"` (river19). The river19 review found that
+iio-sensor-proxy, which Phosh uses, applies the matrix and then calls y > 0 bottom-up, x > 0
+left-up and z > 0 face-up (`orientation.c`, checked in its source; no other inversion in
+`accel-mount-matrix.c` or `drv-iio-poll-accel.c`), so river19 would turn Phosh 180 deg. River19b
+uses `"1,0,0; 0,-1,0; 0,0,-1"` (det +1) for Phosh. Before any upstream dts, this conflict between
+the binding text and iio-sensor-proxy needs Alexander's look at what other upstream phones do.
+The sysfs file is `mount_matrix` (shared by all channels).
