@@ -38,3 +38,20 @@ river-apply-fixes.sh --check: four fixes present.
 
 => D3 passes in substance: the rotation sensor reads 1 g through Linux over bit-banged SPI.
    Open: flat-phone read for axis signs (mount matrix, D4), interrupt GPIO 42.
+
+# Run 2, 2026-12-11: phone flat on the desk, screen up (Alexander placed it)
+Same steps: spi_gpio rc 0 (only spi_gpio, spi_bitbang), st_lsm6dsx_spi rc 0, same three info
+lines, WHO_AM_I accepted. Battery 3.93 V at start. Five reads 0.5 s apart:
+acc -9 663 -16574  gyro -108 -90 50
+acc -15 670 -16574  gyro -107 -88 53
+acc -13 673 -16572  gyro -107 -90 52
+acc -17 672 -16570  gyro -107 -89 53
+acc -16 673 -16566  gyro -107 -90 52
+Accel: x -0.01, y +0.40, z -9.91 m/s^2; magnitude 9.92 m/s^2 (1.01 g). Gyro offsets as run 1.
+ADSP running throughout; rmmod rc 0; no WARN/Oops/BUG/SError; rebooted to Nura's kernel; four fixes present.
+
+=> Screen up gives -1 g on the chip's Z axis: the chip's Z points into the screen, the opposite
+   of the Linux/Android convention (+Z out of the screen, +9.8 lying screen up). Run 1's
+   z = +8.56 therefore means the phone lay screen down then, tilted about 30 deg.
+   A mount matrix must be a rotation, so flipping Z also flips X or Y. One read with the phone
+   standing upright (portrait, top edge up) decides which: then +Y should read about +9.8.
