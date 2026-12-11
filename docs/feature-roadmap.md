@@ -264,3 +264,6 @@ Serial: everything on the one phone, 3-4 kernels per session.
   faced the desk); D5 half (river19b: iio-sensor-proxy sees the accelerometer; Phosh rotation
   needs Alexander) ([cameras](../devices/river/logs/2026-12-11-river20-front-depth.txt),
   [rotation](../devices/river/logs/2026-12-11-river19b-rotation.txt)).
+- 2026-12-11: **river21b, the combined kernel, boots with audio, all three cameras and the IMU up by
+  themselves** and the volume ceiling enforced in the kernel (A5's "normal boot" met). Function
+  tests pending a rerun ([log](../devices/river/logs/2026-12-11-river21b-combined.txt)).

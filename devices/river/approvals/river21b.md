@@ -89,3 +89,11 @@ Any reboot returns to Nura's kernel (RAM boot). Undo the module folder:
 ## 8. Approval
 
 Approved by Alexander on 2026-12-11 in chat: "yes, I approve river21b, run it".
+
+## 9. Run 1 and a proposed amendment (not approved yet)
+
+Run 1 (2026-12-11) stopped after the boot checks: everything came up by itself, but the
+routing was not None at boot, because `alsa-restore.service` restored the mixer state saved at
+the end of earlier sessions (volume 48). Log: [2026-12-11-river21b-combined.txt](../logs/2026-12-11-river21b-combined.txt).
+Proposed for run 2, only with a fresh yes: the boot criterion reads "HPOUT1 Digital Volume reports
+max 120 and a value of at most 120; routing as restored or None"; then steps 4-8 unchanged.

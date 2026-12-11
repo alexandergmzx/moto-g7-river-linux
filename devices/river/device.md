@@ -133,6 +133,7 @@ are floor values, not the phone's limits.
 | 2026-12-11 | river18 under its sheet: **the rotation sensor answers** (LSM6DSM, WHO_AM_I accepted over bit-banged SPI on GPIO 20-23); accelerometer reads 1 g; flat and upright reads give the mount matrix (chip turned 180 deg about Y); ADSP unaffected ([log](logs/2026-12-11-river18-imu.txt)) |
 | 2026-12-11 | river19b Part A: mount matrix in place, iio-sensor-proxy sees the accelerometer ("face-up" lying screen up) ([log](logs/2026-12-11-river19b-rotation.txt)) |
 | 2026-12-11 | river20: **front camera frame** (8 MP, a real scene); depth camera streams correctly sized sensor data (lens on the desk, scene unseen); stopped on an over-broad clock criterion ([log](logs/2026-12-11-river20-front-depth.txt)) |
+| 2026-12-11 | river21b (combined kernel): audio, three cameras and IMU come up by themselves, volume capped at 120 by the kernel; stopped on a criterion: alsa-restore had restored the routing saved by earlier sessions ([log](logs/2026-12-11-river21b-combined.txt)) |
 | 2026-12-09 | Decision: the POCO F5 (marble) leaves the lab; the G7 is the development phone |
 
 ## Backups

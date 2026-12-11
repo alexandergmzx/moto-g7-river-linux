@@ -1,0 +1,33 @@
+# river21b on the phone, 2026-12-11 (sheet devices/river/approvals/river21b.md)
+# Booted from RAM hands-free; battery 3.98 V (64 %) at start (USB plugged).
+# Nothing loaded by hand: the command line blacklists only qcom_stats.
+
+## Boot checks (step 3)
+Audio came up by itself, in order:
+  12.211 madera spi0.0: CS47L35 silicon revision 1
+  12.534 qcom,slim-ngd-ctrl c140000.slim-ngd: SLIM controller Registered
+  12.540 madera-slimbus 1fa:6360:0:0: madera slim: status UP, laddr 0x8a (valid 1)
+  13.013 madera spi0.0: FLL1: Timed out waiting for lock   (the known one at card load)
+  card 0 rivercs47l35; no "QMI wait timeout", no "cannot cap", no "Failed to get logical address".
+devices_deferred: empty. spi0.0/power/control: on.
+HPOUT1 Digital Volume: type INTEGER, min 0, **max 120** (the kernel cap works).
+Remoteprocs (modem, wcnss, adsp) running. 34 audio/camera/IMU modules loaded by udev.
+Cameras: 1-0010 s5k4h7yx, 1-0036 ov12a10, 2-002d s5k5e9 all bound; media-ctl shows all three
+sensor entities (CAMSS graph complete with three cameras for the first time).
+IMU: lsm6dsm_accel and lsm6dsm_gyro, mount_matrix 1, 0, 0; 0, -1, 0; 0, 0, -1.
+PipeWire and WirePlumber active (normal boot). Interrupts: slim-ngd 18 and GPIO 46 0, unchanged
+two minutes later. dmesg: no WARN, Oops, BUG, SError, IOMMU fault (not even the pclk0 warning).
+
+## Criterion FAILED as written: "routing None until set"
+At boot the routing was already on: HPOUT1L/R Input 1 = SLIMRX1/SLIMRX2 (42/43), HPOUT1 Digital
+Switch on,on, HPOUT1 Digital Volume 48,48.
+Cause: Nura's alsa-restore.service (enabled) restores /var/lib/alsa/asound.state at boot and
+stores every card's mixer state at shutdown. The reboots that ended the river9/river9b sessions
+saved state.rivercs47l35 with the session's routing and its last volume (48, river9b run 2 step 9).
+Journal: "alsactl ... failed to import hw:0 use case configuration -2" (no UCM yet, expected).
+Harmless here (48 is far under the ceiling, and the cap clips anything above 120 at load), but the
+sheet's criterion failed, so the session stopped after the boot checks (steps 4-6 not run).
+Rebooted to Nura's kernel; river-apply-fixes.sh --check: four fixes present.
+
+=> The combined kernel boots with audio, three cameras and the IMU all up by themselves, and the
+   volume ceiling is enforced by the kernel. Audio, camera and IMU function tests still to run.
