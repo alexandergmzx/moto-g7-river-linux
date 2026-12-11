@@ -90,3 +90,12 @@ Any reboot returns to Nura's kernel. Undo the module folder: `sudo rm -r /usr/li
 ## 8. Approval
 
 Approved by Alexander on 2026-12-11 in chat: "yes, I approve river22 and river23 part A, run them" (river22 part B only when he says he is at the desk).
+
+## 9. Correction during run 1 (same actions)
+
+`r22-mics.sh` used the control names 'IN1L Mux'/'IN1R Mux'; this kernel calls them
+'IN1L Analog Mux'/'IN1R Analog Mux' (values A/B), so the script stopped at its first setting
+before routing or recording anything. `r22-mics-v2.sh` (sum in `artifacts/SHA256SUMS`) differs
+only in those two names. The script also needs root for its register reads, so it runs as
+`sudo timeout 120 sh /tmp/r22-mics-v2.sh floor`. A PulseAudio daemon auto-started by libpulse
+after PipeWire's sockets were stopped holds only the mixer control device (no PCM); left running.
