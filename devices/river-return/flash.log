@@ -1,0 +1,6 @@
+2026-12-11 t+0m00s plan=a88e631757239f4521c331ec62a64540d11a47b2f6c800ffa111ccad5c6d9cbe step=0 start river-return at stage 1 -
+2026-12-11 t+0m02s plan=a88e631757239f4521c331ec62a64540d11a47b2f6c800ffa111ccad5c6d9cbe step=1 fastboot flash dtbo_a river/dtbo-motorola-river.img OK
+2026-12-11 t+0m04s plan=a88e631757239f4521c331ec62a64540d11a47b2f6c800ffa111ccad5c6d9cbe step=2 fastboot flash boot_a river/20261207-1652-nura-v26.12-phosh-qcom-msm8953-lk2nd.img OK
+2026-12-11 t+0m06s plan=a88e631757239f4521c331ec62a64540d11a47b2f6c800ffa111ccad5c6d9cbe step=3 fastboot reboot OK
+2026-12-11 t+6m53s plan=a88e631757239f4521c331ec62a64540d11a47b2f6c800ffa111ccad5c6d9cbe step=4 fastboot flash userdata river/restore/20261211-nura-river-restore.img OK
+2026-12-11 t+6m54s plan=a88e631757239f4521c331ec62a64540d11a47b2f6c800ffa111ccad5c6d9cbe step=5 fastboot reboot OK
