@@ -134,6 +134,7 @@ are floor values, not the phone's limits.
 | 2026-12-11 | river19b Part A: mount matrix in place, iio-sensor-proxy sees the accelerometer ("face-up" lying screen up) ([log](logs/2026-12-11-river19b-rotation.txt)) |
 | 2026-12-11 | river20: **front camera frame** (8 MP, a real scene); depth camera streams correctly sized sensor data (lens on the desk, scene unseen); stopped on an over-broad clock criterion ([log](logs/2026-12-11-river20-front-depth.txt)) |
 | 2026-12-11 | river21b (combined kernel): audio, three cameras and IMU come up by themselves, volume capped at 120 by the kernel; run 2: **audio, main and front camera captures and the rotation sensor all pass on the one kernel** ([log](logs/2026-12-11-river21b-combined.txt)) |
+| 2026-12-11 | Installed with a yes: the headphone UCM2 profile (`/usr/share/alsa/ucm2/Motorola/river`, `conf.d/river`) and `user` added to group `video` ([fixes](fixes/README.md)) |
 | 2026-12-09 | Decision: the POCO F5 (marble) leaves the lab; the G7 is the development phone |
 
 ## Backups
