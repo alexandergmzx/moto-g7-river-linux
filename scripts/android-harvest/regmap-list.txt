@@ -84,6 +84,6 @@ trace i2c:i2c_write addr == 0x40 || addr == 0x5a || addr == 0x5b || addr == 0x75
 # The charger driver's own register reads on PMI632 slave 2 below the QG block (charger,
 # Type-C, misc): what stock reads and gets back while the PC cable is out (wall charger, OTG),
 # when the kit cannot read anything itself. Passive: these are the driver's reads, not the
-# kit's. The map name "0-02" is the 4.9 SPMI device name (*inferred*; a filter that does not
+# kit's. The map name "spmi0-02" is the debugfs name seen on the phone (2026-12-12); a filter that does not
 # apply leaves the event off, see hv_trace_start).
-trace regmap:regmap_reg_read name == "0-02" && reg < 0x1700
+trace regmap:regmap_reg_read name == "spmi0-02" && reg < 0x1700

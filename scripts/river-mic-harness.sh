@@ -253,7 +253,8 @@ say "unit $unit started"
 
 last=
 gone_note=
-read_status() { rsh 15 "cat '$RUN_BASE/$runid/status' 2>/dev/null"; }
+# rc != 0 only when ssh itself failed: a missing status file is an empty answer, not a failure
+read_status() { rsh 15 "cat '$RUN_BASE/$runid/status' 2>/dev/null; true"; }
 final_rc() { # status line -> 0 DONE, 2 FAIL, 1 other
 	case $1 in
 	state=DONE*) return 0 ;;
