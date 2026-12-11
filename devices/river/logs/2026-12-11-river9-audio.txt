@@ -50,3 +50,17 @@ CS47L35, with the new Madera SLIMbus glue and the river machine driver. The code
 to the SLIMbus clock while a stream runs. What remains for first sound is the analog output
 (M2 tone and M3 on HPOUT1), which waits for the 3.5 mm line-in cable.
 GPIO 46 has not fired in any of this (no event that would raise it); M4 stays gated.
+
+## M2 analog: tone generator -> HPOUT1 at -64 dB total, recorded on the PC line-in
+PC: Realtek ALCS1200A rear Line In (blue), port analog-input-linein, source volume set to its
+unity point (Base Volume, 10 %); parecord 48 kHz stereo. Baseline with the phone silent:
+-67 dBFS RMS (dominated by 2-10 Hz hum).
+Phone: HPOUT1L/R Input 1 Volume 0 (-32 dB), HPOUT1 Digital Volume 64,64 (-32 dB), Digital Switch
+on; a capture stream held the SLIMbus clock (FLL1 locked, 1881=0100); tone routed for 5 s.
+wavcheck: 1000.0 Hz is the dominant frequency only in the tone-on seconds, both channels, but
+broadband RMS -64 dBFS vs -67 baseline: the sheet's criterion (>= 10 dB above baseline RMS)
+FAILS. Narrow band 1 kHz +-20 Hz: baseline -92, before -86.5, tone on -70.3, after -85.4 dBFS
+(both channels equal): the tone is 15-22 dB above background in its band.
+=> Analog output works on both channels; the written criterion was too strict for a -64 dB tone
+   against broadband hum. Stopped here per the approval rule (failed pass criterion); asked
+   Alexander for a fresh yes to continue with a narrow-band criterion. GPIO 46 still 0.
