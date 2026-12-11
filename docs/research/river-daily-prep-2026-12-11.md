@@ -67,3 +67,15 @@ reviewer (all three "safe to try with plan", no blockers). Raw results:
 - Test plan: read-only checks on Nura first (versions, `id`, `/dev/dma_heap` and `/dev/udmabuf`
   permissions, `cam -l` = 0), then under a sheet `cam -l`, properties, 30 frames, one RGB888 frame
   per camera at a reduced size, as the user, everything under `timeout`.
+
+### Read-only checks on Nura (2026-12-11, SSH, Nura's kernel)
+
+- libcamera 0.8.0-r2 (Alpine v3.25 community); `snapshot`, `pipewire-spa-libcamera`,
+  `libcamera-ipa` installed (IPA modules: mali-c55, rkisp1, softisp); Megapixels not installed;
+  libcamera links EGL/GLES (GPU debayer available). `cam -l` lists no camera (as expected here).
+- **`user` is not in group `video`** (groups: wheel, netdev, plugdev, feedbackd, user).
+  `/dev/udmabuf` is `root:video 0660`; `/dev/dma_heap/default_cma_region` and `reserved` are
+  `root:root 0600`. As the user, the software ISP therefore has no buffer source (camera nodes
+  themselves may still open through logind's uaccess ACLs on the active seat); as root it would
+  take the 32 MiB CMA region. Fix to decide (an installed-system change, needs a yes):
+  `sudo adduser user video` (undo `sudo deluser user video`), then log out and in.
