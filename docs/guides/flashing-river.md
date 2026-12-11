@@ -119,4 +119,5 @@ is in `devices/river/private.md`).
 - Flash anything from lk2nd other than `userdata` (and `boot_a`/`dtbo_a` from Motorola
   fastboot). lk2nd does not protect `persist`, `modemst1`, `modemst2`, `fsg_*`, `modem_*`,
   `sbl1_*`, `aboot_*`, `tz_*`, `rpm_*` or the GPT.
-- Run `fastboot -w`, `erase` or `format`.
+- Run `fastboot -w` or `format`. `erase` only as `erase userdata` in Motorola's fastboot for the
+  Android trip (`devices/river-android/flash.conf`), with its own yes.

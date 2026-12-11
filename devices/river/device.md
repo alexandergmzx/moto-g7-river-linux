@@ -148,6 +148,9 @@ are floor values, not the phone's limits.
 | `2026-12-10-fetch` | `scripts/backup-modem.sh river` from lk2nd fastboot, after the first Nura boot | 58 partitions, 495 MB: everything except `userdata`, `system_*`, `vendor_*`, `oem_*`. Each read twice and identical; `persist` passes `e2fsck -fn`. |
 
 | `2026-12-10-rootfs` | `sudo tar --one-file-system` of `/` and `/boot` over SSH, zstd on the desktop, before the first self-built kernel | 1.59 GB, 145,561 entries, reads back end to end. File-level, taken from the running system: for restoring files, not a partition image. Holds the home folder and network secrets: keep it private. |
+| `2026-12-11-stock-vendor-oem` | `sudo dd` of `vendor_a`, `oem_a`, `system_a` over SSH from Nura (read-only), each sum equal to the one taken on the phone (twice) | Stock QPUS30.52-16-2-13 system/vendor/oem: Motorola's shipped audio, touch and haptics modules, mixer files, firmware; the answer key for the Linux drivers |
+| `2026-12-11-rootfs` | as `2026-12-10-rootfs`, before the Android trip | 1.97 GB zstd, 169,379 entries (equal to `find -xdev` on the phone); restore source |
+| `2026-12-11-restore-image` | built on the desktop (fakeroot, `mke2fs -d`) from the -sshd image's layout and the rootfs copy above | `20261211-nura-river-restore.img`, 10.2 GB, same UUIDs; `e2fsck` clean; flashed to `userdata` by `devices/river-return/flash.conf` |
 
 Truly empty on this phone: `boot_a` past lk2nd, `carrier`, `devinfo`, `dpo`, `fsc`, `metadata`,
 `mota`, `msadp`, `padA`, `ssd`, `syscfg`, `vbmeta_a`, `vbmeta_b`. Slot b holds firmware

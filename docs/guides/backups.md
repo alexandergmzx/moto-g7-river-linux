@@ -85,7 +85,7 @@ still stock Android. Nura's `rmtfs` runs read-only (`-r`), so the first boot did
 
 | What you see | Cause | What to do |
 | --- | --- | --- |
-| `ERROR: no '\| Serial \| ... \|' row in device.md` | The serial moved to `private.md` on 2026-12-10; the script still reads it from `device.md` | Until the script reads `private.md`, it cannot run. Do not put the serial back into `device.md` |
+| `ERROR: no '\| Serial \| ... \|' row in device.md` | Old message, fixed on 2026-12-10 | The script reads `- Serial:` from `private.md` (`scripts/backup-modem.sh`, lines 25-28) |
 | `ERROR: expected exactly one fastboot device, found 0` (or 2) | Phone not in a fastboot mode, or a second phone attached | Enter lk2nd fastboot; unplug other phones |
 | `ERROR: this fastboot does not offer fetch (no max-fetch-size)` | Phone is in Motorola fastboot | Reboot, Volume Down only while lk2nd starts |
 | `ERROR: <part>: the two reads differ` | USB error, or the partition changed between reads | Re-run into a new folder; if it repeats, stop and investigate |
