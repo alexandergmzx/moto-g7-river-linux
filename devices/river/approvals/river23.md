@@ -70,4 +70,4 @@ Any reboot returns to Nura's kernel. Undo the module folder: `sudo rm -r /usr/li
 
 ## 8. Approval
 
-Not yet approved.
+Approved by Alexander on 2026-12-11 in chat: "yes, I approve river22 and river23 part A, run them".
