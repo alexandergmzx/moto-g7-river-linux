@@ -124,6 +124,7 @@ are floor values, not the phone's limits.
 | 2026-12-10 evening | river5 booted from RAM: spi_7 (GPIO 135-138) probes from Linux, no reset ([log](logs/2026-12-10-river5-spi7-bus.txt)) |
 | 2026-12-10 evening | river6 booted from RAM: SLIMbus controller up, talks to the ADSP; the CS47L35 codec answers on SLIMbus (logical address 0x8a) ([log](logs/2026-12-10-river6-slimbus.txt)) |
 | 2026-12-11 | river9 under its approval sheet: codec over SPI, SLIMbus, sound card; tone capture and playback loopback pass ([log](logs/2026-12-11-river9-audio.txt)) |
+| 2026-12-11 | Packages installed with Alexander's yes: `v4l-utils` 1.32.0-r1 (with `v4l-utils-libs`), `libcamera-tools` (with `gtest`), for camera tests (`media-ctl`, `v4l2-ctl`, `cam`) |
 | 2026-12-09 | Decision: the POCO F5 (marble) leaves the lab; the G7 is the development phone |
 
 ## Backups
