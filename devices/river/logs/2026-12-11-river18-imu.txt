@@ -55,3 +55,27 @@ ADSP running throughout; rmmod rc 0; no WARN/Oops/BUG/SError; rebooted to Nura's
    z = +8.56 therefore means the phone lay screen down then, tilted about 30 deg.
    A mount matrix must be a rotation, so flipping Z also flips X or Y. One read with the phone
    standing upright (portrait, top edge up) decides which: then +Y should read about +9.8.
+
+# Run 3, 2026-12-11: phone upright in portrait, top edge up (Alexander placed it)
+Same steps and results (spi_gpio only with spi_bitbang; st_lsm6dsx_spi bound; ADSP running;
+rmmod rc 0; no WARN/Oops/BUG/SError). Battery 3.87 V at start. Five reads 0.5 s apart:
+acc -329 16609 -87  gyro -107 -91 63
+acc -303 16611 -66  gyro -111 -90 94
+acc -279 16607 -59  gyro -109 -89 50
+acc -287 16614 -65  gyro -107 -88 128
+acc -136 16614 -52  gyro -101 -91 101
+Accel: x -0.16, y +9.94, z -0.04 m/s^2 (1.01 g). Rebooted to Nura's kernel; four fixes present.
+
+## Axes (runs 2 and 3)
+- Top edge up: chip +Y = +1 g, so the chip's Y matches the phone's Y (toward the top edge).
+- Screen up: chip Z = -1 g, so the chip's Z points into the screen (inverted).
+- A sensor's axes form a right-handed set, so with Y kept and Z inverted, X is inverted too:
+  the chip is turned 180 deg about Y. Phone axes from chip axes: x = -x_chip, y = y_chip,
+  z = -z_chip. Device-tree form for the IMU node (applies to accel and gyro):
+    mount-matrix = "-1", "0", "0",
+                   "0", "1", "0",
+                   "0", "0", "-1";
+  Check of run 1 (screen down, tilted): chip x -4.93, z +8.56 -> phone x +4.93, z -8.56,
+  i.e. screen down with the right edge raised about 30 deg: consistent.
+=> D4's mount matrix is known. Next: a kernel with it plus the interrupt line, then
+   iio-sensor-proxy for screen rotation (D5).

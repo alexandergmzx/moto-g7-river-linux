@@ -257,3 +257,6 @@ Serial: everything on the one phone, 3-4 kernels per session.
 - 2026-12-11: **D3 passes in substance**: river18 reads the LSM6DSM over spi-gpio (WHO_AM_I
   accepted, 1.007 g total, gyro offsets under 1 deg/s); the phone was tilted, so axis signs
   still need one flat read ([log](../devices/river/logs/2026-12-11-river18-imu.txt)).
+- 2026-12-11: D4's mount matrix found from two reads Alexander set up (flat, upright): the IMU
+  chip is turned 180 deg about Y, `mount-matrix = "-1","0","0", "0","1","0", "0","0","-1"`
+  ([log](../devices/river/logs/2026-12-11-river18-imu.txt)).
