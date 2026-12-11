@@ -1,0 +1,13 @@
+# River: camera kernels under approved sheets (river12, river13, river16)
+# 2026-12-11. Approval sheets devices/river/approvals/river{12,13,16}.md. Booted from RAM
+# hands-free; module folders checked against artifacts/SHA256SUMS before unpacking.
+
+## river12 (7.1.3-river12-g1195dad63f45): camera platform, no sensors: PASS
+Booted; up 31 s, 0 failed units.
+qcom_camss and i2c_qcom_cci loaded; "platform 1b00020.camss: Adding to iommu group 1"; no
+CCI reset timeout, no camss/csid/csiphy/vfe error, no Oops.
+Two Qualcomm-CCI I2C adapters.
+media-ctl -p: driver qcom-camss, model "Qualcomm Camera Subsystem", driver version 7.1.3;
+entities msm_csiphy0-2, msm_csid0-2, msm_ispif0-3, msm_vfe0/1_rdi0-2 with msm_vfe0/1_video0-2.
+/sys/class/video4linux also lists qcom-venus-encoder and qcom-venus-decoder.
+Display connected, touch IRQ present, Wi-Fi up.
