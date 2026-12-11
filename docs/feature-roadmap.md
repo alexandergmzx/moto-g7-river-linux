@@ -251,3 +251,6 @@ Serial: everything on the one phone, 3-4 kernels per session.
 - 2026-12-11: **B4 partly**: river17b on the phone, the main camera OV12A10 is identified, binds and
   links; the first frame fails at stream start (CSIPHY1 timer clock stuck off)
   ([log](../devices/river/logs/2026-12-11-river17b-main-camera.txt)). Under investigation.
+- 2026-12-11: **B4 passes at 720p: first camera frame** (river17c, the main camera, after the
+  tissot PHY-timer clock fix) ([log](../devices/river/logs/2026-12-11-river17c-main-camera.txt)).
+  The same fix covers CSIPHY0 and CSIPHY2, so the front and depth cameras should stream too.
