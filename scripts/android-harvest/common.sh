@@ -133,7 +133,10 @@ hv_guard() {
   fi
   # dumpsys with one argument at most ("dumpsys battery set ...", "batterystats --reset" change state)
   t="$(sed -E 's/[0-9]?[<>]>?&?[^[:space:];&|)]*//g' <<<"$c")"
-  if [[ $t =~ (^|[^a-z_])dumpsys([[:space:]]+[^[:space:];&|]+){2,} ]]; then
+  # only where dumpsys starts a command (line start, after ; & | ( or then/do/else), not a
+  # word in a list such as the readiness probe's tool names
+  local re_dumpsys='(^|[;&|(]|(^|[[:space:]])(then|do|else))[[:space:]]*dumpsys([[:space:]]+[^[:space:];&|]+){2,}'
+  if [[ $t =~ $re_dumpsys ]]; then
     echo "refused (dumpsys with more than one argument): $c"; return 1
   fi
   # cd only into <debugfs>/regmap, and never in a command that touches a registers file

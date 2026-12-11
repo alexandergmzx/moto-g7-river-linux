@@ -54,6 +54,7 @@ echo "guard"
   HV_TRACE=/sys/kernel/tracing
   n=0
   for c in 'cat /sys/kernel/debug/gpio' 'cat /d/gpio' 'cat /sys/kernel/debug/pinctrl/1000000.pinctrl/pinconf-pins' \
+           'dumpsys battery set level 5' 'echo x; dumpsys battery unplug' 'if true; then dumpsys battery set level 5; fi' 'x=$(dumpsys battery unplug)' \
            'i2cdetect -y 1' 'i2cget -y 1 0x5b 0x02' 'devmem 0x1000' 'echo 1 > /sys/class/leds/vibrator/activate' \
            'cat /sys/class/leds/vibrator/f0' 'reboot' 'setprop a b' 'rm -rf /data/x' 'dd if=/dev/zero of=/sdcard/x' \
            'echo 0 > /sys/kernel/debug/regmap/0-02/registers' 'cat /sys/kernel/debug/regmap/0-02/registers' \
@@ -74,11 +75,12 @@ echo "guard"
            'dd if=/sys/kernel/debug/regmap/0-02/registers bs=9 count=1 2>/dev/null' \
            'ls -l /dev/block/bootdevice/by-name/' 'ls -l /sys/class/leds/vibrator/' \
            'cat /sys/class/leds/*flash*/brightness' 'tar -cf - -C /sys/firmware/devicetree base' \
-           'echo "harvest-ps x" >> /sys/kernel/tracing/instances/harvest/trace_marker'; do
+           'echo "harvest-ps x" >> /sys/kernel/tracing/instances/harvest/trace_marker' \
+           'for t in dd getevent dumpsys logcat getprop sm; do command -v $t >/dev/null 2>&1 && echo ok:tool-$t || echo missing:tool-$t; done'; do
     hv_guard "$c" >/dev/null || { echo "  FAIL guard refused: $c"; n=$((n + 1)); }
   done
   exit $n
-) && ok "guard refuses 38 forbidden commands (quoted, recursive, globbed variants too) and passes 15 allowed ones" || bad "guard unit tests (see above)"
+) && ok "guard refuses 42 forbidden commands (quoted, recursive, globbed variants too) and passes 16 allowed ones" || bad "guard unit tests (see above)"
 
 for sh in "${shells[@]}"; do
   export HV_TEST_SH="$sh"
