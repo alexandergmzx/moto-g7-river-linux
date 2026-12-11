@@ -140,6 +140,7 @@ are floor values, not the phone's limits.
 | 2026-12-11 | river23 part A: **the loudspeaker amplifier answers** (CS35L41 rev B0), boost configured to Motorola's parts, caps in place, nothing routed ([log](logs/2026-12-11-river23-amp-probe.txt)) |
 | 2026-12-11 | river23 part B with Alexander: **first loudspeaker sound** (CS35L41, no firmware), clean, at the kernel cap; quiet as expected at -20 dBFS ([log](logs/2026-12-11-river23-first-sound.txt)) |
 | 2026-12-12 | Android trip go/no-go, read only: Motorola fastboot `slot-successful:_a` Yes, `slot-bootable:_a` Yes, `slot-retry-count:_a` 6, `slot-successful:_b` No, `slot-retry-count:_b` 0, `max-download-size` 512 MB; lk2nd `max-download-size`/`max-fetch-size` 0x1fe00000. Partition backup `2026-12-12-fetch` |
+| 2026-12-11 | **Left Nura for stock Android** (plan `devices/river-android`): `erase userdata` OKAY (run first, by hand, while flash.sh had refused on a size-parsing bug: Motorola pads `partition-size` to 16 hex digits; fixed in `scripts/lib.sh`, test added); then `dtbo_a` and `boot_a` <- stock QPUS30.52-16-2-13 (OKAY; "Image signed with key bad key" is the unlocked-bootloader note); `current-slot` a; reboot into Android's first boot. Way back: `devices/river-return` with the restore image |
 | 2026-12-09 | Decision: the POCO F5 (marble) leaves the lab; the G7 is the development phone |
 
 ## Backups
