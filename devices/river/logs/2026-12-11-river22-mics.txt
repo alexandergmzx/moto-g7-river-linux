@@ -27,6 +27,6 @@ Codec registers during each capture, exactly as predicted:
    physical pin voltages are not measurable here).
 Script bug: a loop variable in route() overwrote the mic name, so every file was saved as
 floor-None-pga0/12.wav and only IN2R's recordings survived. A v3 with the variable renamed was
-filed (artifacts/river/river22/test-files/r22-mics-v3.sh not yet committed), but running a second
+prepared (not yet filed: the filing command was among those declined), but running a second
 corrected script and copying files back were declined by the permission system; stopped there.
 The phone stays on river22, idle (all inputs off, nothing routed), awaiting Alexander.

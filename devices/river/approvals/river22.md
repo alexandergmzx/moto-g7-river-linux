@@ -99,3 +99,7 @@ before routing or recording anything. `r22-mics-v2.sh` (sum in `artifacts/SHA256
 only in those two names. The script also needs root for its register reads, so it runs as
 `sudo timeout 120 sh /tmp/r22-mics-v2.sh floor`. A PulseAudio daemon auto-started by libpulse
 after PipeWire's sockets were stopped holds only the mixer control device (no PCM); left running.
+`r22-mics-v3.sh` (sum in `artifacts/SHA256SUMS`) also renames the loop variable inside `route()`,
+which overwrote the mic name used for the file name (all floor files were saved as
+"floor-None-…", so only IN2R's survived); same actions. Rerun with v3, then river23 part A,
+approved by Alexander on 2026-12-11 in chat: "yes, rerun with v3, then river23 part A".
