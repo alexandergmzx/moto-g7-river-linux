@@ -137,6 +137,12 @@ Kconfig facts at `v7.1.3-r0` (checked 2026-12-10, against the phone's `/proc/con
 Set `LOCALVERSION` so the new kernel cannot be confused with Nura's (`-river1`); its
 modules then install to their own `/lib/modules/` folder and leave Nura's alone.
 
+Since 2026-12-11 one command does all of it: `scripts/river-build-test-kernel.sh <worktree>
+-riverNN <out-dir> [--blacklist mod,...] [-- <scripts/config args>]` builds from Nura's config,
+installs stripped modules, packs the root-owned module archive and makes the RAM boot image
+from the copy of the phone's initramfs in `artifacts/river/nura/` (checked against its sum).
+Rebuilding river12 with it gave a byte-identical device tree and configuration.
+
 ## 5. Boot from RAM (verified 2026-12-10)
 
 lk2nd starts an Android boot image from RAM with `fastboot boot`; no partition is written.
