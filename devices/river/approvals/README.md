@@ -1,7 +1,7 @@
 # Approval sheets for test kernels (river)
 
-**Status: proposed 2026-12-10, not in force until Alexander approves the wording below and it
-is added to the local rules file.** Until then every boot and module load still needs his yes per command.
+**Status: in force since 2026-12-11.** Alexander approved the wording below as written ("Approve as
+written", 2026-12-11); it is in the local rules file (safety rules, git-ignored).
 
 Why: Alexander wants most work to run unattended ([feature roadmap](../../../docs/feature-roadmap.md),
 Step 0). Under "a yes covers that one command only", test kernels can be prepared unattended, but

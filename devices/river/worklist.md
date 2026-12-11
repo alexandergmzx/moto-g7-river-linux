@@ -31,7 +31,9 @@ driver) · **n/a** (not feasible or no hardware).
   from Linux without any fault ([log](logs/2026-12-10-river5-spi7-bus.txt)).** GPIO 0-3 stay off limits. (Earlier note: not tested on the phone ([audio/haptics research](../../docs/research/river-audio-haptics-2026-12-10.md)). Test it alone first: the bus
   without any device, from RAM, nothing else new in that kernel. Never touch GPIO 0-3.
 - Every write to the phone (files on its system, `/boot`, modules) is shown first and needs a
-  yes; partitions only through `scripts/flash.sh`.
+  yes; partitions only through `scripts/flash.sh`. Since 2026-12-11 a test kernel can be approved
+  as a whole through an approval sheet ([approvals/](approvals/README.md)); the sheet lists what
+  it covers, and charging, partitions, system files and the speaker stay outside any sheet.
 - Keep the stock files (`.orig`) and the backup (`backups/river/2026-12-10-fetch/`, copy it
   to a second disk).
 
