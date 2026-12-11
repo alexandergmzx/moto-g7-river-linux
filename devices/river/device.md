@@ -131,6 +131,8 @@ are floor values, not the phone's limits.
 | 2026-12-11 | river17b under its sheet: the main camera OV12A10 binds, links to CSIPHY1 and takes its 720p format; streaming fails (CSIPHY1 timer clock stuck off, EBUSY), stopped and back on Nura's kernel ([log](logs/2026-12-11-river17b-main-camera.txt)) |
 | 2026-12-11 | river17c under its sheet: **first camera frame**: the main camera OV12A10 streams 720p RAW10 after the tissot PHY-timer clock fix ([log](logs/2026-12-11-river17c-main-camera.txt)) |
 | 2026-12-11 | river18 under its sheet: **the rotation sensor answers** (LSM6DSM, WHO_AM_I accepted over bit-banged SPI on GPIO 20-23); accelerometer reads 1 g; flat and upright reads give the mount matrix (chip turned 180 deg about Y); ADSP unaffected ([log](logs/2026-12-11-river18-imu.txt)) |
+| 2026-12-11 | river19b Part A: mount matrix in place, iio-sensor-proxy sees the accelerometer ("face-up" lying screen up) ([log](logs/2026-12-11-river19b-rotation.txt)) |
+| 2026-12-11 | river20: **front camera frame** (8 MP, a real scene); depth camera streams correctly sized sensor data (lens on the desk, scene unseen); stopped on an over-broad clock criterion ([log](logs/2026-12-11-river20-front-depth.txt)) |
 | 2026-12-09 | Decision: the POCO F5 (marble) leaves the lab; the G7 is the development phone |
 
 ## Backups
@@ -173,8 +175,8 @@ change nothing installed. Plans: [feature roadmap](../../docs/feature-roadmap.md
 | Bluetooth | Works | Controller up (`hci0`); pairing untested | |
 | USB OTG | | Untested | |
 | Volume and Power keys | Works | Registered; volume keys untested in Phosh | |
-| Cameras | Works | None | Camera platform comes up (river12); front S5K4H7 and depth S5K5E9 answer (river13, river16); **the main camera OV12A10 takes 720p frames** (river17c, after the PHY-timer clock fix; [log](logs/2026-12-11-river17c-main-camera.txt)). Not yet: front and depth frames, colour tuning, a camera app |
-| Accelerometer, gyroscope, magnetometer, light, proximity | Works | None (no device-tree nodes; river has no sensor hub, the chips sit on SSC buses) | **Accelerometer and gyroscope work** (LSM6DSM over bit-banged SPI, river18; mount matrix measured, [log](logs/2026-12-11-river18-imu.txt)). Not yet: screen rotation in Phosh (river19), magnetometer, light, proximity |
+| Cameras | Works | None | Camera platform comes up (river12); front S5K4H7 and depth S5K5E9 answer (river13, river16); **all three cameras stream**: the main OV12A10 at 720p (river17c) and the front S5K4H7 at 8 MP (river20) show real scenes; the depth S5K5E9 delivers sensor data, scene not yet seen ([log](logs/2026-12-11-river20-front-depth.txt)). Not yet: colour and orientation check, a camera app |
+| Accelerometer, gyroscope, magnetometer, light, proximity | Works | None (no device-tree nodes; river has no sensor hub, the chips sit on SSC buses) | **Accelerometer and gyroscope work** (LSM6DSM over bit-banged SPI, river18; mount matrix measured, [log](logs/2026-12-11-river18-imu.txt)). iio-sensor-proxy sees it (river19b). Not yet: Phosh rotating (needs Alexander), magnetometer, light, proximity |
 | Fingerprint, NFC, IR, FM radio | Fingerprint works | Not feasible or no hardware (see worklist, Closed) | |
 
 ## Images

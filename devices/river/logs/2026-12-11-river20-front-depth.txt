@@ -1,0 +1,41 @@
+# river20 on the phone, 2026-12-11 (sheet devices/river/approvals/river20.md)
+# Booted from RAM hands-free; battery 3.93 V at start, 3.98 V at end (USB plugged).
+# The phone lay flat, screen up: the front camera faced the room above, the rear (depth) the desk.
+
+Baseline: 7.1.3-river20-g052e7e822545; no sensor driver; vreg_cam_front_wide_vana_2p8, L22, L23 off.
+modprobe s5k4h7yx rc 0 (bound 1-0010, silent as usual); modprobe s5k5e9 rc 0 ("Detected s5k5e9
+sensor", bound 2-002d). media-ctl -p rc 0: "s5k4h7yx 1-0010" -> msm_csiphy2, "s5k5e9 2-002d" ->
+msm_csiphy0, both [ENABLED,IMMUTABLE]. No process held the media nodes (fuser).
+
+## Front camera S5K4H7: PASS (first front-camera frame)
+Links csiphy2 -> csid0 -> ispif0 -> vfe0_rdi0 rc 0; SGRBG10_1X10/3264x2448 on all pads rc 0;
+video0 pgAA 3264x2448, bytes per line 4080, image 9,987,840. Sensor: link 600 MHz, pixel rate
+619.2 M, exposure 1608, analogue_gain 0, vblank 506.
+Capture rc 0, 9,987,840 bytes, no kernel message.
+Clocks after: csi2phytimer_clk_src gpll0 199,999,951; csi0_clk_src gpll0 199,999,951; vfe0_clk_src
+gpll0 133,333,300 (as the review computed). Supplies off afterwards (use 0).
+One ps line showed a kworker in D state; five checks over 5 s showed only momentary D states of
+different kworkers and that pid idle again: no hang.
+Frame (raw10-to-png.py, GRBG): R mean 113, G 148, B 134 (10-bit), 1.65 % clipped (a bright light
+stripe), 0.00 % at black. Viewed: a sharp, plausible scene above the phone (a dark box or shelf,
+cables, a textured surface, a bright light stripe). The settle-count worry of the review did not
+show. Frame kept out of git; colour order and orientation not yet checked.
+
+## Depth camera S5K5E9: data path works; criterion as written FAILED (clock source); content unseen
+Unlink csiphy2 -> csid0 rc 0; link csiphy0 -> csid0 rc 0; SGRBG10_1X10/2592x1944 on all pads rc 0;
+analogue_gain 64 (from 1024) rc 0; video0 pgAA 2592x1944, bytes per line 3240, image 6,298,560.
+Capture rc 0, 6,298,560 bytes, no kernel message, no D-state task.
+Clocks after: csi0phytimer_clk_src gpll0 199,999,951; csi0_clk_src gpll0 199,999,951;
+vfe0_clk_src **gpll0_early_div 49,999,987** (the depth review predicted about 50 MHz; the sheet's
+blanket rule "no camera clock on gpll0_early_div" came from the front review and was too broad:
+the VFE's GPLL0/2 entry works, the frame arrived). Still a failed criterion as written: stopped
+there; the only remaining steps were unloading and the reboot. gcc_camss_mclk2_clk enable 0;
+supplies off after modprobe -r.
+Frame: mean 64.1 = black level in all channels, 66 % at or below black, max 222, no clipping;
+contrast-stretched it is even sensor noise with no structure: real sensor data, but the lens
+faced the desk. A capture with the back of the phone facing a lit scene is still needed.
+
+modprobe -r s5k4h7yx s5k5e9 rc 0. dmesg: only the known pclk0 boot warnings. Rebooted to
+Nura's kernel; four fixes present.
+=> All three cameras now stream. Main and front show real scenes; the depth camera delivers
+   correctly sized sensor data, scene not yet seen.

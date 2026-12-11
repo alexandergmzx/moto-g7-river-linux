@@ -260,3 +260,7 @@ Serial: everything on the one phone, 3-4 kernels per session.
 - 2026-12-11: D4's mount matrix found from two reads Alexander set up (flat, upright): the IMU
   chip is turned 180 deg about Y, `mount-matrix = "-1","0","0", "0","1","0", "0","0","-1"`
   ([log](../devices/river/logs/2026-12-11-river18-imu.txt)).
+- 2026-12-11: **B2 passes (front camera frame, 8 MP)**, B3 nearly (depth camera streams, its lens
+  faced the desk); D5 half (river19b: iio-sensor-proxy sees the accelerometer; Phosh rotation
+  needs Alexander) ([cameras](../devices/river/logs/2026-12-11-river20-front-depth.txt),
+  [rotation](../devices/river/logs/2026-12-11-river19b-rotation.txt)).

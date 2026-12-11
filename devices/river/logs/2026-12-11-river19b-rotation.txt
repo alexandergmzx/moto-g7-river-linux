@@ -1,0 +1,17 @@
+# river19b on the phone, 2026-12-11 (sheet devices/river/approvals/river19b.md), Part A only
+# Booted from RAM hands-free; battery 3.98 V at start and end (USB plugged).
+
+modprobe spi_gpio rc 0 (spi_gpio, spi_bitbang only); modprobe st_lsm6dsx_spi rc 0 (dummy vdd/vddio
+lines only; no "mounting matrix not found" any more).
+mount_matrix, lsm6dsm_accel: 1, 0, 0; 0, -1, 0; 0, 0, -1   (as built)
+mount_matrix, lsm6dsm_gyro:  1, 0, 0; 0, -1, 0; 0, 0, -1
+Raw accel (phone flat, screen up): 53 680 -16553 (as river18 run 2).
+iio-sensor-proxy started by udev on its own. Its journal: "Could not find trigger name",
+"Unable to enable ring buffer" (no interrupt: it falls back to polling, as expected).
+D-Bus properties: HasAccelerometer true, AccelerometerOrientation 'undefined' (flat: correct),
+AccelerometerTilt 'face-up' (correct for screen up, so the Z sign is right for iio-sensor-proxy).
+monitor-sensor over SSH: "Sensor claim not allowed" (polkit: an SSH session is not the active
+seat; Phosh in Alexander's session can claim).
+systemctl stop iio-sensor-proxy; rmmod rc 0; ADSP running throughout; dmesg: only the known pclk0
+boot warnings. Rebooted to Nura's kernel; four fixes present.
+=> Part A passes. Part B (Phosh rotating while Alexander turns the phone) waits for him.
