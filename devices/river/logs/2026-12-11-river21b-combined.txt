@@ -31,3 +31,57 @@ Rebooted to Nura's kernel; river-apply-fixes.sh --check: four fixes present.
 
 => The combined kernel boots with audio, three cameras and the IMU all up by themselves, and the
    volume ceiling is enforced by the kernel. Audio, camera and IMU function tests still to run.
+
+# Run 2 (amended boot criterion; approved "yes, rerun river21b with the reworded check")
+Battery 3.98 V at start and end. Boot checks as run 1: silicon revision 1 (11.89 s), laddr 0x8a and
+"SLIM controller Registered" (12.41 s), no QMI timeout, devices_deferred empty, power/control on,
+HPOUT1 Digital Volume max 120, value 48 (restored), remoteprocs running, three sensors bound,
+mount_matrix as built. PASS under the amended criterion.
+
+## Audio (PipeWire, WirePlumber, feedbackd stopped; volume 96 read back; routing as river9b): PASS
+Four 2 s tones in one aplay call: rc 0, -11 count 0.
+file multi.wav: 48000 Hz, 2 ch, 12.29 s; band 997 +- 20 Hz, windows 50 ms
+ch0: baseline band -92.9 dBFS, baseline high-passed peak -45.8 dBFS; 4 segments; clipped 0
+ch0: total tone time 8.10 s
+ch0: worst edge -5.3 dB over the baseline's high-passed peak
+ch1: baseline band -93.3 dBFS, baseline high-passed peak -45.8 dBFS; 4 segments; clipped 0
+ch1: total tone time 8.10 s
+ch1: worst edge -5.4 dB over the baseline's high-passed peak
+PASS
+20 starts at raw 96, 75 s recording: runs_ok=20, -11 count 0.
+file loop96.wav: 48000 Hz, 2 ch, 73.05 s; band 997 +- 20 Hz, windows 50 ms
+ch0: baseline band -92.9 dBFS, baseline high-passed peak -45.8 dBFS; 20 segments; clipped 0
+ch0: total tone time 40.30 s
+ch0: worst edge +3.2 dB over the baseline's high-passed peak
+ch1: baseline band -93.3 dBFS, baseline high-passed peak -45.8 dBFS; 20 segments; clipped 0
+ch1: total tone time 40.50 s
+ch1: worst edge +3.1 dB over the baseline's high-passed peak
+PASS
+Absolute click check (3 kHz high-pass): largest edge peak -42.6 dBFS, largest elsewhere -44.1;
+spikes over -46 dBFS: 2 in 24 s of edge windows, 13 in 49 s elsewhere (fewer at the edges than
+elsewhere): line-in noise, no start click. (This baseline caught a -45.8 dBFS spike.)
+
+## Cameras: PASS (three-camera graph, two captures)
+fuser: nothing held the media nodes. Main: csiphy1 -> csid0 -> ispif0 -> vfe0_rdi0, 1280x720 pRAA,
+capture rc 0, 1,152,000 bytes; frame black noise (mean 64.2 = black level): the phone lay screen
+up, the rear camera faced the desk. Front (after unlinking csiphy1): 3264x2448 pgAA, rc 0,
+9,987,840 bytes; frame as river20 (R/G/B means 112/146/132, 1.65 % clipped, the same scene).
+No kernel message during either capture. Camera supplies all off with use 0 afterwards.
+
+## Rotation sensor: PASS
+mount_matrix 1, 0, 0; 0, -1, 0; 0, 0, -1; raw (flat, screen up) about 61 690 -16538 = 1.0 g.
+iio-sensor-proxy (started at boot, Phosh's client claimed it): HasAccelerometer true, tilt
+face-up, orientation undefined (flat).
+iio-sensor-proxy showed state D in every ps sample. Checked: not a hang. Its CPU time and
+voluntary context switches kept rising (about 3 per second), its kernel stack was the driver's
+normal raw read (st_lsm6dsx_read_raw, which sleeps while the chip takes a sample; sampling
+frequency 12.5 Hz), and a separate read of the sensor returned at once. Polling without an
+interrupt keeps it in short uninterruptible sleeps; it adds about 1 to the load average.
+The interrupt line (D4) would let it sleep normally.
+
+## End
+dmesg: only the two known pclk0 boot warnings. Interrupts: slim-ngd 210 after the audio tests,
+GPIO 46 0. Rebooted to Nura's kernel; four fixes present.
+
+=> river21b PASSES: one kernel with touch, gauge, audio, three cameras and the rotation sensor,
+   all loading by themselves, volume ceiling in the kernel, and each feature working.

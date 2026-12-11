@@ -267,3 +267,6 @@ Serial: everything on the one phone, 3-4 kernels per session.
 - 2026-12-11: **river21b, the combined kernel, boots with audio, all three cameras and the IMU up by
   themselves** and the volume ceiling enforced in the kernel (A5's "normal boot" met). Function
   tests pending a rerun ([log](../devices/river/logs/2026-12-11-river21b-combined.txt)).
+- 2026-12-11: **river21b passes**: on one kernel, with nothing loaded by hand, the headphone tests,
+  main and front camera captures and the rotation sensor all pass; iio-sensor-proxy polls the
+  sensor at boot (G1 met in substance; daily boot method still open).
