@@ -78,3 +78,6 @@ Any reboot returns to Nura's kernel (RAM boot). Undo the module folder:
 Approved by Alexander on 2026-12-11 in chat: "yes, I approve" (river9b, river17b and river18 were offered together).
 
 Run after the river17b stop approved by Alexander on 2026-12-11 in chat: "yes, I approve river17c, run both".
+
+Run 2 (the same steps, phone flat and screen up, for the axis signs) asked by Alexander on 2026-12-11
+in chat: "the phone is flat now, screen up, read it again".
