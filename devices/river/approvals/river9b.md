@@ -107,3 +107,5 @@ the 60 s recording held only 17 starts (a cycle takes 3.3 s, not 2.5 s). Log:
 Proposed for run 2, only with a fresh yes: boot again as in section 3, set and read back the
 volume and routing (steps 2-5), then step 8 with a 75 s recording and step 9 with a 40 s
 recording; everything else unchanged.
+
+Run 2 approved by Alexander on 2026-12-11 in chat: "yes, rerun and continue with the others".
