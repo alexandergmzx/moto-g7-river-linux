@@ -1,0 +1,31 @@
+# river23 part A on the phone, 2026-12-11 (sheet devices/river/approvals/river23.md)
+# Booted from RAM hands-free (from river22); battery 3.97 V at start and end.
+
+Boot: blacklist qcom_stats,snd_soc_cs35l41_i2c; cs35l41 not loaded; codec silicon revision 1,
+"SLIM controller Registered", laddr 0x8a; devices_deferred: only "sound river-madera-snd:
+MADERA-AMP: codec dai not found" (expected); no sound card yet. i2c devices 0-0040 (the amp),
+1-0048 (touch, bound to Himax-hx83112b-TS), 2-0010/2-0036/3-002d (cameras). No cs35l41 firmware
+file under /lib/firmware/cirrus. Remoteprocs running. PipeWire/WirePlumber services and sockets
+and feedbackd stopped; fuser: nothing holds /dev/snd.
+
+modprobe snd_soc_cs35l41_i2c: rc 0.
+  cs35l41 0-0040: supply VA/VP not found, using dummy regulator   (expected)
+  cs35l41 0-0040: Subsystem ID not found                          (expected)
+  cs35l41 0-0040: Cirrus Logic CS35L41 (35a40), Revision: B0
+  cs47l35-codec: supply MICVDD not found (this kernel has no micsupp; river22 has it)
+  madera spi0.0: FLL1: Timed out waiting for lock   (the known one at card load)
+  river-madera-snd sound: speaker caps: digital 817, analog 8, AIF1TX inputs 32; DSP preloader cut
+devices_deferred empty; card 0 rivercs47l35; components 'river-hpcap:120 river-spkcap:817:8'.
+Controls: SPK Digital PCM Volume max 817 (value 817 at bind), SPK Analog PCM Volume max 8 (0),
+AIF1TX1 Input 1 Volume max 32, HPOUT1 Digital Volume max 120 (96, restored), SPK PCM Source ASP,
+SPK DSP1 Preload Switch off, AIF1TX1 Input 1 None (nothing routed to the amp).
+Amp registers (read only): PWR_CTRL1 0x2014 = 0 (global enable off); BSTCVRT_VCTRL1 0x3800 = 0,
+VCTRL2 0x3804 = 1; PEAK_CUR 0x3808 = 0x4a (4.5 A); COEFF 0x3810 = 0x2424 and SLOPE_LBST
+0x3814 = 0x7500: the driver's table entries for 1.0 uH and 15 uF (cs35l41-lib.c:970-986), i.e.
+Motorola's parts; SW_FREQ 0x3818 = 0x01008000.
+Amp interrupt (TLMM 63): 0 and 0 sixty seconds apart. No cs35l41 or i2c error; no WARN/Oops.
+Touch still bound. Quiet levels set and read back: SPK Digital 577, SPK Analog 0.
+Rebooted to Nura's kernel (the wait loop on the desktop hung; the phone was up after ~4 min);
+river-apply-fixes.sh --check: four fixes present.
+=> Part A PASSES: the amplifier answers, is configured to Motorola's boost parts, the caps hold,
+   and it stays off. Part B (first sound, Alexander watching) can follow.

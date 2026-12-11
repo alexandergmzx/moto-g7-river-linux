@@ -136,6 +136,8 @@ are floor values, not the phone's limits.
 | 2026-12-11 | river21b (combined kernel): audio, three cameras and IMU come up by themselves, volume capped at 120 by the kernel; run 2: **audio, main and front camera captures and the rotation sensor all pass on the one kernel** ([log](logs/2026-12-11-river21b-combined.txt)) |
 | 2026-12-11 | Installed with a yes: the headphone UCM2 profile (`/usr/share/alsa/ucm2/Motorola/river`, `conf.d/river`) and `user` added to group `video` ([fixes](fixes/README.md)) |
 | 2026-12-11 | river21b second session: **sound through PipeWire** with the UCM profile (100 % = raw 120, the ceiling; 150 % stays at 120) and **three cameras through libcamera** as the user ([log](logs/2026-12-11-river21b-pipewire-libcamera.txt)) |
+| 2026-12-11 | river22: mic supply and bias come up as on stock (registers), but **the mics record no sound** (converter noise only, music playing, cable in or out); tap test next ([log](logs/2026-12-11-river22-mics.txt)) |
+| 2026-12-11 | river23 part A: **the loudspeaker amplifier answers** (CS35L41 rev B0), boost configured to Motorola's parts, caps in place, nothing routed ([log](logs/2026-12-11-river23-amp-probe.txt)) |
 | 2026-12-09 | Decision: the POCO F5 (marble) leaves the lab; the G7 is the development phone |
 
 ## Backups

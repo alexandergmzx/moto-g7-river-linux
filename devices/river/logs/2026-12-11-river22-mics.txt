@@ -30,3 +30,31 @@ floor-None-pga0/12.wav and only IN2R's recordings survived. A v3 with the variab
 prepared (not yet filed: the filing command was among those declined), but running a second
 corrected script and copying files back were declined by the permission system; stopped there.
 The phone stays on river22, idle (all inputs off, nothing routed), awaiting Alexander.
+
+# Run 2 (v3, approved "yes, rerun with v3, then river23 part A")
+r22-mics-v3.sh floor (as root, timeout 120): six arecord rc 0; registers as run 1 for each input
+(IN1L 021e=0023 0301=0002; IN2L 021e=0023 02c8=0001 0301=0008; IN2R 021e=0032 0301=0004;
+0200=0005, 0219=816d during capture; idle 816c). R channel exact zero; no clipping.
+| input | PGA 0 RMS / peak | PGA 12 RMS / peak (dBFS) |
+| --- | --- | --- |
+| IN1L | -90.8 / -72.2 | -87.3 / -67.4 |
+| IN2L | -91.3 / -74.7 | -87.4 / -71.2 |
+| IN2R | -91.7 / -72.2 | -86.6 / -65.7 |
+Alexander then said background music was playing during these recordings: a working phone mic
+would read about -50 to -30 dBFS. **The mics record only converter noise: no acoustic signal.**
+
+# Run 3 (same script, 3.5 mm cable unplugged by Alexander)
+IN1L -86.3, IN2L -87.2, IN2R -85.6 dBFS RMS at PGA 12: unchanged. The plug is not the cause.
+
+# Investigation (desktop, three hypotheses, each re-checked by a second review, then a synthesis)
+Ruled out, proven against mainline and downstream registers.h and the LineageOS mixer paths:
+input mode / SE / DMIC bits (0x310 0x8080/0x8098, 0x311 0x0280 = stock), mux A (stock), mute
+and gains, the SLIMTX source codes and path (river9 tone came through bit-exact; channel 1
+follows the PGA), the input rate (0x308 at reset = 48 kHz; stock's 96 kHz ISRC2 route only picks
+a converter). Mic supply and bias registers match stock; no board-level mic supply exists in the
+stock overlays.
+Most likely: the sampled pins see no working mic. Either (a) the music did not reach the mics
+(unlikely, not excluded: the tap test has not run) or (b) on this board the mics are on other
+pins (stock's mixer_paths.xml:203 "rev 05 has mic 3 at 2R" shows pin moves between board
+revisions; IN1L mux B and IN1R mux A have never been captured). Next: the tap test (river22
+part B, approved), then, if silent, captures of the other mux positions (a fresh yes).

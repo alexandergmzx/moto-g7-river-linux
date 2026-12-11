@@ -278,3 +278,7 @@ Serial: everything on the one phone, 3-4 kernels per session.
   CS35L41 with kernel gain caps, no protection firmware) built and reviewed (code and safety, all
   "safe to try" or "with plan"); sheets river22, river23 (probe) and river23-2 (first sound,
   Alexander watching) written.
+- 2026-12-11: A6: river22 powers and biases the mics as stock does, but they record no sound
+  yet (wrong pins suspected; tap test next). A7a passes: river23 probes the CS35L41 (rev B0),
+  boost set to Motorola's parts, caps in place ([mics](../devices/river/logs/2026-12-11-river22-mics.txt),
+  [amp](../devices/river/logs/2026-12-11-river23-amp-probe.txt)).
