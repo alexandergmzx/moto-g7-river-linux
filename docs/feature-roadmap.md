@@ -237,3 +237,5 @@ Serial: everything on the one phone, 3-4 kernels per session.
 - 2026-12-11: **B1-B3 pass on the phone**: camera platform up (river12); front S5K4H7 and depth
   S5K5E9 answer with their chip IDs (river13, river16). For frames, CAMSS needs every described
   camera bound at once ([log](../devices/river/logs/2026-12-11-camera-sheets.txt)).
+- 2026-12-11: **D2 passes**: GPIO 20-23 can be claimed from Linux, no TrustZone fault, ADSP fine
+  after 5 minutes ([log](../devices/river/logs/2026-12-11-river15-pin-claim.txt)). River18 (IMU) unblocked.
