@@ -97,3 +97,5 @@ routing was not None at boot, because `alsa-restore.service` restored the mixer 
 the end of earlier sessions (volume 48). Log: [2026-12-11-river21b-combined.txt](../logs/2026-12-11-river21b-combined.txt).
 Proposed for run 2, only with a fresh yes: the boot criterion reads "HPOUT1 Digital Volume reports
 max 120 and a value of at most 120; routing as restored or None"; then steps 4-8 unchanged.
+
+Run 2 with the amended boot criterion approved by Alexander on 2026-12-11 in chat: "yes, rerun river21b with the reworded check".
