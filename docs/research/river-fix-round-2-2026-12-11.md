@@ -78,3 +78,32 @@ as spi-gpio claims the pins itself).
 Open: MOSI 20 / MISO 21 roles rest on the downstream convention; the IMU's I/O supply under Linux
 is unknown; INT1 (GPIO 42) left unconfigured; unloading spi-gpio leaves the pins driven until a
 reset; `dtbs_check` not run (dt-schema not installed). Review: "safe to try with plan".
+
+## river17c
+
+River17b on the phone (2026-12-11): sensor bound, graph linked, formats set, then STREAMON gave
+EBUSY with `gcc_camss_csi1phytimer_clk status stuck at 'off'` from `camss_enable_clocks` in
+`csiphy_set_power` ([log](../../devices/river/logs/2026-12-11-river17b-main-camera.txt)).
+
+Analysis (desktop only; three independent analyses, one hypothesis each, every finding re-checked
+in a second review, then a synthesis):
+
+- **Most likely cause (all three agree after cross-check):** the 100 MHz entry of
+  `ftbl_csi_phytimer_clk_src` (`gcc-msm8953.c:966-971`) selects `P_GPLL0_DIV2`, which the
+  `gcc_xo_gpll0_gpll0div2_2_map` (`:229-233`) puts on mux input 2. Downstream msm8953
+  (`clock-gcc-titanium.c:1231-1291`, `msm-clocks-hwio-titanium.h:485-486`) uses input 4 for
+  GPLL0_DIV2 on these RCGs. CAMSS picks 100 MHz because the OV12A10's fixed 216 MHz link needs
+  only 56.7 MHz (`camss.c:32-33`, `camss-csiphy.c:159-187`); the phone read 99,999,975 Hz.
+  The tissot v5 series (patch 1/7, Hikmah Gumelar) reports the same "stuck at off" on the Mi A1
+  with the same sensor on CSIPHY0 and changes the entry to `F(100000000, P_GPLL0, 8, 0, 0)`,
+  tested on hardware; msm8939 already does this (`gcc-msm8939.c:1149-1153`).
+- **Ruled out:** dts clock wiring (`0x55` = `GCC_CAMSS_CSI1PHYTIMER_CLK`), register offsets
+  (match downstream), enable order and AHB dependencies, a missing GPLL0 early-div vote,
+  `CLK_IS_CRITICAL`. The "sync_state() pending" line only delays disabling unused clocks.
+- **Possible, secondary:** no VFE GDSC is voted when the CSIPHY powers up (`camss.c:4841-4842`,
+  `camss-vfe.c:892-906`, pipeline walk order `v4l2-mc.c:525-529`), but nothing places the PHY
+  timer inside a VFE GDSC. Next test only if river17c still fails: vote the VFE0 domain before
+  `camss_enable_clocks`.
+
+River17c = river17b + tissot v5 patch 1/7 applied unchanged with `git am` (author kept),
+nothing else. Not for upstream from here: the tissot series carries the fix.
