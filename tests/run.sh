@@ -365,6 +365,16 @@ reboot bootloader"
 grep -q 'getvar partition-size:boot_a' "$st/calls.log" || problems+=("partition-size:boot_a not queried")
 done_case
 
+new_case "execute: Motorola pads partition-size to 16 hex digits" "product testprod
+flash boot test/boot.img
+reboot bootloader
+"
+setvar stock partition-size:boot_a 0x0000000002000000
+run_confirmed testdev $'testdev\n'
+expect_rc 0; expect_writes "flash boot $root/images/test/boot.img
+reboot bootloader"
+done_case
+
 new_case "allow: cache from the fixed list passes the static checks" "allow cache"$'\n'"${TWO_STAGE//flash dtbo_a/flash cache}"
 run testdev --no-device; expect_rc 0; expect_out "flash cache $root/images/test/dtbo.img"; done_case
 

@@ -73,7 +73,9 @@ getvar() {
 # accepted: bare digits are ambiguous (the fastboot client reads them as decimal), and 15 hex
 # digits cannot overflow bash's signed 64-bit arithmetic.
 to_bytes() {
-  [[ $1 =~ ^0[xX]([0-9a-fA-F]{1,15})$ ]] || return 1
+  # Motorola's fastboot pads to 16 hex digits (0x0000000000800000): leading zeros are
+  # allowed; at most 15 significant digits keep the value inside bash's 64-bit range.
+  [[ $1 =~ ^0[xX]0*([0-9a-fA-F]{1,15})$ ]] || return 1
   echo $((16#${BASH_REMATCH[1]}))
 }
 
