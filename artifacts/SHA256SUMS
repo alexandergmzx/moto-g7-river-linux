@@ -159,3 +159,4 @@ aff794e96b681c4e2e7736e29d1638a718e1c3170fc2ff0e6dc3811e487d6f85  river/river25/
 6304978e657ae52536d03f4350615795d6ecb7e21e377c8117a86e54957c36aa  river/river25/sdm632-motorola-river.river25.dtb
 969b1c8935b3a25a80b246c545e5947f07648079c22e59a2dd9911bd0f5ac450  river/river25/test-files/r22-analyse.py
 2fd83b8da9766d8e1eedc1771f5e0b67f4dd39f9888b4876b92626152e7068b0  river/river25/test-files/r25-mics.sh
+bea92bf9aa9e8b5fe1ed6054b3741211ae372ecda6f0e58e72ba2bd1bb26f4b3  river/river25/test-files/r25-mics-v2.sh

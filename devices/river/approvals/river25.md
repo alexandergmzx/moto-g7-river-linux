@@ -101,4 +101,27 @@ Any reboot returns to Nura's kernel. Undo the module folder:
 
 ## 8. Approval
 
-Not yet approved.
+Approved by Alexander on 2026-12-11 in chat: "yes, I approve river25, run it".
+
+## 9. Correction during the run (same actions)
+
+`check` passed (GPIO6 block as stock, its status toggling in the 20 samples, no "Missing MCLK2").
+The first `sweep` refused before recording: a PulseAudio respawned by phosh, callaudiod and
+gsd-media-keys holds the mixer control device (no PCM), as under river22. `r25-mics-v2.sh`
+(sum in `artifacts/SHA256SUMS`) differs only in the preflight: a holder of the control device is
+logged and allowed; any holder of a PCM device still stops the run. Approved by Alexander on
+2026-12-11 in chat: "yes, run it with v2".
+
+## 10. Outcome and a missed stop condition
+
+Run 2026-12-12 ([log](../logs/2026-12-12-river25-mics.txt)). `check` passed;
+the v2 `sweep` recorded all nine captures (rc 0); the chip's own registers equal stock. **All
+three mics record**: bias on is 26-29 dB above bias off with MICVDD up, and the music playing in
+the room shows as a bass line. Back on Nura's kernel; fixes present.
+
+**Missed:** dmesg at card bind (44.8 s, after `modprobe snd_soc_cs35l41_i2c`) has
+"FLL1: Timed out waiting for lock". Step 3 names that as a fail and section 6 as a stop
+condition. My post-modprobe check filtered only cs35l41 lines, so it was found only in the
+end-of-run check: the sweep should not have started. It is the message every river kernel since
+river9 logs at card load (no SLIMbus clock before the first stream); FLL1 locked during the
+captures. Next sheets check the whole dmesg after each load.
