@@ -81,3 +81,6 @@ Run after the river17b stop approved by Alexander on 2026-12-11 in chat: "yes, I
 
 Run 2 (the same steps, phone flat and screen up, for the axis signs) asked by Alexander on 2026-12-11
 in chat: "the phone is flat now, screen up, read it again".
+
+Run 3 (the same steps, phone upright in portrait, top edge up) asked by Alexander on 2026-12-11
+in chat: "phone is upright now, top edge up, read it again".
