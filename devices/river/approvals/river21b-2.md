@@ -58,4 +58,4 @@ Any reboot returns to Nura's kernel. The profile and the group stay (undo in the
 
 ## 7. Approval
 
-Not yet approved.
+Approved by Alexander on 2026-12-11 in chat: "yes, I approve river21b-2, run it".
