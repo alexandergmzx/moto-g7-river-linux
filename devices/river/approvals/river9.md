@@ -65,4 +65,6 @@ folder: `sudo rm -r /usr/lib/modules/7.1.3-river9-g05910d14dcb7`.
 
 ## 7. Approval
 
-Not yet approved.
+Approved by Alexander on 2026-12-11 in chat: "yes, I just procrastinated this because I am
+looking for a male to male 3.5mm cable, but it looks good, you can start".
+Note: the line-in cable was not at hand at approval; steps that need a PC recording wait for it.
