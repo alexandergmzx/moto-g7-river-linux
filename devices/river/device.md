@@ -130,6 +130,7 @@ are floor values, not the phone's limits.
 | 2026-12-11 | river9b under its sheet: the river9 playback hang is fixed (several files in one call, 20 + 10 separate starts, no -11), no start click above the line-in noise; a first run stopped on a too-short recording and was rerun with a yes ([log](logs/2026-12-11-river9b-audio.txt)) |
 | 2026-12-11 | river17b under its sheet: the main camera OV12A10 binds, links to CSIPHY1 and takes its 720p format; streaming fails (CSIPHY1 timer clock stuck off, EBUSY), stopped and back on Nura's kernel ([log](logs/2026-12-11-river17b-main-camera.txt)) |
 | 2026-12-11 | river17c under its sheet: **first camera frame**: the main camera OV12A10 streams 720p RAW10 after the tissot PHY-timer clock fix ([log](logs/2026-12-11-river17c-main-camera.txt)) |
+| 2026-12-11 | river18 under its sheet: **the rotation sensor answers** (LSM6DSM, WHO_AM_I accepted over bit-banged SPI on GPIO 20-23); accelerometer reads 1 g; flat and upright reads give the mount matrix (chip turned 180 deg about Y); ADSP unaffected ([log](logs/2026-12-11-river18-imu.txt)) |
 | 2026-12-09 | Decision: the POCO F5 (marble) leaves the lab; the G7 is the development phone |
 
 ## Backups

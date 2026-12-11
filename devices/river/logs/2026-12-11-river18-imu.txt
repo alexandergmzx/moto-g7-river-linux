@@ -1,0 +1,40 @@
+# river18 on the phone, 2026-12-11 (sheet devices/river/approvals/river18.md)
+# Booted from RAM hands-free; battery 3.95 V at start, 3.98 V at end (USB plugged).
+
+Baseline: 7.1.3-river18-g2c9d19987d8e; blacklist qcom_stats,spi_gpio,st_lsm6dsx,st_lsm6dsx_spi,
+st_lsm6dsx_i2c; none of spi_gpio/spi_bitbang/lsm6dsx loaded; remoteprocs (modem, wcnss, adsp) running.
+
+## Step 2, the bus (modprobe spi_gpio): PASS
+rc 0, no reset, no kernel message at all (no pin error on GPIO 20-23).
+lsmod: spi_gpio spi_bitbang only. /sys/bus/spi/devices/spi0.0 modalias spi:lsm6dsm, no driver.
+ADSP running.
+
+## Step 3, the sensor (modprobe st_lsm6dsx_spi): PASS
+rc 0. dmesg: "supply vdd/vddio not found, using dummy regulator", "mounting matrix not found:
+using identity". No "unsupported whoami" or "failed to read whoami": WHO_AM_I 0x6a accepted.
+Driver link st_lsm6dsx_spi; IIO devices lsm6dsm_gyro and lsm6dsm_accel. ADSP running.
+=> The sensor answers on the bit-banged bus with the guessed pin roles (MOSI 20, MISO 21,
+   CS 22, clock 23), so its I/O supply is on under Linux.
+
+## Step 4, readings (phone as it rests on the desk), 5 reads 0.5 s apart
+in_accel_scale 0.000598205 (+-2 g), in_anglvel_scale 0.000152716
+acc -8236 -212 14304  gyro -108 -92 49
+acc -8235 -211 14309  gyro -108 -92 52
+acc -8240 -208 14307  gyro -107 -90 53
+acc -8239 -208 14305  gyro -108 -42 50
+acc -8239 -206 14317  gyro -108 -90 52
+Accel: x -4.93, y -0.13, z +8.56 m/s^2; magnitude 9.877 m/s^2 (1.007 g); spread under 10 raw
+counts between reads. Gyro offsets -0.9, -0.8, +0.4 deg/s (stable).
+The sheet's criterion ("one axis about 9.8, the other two near 0") did not hold as written: the
+phone was not lying flat but tilted about 30 deg about the Y axis (atan2(4.93, 8.56) = 29.9 deg;
+it rested propped, as the camera frame of river17c also suggests). The total of exactly 1 g,
+the near-zero Y axis and the stability show real, correctly scaled readings; Z is +1 g side up.
+To confirm the axis signs, one read with the phone flat, screen up, is still needed.
+
+## Step 5
+rmmod st_lsm6dsx_spi st_lsm6dsx spi_gpio rc 0. dmesg: no WARN, Oops, BUG, SError (the known
+pclk0 boot warning excluded). ADSP running throughout. Rebooted to Nura's kernel;
+river-apply-fixes.sh --check: four fixes present.
+
+=> D3 passes in substance: the rotation sensor reads 1 g through Linux over bit-banged SPI.
+   Open: flat-phone read for axis signs (mount matrix, D4), interrupt GPIO 42.

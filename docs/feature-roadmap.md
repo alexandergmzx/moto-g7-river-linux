@@ -254,3 +254,6 @@ Serial: everything on the one phone, 3-4 kernels per session.
 - 2026-12-11: **B4 passes at 720p: first camera frame** (river17c, the main camera, after the
   tissot PHY-timer clock fix) ([log](../devices/river/logs/2026-12-11-river17c-main-camera.txt)).
   The same fix covers CSIPHY0 and CSIPHY2, so the front and depth cameras should stream too.
+- 2026-12-11: **D3 passes in substance**: river18 reads the LSM6DSM over spi-gpio (WHO_AM_I
+  accepted, 1.007 g total, gyro offsets under 1 deg/s); the phone was tilted, so axis signs
+  still need one flat read ([log](../devices/river/logs/2026-12-11-river18-imu.txt)).
