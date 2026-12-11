@@ -125,6 +125,7 @@ are floor values, not the phone's limits.
 | 2026-12-10 evening | river6 booted from RAM: SLIMbus controller up, talks to the ADSP; the CS47L35 codec answers on SLIMbus (logical address 0x8a) ([log](logs/2026-12-10-river6-slimbus.txt)) |
 | 2026-12-11 | river9 under its approval sheet: codec over SPI, SLIMbus, sound card; tone capture and playback loopback pass ([log](logs/2026-12-11-river9-audio.txt)) |
 | 2026-12-11 | Packages installed with Alexander's yes: `v4l-utils` 1.32.0-r1 (with `v4l-utils-libs`), `libcamera-tools` (with `gtest`), for camera tests (`media-ctl`, `v4l2-ctl`, `cam`) |
+| 2026-12-11 | river12, river13, river16 under approved sheets: camera platform up; front and depth sensors answer ([log](logs/2026-12-11-camera-sheets.txt)) |
 | 2026-12-09 | Decision: the POCO F5 (marble) leaves the lab; the G7 is the development phone |
 
 ## Backups
@@ -167,7 +168,7 @@ change nothing installed. Plans: [feature roadmap](../../docs/feature-roadmap.md
 | Bluetooth | Works | Controller up (`hci0`); pairing untested | |
 | USB OTG | | Untested | |
 | Volume and Power keys | Works | Registered; volume keys untested in Phosh | |
-| Cameras | Works | None | Platform present, switched off; sensor drivers not in the tree yet |
+| Cameras | Works | None | Camera platform comes up (river12); **front S5K4H7 and depth S5K5E9 answer** on their buses (river13, river16, [log](logs/2026-12-11-camera-sheets.txt)); no frame yet |
 | Accelerometer, gyroscope, magnetometer, light, proximity | Works | None (no device-tree nodes; river has no sensor hub, the chips sit on SSC buses) | |
 | Fingerprint, NFC, IR, FM radio | Fingerprint works | Not feasible or no hardware (see worklist, Closed) | |
 

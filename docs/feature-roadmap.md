@@ -234,3 +234,6 @@ Serial: everything on the one phone, 3-4 kernels per session.
 - 2026-12-11: **first sound (A3/M3) passes**, measured on the PC line-in: playback from Linux over
   SLIMbus to the headphone output, +6.0 dB per step, no clipping up to the ceiling. One small
   stream-start click seen once; earbud check and earpiece still open.
+- 2026-12-11: **B1-B3 pass on the phone**: camera platform up (river12); front S5K4H7 and depth
+  S5K5E9 answer with their chip IDs (river13, river16). For frames, CAMSS needs every described
+  camera bound at once ([log](../devices/river/logs/2026-12-11-camera-sheets.txt)).
