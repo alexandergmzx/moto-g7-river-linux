@@ -1,0 +1,32 @@
+# river22 on the phone, 2026-12-11 (sheet devices/river/approvals/river22.md), part A, run 1
+# Booted from RAM hands-free; battery 3.98 V.
+
+## Boot reads: PASS
+12.040 CS47L35 silicon revision 1
+12.043 LOCAL TEST: MICBIAS1 2600 mV ext_cap 1 soft_start 1 bypass 0
+12.044 LOCAL TEST: MICBIAS2 2600 mV ext_cap 1 soft_start 1 bypass 0
+12.280 MICVDD: Bringing 2500000uV into 2800000-2800000uV   (no "MICVDD not found" any more)
+12.498 laddr 0x8a; card rivercs47l35; the known FLL1 timeout at card load.
+devices_deferred empty; arizona_micsupp loaded; IN1L/IN1R/IN2L/IN2R Volume max 18, Digital max 128;
+HPOUT1 max 120; components 'river-hpcap:120 river-incap:128'. MICVDD idle: bypassed, 1800 mV
+(the codec's DAPM keeps it in bypass while nothing records).
+PipeWire, WirePlumber (services and sockets) and feedbackd stopped; a PulseAudio daemon that
+libpulse auto-started holds only /dev/snd/controlC0 (no PCM); left running.
+
+## Floor recordings
+Attempt 1: r22-mics.sh stopped at its first setting (control 'IN1L Mux' is 'IN1L Analog Mux' in
+this kernel) and its sudo reads needed a terminal; nothing routed or recorded.
+Attempt 2 (r22-mics-v2.sh, names corrected, run as root): script rc 0, all six arecord rc 0.
+Codec registers during each capture, exactly as predicted:
+  IN1L: 0200=0005 0219=816d 021e=0023 02c8=0000 0300/0301=0002   (MICBIAS2A, input live)
+  IN2L: 0200=0005 0219=816d 021e=0023 02c8=0001 0300/0301=0008   (MICBIAS2A + GP switch)
+  IN2R: 0200=0005 0219=816d 021e=0032 02c8=0000 0300/0301=0004   (MICBIAS2B)
+  PGA 12: 0310/0318/031c gain field 0x98; idle after: 0218/0219=816c, 02c8=0000, 0300=0000.
+  MICVDD during capture: regulated 2800 mV (bypass 0).
+=> Mic supply and bias work as on stock for all three phone mics (register evidence; the
+   physical pin voltages are not measurable here).
+Script bug: a loop variable in route() overwrote the mic name, so every file was saved as
+floor-None-pga0/12.wav and only IN2R's recordings survived. A v3 with the variable renamed was
+filed (artifacts/river/river22/test-files/r22-mics-v3.sh not yet committed), but running a second
+corrected script and copying files back were declined by the permission system; stopped there.
+The phone stays on river22, idle (all inputs off, nothing routed), awaiting Alexander.
