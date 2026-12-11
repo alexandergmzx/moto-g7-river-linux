@@ -53,4 +53,4 @@ PipeWire, Phosh or UCM for the speaker; signals louder than above; the earpiece;
 
 ## 6. Approval
 
-Not yet approved. Part A must pass first.
+Approved by Alexander on 2026-12-11 in chat, at the desk, after part A passed: "Music off, do the loudspeaker first". Each burst still waits for his go.
