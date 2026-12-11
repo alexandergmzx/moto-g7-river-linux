@@ -239,3 +239,7 @@ Serial: everything on the one phone, 3-4 kernels per session.
   camera bound at once ([log](../devices/river/logs/2026-12-11-camera-sheets.txt)).
 - 2026-12-11: **D2 passes**: GPIO 20-23 can be claimed from Linux, no TrustZone fault, ADSP fine
   after 5 minutes ([log](../devices/river/logs/2026-12-11-river15-pin-claim.txt)). River18 (IMU) unblocked.
+- 2026-12-11: fix round 2 built and reviewed ([notes](research/river-fix-round-2-2026-12-11.md)):
+  river9b (the audio hang traced to `q6asm-dai` and fixed; a candidate fix for the start click),
+  river17b (main camera: CAMSS graph and a driver deadlock fixed), river18 (IMU over spi-gpio).
+  Approval sheets written; waiting for Alexander's yes.
