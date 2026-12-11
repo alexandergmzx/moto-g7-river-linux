@@ -14,8 +14,15 @@ cited (file:line in this repo) or marked *inferred*.
 - **Read only.** The kit reads files and runs listing commands as root
   (`adb exec-out su -c …`). Its only writes on the phone are to its own tracefs instance
   (`<tracefs>/instances/harvest`: create, set events, filters and buffer size, clear,
-  remove). That is a change on the phone's kernel state, not a file on storage, and is
-  listed here so the session's approval covers it explicitly.
+  remove; in offline steps also lines written to the instance's `trace_marker` by a bounded
+  loop that copies `/sys/class/power_supply/*/uevent`, `hv_trace_sampler`). That is a change
+  on the phone's kernel state in RAM, not a file on storage, and is listed here so the
+  session's approval covers it explicitly.
+- **CQATest** (Motorola's factory app, steps m01-m04): open only the audio tests the steps
+  name. Other items in its menus can write to the phone (MAC addresses, personalization,
+  setup and calibration items; *inferred* from their names: `WiFiMac`, `BluetoothMac`,
+  `Personalization`, `SetupWizard`, `TriCamCalibration` in its manifest), and `persist` must
+  never be written.
 - Every command goes through `hv_guard` in `scripts/android-harvest/common.sh` before it is
   sent (also in `--dry-run`). The test suite asserts the blocklist on the actual reads.
 - The person's own actions in the sitting (photos, videos, recordings, settings toggles)
@@ -28,12 +35,15 @@ cited (file:line in this repo) or marked *inferred*.
 
 | Never | Why | Where it is enforced |
 | --- | --- | --- |
-| `/sys/kernel/debug/gpio`, `/d/gpio`, any pinctrl debugfs (`pinconf-pins`, `pinmux-pins`) | reads TrustZone-owned TLMM pins (worklist.md:26-27; plan, rule 6) | guard; `check-reads.py` |
+| `/sys/kernel/debug/gpio`, `/d/gpio`, any pinctrl debugfs (`pinconf-pins`, `pinmux-pins`) | reads TrustZone-owned TLMM pins (worklist.md:26-27; plan, rule 6) | guard (also quoted or backslashed spellings); `check-reads.py` |
+| Recursive reads of debugfs or a parent of it (`tar`, `find`, `grep -r`, `ls -R`, `du` on `/`, `/sys`, `/sys/kernel`, `/sys/kernel/debug`, `/d`) | would open gpio, pinctrl and every `registers` file | guard |
+| `<debugfs>/spmi/*`, and the downstream regmap access files `regmap/*/data`, `address`, `count` | raw PMIC bus access; reads at whatever address was last set | guard |
 | A full PMIC register sweep; whole-file reads of a PMIC regmap | unknown read side effects; only listed registers | list loader (max 256 per entry, no `full` for `pmic`), guard, `check-reads.py` |
 | PMI632 QG `0x4809` (STATUS2) | probably clear-on-read; reading it can erase the good-OCV flag (river-open-questions-2026-12-10.md:175-177, :210; charger-first-test.md:142) | `deny` line in `regmap-list.txt`; `check-reads.py` |
+| Any PMI632 QG register (`0x4800`-`0x48ff`) | the fuel gauge is off this session's checklist and Linux charging stays parked (Alexander, 2026-12-11) | `deny` line; `check-reads.py` |
 | SPMI interrupt strobes `0x..14`, `0x..16` | write-only LATCHED_CLR/EN_CLR; the reviewed pre-flight reads skip them (charger-first-test.md:163) | `deny-low` line; `check-reads.py` |
 | AW8691 (i2c_2 `0x5b`) register `0x02`; in practice no AW8691 register read at all | interrupt status (plan Stage 0.4); its writes are seen in the trace instead | `deny` line; guard (no i2c tools) |
-| Vibrator sysfs attributes (`/sys/class/leds/vibrator/*`) | some aw869x attributes start the motor or an F0 calibration when read (*inferred* from the driver's sysfs design; listing only) | guard |
+| Vibrator sysfs attributes (`/sys/class/leds/vibrator/*`) | some aw869x attributes start the motor or an F0 calibration when read (*inferred* from the driver's sysfs design; listing only) | guard (also any `/sys/class/leds/<glob>/` that could expand to `vibrator`) |
 | Register writes of any kind; `i2cdetect/i2cdump/i2cget/i2cset` (they are in `/vendor/bin` as toybox applets), `devmem` | no scans, no raw bus access (feature-roadmap.md:40-43; worklist.md:209) | guard |
 | `0x1A` on SSC I2C bus 4 ("Moto dsp") | unidentified part (docs/roadmap.md:224; river-block0-2026-12-10.md:445) | not addressed by the kit at all |
 | File writes on the phone (except the trace instance), `setprop`, `settings put`, `svc`, `am`, `pm` other than `pm list packages`, `reboot`, `mount`, module loads | read-only contract | guard |
@@ -46,13 +56,16 @@ cited (file:line in this repo) or marked *inferred*.
 | Block | Who | Time | Content |
 | --- | --- | --- | --- |
 | U0 | unattended | about 20 min | `u0.sh`: boot logs, identity, kernel config, live device tree, modules, services, every static per-subsystem item, register blocks from the list, one idle snapshot, and the **readiness report** (`u0/READINESS.txt`). After a second cold boot done by Alexander (never by the kit): `u0.sh --boot-logs-only`. |
-| H | Alexander, prompted | about 40 min, one sitting | `h.sh --rehearse` first (step R0, no hands), then `h.sh`: 37 steps from `h-steps.txt`; each step: before snapshot, write trace on, the person acts, during snapshot, end, trace saved, kernel and Android logs since the step's start, after snapshot. Notes typed at a prompt go into `h/steps.tsv`. |
+| H | Alexander, prompted | about 45 min, one sitting | `h.sh --rehearse` first (step R0, no hands), then `h.sh`: 39 steps from `h-steps.txt`; each step: before snapshot, write trace on, the person acts, during snapshot, end, trace saved, kernel and Android logs since the step's start, after snapshot. Notes typed at a prompt go into `h/steps.tsv`. |
 | O | outdoors | about 40 min | GPS (subsystem 18). **Not in this round**; listed so that nothing is planned twice. |
-| U1 | unattended, one unplug and replug | hours | `u1.sh sleep` (one unplug, an SMS and a call from a second phone in the middle), `u1.sh charge` (every 60 s until Full), `u1.sh final` (last snapshots, photos/videos/recordings pulled, checksums). |
+| U1 | unattended | about 15 min | `u1.sh final` (last snapshots, photos/videos/recordings pulled, checksums). Optional and short: `u1.sh sleep` (10 min by default, at most 30; one unplug and replug, an SMS and a call from a second phone in the middle). No charge log: the battery gauge is not on the checklist and Linux charging stays parked (Alexander, 2026-12-11). |
 
-Everything lands in `backups/river/<UTC>-android-harvest/` (git-ignored): `u0/`, `h/`, `u1/`,
+Everything lands in `backups/river/<UTC>-android-harvest/` (git-ignored, except its top-level `SHA256SUMS`): `u0/`, `h/`, `u1/`,
 `index.tsv` (every capture with status `ok`, `absent`, `empty`, `error`, `timeout`,
-`refused`), `harvest.log`, `layout/` (regmap layout per map), `SHA256SUMS`.
+`refused`), `harvest.log`, `layout/` (regmap layout per map), `SHA256SUMS` (tracked by git,
+like every `backups/` run's sums) and `SHA256SUMS.private` (git-ignored: the sums of the small
+identity files, `u0/id/*`, `cmdline.txt`, `bootprops.txt`, whose hashes could be brute-forced
+back to a serial).
 
 How to run (each command is read-only except the trace instance; review the dry run first):
 
@@ -61,16 +74,29 @@ scripts/android-harvest/u0.sh --dry-run        # prints every adb command, runs 
 scripts/android-harvest/u0.sh                  # U0; ends with u0/READINESS.txt
 scripts/android-harvest/h.sh --rehearse        # step R0, no hands
 scripts/android-harvest/h.sh                   # the sitting (or --from <id>, --only <ids>)
-scripts/android-harvest/u1.sh sleep --minutes 30
-scripts/android-harvest/u1.sh charge
+scripts/android-harvest/u1.sh sleep            # optional, 10 min
 scripts/android-harvest/u1.sh final
 tests/android-harvest/run.sh                   # self-test against a fake phone
 ```
 
 `h.sh` refuses to start unless `u0/READINESS.txt` says READY and the rehearsal completed.
 Offline steps (USB-C out, wall charger, HDMI) need the PC cable out: the trace keeps
-recording in the phone's buffer (`buffer_size_kb` 4096 per CPU), and the kernel log,
-`logcat` and the trace are read after the cable is back. The adb-over-Wi-Fi alternative
+recording in the phone's buffer (`buffer_size_kb` 4096 per CPU), a bounded loop on the phone
+writes `power_supply` samples into the same trace every 10 s (36 rounds at most, it stops when
+the step's trace is switched off), and the kernel log, `logcat` and the trace are read after
+the cable is back. If adb loses the phone in an online step, `h.sh` asks for the cable before
+the next snapshot instead of filling the step with failed captures.
+
+### Before the sitting
+
+- **adb key**: the first `adb` contact shows "Allow USB debugging?" on the phone; tick
+  "Always allow from this computer" and tap Allow (until then `u0.sh` stops with state
+  `unauthorized`).
+- **Magisk**: the first `su` from the shell shows Magisk's superuser request; tap Grant
+  ("Forever"). Magisk denies by itself after a few seconds, and `u0.sh` then stops with
+  "su does not give root".
+- **Jack cable**: the PC line-in cable in the phone's jack makes Android route media, ringtones
+  and calls to it. Take it out before a01 (the steps say so) and leave it out up to a12. The adb-over-Wi-Fi alternative
 (live snapshots during those steps) needs Wi-Fi joined on Android, which the plan avoids
 (Android stays offline so no update touches the slots); not used.
 
@@ -85,13 +111,13 @@ recording in the phone's buffer (`buffer_size_kb` 4096 per CPU), and the kernel 
 | G5 | `/proc/interrupts` idle and per step | every snapshot | which IRQ lines fire in each use case (GPIO 46 codec, 63 amp, PM8953 GPIO 5 haptics, GPIO 42/43 sensors) |
 | G6 | `regulator_summary` idle and per step | every snapshot | rails per use case: S4 and DCVDD, L6, L10, camera rails (audio-plan.md:586; river-audio-haptics-2026-12-10.md:523) |
 | G7 | `clk_summary` idle and per step | every snapshot | MCLK, sleep clock, camera MCLKs, SLIMbus clock while streaming (audio-plan.md:577) |
-| G8 | Write trace per step: `regmap:regmap_reg_write` (all maps: codec over SPI, PMICs over SPMI, amp over I2C) and `i2c:i2c_write` filtered to 0x40/0x5a/0x5b/0x75/0x28/0x30/0x49 | `h.sh`, own tracefs instance | the exact register sequences stock uses: mic bias and input routing, amp power-up and boost, haptics play, charger configuration |
+| G8 | Write trace per step: `regmap:regmap_reg_write` (all maps: codec over SPI, PMICs over SPMI, amp over I2C) and `i2c:i2c_write` filtered to 0x40/0x5a/0x5b/0x75/0x28/0x30/0x49; plus the charger driver's own reads, `regmap:regmap_reg_read` filtered to PMI632 slave 2 below `0x1700` | `h.sh`, own tracefs instance; an event is switched on only if the kernel accepted its filter | the exact register sequences stock uses: mic bias and input routing, amp power-up and boost, haptics play, charger configuration; charger status as the driver reads it while the PC cable is out |
 | G9 | Mixer and DAPM: `tinymix -D 0` (read-only listing), every DAPM widget under `<debugfs>/asoc`, `/proc/asound` PCM status | snapshots of kind `audio` | which inputs, muxes, biases and paths stock really powers per use case |
-| G10 | `power_supply/*/uevent`, thermal zones | every snapshot; U1 every 60 s | charger state, currents, temperatures |
+| G10 | `power_supply/*/uevent`, thermal zones | every snapshot; every 10 s into the trace during offline steps | charger state, currents, temperatures |
 | G11 | Identity: `getprop`, `/proc/cmdline`, `/sys/devices/soc0`, `/data/vendor/hardware_revisions/*`, `/sys/hardware_revisions/*`, `/proc/bootinfo` | U0 `id/` (private) | board id and hardware revision, PMIC revisions, panel and touch IDs |
 | G12 | Services and HALs: `service list`, `dumpsys -l`, `lshal`, `ps`, `/vendor/etc/init` | U0 `svc/` | which daemons drive sensors, audio, haptics, camera |
 | G13 | Firmware in use: `/vendor/firmware`, `/vendor/firmware_mnt/image` listings plus the boot log's firmware lines | U0 `audio/firmware-ls.txt`, G4 | speaker protection, haptics waveform, touch firmware names (river-subsystems-2026-12-10.md:756) |
-| G14 | Sleep statistics: `rpm_stats`, `rpm_master_stats`, `wakeup_sources`, `suspend_stats`, `dumpsys batterystats` | snapshots of kind `power`; `u1.sh sleep` | does stock reach vdd-min/XO shutdown (river-subsystems-2026-12-10.md:1620) |
+| G14 | Sleep statistics: `rpm_stats`, `rpm_master_stats`, `wakeup_sources`, `suspend_stats`, `dumpsys batterystats` | snapshots of kind `power`; optional `u1.sh sleep` | does stock reach vdd-min/XO shutdown (river-subsystems-2026-12-10.md:1620) |
 | G15 | Manifest and sums | `index.tsv`, `SHA256SUMS` | completeness; every item has a file or a recorded `absent` |
 
 The register blocks read in snapshots are in `scripts/android-harvest/regmap-list.txt`, each
@@ -111,16 +137,29 @@ and how, whether hands are needed, and the functional check that tells working f
   were never tested under Android on this unit (plan, decisions); mapping of mics to inputs
   (audio-plan.md:588); `micd-configs` bias 2 and the GP switch (audio-plan.md:589;
   river-audio-haptics-2026-12-10.md:241).
-- Capture: for each recording use case (voice recorder, rear video, front video, factory test
-  if present, headset mic, each call mode): the full CS47L35 16-bit register map during the
-  recording, DAPM widget states, `tinymix` listing, PCM hw_params, the regmap write trace from
-  the start of the app to its stop, MICBIAS/MICVDD regulators in `regulator_summary`. The
-  recordings themselves are pulled by `u1.sh final` (`/sdcard/DCIM`, `/sdcard/Recordings`, …).
-- How: H steps a04-a07, a09-a12 (hands). U0 holds the idle reference.
-- Functional check: each recording shows the taps and the spoken words on the desktop
-  (`scripts/wavcheck.py`, `scripts/tone-segments.py`); per mic position, the input whose level
-  rises is the answer. If the mics are silent under Android too, the fault is hardware (plan,
-  Stage 3).
+- Capture: for each recording use case (rear video, front video, CQATest's primary, second
+  and tertiary mic loopbacks, its mic analyser, headset mic, each call mode): the full
+  CS47L35 16-bit register map during the recording, DAPM widget states, `tinymix` listing,
+  PCM hw_params, the regmap write trace from the start of the app to its stop, MICBIAS/MICVDD
+  regulators in `regulator_summary`. The videos are pulled by `u1.sh final` (`/sdcard/DCIM`,
+  …). Every mic step uses the same spoken and timed tap protocol (h-steps.txt, "TAPS"), so
+  each recording channel and each snapshot can be matched to a hole.
+- Stock has no voice recorder app (none in the `system_a` and product app folders, read
+  2026-12-11 from `backups/river/2026-12-11-stock-vendor-oem/system_a.img`); the camera's
+  video is the "record and pull the file" check. Motorola's factory app CQATest
+  (`/system/product/priv-app/CQATest`, package `com.motorola.motocit`, dialer code
+  `*#*#2486#*#*` in its manifest) has `AudioPrimaryMicLoopBack`, `AudioSecondMicLoopBack`,
+  `AudioTertiaryMicLoopBack`, `AudioMicAnalyze` and `AudioSample` (with a mic selector): one
+  test per microphone, so the codec snapshot during each names that mic's input pin and bias
+  directly. How the menus look is *inferred*; a step whose test is missing is skipped with
+  `s`.
+- How: H steps a04, a05 (videos), m01-m04 (CQATest), a09-a12 (headset and calls). U0 holds the
+  idle reference.
+- Functional check: each video's audio shows the taps and the spoken words on the desktop
+  (`ffmpeg -i <video> -ac 2 <wav>`, then `scripts/wavcheck.py`, `scripts/tone-segments.py`);
+  per hole, the channel whose level rises is that mic; in m01-m03 the input powered in the
+  codec map and DAPM is that mic's pin, and the typed note says which hole was loudest. If
+  the mics are silent under Android too, the fault is hardware (plan, Stage 3).
 
 ### 2. Loudspeaker (CS35L41)
 
@@ -195,22 +234,21 @@ and how, whether hands are needed, and the functional check that tells working f
   (:97); JEITA (charger-first-test.md:157, :335); ICL override `0x1365` bit 4 and `0x1107`
   (charger-first-test.md:114, :337); do Android's settings persist into Linux (plan, Stage 2,
   return step).
-- Capture: the reviewed charger register list (charger-first-test.md:143-177) idle, plugged
-  to the PC, during wall charging (offline, via trace and logs), every 60 s while charging to
-  full; the write trace on plug-in; `power_supply` uevents.
-- How: U0 idle; H u01, u03; U1 `charge`.
-- Check: float voltage, fast-charge current and input limit read while charging (the values
-  the parked driver must reproduce); charge current positive and rising state of charge.
+- Capture: one quick read of the reviewed charger register list (charger-first-test.md:143-177)
+  at U0 idle and in the USB-C "in" steps: on the PC port (u01: before, during, after) and
+  around the wall charger (u03: before and after on the PC; while on the wall charger, the
+  driver's own register reads and writes in the trace and `power_supply` samples every 10 s);
+  `power_supply` uevents. No long charge log (Alexander, 2026-12-11: Linux charging stays
+  parked).
+- How: U0 idle; H u01, u03.
+- Check: float voltage, fast-charge current and input limit on the PC port; on the wall
+  charger, the charger type (`POWER_SUPPLY_REAL_TYPE`) and input current in the samples.
 
-### 9. Fuel gauge (PMI632 QG)
+### 9. Fuel gauge (PMI632 QG): not harvested
 
-- Open: live S2/S3 configuration `0x4851`, `0x4852`, `0x4859`, `0x485c`-`0x485f` and whether
-  Android's S3 thresholds survive into Linux (river-open-questions-2026-12-10.md:243-246);
-  learned capacity (worklist.md:164).
-- Capture: list entry `pmi632-qg` (never 0x4809), `power_supply` (bms/battery), U1 charge log.
-- How: U0, every `power` snapshot, U1.
-- Check: the S3 entry/exit thresholds and FIFO configuration have values; compare with Linux
-  after the return.
+Off the checklist (Alexander, 2026-12-11): the gauge is not on his list and Linux charging
+stays parked. No QG register is read (`deny` line for `0x4800`-`0x48ff`); the `power_supply`
+uevents in each snapshot still show what Android reports.
 
 ### 10. Sleep, wake, RPM statistics
 
@@ -218,8 +256,8 @@ and how, whether hands are needed, and the functional check that tells working f
   device.md:177); wake on incoming call or SMS (worklist.md:256; river-subsystems-2026-12-10.md:1621);
   two Power presses to wake (worklist.md:252).
 - Capture: `rpm_stats`, `rpm_master_stats`, `wakeup_sources`, `suspend_stats`, `batterystats`
-  before and after a 30-minute sleep with an SMS and a call in the middle; `/proc/interrupts`.
-- How: U1 `sleep` (one unplug and replug, a second phone).
+  before and after a 10-minute sleep with an SMS and a call in the middle; `/proc/interrupts`.
+- How: U1 `sleep`, optional (one unplug and replug, a second phone).
 - Check: vdd-min count rising under Android; the wakeup source of the SMS and call.
 
 ### 11. Display, backlight, panel power
@@ -277,7 +315,7 @@ and how, whether hands are needed, and the functional check that tells working f
 - Capture: `dumpsys media.camera`, the boot log's sensor probe lines, `clk_summary` and
   `regulator_summary` while each camera streams, logcat (sensor names, modes and
   resolutions the HAL selects), photos pulled at the end.
-- How: H c01-c05, a05, a06 (hands).
+- How: H c01-c05, a04, a05 (hands).
 - Check: each camera's photo exists and its EXIF and logcat name the sensor and mode; rails
   and clocks per camera recorded. CCI writes do not pass the I2C core and are not traced
   (*inferred* from the downstream CCI driver design).
@@ -301,7 +339,9 @@ and how, whether hands are needed, and the functional check that tells working f
   trace and logs across each offline step; U0 lists `typec`, `drm`, `usbpd` nodes and any
   alt-mode SVIDs.
 - How: H u01 (PC port, file transfer: online), u02 (flash drive both orientations:
-  offline), u03 (wall charger: offline), u04 (HDMI/DP adapter, optional: offline).
+  offline), u03 (wall charger: offline), u04 (HDMI/DP adapter, optional: offline). CQATest
+  also lists `UsbTypeC`, `UsbOverDP`, `HdmiInfo` and `Hostmode` tests (manifest); not in the
+  steps, but they may name what stock thinks of DisplayPort.
 - Check: the drive mounted in both orientations (logs and `sm` after replug); charger type
   and input current for PC port and wall charger; DisplayPort: any DP node or SVID 0xff01 in
   `typec-dp-nodes.txt`, otherwise "unsupported" is recorded.
@@ -380,14 +420,17 @@ Termux packages are dynamically linked against Termux's prefix and do not run st
 ## Self-test
 
 `tests/android-harvest/run.sh` runs u0, h (rehearsal, an events step, an online step with a
-typed note, an offline step, a skipped step) and u1 (charge, sleep, final) against a fake
+typed note, an offline step with its `power_supply` sampler, a skipped step) and u1 (sleep,
+final) against a fake
 phone: a fake `adb` executes every root command with `dash` on a fake tree whose regmap files
 follow the kernel's debugfs layout (`drivers/base/regmap/regmap-debugfs.c`: fixed-width lines,
 offsets counted over readable registers, the `range` file). Logging `dd` and `cat` stubs
 record every read; `check-reads.py` asserts the blocklist on them and on the dry-run listing.
 It also checks missing paths (logged `absent`, never fatal), a wrong line width (one probe
 read, then the map is disabled and readiness fails), a missing amplifier map, the list
-loader's limits, the guard (26 forbidden and 12 allowed commands), that `--dry-run` calls
+loader's limits, the guard (38 forbidden commands, quoted, globbed and recursive variants
+included, and 15 allowed ones), that the fuel gauge is never read, that identity files are
+summed only in `SHA256SUMS.private`, that `--dry-run` calls
 nothing, that only the trace instance is written, and that every phone command parses under
 `busybox ash` and `mksh` too (when installed). The real `adb` is poisoned in PATH.
 

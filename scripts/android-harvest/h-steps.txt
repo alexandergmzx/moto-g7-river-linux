@@ -9,7 +9,7 @@
 #                  read from the phone's buffers after you plug it back in
 # setup: what to prepare (then Enter); hold: what to do and keep doing while the PC takes the
 # "during" snapshot (then Enter); end: how to finish (then Enter). "-" = nothing to do.
-# Order and timing follow the plan (Stage 2, step 4); about 40 minutes in total.
+# Order and timing follow the plan (Stage 2, step 4); about 45 minutes in total.
 # Mic positions: devices/river/logs/2026-12-11-river22-mics.txt:65-67.
 #
 R0|power|online|Rehearsal: nothing to do, leave the phone on the desk.|Keep leaving it there.|-
@@ -31,15 +31,27 @@ s09|sensors|events|Screen on, phone flat.|Cover the top of the front (above the 
 s10|sensors|online|Screen on, phone flat, room light on.|Shine a bright light (another phone's torch) on the front top for 5 s, then cover it with your hand for 5 s. Press Enter.|-
 # --- vibration (about 2 min)
 v01|haptics|events|Settings > Sound > Advanced: turn on 'Vibrate for calls' and touch vibration; open the keyboard in any text field.|Type about ten letters on the keyboard, then long-press an icon on the home screen. Press Enter.|-
-# --- loudspeaker at three volumes (about 3 min)
-a01|audio|online|Settings > Sound: set Media volume to 2 steps from the bottom.|Play a ringtone preview (Settings > Sound > Phone ringtone, tap one) and keep it playing.|Stop it (back out of the ringtone list).
+# --- loudspeaker at three volumes (about 3 min). The PC line-in cable must be out of the
+# phone's jack from here to a12, or Android routes the sound to it instead of the speaker.
+a01|audio|online|Take the PC line-in cable out of the phone's jack. Settings > Sound: set Media volume to 2 steps from the bottom.|Play a ringtone preview (Settings > Sound > Phone ringtone, tap one) and keep it playing.|Stop it (back out of the ringtone list).
 a02|audio|online|Set Media volume to the middle.|Play the same ringtone preview and keep it playing.|Stop it.
 a03|audio|online|Set Media volume to the maximum.|Play the same ringtone preview and keep it playing.|Stop it, then set Media volume back to the middle.
-# --- microphones (about 8 min). Recordings stay on the phone; u1.sh final pulls them.
-a04|audio|online|Open the voice recorder app (if there is none, use the camera in video mode, rear camera). Do not start yet.|Start recording. Tap 3x near each mic hole: top edge next to the SIM tray, bottom edge front centre, back near the bottom right corner. Then say 'one two three four five' close to the bottom. Keep recording.|Stop the recording.
-a05|audio,camera|online|Camera app, video mode, rear camera.|Start a video. Say 'rear video test' and tap the back near the bottom right corner 3x. Keep it recording.|Stop the video.
-a06|audio,camera|online|Camera app, video mode, switch to the front camera.|Start a video. Say 'front video test' and tap the top edge 3x. Keep it recording.|Stop the video.
-a07|audio|online|Only if the guide's factory-test package was found in u0/id/packages.txt: open it at its audio or microphone test. Otherwise type 's' to skip.|Run its microphone or loopback test and keep it running.|Leave the test.
+# --- microphones (about 12 min). Recordings stay on the phone; u1.sh final pulls them.
+# The tap protocol (TAPS) is the same in every mic step, so that each recording and each
+# codec snapshot can be lined up with the hole being tapped: say "top", tap 3x on the top edge
+# next to the SIM tray; pause 2 s; say "bottom", tap 3x on the bottom edge, front centre;
+# pause 2 s; say "back", tap 3x on the back near the bottom right corner; pause 2 s; then say
+# "one two three four five" 20 cm in front of the screen. Mic positions: Motorola's parts
+# diagram, devices/river/logs/2026-12-11-river22-mics.txt:65-67.
+# Stock has no voice recorder app (system and product images, 2026-12-11), so the recordings
+# are camera videos; Motorola's factory app CQATest (com.motorola.motocit, dialer code
+# *#*#2486#*#*) has one loopback test per microphone, which names each mic the way stock does.
+a04|audio,camera|online|Camera app, video mode, rear camera (jack cable still out). Do not start yet.|Start a video. Do the tap protocol: say 'top', tap 3x the top edge next to the SIM tray; 2 s; say 'bottom', tap 3x the bottom edge front centre; 2 s; say 'back', tap 3x the back near the bottom right corner; 2 s; say 'one two three four five' in front of the screen. Keep it recording, then press Enter.|Stop the video.
+a05|audio,camera|online|Camera app, video mode, switch to the front camera. Do not start yet.|Start a video and do the same tap protocol (top, bottom, back, then 'one two three four five'). Keep it recording, then press Enter.|Stop the video and close the camera app.
+m01|audio|online|Open the Phone app and dial *#*#2486#*#* (CQATest opens). Choose the menu of single tests and find 'Audio/Primary Mic Loopback'; open it but do not start yet. If CQATest does not open, type 's' here and at m02-m04.|Start the loopback (volume low; if it howls, move your hand away from the earpiece). Do the tap protocol (top, bottom, back, then the five words). Type which hole you heard loudest (e.g. 'bottom') and press Enter while it is still running.|Stop the test and go back to the CQATest list.
+m02|audio|online|In CQATest open 'Audio/Second Mic Loopback'; do not start yet. Type 's' if it is not in the list.|Start it and do the tap protocol. Type which hole you heard loudest and press Enter while it is still running.|Stop the test and go back to the list.
+m03|audio|online|In CQATest open 'Audio/Tertiary Mic Loopback'; do not start yet. Type 's' if it is not in the list.|Start it and do the tap protocol. Type which hole you heard loudest and press Enter while it is still running.|Stop the test and go back to the list.
+m04|audio|online|In CQATest open 'Audio/Mic Analyze' (or 'Audio Sample' with its mic selector); type 's' if neither is there.|Run it for each microphone it offers, tapping the matching hole; type what it shows for each (amplitude or pass/fail) and press Enter while the last one is still running.|Leave CQATest (Back until it closes).
 # --- jack: headphones and 4-pole headset (about 4 min)
 a08|audio|events|Have the 4-pole headset ready, media volume at the bottom.|Plug the headset in. Play the ringtone preview, keep it playing; press the headset's button(s) once each. Press Enter while it plays.|Stop the sound.
 a09|audio|online|Headset still plugged in. Open the voice recorder (or video).|Record and say 'headset microphone' into the headset mic. Keep recording.|Stop recording, then unplug the headset.
@@ -53,10 +65,11 @@ c02|camera|online|Rear camera, flash set to ON (not auto).|Take one photo of the
 c03|camera|online|Open quick settings.|Turn the flashlight (torch) on and leave it on.|Turn it off.
 c04|camera|online|Rear camera, portrait mode (if offered; otherwise skip with 's').|Take one portrait photo of an object 50 cm away.|-
 c05|camera|online|Front camera, photo mode.|Take one photo.|Close the camera app.
-# --- USB-C both directions (about 8 min). Offline steps: the PC loses the phone for a while.
-u01|usb,power,charge|online|Phone on the PC cable. Pull down the notification and set 'USB' to 'File transfer'.|Leave it connected.|Set USB back to 'No data transfer' (charging only) if asked; leave the cable in.
-u02|usb,power,charge|offline|Have the USB-C flash drive (or OTG adapter with a drive) ready.|Unplug the PC cable. Plug the drive in one way round; wait until Android shows it (notification), open it in Files, then unplug it. Flip it and plug it in the other way round; wait for the notification again, then unplug. Plug the PC cable back in, then press Enter.|-
-u03|usb,power,charge|offline|Have the wall charger ready.|Unplug the PC cable, plug in the wall charger, wait 2 minutes (screen off), unplug it, plug the PC cable back in, then press Enter.|-
+# --- USB-C both directions (about 8 min). Offline steps: the PC loses the phone for a while;
+# trace, kernel log, logcat and the power_supply samples (hv_trace_sampler) are read after replug.
+u01|usb,power,charge|online|Phone on the PC cable (charger registers and power_supply read now: the PC-port snapshot). Pull down the notification and set 'USB' to 'File transfer'.|Leave it connected.|Set USB back to 'No data transfer' (charging only) if asked; leave the cable in.
+u02|usb,power|offline|Have the USB-C flash drive (or OTG adapter with a drive) ready.|Unplug the PC cable. Plug the drive in one way round; wait until Android shows it (notification; if Android offers to format the drive, decline), open it in Files, then unplug it. Flip it and plug it in the other way round; wait for the notification again, then unplug. Plug the PC cable back in, then press Enter.|-
+u03|usb,power,charge|offline|Have the wall charger ready.|Unplug the PC cable, plug in the wall charger, wait 2 minutes (screen off; the phone samples its power_supply state into the trace every 10 s meanwhile), unplug it, plug the PC cable back in, then press Enter.|-
 u04|usb,display|offline|Only if a USB-C to HDMI/DisplayPort adapter and a monitor are at hand; otherwise type 's'.|Unplug the PC cable, plug in the adapter with the monitor on, wait 30 s and note whether anything appears; unplug, plug the PC cable back in, then press Enter.|-
 # --- back to idle
 x01|audio,power,usb,sensors,haptics|online|Close all apps, screen on, phone flat on the desk.|Do not touch it.|-

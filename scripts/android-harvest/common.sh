@@ -3,7 +3,7 @@
 #
 # Everything on the phone runs as `adb exec-out "su -c '<command>'"` (Magisk root) under a
 # desktop timeout, and every byte comes back over USB into a run folder on the PC:
-#   backups/river/<UTC>-android-harvest/   (git-ignored; raw, private: never commit it)
+#   backups/river/<UTC>-android-harvest/   (git-ignored but for SHA256SUMS; raw, private: never commit it)
 # The only writes the kit makes on the phone are to its own tracefs instance
 # (<tracefs>/instances/harvest: create, configure, clear, remove). Every command is checked
 # by hv_guard before it is sent, also in --dry-run.
@@ -60,10 +60,16 @@ hv_index() { # <file-rel-to-run> <status> <bytes> <note>
   printf '%s\t%s\t%s\t%s\t%s\n' "$(hv_utc)" "$1" "$2" "$3" "${4:-}" >>"$HV_RUN/index.tsv"
 }
 
+# The top-level SHA256SUMS of a backups/ run is tracked in git (.gitignore), so files that
+# hold serials in small, guessable files (identity, cmdline, soc0) are summed in
+# SHA256SUMS.private instead (git-ignored): a short file's hash could be brute-forced.
+HV_PRIVATE_RE='^\./u0/id/|/cmdline\.txt$|/bootprops\.txt$'
 hv_sums() {
   [[ -n $HV_RUN && -d $HV_RUN ]] || return 0
-  ( cd "$HV_RUN" && find . -type f ! -name SHA256SUMS -print0 | sort -z |
-      xargs -0 -r sha256sum >SHA256SUMS )
+  ( cd "$HV_RUN" && find . -type f ! -name SHA256SUMS ! -name SHA256SUMS.private ! -name .sums-list | sort >.sums-list &&
+      grep -vE "$HV_PRIVATE_RE" .sums-list | tr '\n' '\0' | xargs -0 -r sha256sum >SHA256SUMS &&
+      grep -E "$HV_PRIVATE_RE" .sums-list | tr '\n' '\0' | xargs -0 -r sha256sum >SHA256SUMS.private
+    rm -f .sums-list )
   # logged on stderr only: harvest.log must not change after its sum was taken
   printf '%s SHA256SUMS written (%s files)\n' "$(hv_utc)" "$(wc -l <"$HV_RUN/SHA256SUMS")" >&2
 }
@@ -78,7 +84,9 @@ hv_guard() {
   # "/./" are collapsed; "..", a cd anywhere but <debugfs>/regmap and debugfs globs other than
   # the trace's per-CPU stats are refused, so what it sees is what the phone opens.
   local c="$1" t ok e="([[:space:];&|)]|$)"
-  c="$(sed -E ":a; s#/\\./#/#g; s#//+#/#g; s#(\"\"|'')##g; ta" <<<"$c")"
+  # quotes and backslashes are dropped before matching: /d/"gpio" or regi\sters is the same
+  # file to the phone's shell (no kit command needs them for the checks below)
+  c="$(sed -E ":a; s#[\"'\\]##g; s#/\\./#/#g; s#//+#/#g; ta" <<<"$c")"
   local -a bad=(
     '/gpio([^a-z_]|$)'            'debugfs gpio dump (TLMM, TrustZone pins)'
     'pinctrl|pinconf|pinmux'      'pinctrl debugfs dump'
@@ -99,6 +107,10 @@ hv_guard() {
     '/persist/[^ ]*/[^ ]'         'reading persist files (listing only)'
     'utags|(dd|cat|od|xxd|strings|head|tail)[^;|&]* /dev/block/' 'raw block or utags access'
     'iphonesubinfo|imei'          'identifier query'
+    '/regmap/[^/[:space:]]+/(data|address|count)([^a-z_]|$)' 'downstream regmap access files (arbitrary register reads)'
+    '(/sys/kernel/debug|(^|[^a-zA-Z0-9_.-])/d)/spmi([^a-z_]|$)' 'SPMI debugfs (raw PMIC bus access)'
+    "(^|[^a-z_])(tar|find|du|grep[^;&|]*[[:space:]]-[a-zA-Z]*[rR]|ls[^;&|]*[[:space:]]-[a-zA-Z]*R)[^;&|]*[[:space:]](/|/sys|/sys/kernel|/sys/kernel/debug|/d)/?$e" 'recursive read of debugfs or a parent of it'
+    "-C[[:space:]]*/sys/kernel/?[[:space:]]+debug" 'recursive read of debugfs'
     '>\|'                         'clobbering redirection'
   )
   local i
@@ -108,6 +120,12 @@ hv_guard() {
       echo "refused (${bad[i+1]}): $c"; return 1
     fi
   done
+  # a glob under /sys/class/leds that could expand to the vibrator's attributes
+  while read -r t; do
+    [[ -z $t ]] && continue
+    # shellcheck disable=SC2053
+    [[ vibrator == $t ]] && { echo "refused (glob that reaches the vibrator: /sys/class/leds/$t/): $c"; return 1; }
+  done < <(grep -oE '/sys/class/leds/[^/[:space:];&|]*[*?[][^/[:space:];&|]*/' <<<"$c" | sed -E 's#^/sys/class/leds/##; s#/$##' || true)
   if [[ $c =~ (^|[^a-z_])(pm|sm|cmd)[[:space:]] ]]; then
     if ! [[ $c =~ (^|[^a-z_])pm\ list\ packages || $c =~ (^|[^a-z_])sm\ list- ]]; then
       echo "refused (pm/sm/cmd other than a listing): $c"; return 1
@@ -511,13 +529,18 @@ hv_trace_inst() { echo "$HV_TRACE/instances/$HV_INSTANCE_NAME"; }
 hv_trace_start() { # configure (first call), clear and switch on
   [[ -n $HV_TRACE ]] || { hv_log "no tracefs: write trace skipped"; return 1; }
   local T c i e; T="$(hv_trace_inst)"
-  c="[ -d $T ] || mkdir $T || exit 3; echo 0 > $T/tracing_on; echo $HV_TRACE_KB > $T/buffer_size_kb; echo > $T/trace"
+  # every event off first (an instance left by an earlier run may have others on); an event is
+  # switched on only if its filter was accepted (the kernel shows "none" or an error in the
+  # filter file when it was not), so a bad filter never leaves an event tracing unfiltered
+  c="[ -d $T ] || mkdir $T || exit 3; echo 0 > $T/tracing_on; echo 0 > $T/events/enable; echo $HV_TRACE_KB > $T/buffer_size_kb; echo > $T/trace"
   for i in "${!TR_EVENT[@]}"; do
     e="${TR_EVENT[i]/://}"
     c+="; if [ -d $T/events/$e ]; then"
-    if [[ ${TR_FILTER[i]} != - ]]; then c+=" echo $(hv_sq "${TR_FILTER[i]}") > $T/events/$e/filter;"
-    else c+=" echo 0 > $T/events/$e/filter;"; fi
-    c+=" echo 1 > $T/events/$e/enable; echo on:$e; else echo absent:$e; fi"
+    if [[ ${TR_FILTER[i]} != - ]]; then
+      c+=" echo $(hv_sq "${TR_FILTER[i]}") > $T/events/$e/filter 2>/dev/null; f=\$(cat $T/events/$e/filter 2>/dev/null);"
+      c+=" case \"\$f\" in none|*rror*|'') echo badfilter:$e ;; *) echo 1 > $T/events/$e/enable; echo on:$e ;; esac;"
+    else c+=" echo 0 > $T/events/$e/filter; echo 1 > $T/events/$e/enable; echo on:$e;"; fi
+    c+=" else echo absent:$e; fi"
   done
   c+="; echo 1 > $T/tracing_on"
   hv_su 30 "$c"
@@ -533,6 +556,19 @@ hv_trace_stop() { # <outfile>: switch off, save buffer and overrun stats, clear
   else
     hv_index "${1#"$HV_RUN"/}" "$([[ $HV_DRY == 1 ]] && echo dry || echo ok)" "$(stat -c %s "$1" 2>/dev/null || echo 0)" "write trace"
   fi
+}
+
+# hv_trace_sampler <samples> <interval-s>: while the PC cable is out, nothing can be read over
+# adb; so a bounded loop on the phone copies /sys/class/power_supply/*/uevent into the
+# instance's trace_marker (RAM, inside the trace instance, like the trace itself) every
+# <interval> s. It stops after <samples> rounds or as soon as the instance's tracing_on is 0
+# (hv_trace_stop), and writes nothing else. The first round runs before the call returns.
+hv_trace_sampler() {
+  [[ -n $HV_TRACE ]] || return 1
+  local n="$1" s="$2" T M one
+  T="$(hv_trace_inst)"; M="$T/trace_marker"
+  one="for f in /sys/class/power_supply/*/uevent; do [ -f \$f ] || continue; while read -r l; do echo \"harvest-ps \${f%/uevent} \$l\" >> $M; done < \$f; done"
+  hv_su 30 "[ -d $T ] || exit 3; $one; S=; command -v setsid >/dev/null 2>&1 && S=setsid; \$S sh -c 'i=1; while [ \$i -lt $n ]; do sleep $s; [ \"\$(cat $T/tracing_on 2>/dev/null)\" = 1 ] || break; $one; i=\$((i + 1)); done' </dev/null >/dev/null 2>&1 & echo sampler-on"
 }
 
 hv_trace_cleanup() { # events off, instance removed (always safe to call)

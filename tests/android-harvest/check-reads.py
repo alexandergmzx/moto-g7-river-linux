@@ -7,7 +7,7 @@ Usage: check-reads.py --reads <log.reads>     (DD/CAT lines written by the fake 
 Exit 0 when nothing forbidden was read; prints one line per violation otherwise.
 
 PMIC maps (0-00, 0-02, 0-03) have 9-byte lines (one block 0-ffff), so a byte window maps
-straight onto registers. Rules: never 0x4809 on 0-02; never a register whose low byte is
+straight onto registers. Rules: never 0x4809, nor any QG register (0x4800-0x48ff), on 0-02; never a register whose low byte is
 0x14 or 0x16 on a PMIC; at most 256 registers per dd call on a PMIC; never a whole PMIC file;
 never anything of 0-03 (not in the list), 1-005b (AW8691), cs47l35_32bit, the vibrator's
 attributes or persist files.
@@ -33,6 +33,8 @@ def pmic_window(path, bs, skip, count, where, bad):
     for r in regs:
         if path.endswith("0-02/registers") and r == 0x4809:
             bad.append(f"{where}: reads PMI632 0x4809")
+        elif path.endswith("0-02/registers") and 0x4800 <= r <= 0x48FF:
+            bad.append(f"{where}: reads PMI632 QG register {r:#06x} (gauge out of this session)")
         if r & 0xFF in (0x14, 0x16):
             bad.append(f"{where}: reads interrupt strobe register {r:#06x}")
 

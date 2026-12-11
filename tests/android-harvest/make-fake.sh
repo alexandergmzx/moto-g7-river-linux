@@ -50,10 +50,10 @@ mk "$D/asoc/river-snd-card/cs47l35-codec/dapm/MICBIAS2A" 'MICBIAS2A: Off  in 0 o
 # --- tracefs and the instance template (what mkdir in tracefs would create) -------------
 T="sys/kernel/tracing"
 mkdir -p "$F/$T/instances"
-for e in regmap/regmap_reg_write i2c/i2c_write; do mk "$T/events/$e/enable" '0\n'; mk "$T/events/$e/filter" 'none\n'; done
+for e in regmap/regmap_reg_write regmap/regmap_reg_read i2c/i2c_write; do mk "$T/events/$e/enable" '0\n'; mk "$T/events/$e/filter" 'none\n'; done
 I=".instance-template"
 mk "$I/tracing_on" '0\n'; mk "$I/buffer_size_kb" '1408\n'; mk "$I/events/enable" '0\n'
-for e in regmap/regmap_reg_write i2c/i2c_write; do mk "$I/events/$e/enable" '0\n'; mk "$I/events/$e/filter" 'none\n'; done
+for e in regmap/regmap_reg_write regmap/regmap_reg_read i2c/i2c_write; do mk "$I/events/$e/enable" '0\n'; mk "$I/events/$e/filter" 'none\n'; done
 mk "$I/trace" '# tracer: nop\n   kworker/0:1-20 [000] ....  100.000001: regmap_reg_write: 0-02 reg=1042 val=0\n   audio-hal-1-300 [001] ....  100.000002: regmap_reg_write: spi7.0 reg=218 val=816d\n'
 mk "$I/per_cpu/cpu0/stats" 'entries: 2\noverrun: 0\ndropped events: 0\n'
 

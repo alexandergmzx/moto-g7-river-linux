@@ -1,38 +1,32 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
-# U1: long runs for the stock Android session, after the hands-on sitting.
+# U1: after the hands-on sitting.
 #
-#   u1.sh sleep [--minutes N]    sleep test: stats before, the PC cable out for N minutes
-#                                (default 30; SMS and call from a second phone at the middle),
-#                                stats after; one unplug and one replug by hand
-#   u1.sh charge [--interval S] [--hours H] [--samples N]
-#                                charge log: every S seconds (default 60) the power_supply
-#                                uevents, battery thermal and the charger/fuel-gauge registers
-#                                (list group "charge"); stops at status Full, after H hours
-#                                (default 6) or N samples. A missed sample (cable swapped,
-#                                phone busy) is logged as "offline" and the log goes on.
+#   u1.sh sleep [--minutes N]    optional, short sleep test: stats before, the PC cable out for
+#                                N minutes (default 10, at most 30; an SMS and a call from a
+#                                second phone at the middle), stats after; one unplug, one replug
 #   u1.sh final                  last snapshots, pull of the photos/videos/recordings made in
 #                                the sitting (read only), checksums of the whole run
+# There is no charge log: the battery gauge is not on the checklist and Linux charging stays
+# parked (Alexander, 2026-12-11); the charger is read once in h.sh's USB-C steps u01 and u03.
 # Common options: --dry-run, --run DIR, --serial S. Guide: docs/guides/android-harvest.md
 set -uo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
 mode="${1:-}"; [[ $# -gt 0 ]] && shift
-minutes=30 interval=60 hours=6 samples=0
+minutes=10
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --dry-run) HV_DRY=1 ;;
     --run) HV_RUN="$2"; shift ;;
     --serial) export ANDROID_SERIAL="$2"; shift ;;
     --minutes) minutes="$2"; shift ;;
-    --interval) interval="$2"; shift ;;
-    --hours) hours="$2"; shift ;;
-    --samples) samples="$2"; shift ;;
     *) echo "u1.sh: unknown option $1" >&2; exit 2 ;;
   esac
   shift
 done
-case "$mode" in sleep|charge|final) ;; *) sed -n '2,19p' "$0"; exit 2 ;; esac
+case "$mode" in sleep|final) ;; *) sed -n '2,12p' "$0"; exit 2 ;; esac
+[[ $minutes =~ ^[0-9]+$ ]] && ((minutes <= 30)) || { echo "u1.sh: --minutes must be 0..30" >&2; exit 2; }
 
 hv_init_run u1
 hv_load_list
@@ -50,7 +44,7 @@ sleep_stats() { # <subdir>
   hv_cap_cmd batterystats.txt 120 dumpsys batterystats
   hv_cap_cmd dmesg.txt 60 dmesg
   HV_OUT="$save"
-  hv_snap "$1/snap" power,charge
+  hv_snap "$1/snap" power
 }
 
 wait_secs() { # <seconds> <message-at-middle>
@@ -78,37 +72,6 @@ sleep)
   save="$HV_OUT"; HV_OUT="$HV_OUT/sleep-after"
   hv_cap logcat.txt 120 "logcat -d -b all -v threadtime -v UTC -v year -T ${t0:-0}.000 2>&1"
   HV_OUT="$save"
-  ;;
-charge)
-  hv_log "U1 charge log every $interval s, at most $hours h${samples:+ / $samples samples}"
-  T="$HV_OUT/charge"; mkdir -p "$T"; tsv="$T/charge-log.tsv"
-  [[ -f $tsv ]] || printf 'utc\tsample\tstate\tbatt_status\tcapacity\tvoltage_now\tcurrent_now\ttemp\tusb_type\n' >"$tsv"
-  end=$(( $(date +%s) + hours * 3600 )); n=0
-  while :; do
-    n=$((n + 1)); d="$T/$(printf '%05d' $n)"
-    if [[ $(hv_state) == device ]]; then
-      save="$HV_OUT"; HV_OUT="$d"
-      hv_cap_each power_supply.txt 30 '/sys/class/power_supply/*/uevent'
-      HV_OUT="$save"
-      hv_regmaps "$d" charge
-      ps="$d/power_supply.txt"
-      # value of KEY inside one supply's section ("== /sys/class/power_supply/<s>/uevent")
-      g() { awk -v s="/$1/uevent" -v k="POWER_SUPPLY_$2=" 'index($0, "== ")==1 {in_s = (substr($0, length($0)-length(s)+1) == s); next}
-                in_s && index($0, k)==1 {print substr($0, length(k)+1); exit}' "$ps" 2>/dev/null; }
-      ut="$(g usb REAL_TYPE)"; [[ -n $ut ]] || ut="$(g usb TYPE)"
-      bs="$(g battery STATUS)"
-      printf '%s\t%d\tonline\t%s\t%s\t%s\t%s\t%s\t%s\n' "$(hv_utc)" "$n" "$bs" "$(g battery CAPACITY)" \
-        "$(g battery VOLTAGE_NOW)" "$(g battery CURRENT_NOW)" "$(g battery TEMP)" "$ut" >>"$tsv"
-      [[ $bs == Full ]] && { hv_log "battery reports Full at sample $n"; break; }
-    else
-      printf '%s\t%d\toffline\t\t\t\t\t\t\n' "$(hv_utc)" "$n" >>"$tsv"
-    fi
-    [[ $samples -gt 0 && $n -ge $samples ]] && break
-    (( $(date +%s) >= end )) && { hv_log "time limit reached"; break; }
-    [[ $HV_DRY == 1 ]] && break
-    sleep "$interval"
-  done
-  hv_snap charge-final power,charge
   ;;
 final)
   hv_log "U1 final snapshots and media pull"

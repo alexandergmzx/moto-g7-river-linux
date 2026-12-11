@@ -133,12 +133,13 @@ else
   check PASS "adb device and Magisk root ($rootid)"
   [[ -n $HV_DBG ]] && check PASS "debugfs at $HV_DBG" || check FAIL "debugfs with regmap not found (mounted? see the guide)"
   [[ -n $HV_TRACE ]] && check PASS "tracefs at $HV_TRACE" || check FAIL "tracefs with instances/ not found"
-  probe="$(hv_su 30 "T=$HV_TRACE; for e in regmap/regmap_reg_write i2c/i2c_write; do if [ -f \$T/events/\$e/enable ] && [ -f \$T/events/\$e/filter ]; then echo ok:\$e; else echo missing:\$e; fi; done; [ -w \$T/instances ] && echo ok:instances-writable || echo missing:instances-writable; [ -e \$T/instances/$HV_INSTANCE_NAME ] && echo stale:instance; for t in dd timeout tar date getevent dumpsys logcat getprop sm; do command -v \$t >/dev/null 2>&1 && echo ok:tool-\$t || echo missing:tool-\$t; done; date +%s >/dev/null 2>&1 && echo ok:date-epoch; [ -d /sys/class/power_supply ] && echo ok:power_supply; cap=\$(cat /sys/class/power_supply/battery/capacity 2>/dev/null); echo battery:\$cap" | tr -d '\r')" || true
+  probe="$(hv_su 30 "T=$HV_TRACE; for e in regmap/regmap_reg_write i2c/i2c_write; do if [ -f \$T/events/\$e/enable ] && [ -f \$T/events/\$e/filter ]; then echo ok:\$e; else echo missing:\$e; fi; done; [ -w \$T/instances ] && echo ok:instances-writable || echo missing:instances-writable; [ -e \$T/instances/$HV_INSTANCE_NAME ] && echo stale:instance; for t in dd timeout tar date getevent dumpsys logcat getprop sm; do command -v \$t >/dev/null 2>&1 && echo ok:tool-\$t || echo missing:tool-\$t; done; e=regmap/regmap_reg_read; [ -f \$T/events/\$e/filter ] && echo ok:\$e || echo optmissing:\$e; command -v setsid >/dev/null 2>&1 && echo ok:tool-setsid || echo optmissing:tool-setsid; date +%s >/dev/null 2>&1 && echo ok:date-epoch; [ -d /sys/class/power_supply ] && echo ok:power_supply; cap=\$(cat /sys/class/power_supply/battery/capacity 2>/dev/null); echo battery:\$cap" | tr -d '\r')" || true
   while read -r l; do
     case "$l" in
       ok:*) check PASS "${l#ok:}" ;;
       missing:tool-*|missing:instances*|missing:regmap*) check FAIL "missing: ${l#missing:}" ;;
       missing:*) check WARN "missing: ${l#missing:}" ;;
+      optmissing:*) check WARN "missing (optional, offline-step sampling only): ${l#optmissing:}" ;;
       stale:instance) check WARN "a trace instance '$HV_INSTANCE_NAME' already exists (left by an earlier run); h.sh reuses and clears it" ;;
       battery:*) b="${l#battery:}"
         if [[ -z $b ]]; then check WARN "battery capacity unreadable"
