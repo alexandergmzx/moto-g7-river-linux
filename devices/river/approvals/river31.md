@@ -56,4 +56,4 @@ V_est below 3.75 V or the battery above 42 C.
 
 ## 5. Approval
 
-(waiting)
+Approved by Alexander on 2026-12-12 in chat: "yes, I approve river31, run it".
