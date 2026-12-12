@@ -1,6 +1,6 @@
 # Approval sheet: riverX02 (hardened FM radio driver), desk run on USB
 
-Rule: [README.md](README.md) and the lab's safety rules. Draft 2026-12-12, **not approved**.
+Rule: [README.md](README.md) and the lab's safety rules. 2026-12-12.
 riverX02 is riverX01 with the FM driver reworked and tested on the PC (KUnit, 37 cases on
 x86_64 and arm64, under memory, lock and undefined-behaviour checkers; see
 [tests/river-fm-driver](../../../tests/river-fm-driver/README.md)). This run checks on the
@@ -87,4 +87,4 @@ if possible, report.
 
 ## 6. Approval
 
-Not approved yet.
+Approved by Alexander on 2026-12-12 in chat: "yes, I approve riverX02, tell me when ready".
