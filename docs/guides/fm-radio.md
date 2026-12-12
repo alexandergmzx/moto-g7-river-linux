@@ -16,12 +16,17 @@ through an approval sheet like `river31-live`.
   `river-radio-audio.sh`, `river-radio-post.sh`. The daemon imports `river-fm.py` from its own
   folder and uses its whitelist unchanged.
 - The phone's user (`user`, uid 10000) with `sudo`; battery V_est at least 3.75 V.
+- The phone's sudo PIN in the environment variable `RIVER_PIN`. `start` refuses to run without
+  it; `stop` needs it only when the daemon does not stop on request. `start` passes it on to
+  the audio unit and its clean-up script. The value is never stored in the repo (it is in
+  `devices/river/private.md`, git-ignored).
 
 ## Commands
 
 Run as the phone's user, not as root:
 
 ```sh
+read -rs RIVER_PIN && export RIVER_PIN        # type the PIN; it is not echoed or saved
 python3 /tmp/river-radio.py start 107.3              # earphones, stops by itself after 30 min
 python3 /tmp/river-radio.py start 97.7 --speaker --minutes 10
 python3 /tmp/river-radio.py status                   # 97.7 MHz  signal -80 dBm?  SINR 17  stereo  RDS

@@ -8,7 +8,8 @@
 #   scripts/check-private.sh --history check every commit (run before publishing)
 #
 # Patterns come from the backtick-quoted values in the "## Identifiers" section of every
-# devices/*/private.md (git-ignored), plus generic shapes: 15-digit IMEIs and ICCIDs.
+# devices/*/private.md (git-ignored), matched case-insensitively, plus generic shapes: 15-digit
+# IMEIs and ICCIDs.
 set -euo pipefail
 root="$(git rev-parse --show-toplevel)"; cd "$root"
 mode="${1:---staged}"
@@ -26,7 +27,7 @@ scan() { # reads text on stdin, labels hits with $1
   local text; text=$(cat)
   local id
   for id in "${ids[@]}"; do
-    if grep -qF -- "$id" <<<"$text"; then report "$1 contains an identifier from private.md"; fi
+    if grep -qiF -- "$id" <<<"$text"; then report "$1 contains an identifier from private.md"; fi
   done
   if grep -qE -- "$generic" <<<"$text"; then report "$1 contains an IMEI/ICCID-shaped number"; fi
   return 0
