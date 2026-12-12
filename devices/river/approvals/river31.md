@@ -77,3 +77,21 @@ Antenna (2026-12-12): reception stayed at the noise floor with cable and earphon
 107.3 -99), so SET_ANTENNA 0x4C07 (value 0 or 1, runtime only) was added to the FM script's
 whitelist (`FM_ANTENNA=0|1`). Approved by Alexander in chat: "yes, add the antenna command and
 run both scans".
+
+## 8. Outcome of the re-run (2026-12-12)
+
+- Headphone path checked on river29 first with the cable back in: a -20 dBFS tone reaches the PC
+  line-in (peaks -27.5 dBFS).
+- river31 RAM boot, clean. Two scans with the cable/earphones as antenna: median -101/-100, best
+  steady station 95.9 MHz (-85, SINR 15); 91.3 at -100, La Z 107.3 at -99.
+- 95.9 MHz recorded (SINR 9-10, mono, -17 dBFS RMS) and replayed to Alexander's earphones
+  (Headphones sink 60 %, HPOUT1 72).
+- Antenna scans: SET_ANTENNA 0 -> median -114 (95.9 at -89); SET_ANTENNA 1 -> every channel
+  exactly -117 (no input). **The setting persists after the receiver is disabled** (a later run
+  without the command still read -117); the claim "runtime only, lost when the receiver is off"
+  in section 7 was wrong. Neither value restores the post-boot state (median about -100).
+- La Z 107.3 recorded twice (after antenna 1: -117; antenna 0: -114): hiss. WAVs sent to Alexander.
+- Rebooted to river29 (resets the FM core): no failed units, Wi-Fi connected.
+- Conclusion: the FM audio path works end to end (FM core -> INT_FM_TX -> capture -> replay);
+  reception is the limit: even the strongest local stations sit near the noise floor with any
+  antenna setting. The board's FM antenna path probably needs something Android enables.
