@@ -40,3 +40,8 @@ a seek or tune error; Alexander says stop.
 ## 4. Approval
 
 Approved by Alexander on 2026-12-12 in chat: "yes, run the radio test".
+
+## 5. Outcome
+
+All steps passed (tune, seek up and down, status, stop with full cleanup); Alexander heard it
+("yes, I can hear it"); back on river29. Log: [logs/2026-12-12-river31-radio-tool.txt](../logs/2026-12-12-river31-radio-tool.txt).
