@@ -45,8 +45,8 @@ passwords are refused; `sudo` asks for the PIN, written `<PIN>` in this repo; th
 `devices/river/private.md`, git-ignored).
 
 Official images boot with SSH off and touch does not work, so the image first installed was
-`images/river/…-sshd.img`: the official image with, in its root filesystem,
-`80-pmbootstrap-install-disable-sshd.preset` removed, `sshd.service` enabled,
+`images/river/…-sshd.img`, made from the official image. The SSH part of the changes, in its
+root filesystem: `80-pmbootstrap-install-disable-sshd.preset` removed, `sshd.service` enabled,
 `/home/user/.ssh/authorized_keys` (this PC's `id_ed25519.pub`, 10000:10000, 700/600) and
 `/etc/ssh/sshd_config.d/10-local.conf` (`PasswordAuthentication no`,
 `KbdInteractiveAuthentication no`), written with `debugfs -w` and checked with `e2fsck -fn`.
