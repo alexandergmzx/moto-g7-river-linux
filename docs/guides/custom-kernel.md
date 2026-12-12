@@ -195,3 +195,9 @@ discharge state, temperature plausible, capacity after a screen-off rest; torch 
 from the quick settings; then a reboot back into Nura's own kernel to confirm nothing on
 disk changed. Results go to `devices/river/logs/` and the worklist; `Tested-by` replies are
 written by Alexander.
+
+## Naming
+
+Test kernels were numbered river1 to river32. From 2026-12-12 the series continues as riverX1,
+riverX2, riverX3 and so on (localversion `-riverXN`, branch `river-testXN`, folders
+`artifacts/river/riverXN/`, sheets `devices/river/approvals/riverXN.md`). There is no river33.
