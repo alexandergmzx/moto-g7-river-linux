@@ -81,6 +81,7 @@ held awake right after its driver loads; `DCVDD`/`SPKVDD` on a placeholder regul
 | A6 | Microphones | routes for IN1L, IN2L, IN2R, headset IN1BR | `arecord` per mic; desktop script checks levels | 5 min: tap or speak near each mic |
 | A7 | Loudspeaker (CS35L41) | `SND_SOC_CS35L41_I2C`, node at `i2c_2` 0x40 (reset 94, IRQ 63), codec-to-amp link, amp DSP bypassed, written gain ceiling, 400 Hz high-pass | 7a probe only (unattended); 7b 2 s bursts at the limits | 15 min at the desk; **decision: capped speaker without protection firmware** |
 | A8 | UCM2 + PipeWire | UCM profile under `devices/river/fixes/` with the ceilings | Phosh volume and output switching; 10 min without dropouts | 10 min |
+| A7c | Louder loudspeaker (optional, later) | raise the kernel's analog cap from 8 (8.5 dB) toward stock's 18 dB, without protection firmware | stepped short bursts with Alexander listening, then real music; stop before any rattle or warmth; settle below that | session at the desk; risk: speaker heat and excursion with no protection model |
 | A9 | Jack detection (later) | port Cirrus's `madera-jack` (about 2,500 lines) | 20 plug/unplug cycles | 10 min |
 
 Out of scope for now: voice calls (needs new q6voice SLIMbus entries), speaker-protection
@@ -285,3 +286,7 @@ Serial: everything on the one phone, 3-4 kernels per session.
 - 2026-12-11: **A7b first step: the loudspeaker plays** (river23, clean at the written ceiling,
   bass filter measured); louder signals and a higher cap still to test
   ([log](../devices/river/logs/2026-12-11-river23-first-sound.txt)).
+- 2026-12-12: A6 done: the mics work once the codec has its 32 kHz MCLK2 (river25, PM8953 GPIO6
+  dtest3); river26 (everything that passed) is the daily kernel with the mic profile; holes
+  mapped. A7b: clean up to -3 dBFS at the caps; Speaker device for the profile in review.
+  A7c (louder than the 8.5 dB cap, toward stock's 18 dB) added as an optional later step.
