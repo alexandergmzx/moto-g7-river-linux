@@ -1,0 +1,51 @@
+# IMU mount matrix against the Android harvest, 2026-12-12 (desk only)
+
+IMU mount matrix vs the Android harvest (desk-only; no phone contact, no code changes, no worktree)
+
+VERDICT: river26's IMU mount-matrix ("1,0,0; 0,-1,0; 0,0,-1") is correct for iio-sensor-proxy. No dts change is needed for the LSM6DSM. The caveat is that the harvest cannot test it pose by pose, because Android's raw accelerometer never ran during s01-s06. It is confirmed in other ways, set out below.
+
+1. What the harvest really holds
+- In all 29 h/ dumps (s01-s10 before/during/after), "LSM6DSM Accelerometer: last 50 events" is the same stale batch: ts=607.80-608.74 s, wall t+0m00s phone clock. The s-steps ran later, at phone uptime about 955-1080 s. Nobody subscribed to the accelerometer during the pose steps; Android's WindowOrientationListener uses Motorola's ADSP "Display Rotate" sensor (0x25) instead. The whole harvest has only 4 distinct accel batches, all flat screen up: u0 488 s and 548 s, h/* 608 s, x01/u1 6684 s. The 2026-12-09 log (devices/river/logs/2026-12-09-android-sensors.txt) is also flat screen up.
+- Android flat screen up (mean of 50 events): (-0.044, +0.099, +9.873), |g| = 9.874 m/s^2. Also x01 (-0.129, +0.200, +9.886), |g| 9.889, and 12-09 (+0.185, -0.507, +9.873), |g| 9.887.
+- The only per-pose Android data is Display Rotate (TYPE_DEVICE_ORIENTATION), last event per step: s01 -1 and s02 -1 (flat, undefined); s03 0 (Y up); s04 2 (Y down); s05 1 (X up); s06 3 (X down). So the poses were done as written, and "left edge down" means Android +X points up.
+
+2. Independent check: the stock sensor registry
+- File: <SCRATCH>/stock/vendor/etc/sensors/sensor_def_qcomdev.conf ("for river"). u0/id/soc0.txt has hw_platform=MTP, which matches neither the "MTP_xxx_NEVER_USE" nor the "QRD" section, so the generic 8953 section applies.
+- That section maps the accelerometer as 700/701/702 = 2/-1/3, which means SAE = (chip_y, -chip_x, chip_z).
+- My assumption, from memory and not re-checked against stock code: the Qualcomm HAL converts SAE to Android as (sae_y, sae_x, -sae_z). With that, Android = (-x_chip, +y_chip, -z_chip), the same as river18's measurement (chip turned 180 deg about Y, binding form "-1,0,0; 0,1,0; 0,0,-1"). The two agree on all three axes. This matters most for X, which Linux never measured directly (it was derived from handedness).
+
+3. Linux side: Android expectation vs what river26 gives iio-sensor-proxy
+- The kernel does not apply the matrix to raw data. iio-sensor-proxy reads the sysfs mount_matrix and applies it (accel-mount-matrix.c, fetched from upstream).
+- Its orientation_calc: y < 0 means NORMAL, y > 0 means BOTTOM_UP, x > 0 means LEFT_UP, x < 0 means RIGHT_UP. tilt_calc: z > 0 means face-up.
+- So iio-sensor-proxy expects (x, y, z) = (-x_android, -y_android, +z_android). That is a proper rotation, and river26's matrix gives exactly that: out = (x_c, -y_c, -z_c).
+
+| Pose | Android expected | Android data | Chip (Linux) | river26 output | iio-sensor-proxy result |
+|---|---|---|---|---|---|
+| s01 flat up | z +9.8 | (-0.04, 0.10, 9.87) | (-0.01, 0.40, -9.91), run 2 | (-0.01, -0.40, +9.91) | face-up (seen in river19b) |
+| s02 flat down | z -9.8 | Display Rotate -1 | run 1, tilted 30 deg: (-4.93, -0.13, +8.56) | z -8.56 | face-down |
+| s03 portrait up | y +9.8 | Display Rotate 0 | (-0.16, 9.94, -0.04), run 3 | y -9.94 | atan2 = -89 deg: normal |
+| s04 portrait down | y -9.8 | Display Rotate 2 | y about -9.8 (predicted) | y +9.8 | bottom-up |
+| s05 left edge down | x +9.8 | Display Rotate 1 | x about -9.8 (predicted) | x -9.8 | right-up |
+| s06 right edge down | x -9.8 | Display Rotate 3 | x about +9.8 (predicted) | x +9.8 | left-up |
+
+- Magnitudes: Linux 9.88-9.94 m/s^2 (1.007-1.01 g); Android 9.87-9.89 m/s^2.
+- Still open: Phosh actually rotating in landscape (river19b Part B) is the only live proof of the X sign.
+- Kernel binding convention: the matrix is 180 deg about Z from the binding/Android form. That is documented in the dts comment as a local choice. The gyro gets the same matrix, so a consumer that follows the binding would see gyro X/Y negated. That is harmless for Phosh.
+
+4. Rates Android used (from event timestamps)
+- Accelerometer: 19.18 ms spacing = 52.1 Hz. Clients asked for 20000 us (50 Hz) and the LSM6DSM delivers its 52 Hz rate. Other requests seen: 5000 us (hidl client), 66667 us, 200000 us.
+- Gyroscope: 19.18 ms = 52.1 Hz (x01). The 12-09 uncalibrated gyro ran at about 9.6 ms = 104 Hz.
+- Stock maximums: accelerometer 200 Hz, gyro 208 Hz, magnetometer 100 Hz.
+- The gyro was at rest in every dump (about 0 rad/s; 12-09 uncalibrated bias 0.02, -0.01, -0.01), so the gyro axes cannot be checked from the harvest.
+- The registry gyro map 800-802 = -1/-2/3 does not agree with the accel map; only gyro_2 (10400-10402 = 2/-1/3) does. The accelerometer and gyro share axes on the LSM6DSM, so this is probably a stale generic entry. Linux's single shared matrix is physically right.
+
+5. Magnetometer (MMC5603NJ)
+- Events exist only in x01/u1 and 12-09. Both are 20.14 ms = 49.6 Hz, phone flat screen up.
+- 12-09 calibrated: (35.5, 9.45, -37.15) uT, |B| = 52.2 uT. Z is negative, which is right for the northern hemisphere with screen up.
+- x01: (625, -91, 355) uT, |B| about 725 uT. That is not Earth's field (magnet or lost calibration), so don't use it.
+- The registry maps 900-902 = 1/2/3, so SAE = chip. With the same SAE-to-Android assumption that implies Android = (y_c, x_c, -z_c), i.e. a binding-form matrix "0,1,0; 1,0,0; 0,0,-1". This is unverified: it depends on the HAL conversion and on the ADSP MEMSIC driver's own frame. It would also need a compass or magnet check on Linux.
+- river27's magnetometer@30 node (file <SCRATCH>/wt/river27/arch/arm64/boot/dts/qcom/sdm632-motorola-river.dts) has no mount-matrix. Its driver, drivers/iio/magnetometer/mmc5633.c, has no mount-matrix support, so a dts property would do nothing for now. I am not proposing a change.
+
+Files: <REPO>/backups/river/2026-12-12-android-harvest-2/h/s0[1-6]/during/dumpsys-sensorservice.txt, .../h/x01/during/dumpsys-sensorservice.txt, .../u0/id/soc0.txt, <REPO>/devices/river/logs/2026-12-11-river18-imu.txt, <REPO>/devices/river/logs/2026-12-11-river19b-rotation.txt. Upstream iio-sensor-proxy sources fetched for reference: <SCRATCH>/isp/orientation.c and <SCRATCH>/isp/amm.c.
+
+Suggestion for the roadmap: the item "check its signs against Android" (docs/roadmap.md:167/170) is done for Z (Android numbers) and for X/Y (stock registry and Display Rotate poses). A per-pose Android accelerometer log was never recorded (roadmap.md:86 stays open). It is no longer needed unless Phosh Part B rotates the wrong way in landscape.

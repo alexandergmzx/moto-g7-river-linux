@@ -318,13 +318,14 @@ driver) · **n/a** (not feasible or no hardware).
 ### Track 3: IMU (the original goal)
 
 - [x] ~~Read-only pinmux check of the SSC buses~~ Dropped 2026-12-10 (pinctrl dumps are forbidden and would not show ownership); replaced by a pin-claim test kernel ([feature roadmap](../../docs/feature-roadmap.md), Track D2).
-- [ ] Magnetometer MMC5603 (SSC i2c bus 4, 0x30) over i2c-gpio on GPIO 14/15, as sibling phones
-  do. **dts**
-- [ ] Light/proximity TMD3702 (0x49, IRQ GPIO 43): no mainline compatible yet. **new**
+- [x] Magnetometer MMC5603 (SSC i2c bus 4, 0x30) over i2c-gpio on GPIO 14/15, as sibling phones
+  do. **dts** **Reads on Linux 2026-12-12** (river27, [log](logs/2026-12-12-river27.txt)); calibration in userspace still to do.
+- [ ] Light/proximity TMD3702 (0x49, IRQ GPIO 43): no mainline compatible yet. **new** Local polled driver written and reviewed 2026-12-12 (river28, [sheet](approvals/river28.md), waiting for approval).
 - [x] LSM6DSM accel/gyro (SSC SPI, IRQ GPIO 42) over spi-gpio; the GPIO 20-23 mapping is an
   inference to verify. **dts**
   **Done** (river18: bit-banged SPI, mount matrix measured; daily in river26).
-- [ ] Mount matrix and validation against the Android log (axes, 9.8 m/s² at rest, rate).
+- [x] Mount matrix and validation against the Android log (axes, 9.8 m/s² at rest, rate).
+  **Done 2026-12-12** ([log](logs/2026-12-12-imu-vs-android.txt)): river26's matrix is right; Motorola's sensor registry gives the same axes; flat |g| 9.87 m/s² on both. Android never logged the accelerometer during the poses, so no per-pose numbers.
 - [ ] Fallback if the buses are locked: the Qualcomm SMGR route (WIP elsewhere).
 - [ ] Upstream: dts via msm8953-mainline (Alexander), mainline later
   ([roadmap Phase 2](../../docs/roadmap.md)).
@@ -350,7 +351,7 @@ driver) · **n/a** (not feasible or no hardware).
   `CLK_OPS_PARENT_ENABLE` in `gcc-msm8953.c` fixed it on sdm660 (SoC-wide change). **dts+drv**
   Seen on this unit since 2026-12-10, twice at 1.57 s while the panel driver loads, on test kernels
   that load it from the initramfs ([log](logs/2026-12-10-river5-spi7-bus.txt)); harmless so far.
-- [ ] Board thermistors (msm, charger, quiet) as thermal zones. **dts** Today: only CPU, GPU,
+- [ ] Board thermistors (msm, charger, quiet) as thermal zones. **dts** Built and reviewed 2026-12-12 (river-therm, five zones from the stock tree, [sheet](approvals/river-therm.md), waiting for approval). Today: only CPU, GPU,
   PMI632 and PM8953 zones; the PM8953 VADC exposes no thermistor channels ([log](logs/2026-12-10-platform-readonly.txt)).
 - [x] RPM sleep statistics work, 2026-12-10 (test kernel river3,
   [log](logs/2026-12-10-river3-sleep-current.txt)): `qcom,rpm-stats` at `0x290000`, size
