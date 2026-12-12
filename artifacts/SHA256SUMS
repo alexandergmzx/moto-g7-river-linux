@@ -178,3 +178,6 @@ ded9624d9d96b07d526a7e1847f2a9694b10e8ca444eca246b2c104924ae96af  river/river26/
 4240011f73ea6b6842e0546be5d8e4cedc2fa5e23848e08d4957049006d0a926  river/river26/test-files/spk-997-m14-2s.wav
 641e37f7c5664c87a382fd8f30fb7e1bd080b88c4aaf3faa4d9af1bfd9042d88  river/river26/test-files/spk-997-m00-2s.wav
 e5ee874a0764aee32b435a394301aee25b9c03da17f9784be53f17cd377da69e  river/river26/test-files/pw-997-m20-3s.wav
+fbd620768cccbd5882f77b59cd2f14a77688041fb25b94e136229f5a743ca715  river/river26/test-files/pink-m12rms-20s.wav
+8b1a11bd89ad590e4ade574c1cc2a383663a4e95555693d227db9e298d341905  river/river26/test-files/spk-997-m20-2s.wav
+53593c94b7214515f3084d2cf0b350c8fd51b5b75e641718d3397d1b4f426479  river/river26/test-files/spk-selftest.sh
