@@ -1,0 +1,3 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+exec "$(git rev-parse --show-toplevel)/scripts/publish-guard.py" --quiet message "$1"

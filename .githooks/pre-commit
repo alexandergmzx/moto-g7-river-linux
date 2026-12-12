@@ -1,0 +1,4 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# Staged changes: identifiers, generic leaks, file names, binaries (scripts/publish-guard.py).
+exec "$(git rev-parse --show-toplevel)/scripts/publish-guard.py" --quiet staged

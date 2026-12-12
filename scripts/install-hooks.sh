@@ -1,32 +1,16 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
-# Install the publishing guards as git hooks:
-#   pre-commit  check-private.sh --staged and check-publish.sh --staged
-#   commit-msg  check-publish.sh --message (no credit lines or tool names in messages)
-#   pre-push    check-private.sh --history and check-publish.sh on the commits being pushed
+# Point git at the tracked hooks in .githooks/ (all of them call scripts/publish-guard.py):
+#   pre-commit   staged changes        commit-msg   the message
+#   post-commit  neutral date net      pre-push     full check of what is pushed
+# Hooks can be skipped locally (--no-verify), so scripts/publish-audit.sh on a fresh clone is
+# the final check after each push session (docs/privacy-policy.md).
 set -euo pipefail
-root="$(git rev-parse --show-toplevel)"
-hooks="$root/.git/hooks"
-cat > "$hooks/pre-commit" <<'EOF'
-#!/bin/sh
-r="$(git rev-parse --show-toplevel)"
-"$r/scripts/check-private.sh" --staged && "$r/scripts/check-publish.sh" --staged
-EOF
-cat > "$hooks/commit-msg" <<'EOF'
-#!/bin/sh
-exec "$(git rev-parse --show-toplevel)/scripts/check-publish.sh" --message "$1"
-EOF
-cat > "$hooks/pre-push" <<'EOF'
-#!/bin/sh
-# stdin: <local ref> <local sha> <remote ref> <remote sha>
-r="$(git rev-parse --show-toplevel)"
-"$r/scripts/check-private.sh" --history || exit 1
-z=0000000000000000000000000000000000000000
-while read -r lref lsha rref rsha; do
-	[ "$lsha" = "$z" ] && continue
-	if [ "$rsha" = "$z" ]; then range="$lsha"; else range="$rsha..$lsha"; fi
-	"$r/scripts/check-publish.sh" --range "$range" || exit 1
+root="$(git rev-parse --show-toplevel)"; cd "$root"
+git config core.hooksPath .githooks
+for h in pre-commit commit-msg pre-push; do            # hooks the old installer wrote
+	f=.git/hooks/$h
+	if [[ -f $f ]] && grep -q 'check-p\(rivate\|ublish\)\.sh' "$f"; then rm -f "$f"; fi
 done
-EOF
-chmod +x "$hooks/pre-commit" "$hooks/commit-msg" "$hooks/pre-push"
-echo "installed pre-commit, commit-msg and pre-push in $hooks"
+git config alias.c '!scripts/commit.sh'
+echo "hooks: core.hooksPath=.githooks ($(ls .githooks | tr '\n' ' ')); alias: git c = scripts/commit.sh"

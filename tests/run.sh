@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
-# Tests for scripts/flash.sh against tests/fake-fastboot. Never touches a phone.
+# Tests for scripts/flash.sh against tests/fake-fastboot (never touches a phone), then the
+# publishing-guard suites (tests/publish-guard, tests/redact, tests/links.sh).
 #
 # Usage: tests/run.sh            (exit 0 when every test passes)
 #        PHONELAB_TESTS_NO_PTY=1 tests/run.sh   same, typing the codename through
@@ -387,4 +388,11 @@ done_case
 
 echo
 echo "$pass passed, $fail failed ($( [[ $use_pty == 1 ]] && echo "codename typed through a pseudo-terminal" || echo "codename from PHONELAB_TEST_CONFIRM"))"
-[[ $fail -eq 0 ]]
+
+# --- the publishing guards (scripts/publish-guard.py, redact.sh, hooks) --------------------
+suites=0
+for t in "$here/publish-guard/test_guard.py" "$here/redact/test_redact.py" "$here/links.sh"; do
+  [[ -x $t ]] || continue
+  if "$t"; then :; else suites=$((suites + 1)); fi
+done
+[[ $fail -eq 0 && $suites -eq 0 ]]

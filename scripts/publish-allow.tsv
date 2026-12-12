@@ -1,0 +1,26 @@
+# Allowed matches of scripts/publish-guard.py rules. One line per exception:
+#   rule <TAB> path regex (whole path; <message> for commit and tag messages) <TAB> match regex (optional) <TAB> reason
+# Identifiers from private.md can never be allowed. Keep the paths narrow and say why.
+*	scripts/publish-guard\.py		the rule table itself
+*	tests/publish-guard/.*		test fixtures hold example leaks on purpose
+*	tests/redact/.*		test fixtures hold example leaks on purpose
+tool	docs/upstream/.*		upstream AI-policy notes
+tool	docs/research/river-(subsystems-2026-12-10|fm-driver-2026-12-12)\.md		facts about third-party code and kernel disclosure rules
+email	docs/(upstream|research|guides)/.*		public maintainer and mailing-list addresses in references
+email	devices/river/fixes/touch/.*		upstream copyright headers of the touch driver
+email	devices/river/logs/.*-dmesg\.txt		module authors printed by the kernel
+email	devices/river/logs/2026-12-09-nura-modem-fixed\.txt		module authors printed by the kernel
+ipv4	devices/river/device.md	^43\.192\.01\.165$	baseband version string
+ipv4	docs/archive/poco-f5\.md	^2\.0\.211\.0$	HyperOS version string
+clock-time	docs/privacy-policy\.md	^12:00	the neutral commit time
+personal-wording	docs/privacy-policy\.md		the neutral-wording table
+*	scripts/publish-allow\.tsv		this file quotes the patterns it allows
+clock-time	(\.githooks/post-commit|scripts/(commit|neutral-dates)\.sh)	^T?12:00	the neutral commit time
+clock-time	tests/android-harvest/bin/.*		made-up logcat times in a fake tool
+clock-time	tests/mic-harness/test_analyse\.py		made-up timestamps in fixtures
+*	tests/check-publish\.sh		removed test of the old guard (example leaks)
+tool	scripts/check-publish\.sh		old versions of the guard quote the tool pattern
+scratch-path	scripts/check-publish\.sh		old versions of the guard quote the scratch pattern
+tool	docs/guides/charger-first-test\.md		a third-party commit trailer quoted in a review
+purchase-history	docs/device-comparison\.md	^399 USD$	a public list price in a cited headline
+clock-time	devices/river/logs/2026-12-09-nura-modem-fixed\.txt	^0:[0-9]{1,2}$	tqftpserv node:port values, not times

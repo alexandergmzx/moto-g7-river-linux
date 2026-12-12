@@ -48,3 +48,10 @@ Status values: `idea`, `testing`, `asked`, `sent <link>`, `merged <ref>`, `dropp
 
 Mobile data needs nothing upstream: the earlier stall was a line without a data plan
 (see device.md, timeline of 2026-12-09).
+
+## Publishing this repository
+
+What may and may not be public, and the checks that enforce it, are in
+[../privacy-policy.md](../privacy-policy.md). The rewrite that produced the published history
+is described in the plan of record; the old history stays in a local backup that must never
+be pushed.
