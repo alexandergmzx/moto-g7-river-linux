@@ -149,6 +149,7 @@ are floor values, not the phone's limits.
 | 2026-12-12 | Mic-to-hole check through PipeWire with Alexander (spoken label + puff at each hole): bottom = IN1L, top = IN2L, back = IN2R, as the profile names them (moderate confidence) ([log](logs/2026-12-12-river26-mic-holes.txt)). The 200.7 Hz line on the back mic is most likely desk vibration (it fades when the phone is lifted) |
 | 2026-12-12 | Loudspeaker at the caps (digital 0 dB, analog 8.5 dB) with louder signals: 997 Hz bursts at -14, -10, -6, -3 dBFS all clean by ear, no amp error ([log](logs/2026-12-12-river26-speaker.txt)) |
 | 2026-12-12 | Loudspeaker self-measured by the phone's own mics: clean to full scale at the caps, 20 s pink noise steady ([log](logs/2026-12-12-river26-spk-selftest.txt)). **Speaker added to the installed audio profile** (mics-spk): PulseAudio volume steps clean to 100 %, Speaker/Headphones switching turns the amp on/off; Headphones stays default ([log](logs/2026-12-12-river26-speaker-profile.txt)) |
+| 2026-12-12 | river27 from RAM: **earpiece plays** (self-measured, clean to its -12 dB cap), **compass reads** (MMC5603, no reset; hard-iron offset from the magnets), **vibration buzzes** (Alexander nearby, fresh yes; heard by the mics, stops on time) ([log](logs/2026-12-12-river27.txt)) |
 | 2026-12-09 | Decision: the POCO F5 (marble) leaves the lab; the G7 is the development phone |
 
 ## Backups
@@ -191,7 +192,7 @@ and change nothing installed. Plans: [feature roadmap](../../docs/feature-roadma
 | Battery level | Works | None (no gauge driver) | Works; with `follow_current=1` the percentage tracks real use (river3, river8) |
 | Charging | Works | **No charging while Linux runs**; charges in Motorola's fastboot (`sudo reboot bootloader`, back with `fastboot reboot`), up to 4.09 V at rest, about 80 % of design | Charger driver built (river2), test parked |
 | Torch / flash LED | Works | None | Torch works, Phosh button too; strobe untested |
-| Vibration | Works | None | Chip identified: AW8691 at i2c_2 0x5B, ID 0x91 (river4). Driver in river27 (local AW8695 port, never reads 0x02), not yet loaded: its first load needs Alexander present ([sheet](approvals/river27.md)) |
+| Vibration | Works | None | **Buzzes under Linux** (river27, 2026-12-12, Alexander nearby): AW8691 via the local AW8695 port (never reads 0x02), 300 ms and 1 s buzzes heard by the mics at 203 Hz, stopped on time ([log](logs/2026-12-12-river27.txt)). Not yet: strength control (boost), feedbackd |
 | Suspend | | s2idle, about 30.6 mA (1 %/h); waking needs two Power presses; a plugged cable wakes it | Same; the SoC never reaches its low-power modes (RPM stats, river3) |
 | microSD | | Works, UHS SDR104, 74 MB/s read | |
 | Bluetooth | Works | Controller up (`hci0`); pairing untested | |

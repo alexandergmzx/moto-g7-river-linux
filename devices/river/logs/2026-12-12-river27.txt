@@ -49,3 +49,21 @@ Temperature 127 x 0.8 - 75 = 26.6 C. Readings steady (spread about 100-350 LSB).
 => The compass works on Linux: no reset, ADSP untouched, steady readings. The field is dominated
    by a hard-iron offset, as under Android after the magnet step (about 725 uT): the strong
    magnets most likely magnetized parts near the sensor. Calibration (offset removal) is userspace.
+
+## Vibration, 2026-12-12, Alexander nearby (fresh yes, sheet section 6)
+modprobe aw8695 max_play_ms=300: "interrupt not used (SYSINT is never read)", input "aw8691"
+(event4), "aw8691 ready, play time limit 300 ms". Register 0x02 never read.
+FF_RUMBLE buzzes (vib-test.py, fd held open for the window): 3 x 300 ms at gain 0x0e, 300 ms at
+0x14, 300 ms at 0x20, then 1000 ms at 0x0e (max_play_ms 1000). Each ended with "Play time limit
+(N ms) reached, stopping". rmmod rc 0 (chip held in reset); no i2c error, no Oops/WARN; battery 4.10 V.
+Mics (PGA 0), 150-260 Hz band against a 2.5 s idle baseline:
+| buzz | back mic (IN2R) | top mic (IN2L) | peak |
+| --- | --- | --- | --- |
+| 300 ms 0x0e (x3) | +36.2 / +36.7 / +33.7 dB | +8.5 / +8.6 / +6.9 dB | 200-204 Hz |
+| 300 ms 0x14 | +36.6 dB | +7.8 dB | 204 Hz |
+| 300 ms 0x20 | +32.8 dB | +5.6 dB | 204 Hz |
+| 1000 ms 0x0e | +46.7 dB, steady -34 dBFS for about 1.05 s, spin-down about 0.3 s | +19.0 dB | 203 Hz |
+=> The motor runs under Linux and stops on time; Alexander heard and felt it ("Yes, I heard and listened", "Felt"). Gain 0x14/0x20 gave no more output than 0x0e:
+   the driver leaves the boost and the wave settings at their defaults (Android: 0x34=0x5d,
+   SYSCTRL boost bit, its own library wave; android-ground-truth note). Strength control is the
+   next step for vibration; feedbackd and the Phosh keyboard are not wired yet.
