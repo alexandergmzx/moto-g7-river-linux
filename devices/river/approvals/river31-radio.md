@@ -39,4 +39,4 @@ a seek or tune error; Alexander says stop.
 
 ## 4. Approval
 
-(waiting)
+Approved by Alexander on 2026-12-12 in chat: "yes, run the radio test".
