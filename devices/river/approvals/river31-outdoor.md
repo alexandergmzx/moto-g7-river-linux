@@ -76,4 +76,6 @@ otherwise the return timer reboots it at 60 minutes); battery above 42 C; Alexan
 
 ## 5. Approval
 
-(waiting)
+Approved by Alexander on 2026-12-12 in chat: "yes" (to: "Do you approve the outdoor test as
+described: river31 boot, the sleep block, the return timer, the battery watchdog, and the FM
+scans and recordings over Wi-Fi with the phone unplugged?").
