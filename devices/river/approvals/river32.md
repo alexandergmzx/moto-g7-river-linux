@@ -74,3 +74,10 @@ river31 routing procedure (card profile off, `MultiMedia2 Mixer SLIMBUS_0_TX` 0,
 closes. The FM script is never run while the driver holds the channel. If RDS is empty indoors,
 the capture is repeated outdoors another time.
 Approved by Alexander in chat: "yes, run it at the desk and record La Z".
+
+## 8. Outcome (2026-12-12, desk, USB)
+
+Driver: `/dev/radio0` registered; tune, seek up/down work; **v4l2-compliance 48/48, 0 failures,
+0 warnings**; La Z recorded through the driver (Alexander: "sounds clear"); rmmod clean; no driver
+errors. RDS capture indoors: commands fine, no RDS data (signal too weak); repeat outdoors.
+Safety units stopped, back on river29. Log: [logs/2026-12-12-river32-fm-driver.txt](../logs/2026-12-12-river32-fm-driver.txt).
