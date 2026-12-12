@@ -38,7 +38,7 @@ The port is in the wiki's testing category, but its packages live only in iLtana
 2. `device-xiaomi-marble` and its kernel merged into pmaports in the testing category.
 3. The port promoted to community, with you as co-maintainer alongside iLtanaka.
 
-## Phase 0 — Arrival checks
+## Phase 0 — First checks
 
 Run every stock-Android test first, because Xiaomi's unlock approval can take days. Unlocking erases all data, so it comes last ([Nura wiki: POCO F5](<https://wiki.nura.eco/wiki/Xiaomi_POCO_F5_/_Redmi_Note_12_Turbo_(xiaomi-marble)>)).
 
