@@ -14,6 +14,12 @@
 #        river-fm.py listen <kHz> <s>      enable receiver, Mexico band, tune one frequency, hold it
 #                                         <s> seconds (max 3600, station read every 5 s), disable.
 #                                         Run under `timeout` (TERM), never kill -9.
+#        river-fm.py rds <kHz> <s>         as listen (no antenna command), then turn on raw RDS
+#                                         groups (0x4C12) and firmware PS/RT decoding (0x4C13),
+#                                         log every event raw for <s> seconds (10..120), ask
+#                                         GET_PROGRAM_SERVICE / GET_RADIO_TEXT every 10 s, then
+#                                         disable. Decode the log on the desktop with
+#                                         scripts/fm-rds-decode.py. Refuses FM_ANTENNA.
 # Environment FM_ANTENNA=0|1 (optional): send SET_ANTENNA 0x4C07 with that value after the band
 # config (added 2026-12-12 with Alexander's yes). The value PERSISTS in the FM core after the
 # receiver is disabled, until the WCNSS restarts (reboot); never send 1 on river (no input).
@@ -28,6 +34,26 @@ NEVER = {0x5001, 0x5002, 0x5004, 0x5008, 0x5009, 0x5403, 0x5404, 0x5406, 0x5407,
 RPMSG_CREATE_EPT = 0x4028B501      # _IOW(0xb5, 1, struct rpmsg_endpoint_info) (40 bytes)
 RPMSG_DESTROY_EPT = 0xB502         # _IO(0xb5, 2)
 CHAN = 'APPS_FM'
+# rds mode values. Downstream sources (LineageOS android_kernel_motorola_sdm632 lineage-20,
+# drivers/media/radio/radio-iris.c = R, include/uapi/media/radio-iris.h = U; fm-commonsys
+# lineage-20.0 qcom/fmradio/*.java), see docs/research/river-fm-2026-12-12.md:
+# - 0x4C12 params = struct hci_fm_rds_grp_req {mask LE32, buf_size LE32, change_filter u8}
+#   (U:296-300). buf_size 1 and change_filter 0 are what the driver always sends with a group
+#   mask (R:4342-4343). Mask bit n = group type n in the order 0A 0B 1A 1B 2A 2B 3A ...
+#   (R:2700-2707; FM_RDS_3A_GRP 0x40, U:110). Stock asks only for 3A (GRP_3A 64,
+#   FmReceiver.java:58, :2284; FmRadioService.java:2584); all groups (0xFFFFFFFF) is the capture
+#   plan of docs/research/river-fm-driver-2026-12-12.md section 5 step 0, so that 0A (PS) and
+#   2A/2B (RT) arrive raw.
+# - 0x4C13 param = LE32 bitmask (U:141; R:1064-1075, sent as a u32). 0x03 = RT (1) | PS (2)
+#   (FM_RX_RDS_GRP_RT_EBL / _PS_EBL, FmReceiver.java:292-293), a subset of stock's 0xEF
+#   (FmRadioService.java:2501-2507). Bit 0x10 is AF jump (RDS_AF_JUMP_OFFSET 4, U:609): the
+#   firmware would retune by itself, so Fm.cmd() refuses any 0x4C13 with that bit, for every caller.
+# - RDS off before DISABLE_RECV: 0x4C13 = 0, then 0x4C12 {0, 1, 0}, as downstream's
+#   set_low_power_mode does (R:3155-3190); whether the firmware keeps both after 0x4C02 is
+#   unknown (0x4C07 does keep its value).
+RDS_GRP_MASK, RDS_BUF_SIZE, RDS_CHANGE_FILTER = 0xFFFFFFFF, 1, 0
+RDS_PROC = 0x03
+RDS_QUERY_EVERY = 10.0             # seconds between GET_PROGRAM_SERVICE / GET_RADIO_TEXT
 T0 = time.monotonic()
 
 
@@ -67,6 +93,8 @@ def dmesg_tail(n=6):
 
 
 class Fm:
+    rds_on = False                      # set by rds_capture once RDS commands may have gone out
+
     def __init__(self):
         self.ctrl = ctrl_for_edge()
         if not self.ctrl:
@@ -111,6 +139,8 @@ class Fm:
     def cmd(self, opcode, params=b'', timeout=3.0):
         if opcode in NEVER or opcode not in WHITELIST:
             raise SystemExit(f'opcode {opcode:#06x} refused (not whitelisted)')
+        if opcode == 0x4C13 and (len(params) < 4 or struct.unpack_from('<I', params)[0] & 0x10):
+            raise SystemExit('0x4c13 refused: AF jump (0x10) or short params')
         pkt = struct.pack('<HB', opcode, len(params)) + params
         os.write(self.fd, pkt)
         say(f'cmd {opcode:#06x}', pkt.hex(' '))
@@ -156,24 +186,86 @@ def must(fm, res, what):
     return ok
 
 
+def rds_capture(fm, f, hold):
+    """rds mode after the common start-up: tune, RDS on, log raw events, poll PS/RT."""
+    utc = lambda: time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())
+    count = {}
+
+    def tally(frames):
+        for b in frames:
+            if b:
+                count[b[0]] = count.get(b[0], 0) + 1
+
+    ok = must(fm, fm.cmd(0x5401, struct.pack('<I', f)), f'tune {f} kHz')
+    fm.read_events(2.0, until=0x01)
+    r = fm.cmd(0x4C0A)
+    ok &= must(fm, r, 'station read')
+    say(f'  tuned {f}:', station(r[2]) if r[0] == 'CC' else r)
+    if not ok:
+        return 1
+    grp = struct.pack('<IIB', RDS_GRP_MASK, RDS_BUF_SIZE, RDS_CHANGE_FILTER)
+    fm.rds_on = True                    # from here the finally turns RDS off before disabling
+    ok &= must(fm, fm.cmd(0x4C12, grp), f'RDS groups: mask {RDS_GRP_MASK:#010x}, '
+               f'buf_size {RDS_BUF_SIZE}, change_filter {RDS_CHANGE_FILTER}')
+    ok &= must(fm, fm.cmd(0x4C13, struct.pack('<I', RDS_PROC)),
+               f'RDS processing {RDS_PROC:#04x} (RT|PS, no AF jump)')
+    if not ok:
+        return 1
+    fm.events.clear()                   # start-up frames were logged already; count from here
+    count.clear()
+    say(f'rds capture start {utc()} (wall clock, UTC), {hold} s on {f} kHz; every frame is '
+        'logged as "event" or "<-" with its raw hex')
+    start = time.monotonic()
+    end = start + hold
+    next_q = start + RDS_QUERY_EVERY
+    while time.monotonic() < end:
+        tally(fm.read_events(max(0.0, min(next_q, end) - time.monotonic()), until=0x100))
+        now = time.monotonic()
+        if now >= next_q and now < end:
+            next_q += RDS_QUERY_EVERY
+            say(f'rds query at {utc()}')
+            for op, what in ((0x4C0B, 'get program service'), (0x4C0C, 'get radio text')):
+                r = fm.cmd(op)
+                say(f'  {what}: {r[0]} status {r[1]}, params {r[2].hex(" ") or "-"}')
+                if r[0] == 'TIMEOUT':
+                    say('  no reply: stop (one command in flight)')
+                    return 1
+        tally(fm.events)
+        fm.events.clear()
+    r = fm.cmd(0x4C0A)
+    ok &= must(fm, r, 'station read')
+    say('  after capture:', station(r[2]) if r[0] == 'CC' else r)
+    tally(fm.events)
+    fm.events.clear()
+    say(f'rds capture end {utc()}; events by type:',
+        ' '.join(f'{k:#04x}x{v}' for k, v in sorted(count.items())) or 'none')
+    return 0 if ok else 1
+
+
 def main():
-    if len(sys.argv) < 2 or sys.argv[1] not in ('open-test', 'rx', 'listen'):
-        print(__doc__ or 'usage: river-fm.py open-test | rx <kHz>[,...]'); return 2
+    if len(sys.argv) < 2 or sys.argv[1] not in ('open-test', 'rx', 'listen', 'rds'):
+        print(__doc__ or 'usage: river-fm.py open-test | rx <kHz>[,...] | listen <kHz> <s> | '
+              'rds <kHz> <s>'); return 2
     if os.geteuid() != 0:
         print('run as root'); return 2
     freqs = []
     hold = 0
-    if sys.argv[1] in ('rx', 'listen'):
+    if sys.argv[1] in ('rx', 'listen', 'rds'):
         try:
             freqs = [int(x) for x in sys.argv[2].split(',')] if len(sys.argv) > 2 else []
-            if sys.argv[1] == 'listen':
+            if sys.argv[1] in ('listen', 'rds'):
                 hold = int(sys.argv[3])
         except (ValueError, IndexError):
-            print('frequencies in kHz, comma separated; listen needs <kHz> <seconds>'); return 2
+            print('frequencies in kHz, comma separated; listen and rds need <kHz> <seconds>')
+            return 2
         if sys.argv[1] == 'rx' and not freqs:
             print('rx: give at least one frequency'); return 2
         if sys.argv[1] == 'listen' and (len(freqs) != 1 or not 1 <= hold <= 3600):
             print('listen: one frequency and 1..3600 seconds'); return 2
+        if sys.argv[1] == 'rds' and (len(freqs) != 1 or not 10 <= hold <= 120):
+            print('rds: one frequency and 10..120 seconds'); return 2
+        if sys.argv[1] == 'rds' and os.environ.get('FM_ANTENNA') is not None:
+            print('rds: FM_ANTENNA is refused (no SET_ANTENNA in this mode)'); return 2
         if not all(87500 <= f <= 108000 and (f - 87500) % 100 == 0 for f in freqs):
             print('frequencies must be 87500..108000 kHz on a 100 kHz grid'); return 2
     for sg in (signal.SIGTERM, signal.SIGHUP):          # make finally run on a kill
@@ -202,6 +294,8 @@ def main():
                 ok &= must(fm, fm.cmd(0x4C07, bytes([int(ant)])), f'set antenna {ant}')
             if not ok:
                 return 1
+            if sys.argv[1] == 'rds':
+                return rds_capture(fm, freqs[0], hold)
             if sys.argv[1] == 'listen':
                 f = freqs[0]
                 ok &= must(fm, fm.cmd(0x5401, struct.pack('<I', f)), f'tune {f} kHz')
@@ -229,6 +323,15 @@ def main():
         finally:
             for sg in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
                 signal.signal(sg, signal.SIG_IGN)
+            if fm.rds_on:
+                for op, prm, what in (
+                        (0x4C13, struct.pack('<I', 0), 'RDS processing off (0x00)'),
+                        (0x4C12, struct.pack('<IIB', 0, RDS_BUF_SIZE, RDS_CHANGE_FILTER),
+                         'RDS groups off (mask 0)')):
+                    try:
+                        must(fm, fm.cmd(op, prm), what)
+                    except OSError as e:
+                        say(f'{what} failed (endpoint gone?):', e)
             try:
                 must(fm, fm.cmd(0x4C02, timeout=10.0), 'disable receiver')
             except OSError as e:
