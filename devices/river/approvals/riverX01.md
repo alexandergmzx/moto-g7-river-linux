@@ -59,3 +59,11 @@ the test; Alexander says stop.
 ## 6. Approval
 
 Approved by Alexander on 2026-12-12 in chat: "yes, I approve, tell me when to unplug".
+
+## 7. Outcome (2026-12-12)
+
+The driver with RDS passes v4l2-compliance 48/48 with the RDS capabilities; RDS on/off, the
+reader, the controls and the counters work but stayed empty: the signal outdoors was too
+noisy for RDS this time (SINR 0-3, against 16-29 in the earlier runs). RDS data is still to be
+captured in one short outdoor run with the signal checked remotely first. Log:
+[logs/2026-12-12-riverX01-rds.txt](../logs/2026-12-12-riverX01-rds.txt). Back on river29.
