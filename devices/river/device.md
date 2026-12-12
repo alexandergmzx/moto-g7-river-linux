@@ -172,10 +172,10 @@ boot did not write `modemst1`/`modemst2`.
 
 ## What works
 
-State on 2026-12-11. "Nura v26.12" is the installed kernel 7.1.3-msm8953 with fixes 1-4;
-"test kernels" are the self-built ones booted from RAM (`artifacts/river/river<N>/`), which
-change nothing installed. Plans: [feature roadmap](../../docs/feature-roadmap.md).
-
+State on 2026-12-12. "Nura v26.12" is Nura's own kernel 7.1.3-msm8953 with fixes 1-4, still on `/boot` as the
+second boot entry; since 2026-12-12 the phone boots **river26** by default ([plan](approvals/river26-daily.md)), so the
+last column describes the daily system for everything river26 contains. Other test kernels are booted from RAM
+and change nothing installed. Plans: [feature roadmap](../../docs/feature-roadmap.md).
 | Feature | Stock Android | Nura v26.12 | Test kernels |
 | --- | --- | --- | --- |
 | Touch | Works | Works (fix 4: Luca Weiss's HX83112A series; a load with the screen off fails silently) | Works as a panel follower, also after a load with the screen off (river7) |
@@ -186,7 +186,7 @@ change nothing installed. Plans: [feature roadmap](../../docs/feature-roadmap.md
 | SMS | | Works both ways (to own number; incoming lands in Chatty). A line without credit gets RP cause 21 | |
 | Calls | | Connect (call to *264 went active); no audio | |
 | GPS | | Untested: ModemManager offers GPS and XTRA; the modem needs a SIM first ([log](logs/2026-12-10-gps-readiness.txt)) | |
-| Audio | | None | **Audio data crosses SLIMbus both ways** (river9, [log](logs/2026-12-11-river9-audio.txt)): codec on SPI, sound card, capture of the codec's tone and a bit-exact playback loopback. **Headphone output works**: playback from Linux measured on a PC line-in, clean and exact in +6 dB steps up to the ceiling. **Repeated playback works** (river9b: the q6asm-dai hang fixed; 30 clean starts, no click; [log](logs/2026-12-11-river9b-audio.txt)). Not yet: earpiece, microphones, loudspeaker, sound in Phosh |
+| Audio | Works (all three mics, speaker; harvest 2026-12-11) | None (no codec driver) | **river26, daily:** headphones (capped, PulseAudio volume), **three mics** (bottom IN1L, top IN2L, back IN2R; needed the codec's 32 kHz MCLK2 from PM8953 GPIO6, river25), **loudspeaker** (CS35L41 at written caps, no protection firmware; clean to full scale, self-measured) — all in the installed UCM profile, Headphones default ([mics](logs/2026-12-12-river25-mics.txt), [profile](logs/2026-12-12-river26-speaker-profile.txt)). Not yet: earpiece, jack detection, headset mic, call audio |
 | Battery level | Works | None (no gauge driver) | Works; with `follow_current=1` the percentage tracks real use (river3, river8) |
 | Charging | Works | **No charging while Linux runs**; charges in Motorola's fastboot (`sudo reboot bootloader`, back with `fastboot reboot`), up to 4.09 V at rest, about 80 % of design | Charger driver built (river2), test parked |
 | Torch / flash LED | Works | None | Torch works, Phosh button too; strobe untested |
@@ -196,7 +196,7 @@ change nothing installed. Plans: [feature roadmap](../../docs/feature-roadmap.md
 | Bluetooth | Works | Controller up (`hci0`); pairing untested | |
 | USB OTG | | Untested | |
 | Volume and Power keys | Works | Registered; volume keys untested in Phosh | |
-| Cameras | Works | None | Camera platform comes up (river12); front S5K4H7 and depth S5K5E9 answer (river13, river16); **all three cameras stream**: the main OV12A10 at 720p (river17c) and the front S5K4H7 at 8 MP (river20) show real scenes; the depth S5K5E9 delivers sensor data, scene not yet seen ([log](logs/2026-12-11-river20-front-depth.txt)). Not yet: colour and orientation check, a camera app |
+| Cameras | Works | None | **river26, daily:** all three stream through libcamera (main OV12A10 720p 30 fps, front S5K4H7 8 MP 25.7 fps, depth S5K5E9 5 MP 7.5-10 fps); real scenes seen from main and front (river17c, river20). Not yet: image-quality check in daylight, a camera app, autofocus, flash strobe ([night log](logs/2026-12-12-river26-cameras-night.txt)) |
 | Accelerometer, gyroscope, magnetometer, light, proximity | Works | None (no device-tree nodes; river has no sensor hub, the chips sit on SSC buses) | **Accelerometer and gyroscope work** (LSM6DSM over bit-banged SPI, river18; mount matrix measured, [log](logs/2026-12-11-river18-imu.txt)). iio-sensor-proxy sees it (river19b). Not yet: Phosh rotating (needs Alexander), magnetometer, light, proximity |
 | Fingerprint, NFC, IR, FM radio | Fingerprint works | Not feasible or no hardware (see worklist, Closed) | |
 
