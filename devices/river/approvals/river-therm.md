@@ -37,4 +37,4 @@ An MPP found in output mode before the load; Oops/BUG/WARN; an unexpected reset;
 
 ## 5. Approval
 
-Not yet approved.
+Approved by Alexander on 2026-12-12 in chat: "yes, run the thermistors too".
