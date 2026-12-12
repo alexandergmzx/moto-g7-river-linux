@@ -1,0 +1,59 @@
+# Approval sheet: river31 (FM audio: INT_FM_TX AFE port): RAM boot, FM gate F3
+
+Rule: [README.md](README.md) and the lab's safety rules. 2026-12-12. Battery rule: README. The phone stays
+on USB; the 3.5 mm line cable from the jack to the PC line-in is the FM antenna and the
+measuring path.
+
+## 1. The kernel
+
+| | |
+| --- | --- |
+| Release | `7.1.3-river31-g591f6732f6be` |
+| Boot image | `artifacts/river/river31/ramboot-7.1.3-river31-g591f6732f6be.img`, SHA-256 `18a198262e6746749e4cd2b7fe5419dedaacc7dbc0920ff69d8f7e47f0786c9c` |
+| Module archive | `artifacts/river/river31/modules-7.1.3-river31-g591f6732f6be.tar`, SHA-256 `73bca8b20114f0ef0911ff57438922e3ca1b1446fc43173d4c6bd1a7424d30bd` |
+| Branch | `river-test31` = river30 + 4 commits ([patches](../../../src/patches/river-test31/)): q6afe internal FM ports and the BT/FM config parameter (0x10211, 48 kHz stereo 16 bit), the INT_FM_TX capture DAI, INTERNAL_FM_TX in the q6routing capture mixers, an INT_FM_TX back-end link in river's card (dummy codec; SLIMbus links, amp link, caps and components unchanged) |
+| Config / command line | identical to river30 |
+
+## 2. Reviews (code + hardware safety, each verified by a second reader)
+
+Safe to RAM-boot under this sheet; no defect reaches the SLIMbus links, the speaker amp, the caps
+or any partition; INT_FM_RX has no DAI, route or mixer, so nothing can transmit; a rejected
+parameter fails cleanly before any ADM/ASM stream opens. Not proven until the test: whether
+DAPM attaches the dummy back end, whether the ADSP accepts the parameter, whether the FM core
+sends audio without a digital-path switch. Conditions, all built into the test script:
+
+- The installed profile leaves `MultiMedia2 Mixer SLIMBUS_0_TX` connected; q6routing hides a
+  second input. So the card is released from PulseAudio, `SLIMBUS_0_TX` is written to 0
+  explicitly, every `MultiMedia2 Mixer *` input is read back 0, the DAPM state is dumped, and
+  only then `INTERNAL_FM_TX` is set to 1. It goes back to 0 before anything else touches the card.
+- The FM receiver is held by `river-fm.py listen` under `timeout -s TERM` (never kill -9), detached with `setsid` and its output in a file, so a dropped SSH session cannot cut the disable.
+
+## 3. Allowed actions
+
+1. Module folder to a new `/usr/lib/modules/7.1.3-river31-g591f6732f6be/` (sum checked).
+2. RAM boot by the hands-free route.
+3. Reads: release, failed units, card components, remoteprocs, Wi-Fi state, dmesg, the asoc
+   DAPM debugfs entries of MultiMedia2 and INT_FM_TX, `amixer` controls.
+4. `modprobe rpmsg_ctrl rpmsg_char`; copy `scripts/river-fm.py` (SHA-256 `3527be0b…`, with the listen mode, reviewed and fixed) and
+   `artifacts/river/river31/test-files/fm-f3.sh` (`b424ac86…`) to `/tmp`.
+5. **F3** `setsid sh /tmp/fm-f3.sh 91300` as the phone's user, detached, output to `/tmp`: card profile off; `MultiMedia2 Mixer
+   SLIMBUS_0_TX` 0; `MultiMedia2 Mixer INTERNAL_FM_TX` 1; `sudo setsid timeout -s TERM -k 30 90 python3
+   /tmp/river-fm.py listen 91300 45` (whitelisted receive commands only, receiver disabled at the
+   end); `arecord -D hw:0,1` 30 s to `/tmp/f3/fm.wav`; `INTERNAL_FM_TX` 0; card profile back to
+   Headphones. If the 91.3 MHz station turns out silent, at most two more runs on the strongest
+   stations found by one `river-fm.py rx` scan.
+6. The recording is copied to the PC and analysed there (level, spectrum: speech/music, not
+   silence, not a fixed pattern). If it holds audio: play it once through the Headphones output
+   (`paplay`, PulseAudio volume 60 %, kernel cap 120) and record the PC line-in at the same time.
+7. Reboot to the daily kernel river29.
+
+## 4. Stop (FM off, `INTERNAL_FM_TX` 0, card profile back, reboot to river29, report)
+
+"AFE enable for port 0x3005 failed" (any value; no retry); any new q6afe/q6adm/q6asm/APR/ADSP
+error; an ADSP, modem or pronto restart; Oops/BUG/WARN; a `MultiMedia2 Mixer` input other than
+INTERNAL_FM_TX connected; AIF1TX routed; the FM tool failing a command, a traceback or EPIPE from it; an unexpected reset;
+V_est below 3.75 V or the battery above 42 C.
+
+## 5. Approval
+
+(waiting)

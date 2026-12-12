@@ -11,6 +11,9 @@
 # Usage: river-fm.py open-test            create + open + 2 s listen + close + destroy; sends nothing
 #        river-fm.py rx <kHz>[,<kHz>...]   enable receiver, Mexico band, tune each frequency,
 #                                         read station parameters, one upward seek, disable
+#        river-fm.py listen <kHz> <s>      enable receiver, Mexico band, tune one frequency, hold it
+#                                         <s> seconds (max 60, station read every 5 s), disable.
+#                                         Run under `timeout` (TERM), never kill -9.
 # Exit: 0 pass, 1 fail, 2 refused/usage. Prints one line per step.
 import errno, fcntl, glob, os, select, signal, struct, sys, time
 
@@ -26,7 +29,10 @@ T0 = time.monotonic()
 
 
 def say(*a):
-    print(f'{time.monotonic() - T0:7.3f}', *a, flush=True)
+    try:
+        print(f'{time.monotonic() - T0:7.3f}', *a, flush=True)
+    except OSError:
+        pass                      # a dropped terminal must not stop the cleanup
 
 
 def ctrl_for_edge(edge='pronto'):
@@ -103,8 +109,8 @@ class Fm:
         if opcode in NEVER or opcode not in WHITELIST:
             raise SystemExit(f'opcode {opcode:#06x} refused (not whitelisted)')
         pkt = struct.pack('<HB', opcode, len(params)) + params
-        say(f'cmd {opcode:#06x}', pkt.hex(' '))
         os.write(self.fd, pkt)
+        say(f'cmd {opcode:#06x}', pkt.hex(' '))
         end = time.monotonic() + timeout
         while time.monotonic() < end:
             r, _, _ = select.select([self.fd], [], [], end - time.monotonic())
@@ -148,16 +154,23 @@ def must(fm, res, what):
 
 
 def main():
-    if len(sys.argv) < 2 or sys.argv[1] not in ('open-test', 'rx'):
+    if len(sys.argv) < 2 or sys.argv[1] not in ('open-test', 'rx', 'listen'):
         print(__doc__ or 'usage: river-fm.py open-test | rx <kHz>[,...]'); return 2
     if os.geteuid() != 0:
         print('run as root'); return 2
     freqs = []
-    if sys.argv[1] == 'rx':
+    hold = 0
+    if sys.argv[1] in ('rx', 'listen'):
         try:
             freqs = [int(x) for x in sys.argv[2].split(',')] if len(sys.argv) > 2 else []
-        except ValueError:
-            print('frequencies in kHz, comma separated'); return 2
+            if sys.argv[1] == 'listen':
+                hold = int(sys.argv[3])
+        except (ValueError, IndexError):
+            print('frequencies in kHz, comma separated; listen needs <kHz> <seconds>'); return 2
+        if sys.argv[1] == 'rx' and not freqs:
+            print('rx: give at least one frequency'); return 2
+        if sys.argv[1] == 'listen' and (len(freqs) != 1 or not 1 <= hold <= 60):
+            print('listen: one frequency and 1..60 seconds'); return 2
         if not all(87500 <= f <= 108000 and (f - 87500) % 100 == 0 for f in freqs):
             print('frequencies must be 87500..108000 kHz on a 100 kHz grid'); return 2
     for sg in (signal.SIGTERM, signal.SIGHUP):          # make finally run on a kill
@@ -181,6 +194,16 @@ def main():
             ok &= must(fm, fm.cmd(0x4C04, conf), 'recv conf: 75 us, 200 kHz, RBDS, 87.5-108 MHz')
             if not ok:
                 return 1
+            if sys.argv[1] == 'listen':
+                f = freqs[0]
+                ok &= must(fm, fm.cmd(0x5401, struct.pack('<I', f)), f'tune {f} kHz')
+                end = time.monotonic() + hold
+                while ok and time.monotonic() < end:
+                    fm.read_events(min(5.0, end - time.monotonic()), until=0xFF)
+                    r = fm.cmd(0x4C0A)
+                    ok &= must(fm, r, 'station read')
+                    say(f'  holding {f}:', station(r[2]) if r[0] == 'CC' else r)
+                return 0 if ok else 1
             for f in freqs:
                 ok &= must(fm, fm.cmd(0x5401, struct.pack('<I', f)), f'tune {f} kHz')
                 fm.read_events(1.5)
@@ -196,7 +219,12 @@ def main():
                 say('  after seek:', station(r[2]) if r[0] == 'CC' else r)
             return 0 if ok else 1
         finally:
-            must(fm, fm.cmd(0x4C02, timeout=10.0), 'disable receiver')
+            for sg in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
+                signal.signal(sg, signal.SIG_IGN)
+            try:
+                must(fm, fm.cmd(0x4C02, timeout=10.0), 'disable receiver')
+            except OSError as e:
+                say('disable receiver failed (endpoint gone?):', e)
     finally:
         fm.close()
         for l in dmesg_tail(8):

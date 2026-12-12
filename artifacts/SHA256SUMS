@@ -231,3 +231,9 @@ c75a62dfc871e180a5733181af87efe9955bcfffde4a78bbda9e9637b99934eb  river/river30/
 f64a3a40ec0c0ecc0806adf6a07be7b1ae4c86fc0b8f1ec011d0bf79f640d081  river/river30/modules-7.1.3-river30-gb20106e2c1ae.tar
 f28627c2e457cefd03df74ff4ee95a9f66c3ea8125bb4cde7b80f7610ae93f90  river/river30/ramboot-7.1.3-river30-gb20106e2c1ae.img
 631b0f8996d41932e9adf175f836f45ee778d3a1db196098aeca66407380992e  river/river30/sdm632-motorola-river.river30.dtb
+18a198262e6746749e4cd2b7fe5419dedaacc7dbc0920ff69d8f7e47f0786c9c  river/river31/ramboot-7.1.3-river31-g591f6732f6be.img
+73bca8b20114f0ef0911ff57438922e3ca1b1446fc43173d4c6bd1a7424d30bd  river/river31/modules-7.1.3-river31-g591f6732f6be.tar
+fd583f1c30ebcecb9f5fb413282cebab154298ca79ef0b55493a49b6f65213fa  river/river31/config-7.1.3-river31
+7ba12e147e6c9f7cd5c6b493210b2188814e76c251c7af3511c29f43ed366d3b  river/river31/Image.gz-7.1.3-river31-g591f6732f6be
+e0bd0a930e8767adc2f70439031d4195bb0bc5ca2e35c0e500d0089409e987b0  river/river31/sdm632-motorola-river.river31.dtb
+b424ac86dcc4d550d218651ef6cfb9d0396e412f59ff31305cd5e39953317741  river/river31/test-files/fm-f3.sh
