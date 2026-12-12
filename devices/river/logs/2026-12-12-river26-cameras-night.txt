@@ -1,0 +1,12 @@
+# Cameras on river26 at night, 2026-12-12, nobody at the desk
+cam (libcamera 0.8.0) -c1..3, 8 frames each, RGB888 viewfinder, torch off and at 30/255.
+cam -l order today: 1 = main OV12A10 (camera@36), 2 = depth S5K5E9 (@2d), 3 = front S5K4H7 (@10).
+| camera | size | fps | last frame, torch off | torch 30 |
+| --- | --- | --- | --- | --- |
+| main | 1272x720 | 30.07 | flat, mean 38 (std 0.7) | mean 0.7 (AE/black level moved; std 2.1) |
+| depth | 2584x1944 | 10.0 / 7.5 | flat, mean 36 | mean 42, std 4.1 (some light) |
+| front | 3256x2448 | 25.7 | flat, mean 38.5 | unchanged |
+All rc 0, no kernel message. The only errors are the known s5k4h7yx "Unable to get rectangle"
+(no get_selection in the driver). It was dark and the phone lay screen-up (back lenses on
+the desk), so no frame shows a scene: image quality (focus, colour, exposure) needs daylight and
+the phone propped up; it can still run unattended. Frames deleted from the phone's /tmp.
