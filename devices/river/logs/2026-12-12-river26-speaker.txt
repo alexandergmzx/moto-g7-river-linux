@@ -9,7 +9,7 @@ CS35L41 (PCM source ASP), SPK Digital 817 (0 dB), SPK Analog 8 (8.5 dB) = the ke
 | 1 | -14 dBFS | 0 -> 0 | nothing | 4.10 V | clean |
 | 2 | -10 dBFS | 0 -> 0 | nothing | 4.10 V | clean (played twice, see below) |
 | 3 | -6 dBFS | 0 -> 0 | nothing | 4.10 V | clean |
-| 4 | -3 dBFS | 0 -> 0 | nothing | 4.10 V | clean |
+| 4 | -3 dBFS | 0 -> 0 | nothing | 4.10 V | clean, back not warm |
 
 => Clean up to -3 dBFS at the caps, 17 dB above river23's loudest burst; no amp error, no IRQ.
 
