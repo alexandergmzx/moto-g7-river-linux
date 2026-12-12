@@ -150,6 +150,7 @@ are floor values, not the phone's limits.
 | 2026-12-12 | Loudspeaker at the caps (digital 0 dB, analog 8.5 dB) with louder signals: 997 Hz bursts at -14, -10, -6, -3 dBFS all clean by ear, no amp error ([log](logs/2026-12-12-river26-speaker.txt)) |
 | 2026-12-12 | Loudspeaker self-measured by the phone's own mics: clean to full scale at the caps, 20 s pink noise steady ([log](logs/2026-12-12-river26-spk-selftest.txt)). **Speaker added to the installed audio profile** (mics-spk): PulseAudio volume steps clean to 100 %, Speaker/Headphones switching turns the amp on/off; Headphones stays default ([log](logs/2026-12-12-river26-speaker-profile.txt)) |
 | 2026-12-12 | river27 from RAM: **earpiece plays** (self-measured, clean to its -12 dB cap), **compass reads** (MMC5603, no reset; hard-iron offset from the magnets), **vibration buzzes** (Alexander nearby, fresh yes; heard by the mics, stops on time) ([log](logs/2026-12-12-river27.txt)) |
+| 2026-12-12 | **river29 is the default kernel** ([plan and outcome](approvals/river29-daily.md)): river26 + earpiece cap, vibration driver, compass, light/proximity chip, board thermistors. `/boot/river29/`, `extlinux.conf` default river29 with river26 and Nura kept (`extlinux.conf.river26` backup). Boots in under 40 s, everything loads by itself, amplifier off, no failed units. Overnight before it: river26 7 h stable on USB power, no errors, never suspended ([log](logs/2026-12-12-river26-sleep.txt)) |
 | 2026-12-09 | Decision: the POCO F5 (marble) leaves the lab; the G7 is the development phone |
 
 ## Backups
@@ -174,8 +175,8 @@ boot did not write `modemst1`/`modemst2`.
 ## What works
 
 State on 2026-12-12. "Nura v26.12" is Nura's own kernel 7.1.3-msm8953 with fixes 1-4, still on `/boot` as the
-second boot entry; since 2026-12-12 the phone boots **river26** by default ([plan](approvals/river26-daily.md)), so the
-last column describes the daily system for everything river26 contains. Other test kernels are booted from RAM
+second boot entry; since 2026-12-12 the phone boots **river29** by default ([plan](approvals/river29-daily.md); river26 is the second entry), so the
+last column describes the daily system for everything river29 contains. Other test kernels are booted from RAM
 and change nothing installed. Plans: [feature roadmap](../../docs/feature-roadmap.md).
 
 | Feature | Stock Android | Nura v26.12 | Test kernels |
@@ -188,18 +189,18 @@ and change nothing installed. Plans: [feature roadmap](../../docs/feature-roadma
 | SMS | | Works both ways (to own number; incoming lands in Chatty). A line without credit gets RP cause 21 | |
 | Calls | | Connect (call to *264 went active); no audio | |
 | GPS | | Untested: ModemManager offers GPS and XTRA; the modem needs a SIM first ([log](logs/2026-12-10-gps-readiness.txt)) | |
-| Audio | Works (all three mics, speaker; harvest 2026-12-11) | None (no codec driver) | **river26, daily:** headphones (capped, PulseAudio volume), **three mics** (bottom IN1L, top IN2L, back IN2R; needed the codec's 32 kHz MCLK2 from PM8953 GPIO6, river25), **loudspeaker** (CS35L41 at written caps, no protection firmware; clean to full scale, self-measured) — all in the installed UCM profile, Headphones default ([mics](logs/2026-12-12-river25-mics.txt), [profile](logs/2026-12-12-river26-speaker-profile.txt)). Not yet: earpiece, jack detection, headset mic, call audio |
+| Audio | Works (all three mics, speaker; harvest 2026-12-11) | None (no codec driver) | **river29, daily:** headphones (capped, PulseAudio volume), **three mics** (bottom IN1L, top IN2L, back IN2R; needed the codec's 32 kHz MCLK2 from PM8953 GPIO6, river25), **loudspeaker** (CS35L41 at written caps, no protection firmware; clean to full scale, self-measured) — all in the installed UCM profile, Headphones default ([mics](logs/2026-12-12-river25-mics.txt), [profile](logs/2026-12-12-river26-speaker-profile.txt)). Not yet: earpiece, jack detection, headset mic, call audio |
 | Battery level | Works | None (no gauge driver) | Works; with `follow_current=1` the percentage tracks real use (river3, river8) |
 | Charging | Works | **No charging while Linux runs**; charges in Motorola's fastboot (`sudo reboot bootloader`, back with `fastboot reboot`), up to 4.09 V at rest, about 80 % of design | Charger driver built (river2), test parked |
 | Torch / flash LED | Works | None | Torch works, Phosh button too; strobe untested |
-| Vibration | Works | None | **Buzzes under Linux** (river27, 2026-12-12, Alexander nearby): AW8691 via the local AW8695 port (never reads 0x02), 300 ms and 1 s buzzes heard by the mics at 203 Hz, stopped on time ([log](logs/2026-12-12-river27.txt)). Not yet: strength control (boost), feedbackd |
+| Vibration | Works | None | **river29, daily:** driver loads at boot (input "aw8691"). **Buzzes under Linux** (river27, 2026-12-12, Alexander nearby): AW8691 via the local AW8695 port (never reads 0x02), 300 ms and 1 s buzzes heard by the mics at 203 Hz, stopped on time ([log](logs/2026-12-12-river27.txt)). Not yet: strength control (boost), feedbackd |
 | Suspend | | s2idle, about 30.6 mA (1 %/h); waking needs two Power presses; a plugged cable wakes it | Same; the SoC never reaches its low-power modes (RPM stats, river3) |
 | microSD | | Works, UHS SDR104, 74 MB/s read | |
 | Bluetooth | Works | Controller up (`hci0`); pairing untested | |
 | USB OTG | | Untested | |
 | Volume and Power keys | Works | Registered; volume keys untested in Phosh | |
-| Cameras | Works | None | **river26, daily:** all three stream through libcamera (main OV12A10 720p 30 fps, front S5K4H7 8 MP 25.7 fps, depth S5K5E9 5 MP 7.5-10 fps); real scenes seen from main and front (river17c, river20). Not yet: image-quality check in daylight, a camera app, autofocus, flash strobe ([night log](logs/2026-12-12-river26-cameras-night.txt)) |
-| Accelerometer, gyroscope, magnetometer, light, proximity | Works | None (no device-tree nodes; river has no sensor hub, the chips sit on SSC buses) | **Accelerometer and gyroscope work** (LSM6DSM over bit-banged SPI, river18; mount matrix measured, [log](logs/2026-12-11-river18-imu.txt)). iio-sensor-proxy sees it (river19b). **Magnetometer reads** (river27: MMC5603 over bit-banged I2C, steady, about 580 uT from a hard-iron offset after the magnet test, [log](logs/2026-12-12-river27.txt)). Not yet: Phosh rotating (needs Alexander), light, proximity |
+| Cameras | Works | None | **river29, daily:** all three stream through libcamera (main OV12A10 720p 30 fps, front S5K4H7 8 MP 25.7 fps, depth S5K5E9 5 MP 7.5-10 fps); real scenes seen from main and front (river17c, river20). Not yet: image-quality check in daylight, a camera app, autofocus, flash strobe ([night log](logs/2026-12-12-river26-cameras-night.txt)) |
+| Accelerometer, gyroscope, magnetometer, light, proximity | Works | None (no device-tree nodes; river has no sensor hub, the chips sit on SSC buses) | **Accelerometer and gyroscope work** (LSM6DSM over bit-banged SPI, river18; mount matrix measured, [log](logs/2026-12-11-river18-imu.txt)). iio-sensor-proxy sees it (river19b). **Magnetometer reads** (river27: MMC5603 over bit-banged I2C, steady, about 580 uT from a hard-iron offset after the magnet test, [log](logs/2026-12-12-river27.txt)). **Light sensor works** (TMD3702, river28: reacts to room light, 0 in the dark; iio-sensor-proxy HasAmbientLight). **river29, daily:** IMU, compass and light/proximity chip load at boot; five board thermistors read 24-28 C ([log](logs/2026-12-12-river29.txt)). Not yet: Phosh rotating (needs Alexander), proximity in iio-sensor-proxy, compass calibration |
 | Fingerprint, NFC, IR, FM radio | Fingerprint works | Not feasible or no hardware (see worklist, Closed) | |
 
 ## Images

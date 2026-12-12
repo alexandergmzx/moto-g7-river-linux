@@ -50,3 +50,22 @@ from the RAM boot). `/boot` has 328 MB free; river29 needs about 28 MB. The audi
   powering on (both volume keys = EDL) to reach lk2nd's fastboot, then from the PC
   `fastboot boot artifacts/river/river26/ramboot-7.1.3-river26-g66ebb339eb28.img` (or Nura's
   `artifacts/river/nura/ramboot-nura-7.1.3-msm8953.img`), SSH in, and restore as above.
+
+## Approval
+
+Approved by Alexander on 2026-12-12 in chat: "yes, I approve commands 1 to 5, run them".
+
+## Outcome (2026-12-12)
+
+1. All four files sum-checked on the PC and on the phone (`/tmp/b29`).
+2-4. Installed; `/boot/river29/*` sums as above; `extlinux.conf.river26` kept (`420b288a…`), new
+   `extlinux.conf` `d9960f2d…`; river26's files and `extlinux.conf.nura` unchanged. `/boot` 30 % used.
+5. Reboot, SSH up on `7.1.3-river29-g8437cb0261ec`, tested cmdline, no failed
+   units, `devices_deferred` empty. Card components `river-hpcap:120 river-incap:128
+   river-epcap:104 river-spkcap:817:8`; amplifier Off, AIF1TX1-4 inputs None. PulseAudio profile
+   "HiFi (Headphones, Mic)" with ports Speaker, Headphones, Bottom/Top/Back microphone. Touch
+   ("Himax Touchscreen"), "aw8691" input, IIO lsm6dsm, mmc5603, tmd3702, five board thermistors
+   (24-28 C). iio-sensor-proxy: accelerometer and light yes, proximity no (known gap). No codec,
+   amp, haptics or sensor errors in dmesg (aw8695 logs "interrupt not used", by design).
+   `river-apply-fixes.sh --check`: fixes 1-3 present, fix 4 refused (Nura-kernel touch module;
+   river29 has its own `himax_hx83112b`).
