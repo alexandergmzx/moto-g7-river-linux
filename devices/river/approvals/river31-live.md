@@ -54,3 +54,16 @@ battery); any DSP/APR/ADSP/pronto message in dmesg; Alexander says stop (I stop 
 ## 5. Approval
 
 Approved by Alexander on 2026-12-12 in chat: "yes, go ahead, ttell me when to unplug the phones".
+
+## 6. Loudspeaker run (2026-12-12)
+
+First run (headphones): all three stations played live, arecord 0 overruns, no
+kernel flags, clean cleanup; Alexander heard 91.3 ("Sounds great"), had missed La Z and 97.7
+(earphones not in his ears). He asked for the loudspeaker: `FM_OUT=speaker` switches the card to
+its Speaker profile before any FM routing (amp at its kernel caps, measured clean to full scale;
+software volume 60 %, capped 70 %), checks the caps and the Speaker routing, and restores the
+Headphones profile on every exit (also in `fm-live-post.sh`). Earphones stay plugged in as the
+antenna. Checked by a second reader: within the speaker's written limits.
+New sums: `fm-live.sh` `94da9a7aba44d862c06f5b3eacb2358e6b6f99873d6adebbe0c1881df28c7fad`, `fm-live-post.sh` `6a52bc9a5b51d48b109a0226431e901c45b41f91df92742eaf56c430d5654d45`.
+Approved by Alexander in chat: "now, do one more run on the loudspeaker" and "ok, run it on the
+loudspeaker".
