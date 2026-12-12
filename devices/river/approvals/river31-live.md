@@ -67,3 +67,11 @@ antenna. Checked by a second reader: within the speaker's written limits.
 New sums: `fm-live.sh` `94da9a7aba44d862c06f5b3eacb2358e6b6f99873d6adebbe0c1881df28c7fad`, `fm-live-post.sh` `6a52bc9a5b51d48b109a0226431e901c45b41f91df92742eaf56c430d5654d45`.
 Approved by Alexander in chat: "now, do one more run on the loudspeaker" and "ok, run it on the
 loudspeaker".
+
+## 7. Outcome
+
+Both runs passed (log: [logs/2026-12-12-river31-fm-live.txt](../logs/2026-12-12-river31-fm-live.txt)):
+live FM to the earphones and then to the loudspeaker, La Z, 97.7 and 91.3 in stereo with RDS,
+no dropouts, no kernel flags, clean cleanup every time; Alexander: "All 3 sound great". Back on
+USB: watchdog, sleep hold and return timer stopped; rebooted to river29 (no failed
+units, Wi-Fi up, V_est 3.96 V).
