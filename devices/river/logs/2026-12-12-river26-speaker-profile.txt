@@ -1,0 +1,23 @@
+# Speaker in the audio profile, 2026-12-12, nobody at the desk (overnight plan)
+Installed /usr/share/alsa/ucm2/Motorola/river/HiFi.conf = devices/river/fixes/ucm-drafts/mics-spk
+(a5476205...; was mics-v2 04baac49...), PulseAudio restarted (pulseaudio --kill, respawns).
+
+Finding before install: PulseAudio is river's sound server (postmarketos-base-ui-audio-backend-
+pulseaudio); WirePlumber's audio is disabled by pulseaudio-wireplumber's 51-pulseaudio.conf
+(pw-dump: no alsa_card). One owner of the card, so the review's "two UCM owners" finding does not
+apply, and the plan's "PulseAudio autospawn off" was NOT done (it would cut Phosh off its server).
+
+PulseAudio: profiles HiFi (Headphones|Speaker, Mic|Mic2|Mic3); default HiFi (Headphones, Mic).
+Volume test, profile HiFi (Mic2, Speaker), -3 dBFS 997 Hz beep via paplay, top mic via parecord
+(UCM PGA 12, so 12 dB above the raw self-test at PGA 0):
+| sink volume | top mic tone | THD |
+| --- | --- | --- |
+| 25 % | below the detector | - |
+| 50 % | -58.7 dBFS | -47.9 dB |
+| 75 % | -48.6 dBFS | -42.0 dB |
+| 100 % | -42.4 dBFS | -35.7 dB (raw -3 dBFS self-test: -36.7) |
+Amp IRQ 0 throughout, no audio dmesg line, battery 4.10 V, pmi632 37 C unchanged.
+Switching: to Headphones -> AIF1TX1 None, SPK 577/0, HPOUT1 routed, amp Off; back to Speaker ->
+AIF1TX1 LHPF1, HPOUT1 None, amp On. Ended on HiFi (Headphones, Mic), amp Off.
+Note: with Speaker selected the amp is powered even when silent (codec-to-codec link: the path
+is complete without a stream); idle battery cost not measured yet.
