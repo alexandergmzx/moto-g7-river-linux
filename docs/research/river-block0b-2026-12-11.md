@@ -31,7 +31,7 @@ The kernel was built with build-test-kernel.sh and -m VIDEO_S5K4H7YX (Kconfig li
 
 The image to use is the one I built by hand with river-ramboot-image.sh into out-river13/img-test. It has --blacklist "qcom_stats,s5k4h7yx" and the same --cmdline and --extra as the build script, so the sensor module loads only when named. The default image in out-river13/img blacklists only qcom_stats: do not use it.
 
-I also made a modules tarball for the copy step. I wrote a desktop converter that unpacks the MIPI-packed RAW10 frame, does a half-size GRBG demosaic, grey-world white balance and gamma, and writes PNGs: <SCRATCH>/b2/tools/raw10-to-png.py. I tested it on a synthetic 3264x2448 GRBG frame: the colours came out where they were drawn.
+I also made a modules tarball for the copy step. I wrote a desktop converter that unpacks the MIPI-packed RAW10 frame, does a half-size GRBG demosaic, grey-world white balance and gamma, and writes PNGs: \<SCRATCH>/b2/tools/raw10-to-png.py. I tested it on a synthetic 3264x2448 GRBG frame: the colours came out where they were drawn.
 
 The main repo and its artifacts/ folder were not touched (git status is clean), and no other kernel branch was changed. No fastboot, adb, ssh, scp or ping was run.
 
@@ -190,7 +190,7 @@ End of session: run `sudo rmmod s5k4h7yx` (optional), then reboot to Nura's own 
 | Steps 3f/4/5f assume debugfs is mounted at /sys/kernel/debug on Nura. If it is not, the rail check returns nothing. A read-only fallback is the sysfs 'state' attribute, which works without debugfs. | minor |
 | W=1 rebuild of drivers/media/i2c (my own O= dir, using a copy of their .config) gives rc=0. The only warning is a pre-existing kernel-doc warning in the WIP driver, the same one B0 recorded. The river dtb rebuilt with W=1 prints only the DTC line and is byte-identical to theirs. | minor |
 
-No blockers. I checked these against their worktree and outputs (read-only there; my own files are under <SCRATCH>/b2-front-camera-review/). No phone was contacted.
+No blockers. I checked these against their worktree and outputs (read-only there; my own files are under \<SCRATCH>/b2-front-camera-review/). No phone was contacted.
 
 - **DTS against Val's commit.** Commit 513bf05ad1e3 matches src/patches/camera-upstream/pr239-4f8f847cb5c6.patch:18-31, 57-63, 77-100 and 146-158:
   - GPIO 50 fixed regulator: 2.8 V, vin pm8953_l22, enable-active-high, and no regulator-always-on (Val has it at patch:33). The decompiled dtb node at river13.dts:3826-3837 has no always-on and no boot-on.
@@ -239,7 +239,7 @@ Config: `-m MMC5633 -m I2C_GPIO`.
 - Full diffconfig against Nura's config: I2C_ALGOBIT y->m, I2C_GPIO y->m, MMC5633 n->m, plus the script's usual BATTERY_QCOM_QG/LEDS_QCOM_FLASH/LOCALVERSION and toolchain lines.
 - Re-checked: none of the 61 auto-detecting I2C_CLASS_HWMON drivers in the tree is y or m in this config. So the HWMON class that i2c-gpio sets (i2c-gpio.c:427) causes no probe of any other address.
 
-USE THIS IMAGE: <SCRATCH>/out-river14/img-test/ramboot-7.1.3-river14-g01adf4e9b33e.img (cmdline modprobe.blacklist=qcom_stats,i2c_gpio,mmc5633). Do not use the build script's own image in out-river14/img/, which blacklists only qcom_stats and so would let udev autoload i2c_gpio at boot.
+USE THIS IMAGE: \<SCRATCH>/out-river14/img-test/ramboot-7.1.3-river14-g01adf4e9b33e.img (cmdline modprobe.blacklist=qcom_stats,i2c_gpio,mmc5633). Do not use the build script's own image in out-river14/img/, which blacklists only qcom_stats and so would let udev autoload i2c_gpio at boot.
 
 Commits:
 
@@ -391,7 +391,7 @@ mmc5633 probe, as the report says:
 - The CTRL1 update_bits(0) is a cache no-op, because CTRL1 is non-volatile with default 0x00 (mmc5633.c:422-436).
 - Scale is 62500 nano-Gauss/LSB, i.e. 0.00625 µT/LSB, as the report says.
 
-W=1 rebuild (my own build dir <SCRATCH>/d1-magnetometer-review/build):
+W=1 rebuild (my own build dir \<SCRATCH>/d1-magnetometer-review/build):
 - Config identical to theirs after olddefconfig.
 - `make ARCH=arm64 LLVM=1 W=1 qcom/sdm632-motorola-river.dtb drivers/iio/magnetometer/mmc5633.o drivers/i2c/busses/i2c-gpio.o drivers/i2c/algos/i2c-algo-bit.o` gave rc=0 and zero warning or error lines.
 - Last lines of the log: "CC [M]  drivers/iio/magnetometer/mmc5633.o / CC [M]  drivers/i2c/busses/i2c-gpio.o / CC [M]  drivers/i2c/algos/i2c-algo-bit.o / make[1]: Leaving directory '.../d1-magnetometer-review/build'".
@@ -520,7 +520,7 @@ Approval sheet first: devices/river/approvals/river15.md. Every command that boo
 | The 'glitch-free handover' path (pinctrl-msm.c:219-229) runs only when the mux actually switches to gpio. On the current build that never happens. After fix (a) or (b) it applies as the report describes: the pin holds its current level, and that only happens if OE was already 1. | minor |
 | The worktree is clean (git status shows 0 entries). river-custom is still at c3ef646d9d66. There is one LOCAL TEST ONLY commit, d861b737443d, with sources credited. It changes no config. | minor |
 
-hardware_actions is wrong for this build. The hog sets no FUNC_SEL (mux) bits; it writes only pull, drive and OE, because pinctrl-msm.c registers its functions (1602-1608) after devm_pinctrl_register has already claimed the hogs (1596). The summary says the hog is 'applied as hog inside devm_pinctrl_register'. That is correct about timing, but the mux part fails with \"invalid function gpio in map table\". The claim 'TLMM probe has no error path for a failed hog, so boot + clean dmesg proves it applied' is false: core.c:1129-1155 checks only the last map's result. The apq8016-schneider precedent is irrelevant after 6f6835beab99. Fix: cherry-pick the upstream fix 981aefd53b3c as a second LOCAL TEST commit (it applies cleanly; check-only verified), or switch to gpio-hog input nodes. Rebuild river15 and update the dmesg PASS criteria. Review files: <SCRATCH>/d2-pin-claim-review/river15-w1.dts, <SCRATCH>/d2-pin-claim-review/dtb-w1.log, <SCRATCH>/d2-pin-claim-review/981aefd53b3c.patch.
+hardware_actions is wrong for this build. The hog sets no FUNC_SEL (mux) bits; it writes only pull, drive and OE, because pinctrl-msm.c registers its functions (1602-1608) after devm_pinctrl_register has already claimed the hogs (1596). The summary says the hog is 'applied as hog inside devm_pinctrl_register'. That is correct about timing, but the mux part fails with \"invalid function gpio in map table\". The claim 'TLMM probe has no error path for a failed hog, so boot + clean dmesg proves it applied' is false: core.c:1129-1155 checks only the last map's result. The apq8016-schneider precedent is irrelevant after 6f6835beab99. Fix: cherry-pick the upstream fix 981aefd53b3c as a second LOCAL TEST commit (it applies cleanly; check-only verified), or switch to gpio-hog input nodes. Rebuild river15 and update the dmesg PASS criteria. Review files: \<SCRATCH>/d2-pin-claim-review/river15-w1.dts, \<SCRATCH>/d2-pin-claim-review/dtb-w1.log, \<SCRATCH>/d2-pin-claim-review/981aefd53b3c.patch.
 
 
 ## river15 re-review (after the pinctrl fix): safe to try, no blockers

@@ -106,7 +106,7 @@ Rejected:
 
 ### Configuration
 
-Base is src/config-7.1.3-msm8953. Kept from river1: BATTERY_QCOM_QG=m, LEDS_QCOM_FLASH=m, LOCALVERSION_AUTO=y, LOCALVERSION="-river6". Added: CONFIG_SLIMBUS=m, CONFIG_SLIM_QCOM_NGD_CTRL=m, and CONFIG_SLIM_LADDR_TEST=m (the local stub). Kconfig check (drivers/slimbus/Kconfig): SLIM_QCOM_NGD_CTRL depends on HAS_IOMEM, DMA_ENGINE (=y, config:5544), NET (=y, :1096), QCOM_RPROC_COMMON (=m, :5896, so the NGD can only be a module) and ARCH_QCOM (=y, :361). It selects QCOM_QMI_HELPERS and QCOM_PDR_HELPERS, both already =m. QCOM_BAM_DMA=y (:5562) and QRTR_SMD=m (:1597) were already present. CONFIG_QCOM_PD_MAPPER stays unset (:5971). I confirmed all of these in the resulting <SCRATCH>/out-river6/build/.config.
+Base is src/config-7.1.3-msm8953. Kept from river1: BATTERY_QCOM_QG=m, LEDS_QCOM_FLASH=m, LOCALVERSION_AUTO=y, LOCALVERSION="-river6". Added: CONFIG_SLIMBUS=m, CONFIG_SLIM_QCOM_NGD_CTRL=m, and CONFIG_SLIM_LADDR_TEST=m (the local stub). Kconfig check (drivers/slimbus/Kconfig): SLIM_QCOM_NGD_CTRL depends on HAS_IOMEM, DMA_ENGINE (=y, config:5544), NET (=y, :1096), QCOM_RPROC_COMMON (=m, :5896, so the NGD can only be a module) and ARCH_QCOM (=y, :361). It selects QCOM_QMI_HELPERS and QCOM_PDR_HELPERS, both already =m. QCOM_BAM_DMA=y (:5562) and QRTR_SMD=m (:1597) were already present. CONFIG_QCOM_PD_MAPPER stays unset (:5971). I confirmed all of these in the resulting \<SCRATCH>/out-river6/build/.config.
 
 ### Build
 
@@ -117,7 +117,7 @@ Run 2:
 - Exit: rc=0
 - Output: "warnings: drivers/power/supply/qcom-smbchg.c:1126:13: warning: variable 'ret' is uninitialized when used here [-Wuninitialized] / release 7.1.3-river6-g8d408a88a564 / modules: 101 copied for 99 names". That warning is in a file Nura's tree already has; it is the only warning in build.log, and none mentions slimbus or the new nodes.
 
-Then I ran river-ramboot-image.sh myself with the extended blacklist. Its output: "image <SCRATCH>/out-river6/img-manual/ramboot-7.1.3-river6-g8d408a88a564.img / sha256 6c0f2ce7937688a2652d84193a3fea7fa6142de1233d5ae51bdb52cda2648508".
+Then I ran river-ramboot-image.sh myself with the extended blacklist. Its output: "image \<SCRATCH>/out-river6/img-manual/ramboot-7.1.3-river6-g8d408a88a564.img / sha256 6c0f2ce7937688a2652d84193a3fea7fa6142de1233d5ae51bdb52cda2648508".
 
 The release has no -dirty suffix: the worktree was clean at build time. I also checked the dtb with dtc, the .config and modules.dep/modules.alias. Nothing was booted.
 
@@ -173,4 +173,4 @@ Verdict: safe to try with a corrected plan. The kernel, dtb, config and boot ima
 
 8. Fix the config citations (PD_MAPPER is at .config:5965) and lower the 'v1.5.0 offsets UNVERIFIED' note: the offsets match downstream (slim-msm-ngd.c:42-60 vs qcom-ngd-ctrl.c:27-44, 109-112). Pipes 3/4, num-ees 3 and num-channels 23 stay unverified. num-ees and num-channels only gate the probe range check, and wrong pipes would show up as no 'Rcvd master capability'.
 
-What I could not verify here: whether river's ADSP opens IPCRTR and publishes QMI service 0x301 within 1 s, and whether Nura runs a userspace pd-mapper (check A9 covers it). Downstream files read: <SCRATCH>/rev6dl/{ds-msm8953.dtsi,slim-msm.c,slim-msm-ngd.c}. Unpacked image and decompiled dtb: <SCRATCH>/rev6/. No phone was contacted, and nothing in the repo or the kernel clone was changed.
+What I could not verify here: whether river's ADSP opens IPCRTR and publishes QMI service 0x301 within 1 s, and whether Nura runs a userspace pd-mapper (check A9 covers it). Downstream files read: \<SCRATCH>/rev6dl/{ds-msm8953.dtsi,slim-msm.c,slim-msm-ngd.c}. Unpacked image and decompiled dtb: \<SCRATCH>/rev6/. No phone was contacted, and nothing in the repo or the kernel clone was changed.

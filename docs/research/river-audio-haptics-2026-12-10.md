@@ -17,7 +17,7 @@ run on the phone. Dts snippets are LOCAL TEST material.
 
 ### Report
 
-Desktop-only research; nothing touched the phone, the repo or the kernel clone. Downloads are in <SCRATCH>/audio/ (ds/ = Motorola kernel files, dev/ = LineageOS river device tree files). "DS:" below means https://github.com/LineageOS/android_kernel_motorola_sdm632/blob/lineage-23.0/arch/arm64/boot/dts/qcom/.
+Desktop-only research; nothing touched the phone, the repo or the kernel clone. Downloads are in \<SCRATCH>/audio/ (ds/ = Motorola kernel files, dev/ = LineageOS river device tree files). "DS:" below means https://github.com/LineageOS/android_kernel_motorola_sdm632/blob/lineage-23.0/arch/arm64/boot/dts/qcom/.
 
 The earlier map holds: CS47L35 on spi_7, audio over SLIMbus, CS35L41 at 0x40 on i2c_2, PM8953 analog codec off. Four points need correcting or adding:
 
@@ -158,7 +158,7 @@ Changes the proposed first step needs (it stays LOCAL TEST and needs Alexander's
 3. **Say how the modules reach the phone.** They have to be packed into the RAM-boot initramfs together with the modprobe.d blacklist. Copying them to the rootfs is a separate write to the phone that needs approval.
 
 4. **Treat GPIO 135-138 / TrustZone as a real blocker, with both sources shown.**
-   - Against: Motorola's tz-gpio binding text says the AP crashes if it touches the listed GPIOs (<SCRATCH>/spi7-trustzone-verify/tz-gpio.txt). The downstream path of that file was not recorded, so cite it as unverified.
+   - Against: Motorola's tz-gpio binding text says the AP crashes if it touches the listed GPIOs (\<SCRATCH>/spi7-trustzone-verify/tz-gpio.txt). The downstream path of that file was not recorded, so cite it as unverified.
    - For: Motorola's own kernel muxes these pins and drives spi_7 on them with qcom,use-pinctrl.
    - Mainline does more TLMM writes than downstream. Its spi_7 sleep state switches 135-138 to function "gpio" with pull-down on 135/137/138, and CS 136 floats (bias-disable) (local msm8953.dtsi:1351-1365). Downstream keeps blsp_spi7 in sleep (moto-pinctrl-overlay:29-67).
    - blsp2_dma is qcom,controlled-remotely (local msm8953.dtsi:2614-2625). For the smallest test, consider dropping dmas/dma-names from spi_7 in the LOCAL TEST overlay so no BAM channel is touched.
@@ -245,7 +245,7 @@ Map corrections and additions:
 
 ### Report
 
-Desktop-only research; nothing touched the phone, the repo or the kernel clone. Downloads are in <SCRATCH>/audio/.
+Desktop-only research; nothing touched the phone, the repo or the kernel clone. Downloads are in \<SCRATCH>/audio/.
 
 River audio still has one genuinely new piece of code to write: the Madera SLIMbus stream glue. Everything else is device tree, config, or changes to existing drivers. There is no MI2S shortcut visible in Motorola's sources.
 
@@ -311,7 +311,7 @@ The first step has no persistent effect: the kernel boots from RAM, writes no pa
 
 (6) Wording. 'No MI2S shortcut' is right for the downstream DT. Whether the board is wired that way is still unverified without a schematic; the codec's AIF2/AIF3 pins are configured but not tied to an SoC port.
 
-Downloads for this check: <SCRATCH>/audio-mainline-gap-verify/.
+Downloads for this check: \<SCRATCH>/audio-mainline-gap-verify/.
 
 | Claim | Verdict | Why |
 | --- | --- | --- |
@@ -378,7 +378,7 @@ Downloads for this check: <SCRATCH>/audio-mainline-gap-verify/.
 
 Verdict: on river, GPIO 135-138 / spi_7 are owned by the normal-world kernel, not TrustZone. Three independent lines of source evidence agree, though none of this was checked on the phone (nothing was run on it).
 
-Abbreviations: DS = https://raw.githubusercontent.com/LineageOS/android_kernel_motorola_sdm632/lineage-23.0/ ; ML = src/linux-msm8953 (river-custom, base 7.1.3). Downloaded copies are in <SCRATCH>/tzgpio/ (ds/, drv/, vp/, lk2nd/).
+Abbreviations: DS = https://raw.githubusercontent.com/LineageOS/android_kernel_motorola_sdm632/lineage-23.0/ ; ML = src/linux-msm8953 (river-custom, base 7.1.3). Downloaded copies are in \<SCRATCH>/tzgpio/ (ds/, drv/, vp/, lk2nd/).
 
 **1. Where the "TrustZone" statement comes from**
 - Repo origin: docs/research/river-subsystems-2026-12-10.md:2566, copied into devices/river/worklist.md:24-26.
@@ -528,7 +528,7 @@ Overall the verdict holds: going by the downstream sources, spi_7 on GPIO 135-13
 
 ### Report
 
-Desktop-only research; nothing touched the phone, the repo or the kernel clone. Downloads are in <SCRATCH>/haptics/ (river include chain in dts/).
+Desktop-only research; nothing touched the phone, the repo or the kernel clone. Downloads are in \<SCRATCH>/haptics/ (river include chain in dts/).
 
 Most likely reason neither address answered: the chip's reset line was never driven. The only haptics chip enabled for production river boards is the Awinic AW869x at 0x5B on i2c@78b6000, and its reset is PMI632 GPIO 8. Motorola's driver drives that pin low then high before every ID read. The mainline river dts never configures that pin, so it sits in whatever state the boot chain left; that state is not known.
 
@@ -633,7 +633,7 @@ Worst case after these changes: the pin is driven at whatever supply the boot ch
 
 | Claim | Evidence | Confidence |
 | --- | --- | --- |
-| River's downstream haptics nodes are both on &i2c_2: drv2624@5a (compatible "ti,drv2624", ti,nrst-gpio = <&pmi632_gpios 8 0>, ti,nvctrl-gpio = <&tlmm 0 0>, no IRQ, no supply) and aw869x_haptic@5B (compatible "awinic,aw869x_haptic", reset-gpio = <&pmi632_gpios 8 0>, irq-gpio = <&pm8953_gpios 5 0>, haptic-context-gpio = <&tlmm 9 0>, status okay, no supply). The IRQ pin state is PM8953 gpio5, bias-disable, power-source 3. The common overlay disables the DRV2624. | arch/arm64/boot/dts/qcom/sdm632-river-common-overlay.dtsi:41-89 (nodes), :91-99 (haptic_irq_default), :101-103 (&drv2624 status disabled). Local copy: <SCRATCH>/haptics/dts/sdm632-river-common-overlay.dtsi | high |
+| River's downstream haptics nodes are both on &i2c_2: drv2624@5a (compatible "ti,drv2624", ti,nrst-gpio = <&pmi632_gpios 8 0>, ti,nvctrl-gpio = <&tlmm 0 0>, no IRQ, no supply) and aw869x_haptic@5B (compatible "awinic,aw869x_haptic", reset-gpio = <&pmi632_gpios 8 0>, irq-gpio = <&pm8953_gpios 5 0>, haptic-context-gpio = <&tlmm 9 0>, status okay, no supply). The IRQ pin state is PM8953 gpio5, bias-disable, power-source 3. The common overlay disables the DRV2624. | arch/arm64/boot/dts/qcom/sdm632-river-common-overlay.dtsi:41-89 (nodes), :91-99 (haptic_irq_default), :101-103 (&drv2624 status disabled). Local copy: \<SCRATCH>/haptics/dts/sdm632-river-common-overlay.dtsi | high |
 | i2c_2 is the bus at 0x78b6000 (BLSP1 QUP2) on TLMM GPIO 6/7, both downstream and in the local mainline tree, so the reads on river3 went to the right bus. | Downstream arch/arm64/boot/dts/qcom/msm8953.dtsi:752-774 (i2c_2: i2c@78b6000) and msm8953-pinctrl.dtsi:822-834 (gpio6, gpio7, blsp_i2c2). Mainline: git show river-custom:arch/arm64/boot/dts/qcom/msm8953.dtsi:2516-2534 and :1002-1007. Log: devices/river/logs/2026-12-10-river3-sleep-current.txt ("i2c-0 is now 78b6000"). | high |
 | Only the EVT0 overlays (board-id rev 0xA100, non-NA and NA) enable the DRV2624 and disable the AW869x. EVT2 (0xA200), NA-EVT2 and DVT1B (0xB1B0) do not touch haptics, so the AW869x stays enabled. No PVT overlay is built. | sdm632-river-evt-overlay.dts:23,30-38; sdm632-river-na-evt-overlay.dts:24,31-39; sdm632-river-evt2-overlay.dts:23-53; sdm632-river-na-evt2-overlay.dts:24-48; sdm632-river-dvt1b-overlay.dts:23-47; arch/arm64/boot/dts/qcom/Makefile:12-17 and :53-62. | high |
 | A PVT, radio-4 (non-NA) XT1962-4 most likely uses the DVT1B overlay and therefore has the AW869x, not the DRV2624. This is inferred: how Motorola's bootloader maps hwrev PVT to an overlay is unverified, and RIVER_RADIO_NA is defined as 1, so radio 4 is not the NA variant. | sdm632-river-common-overlay.dtsi:25 (#define RIVER_RADIO_NA 1); Makefile:12-17 (no PVT dtbo). The bootloader's selection rule was not read anywhere: unverified. | medium |
@@ -642,13 +642,13 @@ Worst case after these changes: the pin is driven at whatever supply the boot ch
 | The haptic-context GPIO (TLMM 9) is only read as an input to pick a gain; it is not needed for an ID read and need not be touched. | drivers/misc/awinic/aw869x/aw869x.c:1195-1215 (gpio_get_value, gain 0x20 / 0x06). | high |
 | The downstream DRV2624 driver drives NRST low, waits 1 ms, drives it high, waits 2 ms, reads register 0x00 and accepts a high nibble of 0x00 (DRV2624) or 0x10 (DRV2625). | drivers/misc/drv2624_mmi.c:1502-1530; include/linux/drv2624_mmi.h:38-39 (DRV2624_REG_ID 0x00, DRV2624_ID 0x02). | high |
 | Motorola's river defconfig builds both the AW869X and the DRV2624 driver, so the kernel config says nothing about which chip is fitted. | arch/arm64/configs/river_defconfig:1277 (CONFIG_INPUT_DRV2624_HAPTICS=y), :1305-1307 (CONFIG_INPUT_AWINIC_HAPTIC=y, CONFIG_AW869X_HAPTIC=y, AW8624 not set). | high |
-| Nothing else in river's downstream include chain (54 files) uses PMI632 GPIO 8. The only other pmi632_gpios users are gpio3 and gpio4 as thermistor inputs, and Motorola defines no pinctrl state for gpio8, so under Android its supply level and pull are whatever the boot chain left. | grep over <SCRATCH>/haptics/dts/: pmi632_gpios appears only in sdm450-pmi632.dtsi:49-63 (gpio3, gpio4) and sdm632-river-common-overlay.dtsi:62,81. | high |
+| Nothing else in river's downstream include chain (54 files) uses PMI632 GPIO 8. The only other pmi632_gpios users are gpio3 and gpio4 as thermistor inputs, and Motorola defines no pinctrl state for gpio8, so under Android its supply level and pull are whatever the boot chain left. | grep over \<SCRATCH>/haptics/dts/: pmi632_gpios appears only in sdm450-pmi632.dtsi:49-63 (gpio3, gpio4) and sdm632-river-common-overlay.dtsi:62,81. | high |
 | PM8953 GPIO 5 has one other downstream user, the fixed regulator adv_vreg, but river's base dts deletes that node. On river the pin is only the haptics interrupt. | msm8953-regulator.dtsi:875-881 (adv_vreg, gpio = <&pm8953_gpios 5 0>); sdm632-river-base.dts:37 (/delete-node/ &adv_vreg). The river audio overlay only adds PM8953 gpio6 (sdm632-river-audio-overlay.dtsi:106-126). | high |
 | In the local mainline tree nothing configures PMI632 GPIO 8: the river dts touches only pmi632 gpio7. The spmi-gpio driver reads each pad's supply, pull, mode and function from the hardware at probe and leaves them alone, so on river3 the reset pin was in the boot-chain state, which is unknown. | git show river-custom:arch/arm64/boot/dts/qcom/sdm632-motorola-river.dts:292-299; pmi632.dtsi:213-221; drivers/pinctrl/qcom/pinctrl-spmi-gpio.c:939-950 and :1132-1142 (populate from hardware). The actual boot default of the pad was not read: unverified. | high |
 | In the mainline spmi-gpio driver, DT GPIO number 8 maps to line offset 7 (gpioN = offset N-1), and the pad registers for PMI632 gpio8 start at 0xc700. | drivers/pinctrl/qcom/pinctrl-spmi-gpio.c:115 (PMIC_GPIO_PHYSICAL_OFFSET 1), :794-805 (of_xlate subtracts it), :1138 (pad->base = reg + i * range), :1267 (pmi632-gpio has 8 pins); pmi632.dtsi:215 (reg 0xc000). | high |
 | Driving the pin as an output from Linux changes only mode and level. The driver writes the supply selection, pull, buffer type and strength back with the values it read at probe. A gpio-hog does not set the pin function, whereas a pinctrl state with function = "normal" does. | drivers/pinctrl/qcom/pinctrl-spmi-gpio.c:535-538 (PIN_CONFIG_LEVEL sets output_enabled and out_value), :579-655 (register writes from cached pad values), :751-760 (direction_output), :633-640 (function goes into the output source register). | high |
 | Mainline has no AW8691/AW8695 driver. drivers/input/misc/aw86927.c in this tree handles AW86927 (ID 0x9270) and AW86938 (0x9380), read from registers 0x57/0x58. drv260x.c matches only DRV2604/2604L/2605/2605L; drv2665 and drv2667 are separate chips. No DRV2624 patch exists on patchwork in linux-input, linux-arm-msm or devicetree-bindings. | git ls-tree river-custom drivers/input/misc (aw86927.c, drv260x.c, drv2665.c, drv2667.c only); aw86927.c:146-149, :749-757, :864; drv260x.c:650-653; drv2665.c:291; drv2667.c:468; https://patchwork.kernel.org/api/patches/?project=linux-input&q=drv2624 returned 0 results. | high |
-| The pending AW8695 series is "[PATCH v4 0/4] AW8695 haptic driver." by Griffin Kroah-Hartman (driver by Luca Weiss), 2026-11-19, message-id 20261119-aw8695_haptic_fp4_driver-v4-0-9d107334bdb2@fairphone.com. It lists only "awinic,aw8695" (added to awinic,aw86927.yaml, with Rob Herring's ack), checks chip ID 0x95, waits 3.5-4 ms after releasing reset, and uses an active-low reset GPIO. AW8691 is not covered. Patchwork state is "new". | https://lore.kernel.org/all/20261119-aw8695_haptic_fp4_driver-v4-2-9d107334bdb2@fairphone.com/t.mbox.gz (saved as <SCRATCH>/haptics/v4.mbox: lines 85-160 cover, 296-320 binding, 521 CHIPID, 818-827 reset, 975 ID check, 1298 compatible, 1467-1472 FP4 node); https://patchwork.kernel.org/api/patches/?project=linux-input&q=aw8695 | high |
+| The pending AW8695 series is "[PATCH v4 0/4] AW8695 haptic driver." by Griffin Kroah-Hartman (driver by Luca Weiss), 2026-11-19, message-id 20261119-aw8695_haptic_fp4_driver-v4-0-9d107334bdb2@fairphone.com. It lists only "awinic,aw8695" (added to awinic,aw86927.yaml, with Rob Herring's ack), checks chip ID 0x95, waits 3.5-4 ms after releasing reset, and uses an active-low reset GPIO. AW8691 is not covered. Patchwork state is "new". | https://lore.kernel.org/all/20261119-aw8695_haptic_fp4_driver-v4-2-9d107334bdb2@fairphone.com/t.mbox.gz (saved as \<SCRATCH>/haptics/v4.mbox: lines 85-160 cover, 296-320 binding, 521 CHIPID, 818-827 reset, 975 ID check, 1298 compatible, 1467-1472 FP4 node); https://patchwork.kernel.org/api/patches/?project=linux-input&q=aw8695 | high |
 | v4 of the AW8695 driver no longer has F0 detection (the cover letter says devicetree-dependent variables were hardcoded and unnecessary functions removed). The worklist's planned "AW8691 tweak (no F0 read)" is therefore probably moot; an AW8691 port would mainly need the 0x91 ID and a check of register differences. | v4.mbox cover lines 118-121; grep for f0 in v4.mbox finds no F0 code, whereas the 2022 v1 has usleep_range(f0_trace_ms ...) (lore-t.mbox:2152). Register-level AW8691 vs AW8695 differences were not compared: unverified. | medium |
 | A second related series is pending: "Input: Add Awinic AW8697 haptics driver" v3 by Armandas Kvietkus, 2026-10-13. It is the same register family (ID register 0x00, soft reset 0xaa, chip ID 0x97) and does not list AW8691. | https://lore.kernel.org/all/20261013-mainlining-v3-2-fca981f62b57@proton.me/t.mbox.gz (saved as aw8697v3.mbox: lines 33, 71-76, 299-301); patchwork state "new". | high |
 | The original 2022 series (message-id 20220408115311.237039-1-luca.weiss@fairphone.com) was never merged as a driver. Its FP4 dts patch was accepted and then reverted in 2023, which is why the local tree only has a comment "awinic,aw8695 @ 5a" in the FP4 dts. | patchwork linux-arm-msm list: 20220408115311.237039-3 accepted, 20230827122842.63741-3-krzysztof.kozlowski@linaro.org revert accepted; git show river-custom:arch/arm64/boot/dts/qcom/sm7225-fairphone-fp4.dts:710. | high |

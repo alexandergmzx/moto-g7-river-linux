@@ -1102,8 +1102,8 @@ Use Wi-Fi SSH; USB networking may drop.
 - Issue #167: https://github.com/msm8953-mainline/linux/issues/167
 - Nura wiki SoC page: https://wiki.nura.eco/index.php?title=Qualcomm_Snapdragon_450/625/626/632_(MSM8953)&action=raw
 - Nura kernel config: https://gitlab.nura.eco/nura/pmaports/-/blob/v26.12/device/community/linux-postmarketos-qcom-msm8953/config-postmarketos-qcom-msm8953.aarch64
-- Local dmesg: <REPO>/devices/river/logs/2026-12-09-nura-dmesg.txt
-- Touch caveat: <REPO>/devices/river/fixes/README.md
+- Local dmesg: \<REPO>/devices/river/logs/2026-12-09-nura-dmesg.txt
+- Touch caveat: \<REPO>/devices/river/fixes/README.md
 
 ### Wake from s2idle on incoming call or SMS (modem SMD/QRTR wakeup)
 
@@ -1292,7 +1292,7 @@ Issue #269 (APQ8053, open): the ADSP audio stalls; the reporter tied it to the l
 - Mainline qcom-cpufreq-nvmem.c: https://github.com/torvalds/linux/blob/master/drivers/cpufreq/qcom-cpufreq-nvmem.c
 - Issue #262: https://github.com/msm8953-mainline/linux/issues/262
 - Issue #269: https://github.com/msm8953-mainline/linux/issues/269
-- Local dmesg (lines 254-326): <REPO>/devices/river/logs/2026-12-09-nura-dmesg.txt
+- Local dmesg (lines 254-326): \<REPO>/devices/river/logs/2026-12-09-nura-dmesg.txt
 
 ### Thermal zones (SoC tsens and board thermistors)
 
@@ -1379,7 +1379,7 @@ Effort class: **config-only**
 
 **Sources:** - v7.1.3-r0 msm8953.dtsi (gpu node around lines 1940-2030): https://github.com/msm8953-mainline/linux/blob/v7.1.3-r0/arch/arm64/boot/dts/qcom/msm8953.dtsi
 - v7.1.3-r0 sdm632.dtsi: https://github.com/msm8953-mainline/linux/blob/v7.1.3-r0/arch/arm64/boot/dts/qcom/sdm632.dtsi
-- Local dmesg (lines 352-374, 555-556): <REPO>/devices/river/logs/2026-12-09-nura-dmesg.txt
+- Local dmesg (lines 352-374, 555-556): \<REPO>/devices/river/logs/2026-12-09-nura-dmesg.txt
 
 ### USB-C OTG / host mode and VBUS
 
@@ -1499,8 +1499,8 @@ After the upgrade and reboot:
 - msm8953-mainline repo: https://github.com/msm8953-mainline/linux
 - akms man page: https://github.com/jirutka/akms/blob/master/akms.8.adoc
 - akms build script: https://github.com/jirutka/akms/blob/master/akms-build
-- Touch guide: <REPO>/docs/guides/building-the-touch-module.md
-- Fix script: <REPO>/scripts/river-apply-fixes.sh
+- Touch guide: \<REPO>/docs/guides/building-the-touch-module.md
+- Fix script: \<REPO>/scripts/river-apply-fixes.sh
 
 ### Patched river dtb reverted by boot-deploy on non-kernel upgrades
 
@@ -1553,8 +1553,8 @@ Whether Nura would accept a supported overlay hook in boot-deploy was not verifi
 - mkinitfs trigger list (lines 16-26): https://gitlab.nura.eco/nura/pmaports/-/blob/v26.12/main/postmarketos-mkinitfs/APKBUILD
 - mkinitfs main.go (lines 192-207): https://gitlab.nura.eco/nura/postmarketos-mkinitfs/-/blob/main/cmd/mkinitfs/main.go
 - lk2nd extlinux.c: https://github.com/msm8916-mainline/lk2nd/blob/main/lk2nd/boot/extlinux.c
-- Fix 4: <REPO>/devices/river/fixes/README.md
-- Touch guide: <REPO>/docs/guides/building-the-touch-module.md
+- Fix 4: \<REPO>/devices/river/fixes/README.md
+- Touch guide: \<REPO>/docs/guides/building-the-touch-module.md
 
 ### lk2nd updates and A/B slot state
 
@@ -1606,8 +1606,8 @@ For the slots, after 5 consecutive reboots: `qbootctl -c` still prints a and `-n
 - qbootctl: https://github.com/linux-msm/qbootctl
 - Alpine qbootctl APKBUILD: https://gitlab.alpinelinux.org/alpine/aports/-/blob/master/community/qbootctl/APKBUILD
 - Nura wiki river page: https://wiki.nura.eco/index.php?title=Motorola_Moto_G7_(motorola-river)&action=raw
-- Local: <REPO>/devices/river/device.md
-- Local: <REPO>/docs/upstream/lk2nd.md
+- Local: \<REPO>/devices/river/device.md
+- Local: \<REPO>/docs/upstream/lk2nd.md
 
 ### Open questions
 
@@ -2229,7 +2229,7 @@ i2c_2 also carries AW869x haptics (0x5B), DRV2624 (0x5A, disabled), TPS61280 (0x
 - https://github.com/torvalds/linux/tree/master/drivers/iio/proximity
 - https://github.com/msm8953-mainline/linux/pull/239
 - https://gitlab.freedesktop.org/mobile-broadband/ModemManager/-/blob/main/introspection/org.freedesktop.ModemManager1.Modem.Sar.xml
-- <REPO>/devices/river/logs/2026-12-09-android-sensors.txt
+- \<REPO>/devices/river/logs/2026-12-09-android-sensors.txt
 
 ### GPS / GNSS (modem-integrated)
 
@@ -2291,7 +2291,7 @@ Possible blockers:
 - https://gitlab.nura.eco/nura/gnss-share/-/blob/main/gnss-share.conf
 - https://gitlab.nura.eco/nura/pmaports/-/work_items/4040
 - https://github.com/LineageOS/android_device_motorola_sdm632-common/blob/lineage-23.0/gps/etc/gps.conf
-- <REPO>/devices/river/logs/2026-12-09-nura-dmesg.txt
+- \<REPO>/devices/river/logs/2026-12-09-nura-dmesg.txt
 
 ### Notification / charging LED
 
@@ -2447,7 +2447,7 @@ Effort class: **config-only**
 **Sources:** - https://raw.githubusercontent.com/msm8953-mainline/linux/v7.1.3-r0/arch/arm64/boot/dts/qcom/sdm632-motorola-river.dts
 - https://github.com/LineageOS/android_kernel_motorola_sdm632/blob/lineage-23.0/arch/arm64/boot/dts/qcom/sdm632-river-common-overlay.dtsi
 - https://wiki.nura.eco/wiki/Motorola_Moto_G7_(motorola-river)
-- <REPO>/devices/river/logs/2026-12-09-nura-dmesg.txt
+- \<REPO>/devices/river/logs/2026-12-09-nura-dmesg.txt
 
 ### USB-C OTG / host mode (USB storage, keyboards)
 
@@ -2486,7 +2486,7 @@ Effort class: **config-only**
 **Sources:** - https://raw.githubusercontent.com/msm8953-mainline/linux/v7.1.3-r0/arch/arm64/boot/dts/qcom/sdm632-motorola-river.dts
 - https://gitlab.nura.eco/nura/pmaports/-/blob/v26.12/device/community/linux-postmarketos-qcom-msm8953/config-postmarketos-qcom-msm8953.aarch64
 - https://wiki.nura.eco/wiki/Motorola_Moto_G7_(motorola-river)
-- <REPO>/devices/river/logs/2026-12-09-nura-i2c-modules.txt
+- \<REPO>/devices/river/logs/2026-12-09-nura-i2c-modules.txt
 
 ### IR blaster / receiver
 

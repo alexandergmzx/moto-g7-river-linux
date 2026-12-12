@@ -23,7 +23,7 @@ Branch river-charger (10 commits on river-custom) compiles: drivers/power/supply
 **How v4 describes a PMIC.** One `struct smb_match_data` per compatible: generation, init sequence table, float min/max/step, fast-charge max/step, input-limit max/step, ICL status register, current-sense scale (qcom_smbx.c:451-473, entries at :1428-1474). The probe suspends USB input and disables charging, runs the init table, then the power-supply `.init` callback programs float, fast-charge and input current and only then enables charging (:1016-1213, :1636-1803).
 
 **Local PMI632 entry (commit c9c6f88a5cc8), compatible qcom,pmi632-charger.**
-- Encodings verified against downstream smb5_pmi632_params (<SCRATCH>/charger/ds/qpnp-smb5.c:34-69): float 3.6 V + 10 mV/step, FCC and ICL 50 mA/step, ICL status 0x1107 instead of 0x1108.
+- Encodings verified against downstream smb5_pmi632_params (\<SCRATCH>/charger/ds/qpnp-smb5.c:34-69): float 3.6 V + 10 mV/step, FCC and ICL 50 mA/step, ICL status 0x1107 instead of 0x1108.
 - Ceilings fixed in code with static_asserts: float 4,400,000 uV, FCC 1,500,000 uA (higher is clamped), input 1,000,000 uA (also for the per-charger-type setting and userspace writes).
 - Before the first register write the battery node is checked: missing, not simple-battery, no voltage, or any of constant-charge-voltage-max / voltage-max-design above 4.40 V refuses the probe (:1575-1616, called at :1686).
 - Float, FCC and ICL registers are read back (regmap has no cache: drivers/mfd/qcom-spmi-pmic.c:247-252); a mismatch fails before charging is enabled and the float register gets its previous value back (:1097-1111, :1157-1170).
@@ -36,7 +36,7 @@ Branch river-charger (10 commits on river-custom) compiles: drivers/power/supply
 
 **Main safety finding from downstream.** Motorola's driver carries a PMI632-only charge-termination workaround because after termination the battery can keep being charged unintentionally ("to prevent overcharging", smb5-lib.c:3010-3016, :4631-4642). Mainline has nothing like it. That is the reason to stay at 4.20 V (200 mV under the cell maximum) and never leave the phone on this driver unattended.
 
-Files are in <SCRATCH>/charger:
+Files are in \<SCRATCH>/charger:
 - patches/ (0001-0010)
 - linux/ (worktree)
 - build/ (O= dir, river dtb at build/arch/arm64/boot/dts/qcom/sdm632-motorola-river.dtb, SHA-256 7b8ed779...33ed)
@@ -58,7 +58,7 @@ Commits:
 
 Build evidence:
 
-Environment: export PATH=/usr/bin:$PATH; config = src/config-7.1.3-msm8953 + scripts/config -m CHARGER_QCOM_SMB2 -m BATTERY_QCOM_QG -m LEDS_QCOM_FLASH, then olddefconfig (.config has CONFIG_CHARGER_QCOM_SMB2=m at line 3151). O=<SCRATCH>/charger/build.
+Environment: export PATH=/usr/bin:$PATH; config = src/config-7.1.3-msm8953 + scripts/config -m CHARGER_QCOM_SMB2 -m BATTERY_QCOM_QG -m LEDS_QCOM_FLASH, then olddefconfig (.config has CONFIG_CHARGER_QCOM_SMB2=m at line 3151). O=\<SCRATCH>/charger/build.
 
 1. modules_prepare: rc=0 (prep.log), last lines:
   OBJCOPY arch/arm64/kernel/vdso32/vdso.so
@@ -205,7 +205,7 @@ End the first test after the 10 minutes with step 1 even if all is well, then re
 - River's fuel-gauge node still has no power-supplies link to the charger, so qcom-qg keeps reporting Discharging; I left it out to change one thing at a time.
 - Upstream order of c01b2be3845f and c1eb5905fdce relative to each other was taken from author dates (both are in v7.3 and touch different files); the exact mainline commit order is unverified.
 - v4 is a moving target (v5 announced with a second reg entry); this branch will not match what is eventually merged. Nothing here is for submission.
-- Leftovers, not removed: branch river-charger and its worktree registration in src/linux-msm8953; <SCRATCH>/charger/ with linux/, build/, patches/, up/, logs, cur.diff, undef.txt and Kconfig.rej.leftover (the rejected Kconfig hunk, moved out of the tree).
+- Leftovers, not removed: branch river-charger and its worktree registration in src/linux-msm8953; \<SCRATCH>/charger/ with linux/, build/, patches/, up/, logs, cur.diff, undef.txt and Kconfig.rej.leftover (the rejected Kconfig hunk, moved out of the tree).
 
 ### Review 1: safe-to-try-with-plan
 
@@ -238,15 +238,15 @@ Small inaccuracies in the report:
 
 Unverified by me: the hardware meaning of 0x1365 bit 4 on river (0x1107 after probe is the check, as the report says), whether PMIC charger registers survive a reboot, whether modprobe.blacklist is honoured in Nura's initramfs, the .ko link.
 
-Leftovers: <SCRATCH>/charger-review0/ (build/ and build.log).
+Leftovers: \<SCRATCH>/charger-review0/ (build/ and build.log).
 
 ### Review 2: needs-fixes-first
 
 | Blocker | Evidence | Fix |
 | --- | --- | --- |
-| The hardware_writes list is not complete: it omits the PMIC interrupt-controller writes that requesting the four IRQs causes. Alexander is meant to approve that list as complete and exact. | smb_probe requests bat-ov, usb-plugin, usbin-icl-change and wdog-bark (<SCRATCH>/charger/linux/drivers/power/supply/qcom_smbx.c:1763-1778). For each, the SPMI arbiter writes to the peripheral's interrupt registers on slave 2: SET_TYPE/POLARITY_HIGH/POLARITY_LOW 0x11-0x13 (drivers/spmi/spmi-pmic-arb.c:851, masked write), LATCHED_CLR 0x14 + EN_SET 0x15 on unmask (:805-814), LATCHED_CLR on every ack (:782), EN_CLR 0x16 on mask/free (:790, :900-901). Register offsets at :600-606. For river's node (pmi632.dtsi:52-55 in the worktree) that is 0x1211-0x1216 bit 2 (bat-ov), 0x1311-0x1316 bits 4 and 7 (usb-plugin, usbin-icl-change), 0x1611-0x1616 bit 1 (wdog-bark). Also missing: reading voltage_now/current_now of the new supply while charging starts ADC conversions on the PMI632 ADC at 0x3100 (qcom_smbx.c:753-768); the gauge already does the same kind of write today. | Add rows to hardware_writes for the interrupt registers (probe: type/polarity/latched-clear/enable; every interrupt: latched-clear; rmmod or failed probe: enable-clear) and one row for ADC conversion requests at 0x31xx. No code change needed. |
+| The hardware_writes list is not complete: it omits the PMIC interrupt-controller writes that requesting the four IRQs causes. Alexander is meant to approve that list as complete and exact. | smb_probe requests bat-ov, usb-plugin, usbin-icl-change and wdog-bark (\<SCRATCH>/charger/linux/drivers/power/supply/qcom_smbx.c:1763-1778). For each, the SPMI arbiter writes to the peripheral's interrupt registers on slave 2: SET_TYPE/POLARITY_HIGH/POLARITY_LOW 0x11-0x13 (drivers/spmi/spmi-pmic-arb.c:851, masked write), LATCHED_CLR 0x14 + EN_SET 0x15 on unmask (:805-814), LATCHED_CLR on every ack (:782), EN_CLR 0x16 on mask/free (:790, :900-901). Register offsets at :600-606. For river's node (pmi632.dtsi:52-55 in the worktree) that is 0x1211-0x1216 bit 2 (bat-ov), 0x1311-0x1316 bits 4 and 7 (usb-plugin, usbin-icl-change), 0x1611-0x1616 bit 1 (wdog-bark). Also missing: reading voltage_now/current_now of the new supply while charging starts ADC conversions on the PMI632 ADC at 0x3100 (qcom_smbx.c:753-768); the gauge already does the same kind of write today. | Add rows to hardware_writes for the interrupt registers (probe: type/polarity/latched-clear/enable; every interrupt: latched-clear; rmmod or failed probe: enable-clear) and one row for ADC conversion requests at 0x31xx. No code change needed. |
 | The seven init-sequence writes change PMIC configuration and are never undone: not on rmmod, not on shutdown, not when the probe fails after them. Motorola's fastboot is currently the only thing that charges this phone, and nothing shows it still charges with these values changed. | smb_init_hw writes 0x1362, 0x1366, 0x1342, 0x1365, 0x1653, 0x1651, 0x1380 (qcom_smbx.c:1290-1320, written at :1509). The remove/shutdown action only clears 0x1042 bit 0 (:1621-1634, :1805-1811); the failure action only restores 0x1042 and 0x1340 (:1543-1563). 0x1653 is known to change 0x8f -> 0x00; the current values of 0x1342, 0x1362, 0x1365, 0x1366, 0x1380 on river have not been read (report open_issues). Whether these survive a warm reboot and whether Motorola's bootloader reprograms them is unverified; lk2nd writes nothing to the charger (research file line 76). | For local_strict: before the init sequence, read and dev_info the current value of each init register (plus 0x1370, 0x1061, 0x1070); store them in smb_chip; restore the masked bits in smb_local_stop_charging (rmmod, shutdown) and in the probe-failure path, after charging is disabled. Then rmmod returns the PMIC to the exact pre-test state, and the test plan's step 8 comparison becomes a check instead of an open question. Add the restore writes to hardware_writes. |
-| The status work re-runs charger-type detection once per second with no limit while detection is not done. Not a battery hazard, but it is an unbounded hardware write loop on D+/D- and can keep USB data down for the whole session. | qcom_smbx.c:715-730: after three 100 ms tries with -EAGAIN it writes CMD_APSD (0x1341) bit 0 and reschedules itself in 1000 ms, forever. On PMI632 the entry skips 0x1358 (APSD start on CC) because downstream does not define it (smb5_pmi632_init_seq comment, :1276-1289), so whether detection ever completes with TCPM owning Type-C on river is unverified. Downstream re-runs detection once at init for PMI632 (<SCRATCH>/charger/ds/qpnp-smb5.c:2140-2151), not in a loop. | For local_strict, count reruns in smb_chip and stop after about 3; then fall through to the SDP case (500 mA) and log it once. Reset the counter in the usb-plugin handler. |
+| The status work re-runs charger-type detection once per second with no limit while detection is not done. Not a battery hazard, but it is an unbounded hardware write loop on D+/D- and can keep USB data down for the whole session. | qcom_smbx.c:715-730: after three 100 ms tries with -EAGAIN it writes CMD_APSD (0x1341) bit 0 and reschedules itself in 1000 ms, forever. On PMI632 the entry skips 0x1358 (APSD start on CC) because downstream does not define it (smb5_pmi632_init_seq comment, :1276-1289), so whether detection ever completes with TCPM owning Type-C on river is unverified. Downstream re-runs detection once at init for PMI632 (\<SCRATCH>/charger/ds/qpnp-smb5.c:2140-2151), not in a loop. | For local_strict, count reruns in smb_chip and stop after about 3; then fall through to the SDP case (500 mA) and log it once. Reset the counter in the usb-plugin handler. |
 
 | Finding | Severity | Evidence |
 | --- | --- | --- |
@@ -255,7 +255,7 @@ Leftovers: <SCRATCH>/charger-review0/ (build/ and build.log).
 | The test plan does not keep the phone awake. If Nura suspends during the 10 minutes, the per-minute readings stop while the PMIC keeps charging on its own. | major | Test plan steps 4-6 have no suspend inhibit; the phone does suspend under Nura (devices/river/logs/2026-12-10-charging-and-sleep.txt:8). The driver has no suspend handling beyond the cable wake IRQ (qcom_smbx.c:1780-1784). |
 | The new kernel must have a different release string than river1; mixing modules would not be caught by symbol CRCs. | major | CONFIG_MODVERSIONS is not set (src/config-7.1.3-msm8953:871) and c1eb5905fdce inserts .init in the middle of struct power_supply_desc (include/linux/power_supply.h:284-292 in the worktree). A river1 qcom_qg.ko loaded into this kernel would read wrong descriptor fields. The report says to use a new LOCALVERSION; it should be a hard precondition, including the module copies in the initramfs. |
 | A kernel panic leaves charging enabled through the reset; the plan adds panic=10. | minor | The stop runs only from devm (rmmod) and platform .shutdown (qcom_smbx.c:1792-1811); a panic reboot does not call .shutdown. Charging then continues in hardware at 4.20 V / 1 A until the bootloader takes over. The report states this; with the charger watchdog disabled by the init sequence (0x1651, 0x1653) there is no hardware timeout either. |
-| Setting ICL_OVERRIDE_AFTER_APSD (deviation from v4) matches downstream for Type-C, but the hardware effect on river is still unverified. | minor | Downstream sets override and high-current mode together for Type-C (<SCRATCH>/charger/ds/smb5-lib.c:1047-1076) and treats the limit as unbounded without it (:1104-1112). The build's choice is the better-supported one; the 0x1107 read right after probe in the test plan is the right check and should be an abort condition, as the plan has it. |
+| Setting ICL_OVERRIDE_AFTER_APSD (deviation from v4) matches downstream for Type-C, but the hardware effect on river is still unverified. | minor | Downstream sets override and high-current mode together for Type-C (\<SCRATCH>/charger/ds/smb5-lib.c:1047-1076) and treats the limit as unbounded without it (:1104-1112). The build's choice is the better-supported one; the 0x1107 read right after probe in the test plan is the right check and should be an abort condition, as the plan has it. |
 | A PC port detected as DCP or floating charger gets 1 A, not 500 mA. | minor | qcom_smbx.c:626-631 maps DCP/OCP/FLOAT to DCP; :736-746 then asks for 1.5 A clamped to 1 A. Within the 1 A ceiling of the brief; AICL stays enabled (0x1380 bit 2). |
 | checkpatch on the two local patches reports a missing Signed-off-by (expected for local-only commits) and the binding-in-driver-patch warning. | minor | scripts/checkpatch.pl --no-tree on patches/0009 and 0010: 'ERROR: Missing Signed-off-by: line(s)', 'total: 1 errors, 1 warnings, 412 lines checked' and 'total: 1 errors, 0 warnings, 54 lines checked'. The report's '0 errors' was on a diff, not the patch files. |
 
@@ -281,14 +281,14 @@ Additions to the test plan once the three fixes are in:
 - Inhibit suspend for the duration of the test.
 - Make the new release string a hard precondition.
 
-Leftovers, all under <SCRATCH>/charger-review1/: build/ (O= dir), venv/ (dtschema), dl/ (four upstream patches fetched for comparison), and the logs olddef.log, prep.log, build.log, dtb.log, bindcheck.log, dtbscheck.log, srcstatus.log. I created no branch and no worktree. smbx.c in that folder and <SCRATCH>/charger-review1.c were there before I started.
+Leftovers, all under \<SCRATCH>/charger-review1/: build/ (O= dir), venv/ (dtschema), dl/ (four upstream patches fetched for comparison), and the logs olddef.log, prep.log, build.log, dtb.log, bindcheck.log, dtbscheck.log, srcstatus.log. I created no branch and no worktree. smbx.c in that folder and \<SCRATCH>/charger-review1.c were there before I started.
 
 ### Review 3: needs-fixes-first
 
 | Blocker | Evidence | Fix |
 | --- | --- | --- |
 | Stopping does not restore USB input: rmmod, reboot and the failure-free path leave 0x1340 (USBIN_SUSPEND) as it is. Stop option 2 of the plan (`echo 0 > .../status`) sets it, and nothing clears it afterwards. | linux/drivers/power/supply/qcom_smbx.c:1622-1634 (smb_local_stop_charging writes only 0x1042), :1805-1811 (shutdown calls only that), :907-909 (status write sets USBIN_SUSPEND_BIT), :1788 (the restore action that would reset 0x1340 is removed after a successful probe). Downstream: USBIN_CMD_IL_REG = USBIN_BASE + 0x40, USBIN_SUSPEND_BIT BIT(0) (\<SCRATCH>/charger/ds/smb5-reg.h:215-216). Whether 0x1340 survives a reboot into Nura's kernel or into Motorola's fastboot is unverified; if it does, the phone takes no USB power and the only working charging route today (Motorola's fastboot, devices/river/logs/2026-12-10-charging-and-sleep.txt:47-55) may be affected. regmap debugfs cannot write it back (drivers/base/regmap/regmap-debugfs.c:294 undefines REGMAP_ALLOW_WRITE_DEBUGFS), so only reloading the driver could clear it. | In smb_local_stop_charging() also clear USBIN_SUSPEND_BIT in USBIN_CMD_IL after disabling charging (this is the hand-over state: 1340 = 00, 1042 = 00), and log both. In the plan: after every stop and before every reboot require 1340 = 00 and 1042 = 00; if option 2 was used, `echo 1 > status` and then rmmod before rebooting. |
-| The plan does not establish any hardware temperature protection, and the driver has none. Hardware JEITA must be assumed OFF on this phone until read. | Motorola's kernel switches hardware JEITA off completely and does temperature limits in software: JEITA_EN_CFG_REG mask 0x3F written 0x00 in mmi_init (<SCRATCH>/charger/ds/smb5-lib.c:6786-6789), qcom,sw-jeita-enable (ds/pmi632.dtsi:320), mmi temp zones (ds/sdm632-river-common-overlay.dtsi:285-289). What Motorola's bootloader leaves in 0x1090 is unverified: 0x1090 and the thresholds from 0x1094 (smb5-reg.h:103-112) are in neither today's dump (charging-and-sleep.txt:25-41) nor the plan's step 3 list. The driver reads 0x100d only for the health property (qcom_smbx.c:804-820) and never acts on it; if the comparators are disabled those bits stay 0 and 'health Good' / '100d bits 5:2 = 0' in steps 5-6 prove nothing. | Add to step 3 (read-only): 1090, 1092, 1093, 1094-10a3, and for termination/safety 1060, 1067-106a, 106b, 107d-107f, 10a0-10a3 (safety timer location unverified, not in Motorola's header), 10c0, 1106, 1282. Write in the plan that temperature protection is the person at the desk only, keep the 15-35 degC start window, and make the gauge temp limit an automatic stop (see dead-man finding). Do not rely on charger health as an abort signal. |
+| The plan does not establish any hardware temperature protection, and the driver has none. Hardware JEITA must be assumed OFF on this phone until read. | Motorola's kernel switches hardware JEITA off completely and does temperature limits in software: JEITA_EN_CFG_REG mask 0x3F written 0x00 in mmi_init (\<SCRATCH>/charger/ds/smb5-lib.c:6786-6789), qcom,sw-jeita-enable (ds/pmi632.dtsi:320), mmi temp zones (ds/sdm632-river-common-overlay.dtsi:285-289). What Motorola's bootloader leaves in 0x1090 is unverified: 0x1090 and the thresholds from 0x1094 (smb5-reg.h:103-112) are in neither today's dump (charging-and-sleep.txt:25-41) nor the plan's step 3 list. The driver reads 0x100d only for the health property (qcom_smbx.c:804-820) and never acts on it; if the comparators are disabled those bits stay 0 and 'health Good' / '100d bits 5:2 = 0' in steps 5-6 prove nothing. | Add to step 3 (read-only): 1090, 1092, 1093, 1094-10a3, and for termination/safety 1060, 1067-106a, 106b, 107d-107f, 10a0-10a3 (safety timer location unverified, not in Motorola's header), 10c0, 1106, 1282. Write in the plan that temperature protection is the person at the desk only, keep the 15-35 degC start window, and make the gauge temp limit an automatic stop (see dead-man finding). Do not rely on charger health as an abort signal. |
 | hardware_writes is not complete: the SPMI interrupt-controller writes caused by requesting the four interrupts are missing. This list is the approval document. | qcom_smbx.c:1765-1780 request bat-ov (0x12 irq 2), usb-plugin (0x13 irq 4), usbin-icl-change (0x13 irq 7), wdog-bark (0x16 irq 1) per pmi632.dtsi charger@1000. The PMIC arbiter irqchip then writes on slave 2: SET_TYPE/POLARITY_HIGH/POLARITY_LOW (0x11-0x13), LATCHED_CLR (0x14), EN_SET (0x15) and on free EN_CLR (0x16) of each peripheral (drivers/spmi/spmi-pmic-arb.c:601-606, :782, :790, :814, :851, :900-901), i.e. 0x1211-0x1216, 0x1311-0x1316, 0x1611-0x1616. Type/polarity bits are not restored on rmmod. | Add these rows to hardware_writes (bits 2; 4 and 7; 1) with the note that enables are cleared on rmmod and type/polarity stay. No code change needed; they are harmless, but must be in what is approved. |
 
 | Finding | Severity | Evidence |
@@ -300,13 +300,13 @@ Leftovers, all under <SCRATCH>/charger-review1/: build/ (O= dir), venv/ (dtschem
 | Kernel panic, hang, sysrq-b or long Power press leave 0x1042 = 1; state after such a restart is unverified. | major | Shutdown hook only on orderly reboot (qcom_smbx.c:1805-1811). Today's log shows 1042 = 00 at hand-over after Motorola's fastboot had been charging (charging-and-sleep.txt:47-55), which suggests something clears it, but the log itself says the cause is unknown (:54-55). |
 | Suggested check for the above, supervised. | minor | Second session: with the driver loaded and the cable UNPLUGGED, force a restart without shutdown hooks, then read 1042/1006/1340 under Nura's kernel before plugging in. Until then treat every unclean restart as 'unplug first, read registers'. |
 | Init-sequence changes are not reversible: 0x1362, 0x1365, 0x1366, 0x1342, 0x1380, 0x1653 keep the driver's values after rmmod/reboot, and there is no tool to write them back. | major | qcom_smbx.c:1290-1321, no restore in :1543-1566 or :1622-1634; regmap-debugfs.c:294. Whether Motorola's fastboot charging depends on any of them is unverified. Suggest saving these registers before smb_init_hw and restoring them in the local stop path for the first tests. |
-| Module link and full boot are unverified; a complete kernel+modules build is required before any test. | major | I rebuilt in <SCRATCH>/charger-review2/build: modules_prepare rc=0, `W=1 drivers/power/supply/` rc=0 with 'CC [M] drivers/power/supply/qcom_smbx.o' and no diagnostic for qcom_smbx.c or power_supply_core.c, dtb rc=0 ('DTC arch/arm64/boot/dts/qcom/sdm632-motorola-river.dtb'). No .ko, no vmlinux. |
+| Module link and full boot are unverified; a complete kernel+modules build is required before any test. | major | I rebuilt in \<SCRATCH>/charger-review2/build: modules_prepare rc=0, `W=1 drivers/power/supply/` rc=0 with 'CC [M] drivers/power/supply/qcom_smbx.o' and no diagnostic for qcom_smbx.c or power_supply_core.c, dtb rc=0 ('DTC arch/arm64/boot/dts/qcom/sdm632-motorola-river.dtb'). No .ko, no vmlinux. |
 | A PC port can end up at 1 A input: CDP, or an APSD 'float'/OCP result, is treated as DCP. | minor | qcom_smbx.c:555-558, :733-746. Also the 1 A value stays in 0x1370 after a DCP session until 1.5 s after the next plug (:957-958). Bounded at 1 A; AICL is on. Plan step 5 already allows 1370 = 14. |
 | Abort signals that are weaker than they look. | minor | qcom-qg health only flags overvoltage above voltage-max-design 4.40 V (qcom_qg.c:419), so 'health not Good' will not fire at 4.25 V; use voltage_now. Step 5 checks 100d bits 5:2 but not the AFP bits 1:0 (smb5-reg.h:62-63). No abort for the opposite case (current_now negative with USB in = input suspended/collapsed). |
 | Start condition depends on today's fastboot charge. | minor | The phone is charging in Motorola's fastboot now, possibly towards 4.40 V (unverified). With float 4.20 V a battery above about 4.15 V gives inhibit or bat-OV and no useful test; the plan's 3.70-3.95 V window is right and must be enforced (discharge first). |
 | Blacklist is the only thing keeping the module from autoloading at boot (node is status okay, module has an OF alias). | minor | qcom_smbx.c:1813-1820; plan step 2 checks lsmod, which makes it observable. Safer for the first boot: do not install qcom_smbx.ko under /usr/lib/modules at all and insmod it from a separate path. |
 | Repeated APSD re-run every second while detection is not done, no retry limit. | minor | qcom_smbx.c:723-729. May disturb USB data; no battery risk. Wi-Fi SSH as planned. |
-| Review leftovers (nothing removed). | minor | <SCRATCH>/charger-review2/ with build/, v4chk/, prep.log, build.log, dtb.log. No branch or worktree created; their worktree is unchanged (git status clean). |
+| Review leftovers (nothing removed). | minor | \<SCRATCH>/charger-review2/ with build/, v4chk/, prep.log, build.log, dtb.log. No branch or worktree created; their worktree is unchanged (git status clean). |
 
 The code does what the report says and I found nothing that would program a wrong float voltage or current. Three things must change before the module is loaded on the phone:
 
@@ -364,12 +364,12 @@ Commits:
 
 Build evidence:
 
-Run by me in a fresh build dir <SCRATCH>/sleep/build2 (PATH=/usr/bin first, .config copied from src/config-7.1.3-msm8953):
+Run by me in a fresh build dir \<SCRATCH>/sleep/build2 (PATH=/usr/bin first, .config copied from src/config-7.1.3-msm8953):
 
 - `make ARCH=arm64 LLVM=1 O=build2 olddefconfig` -> rc=0
 - `make ARCH=arm64 LLVM=1 O=build2 W=1 qcom/sdm632-motorola-river.dtb` -> rc=0, 0 lines containing "warning".
 
-Last lines of <SCRATCH>/sleep/build2-dtb.log:
+Last lines of \<SCRATCH>/sleep/build2-dtb.log:
 ```
   HOSTLD  scripts/dtc/fdtoverlay
   UPD     include/config/kernel.release
@@ -377,7 +377,7 @@ Last lines of <SCRATCH>/sleep/build2-dtb.log:
 make[1]: Leaving directory '<SCRATCH>/sleep/build2'
 ```
 
-- dtb: <SCRATCH>/sleep/build2/arch/arm64/boot/dts/qcom/sdm632-motorola-river.dtb, 65194 bytes, sha256 fc182ceb85fb6d7921ebd256689f2dede141d7177b2a11dbb88456462134b988. Identical to the earlier pass's dtb in <SCRATCH>/sleep/build.
+- dtb: \<SCRATCH>/sleep/build2/arch/arm64/boot/dts/qcom/sdm632-motorola-river.dtb, 65194 bytes, sha256 fc182ceb85fb6d7921ebd256689f2dede141d7177b2a11dbb88456462134b988. Identical to the earlier pass's dtb in \<SCRATCH>/sleep/build.
 - Decompiled with build2/scripts/dtc/dtc it contains `sram@290000 { compatible = "qcom,rpm-stats"; reg = <0x290000 0x10000>; };`.
 - The build was done before the commit message was amended (1148586e28c1 -> d0f9cf93a2ec). The amend changed only the message; the diff is the same 5 added lines.
 - Not built: the qcom_stats module, the kernel image, and dtbs_check. `CONFIG_QCOM_STATS=m` is already in the phone config (build2/.config:5981). Whether qcom_stats.ko is among the river1 modules on the phone is unverified.
@@ -407,7 +407,7 @@ Nothing below was run. All of it needs Alexander's go once the phone is done cha
 - An oops at probe means the offset was above 0xffcc.
 
 **Step 2 — snapshot before and after 10+ minutes of s2idle on battery, then diff.**
-The script is saved at <SCRATCH>/sleep/river-sleep-snapshot.sh (`sh -n` passes). It only reads procfs, sysfs and debugfs. It does not read regmap, gpio or pinctrl debugfs and does not load modules.
+The script is saved at \<SCRATCH>/sleep/river-sleep-snapshot.sh (`sh -n` passes). It only reads procfs, sysfs and debugfs. It does not read regmap, gpio or pinctrl debugfs and does not load modules.
 
 ```sh
 #!/bin/sh
@@ -508,8 +508,8 @@ dmesg 2>/dev/null | grep -i -E 'psci|cpuidle|PM: |suspend|sync_state|rpm|qcom_st
 
 | Blocker | Evidence | Fix |
 | --- | --- | --- |
-| The node is auto-probed at boot, so the memory reads happen before anyone decides. The test plan assumes a manual first load ("decided by the debugfs file names on first load", "modinfo qcom_stats"), which is not what will happen. | CONFIG_QCOM_STATS=m (src/config-7.1.3-msm8953:5989). The driver exports an OF alias table (worktree drivers/soc/qcom/qcom_stats.c:401 and :406). The staged river1 modules contain the module and the alias: <SCRATCH>/modstage/lib/modules/7.1.3-river1-g29dc0087d85a/kernel/drivers/soc/qcom/qcom_stats.ko and <SCRATCH>/modstage-s/lib/modules/7.1.3-river1-g29dc0087d85a/modules.alias:154 (`alias of:N*T*Cqcom,rpm-stats qcom_stats`). The guide says these modules are already on the phone in /usr/lib/modules/7.1.3-river1-g29dc0087d85a/ (docs/guides/custom-kernel.md:22). So udev coldplug will load qcom_stats as soon as the new dtb is booted, and probe reads 0x290014 and the two record headers (qcom_stats.c:261, :275) with no human step. If the offset word were bad, the oops would land in a udev worker during boot (CONFIG_PANIC_ON_OOPS is not set, config:7818), not in a shell where it can be watched. The report also lists the module's presence as unverified; it is present in the staged modules. | No code change needed. Change the test plan: build the first boot image with `--blacklist qcom_stats` (and `--debug-shell` if wanted), as the repo's own procedure requires for drivers under test (docs/guides/custom-kernel.md:171, scripts/river-ramboot-image.sh:17 and :119). Then load it by hand with `modprobe qcom_stats` once Alexander says go. Better still, read the word at 0x290014 first on the already tested river1 boot (see corrections) so the offset is known before the driver ever probes. |
-| Step 0 of the test plan cannot be carried out as written: there is no described way to combine the river1 kernel with the dtb from build2. | scripts/river-ramboot-image.sh takes the dtb from the same `--build` directory as the kernel image (scripts/river-ramboot-image.sh:44, :116). <SCRATCH>/sleep/build2 holds only the dtb, no Image.gz. The only directory with the river1 Image.gz is <SCRATCH>/kb-river1, which must not be written to. | Plan step: make a new build directory under the work area holding a copy of the river1 Image.gz (and kernel.release as the script expects) plus the new dtb, then run river-ramboot-image.sh on that copy with the blacklist option. Record the SHA-256 of the dtb used (fc182ceb85fb6d7921ebd256689f2dede141d7177b2a11dbb88456462134b988). |
+| The node is auto-probed at boot, so the memory reads happen before anyone decides. The test plan assumes a manual first load ("decided by the debugfs file names on first load", "modinfo qcom_stats"), which is not what will happen. | CONFIG_QCOM_STATS=m (src/config-7.1.3-msm8953:5989). The driver exports an OF alias table (worktree drivers/soc/qcom/qcom_stats.c:401 and :406). The staged river1 modules contain the module and the alias: \<SCRATCH>/modstage/lib/modules/7.1.3-river1-g29dc0087d85a/kernel/drivers/soc/qcom/qcom_stats.ko and \<SCRATCH>/modstage-s/lib/modules/7.1.3-river1-g29dc0087d85a/modules.alias:154 (`alias of:N*T*Cqcom,rpm-stats qcom_stats`). The guide says these modules are already on the phone in /usr/lib/modules/7.1.3-river1-g29dc0087d85a/ (docs/guides/custom-kernel.md:22). So udev coldplug will load qcom_stats as soon as the new dtb is booted, and probe reads 0x290014 and the two record headers (qcom_stats.c:261, :275) with no human step. If the offset word were bad, the oops would land in a udev worker during boot (CONFIG_PANIC_ON_OOPS is not set, config:7818), not in a shell where it can be watched. The report also lists the module's presence as unverified; it is present in the staged modules. | No code change needed. Change the test plan: build the first boot image with `--blacklist qcom_stats` (and `--debug-shell` if wanted), as the repo's own procedure requires for drivers under test (docs/guides/custom-kernel.md:171, scripts/river-ramboot-image.sh:17 and :119). Then load it by hand with `modprobe qcom_stats` once Alexander says go. Better still, read the word at 0x290014 first on the already tested river1 boot (see corrections) so the offset is known before the driver ever probes. |
+| Step 0 of the test plan cannot be carried out as written: there is no described way to combine the river1 kernel with the dtb from build2. | scripts/river-ramboot-image.sh takes the dtb from the same `--build` directory as the kernel image (scripts/river-ramboot-image.sh:44, :116). \<SCRATCH>/sleep/build2 holds only the dtb, no Image.gz. The only directory with the river1 Image.gz is \<SCRATCH>/kb-river1, which must not be written to. | Plan step: make a new build directory under the work area holding a copy of the river1 Image.gz (and kernel.release as the script expects) plus the new dtb, then run river-ramboot-image.sh on that copy with the blacklist option. Record the SHA-256 of the dtb used (fc182ceb85fb6d7921ebd256689f2dede141d7177b2a11dbb88456462134b988). |
 
 | Finding | Severity | Evidence |
 | --- | --- | --- |
@@ -518,9 +518,9 @@ dmesg 2>/dev/null | grep -i -E 'psci|cpuidle|PM: |suspend|sync_state|rpm|qcom_st
 | The claim that the mainline and downstream address formulas agree rests on an inference, though a reasonable one. | minor | Downstream uses the full 32-bit word added to 0x200000 (ds/drivers_soc_qcom_rpm_stats.c:269-273, msm8953-pm.dtsi:270-274). Mainline uses the low 16 bits added to 0x290000 (qcom_stats.c:20-21, 260-266). They match only if the word is 0x9xxxx. Supporting evidence I checked: downstream msm8996, msm8998 and msm8937 carry the same reg triple (ds/sib_*-pm.dtsi), and mainline msm8996/msm8998/sdm630 use the identical node (msm8996.dtsi:1860-1863, msm8998.dtsi:2156-2159, sdm630.dtsi:1263-1266), added by a Qualcomm author in commit 290bc6846547. Nothing shows the value on river's firmware. If it differs, the driver reads other bytes of the same 64 KiB window and shows garbage names; that is a wrong result, not a write. |
 | Whether every page of 0x290000-0x29ffff is readable from the non-secure side on river is unverified. | minor | Downstream only ever maps 4 bytes at 0x290014 and one 4 KiB page at 0x200000 + word (rpm_stats.c:264, :273-274). Mainline maps the whole 64 KiB (qcom_stats.c:315) but reads only 0x290014 and the two 48-byte records. If the word is 0x9xxxx these are the same bytes downstream reads, so the practical risk is low. If it is not, a read could land on a page downstream never touched. |
 | Out-of-window read if the offset is close to the end of the mapping. | minor | Offset can be up to 0xffff (qcom_stats.c:21); the second record header is read at offset + 0x30 (qcom_stats.c:275, :284-286) and later reads cover offset + 0x5f (qcom_stats.c:135-141). The report states this correctly. Consequence is an oops in the probing task, no panic (config:7818). Reading 0x290014 beforehand removes the doubt. |
-| The snapshot script is read-only in the file sense but not entirely side-effect free. | minor | <SCRATCH>/sleep/river-sleep-snapshot.sh has no redirections to files, no modprobe, no regmap/gpio/pinctrl reads (checked by grep). But the battery section reads `temp` and `voltage_now` (script line 105), which trigger PMIC ADC conversions, and reading clk_summary may briefly runtime-resume clock providers (unverified for this kernel). Both are ordinary and were done in earlier tests; they should be named so the before/after comparison is not blamed on them. |
+| The snapshot script is read-only in the file sense but not entirely side-effect free. | minor | \<SCRATCH>/sleep/river-sleep-snapshot.sh has no redirections to files, no modprobe, no regmap/gpio/pinctrl reads (checked by grep). But the battery section reads `temp` and `voltage_now` (script line 105), which trigger PMIC ADC conversions, and reading clk_summary may briefly runtime-resume clock providers (unverified for this kernel). Both are ordinary and were done in earlier tests; they should be named so the before/after comparison is not blamed on them. |
 | dtbs_check was not run, in the build or in the review. | minor | dt-validate is not installed on this desktop. The compatible is listed in the binding (worktree Documentation/devicetree/bindings/soc/qcom/qcom-stats.yaml:24), and W=1 gave no warnings. |
-| Lore was not searched, so "nobody posted a msm8953 rpm-stats node" is only verified for the trees listed in the build report. I did not repeat that search. | minor | <SCRATCH>/sleep/dl/lore1.html is a 146-byte error page. |
+| Lore was not searched, so "nobody posted a msm8953 rpm-stats node" is only verified for the trees listed in the build report. I did not repeat that search. | minor | \<SCRATCH>/sleep/dl/lore1.html is a 146-byte error page. |
 
 Verdict in plain terms: the device-tree node and the address analysis are sound and nothing here writes to hardware, but the test plan must be fixed before the dtb is booted. The two fixes are plan changes, not code changes.
 
@@ -538,7 +538,7 @@ Corrections to the report:
 
 4. Not checked by me: the rpmpd, clk-smd-rpm, qcom_wcnss and qcom_smd-regulator line citations in (b)5, the downstream lpm-levels composition 0x42000353, the GitHub PR 153 quote, and the lore search.
 
-Leftovers from this review, nothing deleted: <SCRATCH>/sleep-review0/build (dtb build), <SCRATCH>/sleep-review0/olddefconfig.log and <SCRATCH>/sleep-review0/dtb.log. No branch or worktree was created.
+Leftovers from this review, nothing deleted: \<SCRATCH>/sleep-review0/build (dtb build), \<SCRATCH>/sleep-review0/olddefconfig.log and \<SCRATCH>/sleep-review0/dtb.log. No branch or worktree was created.
 
 
 
@@ -546,7 +546,7 @@ Leftovers from this review, nothing deleted: <SCRATCH>/sleep-review0/build (dtb 
 
 Two local commits on branch river-touch make the Himax driver a DRM panel follower when the touch node has a "panel" phandle; both the driver object and river's dtb compile with W=1 without warnings. Nothing was run on the phone, so the behaviour is untested.
 
-Paths below are relative to the worktree <SCRATCH>/touch/linux.
+Paths below are relative to the worktree \<SCRATCH>/touch/linux.
 
 **What v7.1.3 offers (step 1)**
 - `struct drm_panel_follower_funcs` has four callbacks: `panel_prepared`, `panel_unpreparing`, `panel_enabled`, `panel_disabling` (include/drm/drm_panel.h:149-177).
@@ -587,13 +587,13 @@ All three steps were run and returned 0. Environment: `export PATH=/usr/bin:$PAT
 
 The builds ran on the working tree before the two commits were made; the tree was clean after committing, so the committed content is what was built.
 
-1. `modules_prepare`: rc 0. Last lines of <SCRATCH>/touch/prepare.log:
+1. `modules_prepare`: rc 0. Last lines of \<SCRATCH>/touch/prepare.log:
 ```
   OBJCOPY arch/arm64/kernel/vdso32/vdso.so
   LDS     scripts/module.lds
 ```
 
-2. `make ... W=1 drivers/input/touchscreen/`: rc 0. A grep of <SCRATCH>/touch/touch-build.log for "warn", "error" or "himax" matches only the compile line. Last lines:
+2. `make ... W=1 drivers/input/touchscreen/`: rc 0. A grep of \<SCRATCH>/touch/touch-build.log for "warn", "error" or "himax" matches only the compile line. Last lines:
 ```
   CC [M]  drivers/input/touchscreen/s6sy761.o
   CC [M]  drivers/input/touchscreen/himax_hx83112b.o
@@ -601,7 +601,7 @@ The builds ran on the working tree before the two commits were made; the tree wa
 ```
 This is a directory build: it produces himax_hx83112b.o, not a .ko. modpost and the final module link were not run. `llvm-nm -u` on the object lists `devm_drm_panel_add_follower` and `drm_is_panel_follower` as undefined; both are exported by drm_panel.c (:573, :690 region), which is built in here.
 
-3. `make ... W=1 qcom/sdm632-motorola-river.dtb`: rc 0, no warnings. Whole output (<SCRATCH>/touch/dtb-build.log):
+3. `make ... W=1 qcom/sdm632-motorola-river.dtb`: rc 0, no warnings. Whole output (\<SCRATCH>/touch/dtb-build.log):
 ```
   DTC     arch/arm64/boot/dts/qcom/sdm632-motorola-river.dtb
 ```
@@ -611,8 +611,8 @@ This is a directory build: it produces himax_hx83112b.o, not a .ko. modpost and 
 Not run: a full kernel build, `modules` / modpost, `dt_binding_check` / `dtbs_check`.
 
 Patches (SHA-256):
-- becf40d39ce8c2362712557dff4c74d80411927801a14aae47497ecb84ab053c  <SCRATCH>/touch/patches/0001-LOCAL-TEST-ONLY-Input-himax_hx83112b-follow-the-pane.patch
-- 9d2e4d7dc4ead0bf463f3b33d3b2c089c262a8d8918784387e2bb8ae1609453f  <SCRATCH>/touch/patches/0002-LOCAL-TEST-ONLY-river-let-the-HX83112A-touch-follow-.patch
+- becf40d39ce8c2362712557dff4c74d80411927801a14aae47497ecb84ab053c  \<SCRATCH>/touch/patches/0001-LOCAL-TEST-ONLY-Input-himax_hx83112b-follow-the-pane.patch
+- 9d2e4d7dc4ead0bf463f3b33d3b2c089c262a8d8918784387e2bb8ae1609453f  \<SCRATCH>/touch/patches/0002-LOCAL-TEST-ONLY-river-let-the-HX83112A-touch-follow-.patch
 
 ### Hardware accesses the code performs
 
@@ -691,7 +691,7 @@ Record results in a new log under devices/river/logs/ (that file is Alexander's 
 - The dts panel node's compatible is "motorola,river-panel" (sdm632-motorola-river.dts:251), which no driver under drivers/gpu/drm/panel matches; the BOE driver matches "motorola,river-624-boe" (panel-motorola-river-624-boe.c:271). That lk2nd rewrites the compatible at boot is my assumption from docs/guides/custom-kernel.md:153 ('lk2nd applies its usual changes ... panel'); unverified. The phandle is unaffected either way.
 - dt_binding_check / dtbs_check were not run, so schema acceptance of `panel` on the himax,hx83112a node remains unverified (the research note argues it is allowed via touchscreen.yaml).
 - No wakeup handling: unlike i2c-hid (i2c-hid-core.c:1209-1217) the driver does not clear wakeup capability in follower mode; it never set any, so nothing changes.
-- Leftovers, all under <SCRATCH>/touch/: the worktree linux/ (branch river-touch in src/linux-msm8953), build/ (O= directory), patches/, and prepare.log, touch-build.log, dtb-build.log. Nothing under the repo was modified apart from the new branch and worktree registration in the git-ignored kernel clone; river-custom is untouched at c3ef646d9d66.
+- Leftovers, all under \<SCRATCH>/touch/: the worktree linux/ (branch river-touch in src/linux-msm8953), build/ (O= directory), patches/, and prepare.log, touch-build.log, dtb-build.log. Nothing under the repo was modified apart from the new branch and worktree registration in the git-ignored kernel clone; river-custom is untouched at c3ef646d9d66.
 
 ### Review 1: safe-to-try-with-plan
 
@@ -722,16 +722,16 @@ Additions to the test plan (reads plus modprobe, RAM boot only, nothing installe
 - **If `Failed to start the chip after panel power on: -6` appears at screen-on.** The chip does not answer before video starts. Stop; the fix is the panel_enabled callback or a delayed work item, not a retest.
 - **Per cycle.** Count `Wrong event checksum` lines per screen-on.
 
-Not verified by me: the modpost link of the .ko, behaviour on the phone, the fw_devlink timeout path, and what Motorola's downstream Himax driver does with the reset line on suspend/resume. The saved downstream dts only shows rst-gpio 64 and irq-gpio 65 (<SCRATCH>/charger/ds/sdm632-river-common-overlay.dtsi:119-128).
+Not verified by me: the modpost link of the .ko, behaviour on the phone, the fw_devlink timeout path, and what Motorola's downstream Himax driver does with the reset line on suspend/resume. The saved downstream dts only shows rst-gpio 64 and irq-gpio 65 (\<SCRATCH>/charger/ds/sdm632-river-common-overlay.dtsi:119-128).
 
-Leftovers from this review, all under <SCRATCH>/touch-review0/: build/ (O= directory), prepare.log, touch-build.log, dtb.log. I created no branch or worktree and changed nothing in their worktree or in the repo.
+Leftovers from this review, all under \<SCRATCH>/touch-review0/: build/ (O= directory), prepare.log, touch-build.log, dtb.log. I created no branch or worktree and changed nothing in their worktree or in the repo.
 
 
 ### Report
 
 One local commit on a new branch adds an opt-in coulomb-following mode to qcom_qg.c; it compiles cleanly with W=1 but has never run on hardware. With `follow_current=0` (default) the driver takes the v1 paths only: no new register access, same property list.
 
-Paths below: "ds/" = <SCRATCH>/qg-soc/ds/ (downstream lineage-23.0 files saved by the earlier pass); "qcom_qg.c" = <SCRATCH>/gauge/linux/drivers/power/supply/qcom_qg.c at e9806350135b unless marked "v1" (river-custom line numbers).
+Paths below: "ds/" = \<SCRATCH>/qg-soc/ds/ (downstream lineage-23.0 files saved by the earlier pass); "qcom_qg.c" = \<SCRATCH>/gauge/linux/drivers/power/supply/qcom_qg.c at e9806350135b unless marked "v1" (river-custom line numbers).
 
 **What downstream does (verified in source)**
 - LSBs: voltage 194.637 uV, current 152.588 uA, signed 16-bit, positive = discharge (ds/qg-defs.h:39-40). v1 uses the same and negates (v1 qcom_qg.c:104-116).
@@ -788,8 +788,8 @@ Commits:
 Build evidence:
 
 Ran, on the content that was then committed unchanged (Ubuntu clang 18.1.3, PATH=/usr/bin first):
-1. .config = src/config-7.1.3-msm8953 + `scripts/config -m BATTERY_QCOM_QG`, then `make ARCH=arm64 LLVM=1 O=<SCRATCH>/gauge/kb olddefconfig` and `modules_prepare`. Result: CONFIG_BATTERY_QCOM_QG=m. Log: <SCRATCH>/gauge/kb-prep.log.
-2. `make ARCH=arm64 LLVM=1 O=.../kb -j W=1 drivers/power/supply/` returned rc=0. Log: <SCRATCH>/gauge/kb-ps.log.
+1. .config = src/config-7.1.3-msm8953 + `scripts/config -m BATTERY_QCOM_QG`, then `make ARCH=arm64 LLVM=1 O=<SCRATCH>/gauge/kb olddefconfig` and `modules_prepare`. Result: CONFIG_BATTERY_QCOM_QG=m. Log: \<SCRATCH>/gauge/kb-prep.log.
+2. `make ARCH=arm64 LLVM=1 O=.../kb -j W=1 drivers/power/supply/` returned rc=0. Log: \<SCRATCH>/gauge/kb-ps.log.
 
 Line 33 of that log is `CC [M]  drivers/power/supply/qcom_qg.o`; no warning or error in the log names qcom_qg.c. The only compiler warning is qcom-smbchg.c:1126 (-Wuninitialized), plus kernel-doc warnings for pmi8994_fg.c and qcom-smbchg.c; none of those files is touched by this commit. Last lines of the log:
 ```
@@ -798,7 +798,7 @@ static int smbchg_init(struct smbchg_chip *chip)
   AR      drivers/power/supply/built-in.a
 make[1]: Leaving directory '<SCRATCH>/gauge/kb'
 ```
-Object: <SCRATCH>/gauge/kb/drivers/power/supply/qcom_qg.o (260896 bytes).
+Object: \<SCRATCH>/gauge/kb/drivers/power/supply/qcom_qg.o (260896 bytes).
 
 `scripts/checkpatch.pl --no-tree -f --strict drivers/power/supply/qcom_qg.c`: "total: 0 errors, 0 warnings, 0 checks, 1222 lines checked" (run before two small follow-up edits; not re-run).
 
@@ -878,7 +878,7 @@ Battery current is about 0 with USB attached, so counter_uah must stay flat with
 - The learned capacity of 3047 mAh is used as full (it is within 50-150 % of design). It was presumably learned by Android; its age is unknown.
 - follow_current and follow_poll_secs are 0444 and read at probe; switching needs a reboot with a different command line. v1's value is shown live as capacity_v1 in debugfs instead.
 - With follow_current=1 on fifo-done, vbat_uv (used only for health) comes from LAST_ADC_V instead of v1's FIFO average, to avoid a second hold/release.
-- Leftovers, all under <SCRATCH>/gauge/: linux (worktree of branch river-gauge in src/linux-msm8953), kb (build dir), kb-prep.log, kb-ps.log, patches/, tools/apply.py and tools/apply2.py (the edit scripts). Nothing was removed. To drop it later: git worktree remove, then delete branch river-gauge.
+- Leftovers, all under \<SCRATCH>/gauge/: linux (worktree of branch river-gauge in src/linux-msm8953), kb (build dir), kb-prep.log, kb-ps.log, patches/, tools/apply.py and tools/apply2.py (the edit scripts). Nothing was removed. To drop it later: git worktree remove, then delete branch river-gauge.
 
 ### Review 1: safe-to-try-with-plan
 
@@ -907,7 +907,7 @@ Corrections to the report:
 
 I did not verify anything on hardware; the phone was not contacted. I created no worktree and changed nothing in the build worktree or in the repo.
 
-Leftovers, all under <SCRATCH>/gauge-review0/: kb (build dir), prep.log, ps.log.
+Leftovers, all under \<SCRATCH>/gauge-review0/: kb (build dir), prep.log, ps.log.
 
 ## Second round (2026-12-10 evening)
 
@@ -926,7 +926,7 @@ with W=1, not reviewed again.
 
 I added one local commit (7ef15a8cc294) on the new branch river-touch2, on top of river-touch. It reworks follower mode in drivers/input/touchscreen/himax_hx83112b.c. With W=1, both the driver object and river's dtb compile with no warnings. Nothing ran on the phone, and no .ko was linked.
 
-Paths are in the worktree <SCRATCH>/touch/linux.
+Paths are in the worktree \<SCRATCH>/touch/linux.
 
 (a) Reset line during panel power-up: in follower mode, probe now requests the reset GPIO as GPIOD_OUT_LOW, which means deasserted because the line is active low (sdm632-motorola-river.dts:213). Code is at himax_hx83112b.c:450-459. The panel's own init therefore runs with touch out of reset, as in today's passing tests. GPIOD_ASIS would not work: gpiolib refuses to set a value on a line that is not already an output (drivers/gpio/gpiolib.c:3762-3763), so the later reset pulse would do nothing. Without a panel property the request is still GPIOD_OUT_HIGH.
 
@@ -1005,7 +1005,7 @@ Record the results in a new log under devices/river/logs/; Alexander writes and 
 - A latched falling edge on GPIO 65 while the screen is off can cause one extra event read after enable_irq; msm offers no clear (pinctrl-msm.c:855-877, :1385-1398). The checksum check drops the stale data. Not measured.
 - The reset line is deasserted from probe onward in follower mode, including when the screen is off. The power-on state before the first load after a cold boot (left by lk2nd) is unverified. Driving it deasserted matches the state today's driver leaves after himax_reset.
 - panel_disabling is called only from drm_panel_disable. If the display pipeline is not bound, or panel-bridge self-refresh skips the disable (bridge/panel.c:159-167), no callback runs. Not relevant to msm on river as far as I can tell, but not verified.
-- Leftovers: worktree <SCRATCH>/touch/linux (branch river-touch2 in src/linux-msm8953), build dir <SCRATCH>/touch/build, patches in <SCRATCH>/touch/patches, and the logs olddefconfig.log, prepare.log, touch-build.log and dtb-build.log in <SCRATCH>/touch/. No tracked file in the repo was modified and nothing was committed there; river-touch and river-custom are unchanged.
+- Leftovers: worktree \<SCRATCH>/touch/linux (branch river-touch2 in src/linux-msm8953), build dir \<SCRATCH>/touch/build, patches in \<SCRATCH>/touch/patches, and the logs olddefconfig.log, prepare.log, touch-build.log and dtb-build.log in \<SCRATCH>/touch/. No tracked file in the repo was modified and nothing was committed there; river-touch and river-custom are unchanged.
 
 #### Review: safe-to-try-with-plan
 
@@ -1021,7 +1021,7 @@ The report's claims hold. I found no code defect and no regression against river
 2. Test plan, step 6 (cold boot): if touch is dead, check dmesg for 'Failed to start the chip' and do one screen off/on before calling it a failure, because the retry only runs at a panel enable.
 3. Test plan, step 0: replace the 'soc@0/.../panel@0' placeholder with the real path, e.g. found with `find /proc/device-tree -name compatible -path '*panel*'`.
 4. Test plan, step 2: if touch stops working after a screen-on, the recovery is `modprobe -r himax_hx83112b; modprobe himax_hx83112b` with the screen on. Record which cycle it happened on: that is the init-once assumption failing.
-My build leftovers are all under <SCRATCH>/touch-review/: build/ (the O= directory), olddefconfig.log, prepare.log and touch-build.log.
+My build leftovers are all under \<SCRATCH>/touch-review/: build/ (the O= directory), olddefconfig.log, prepare.log and touch-build.log.
 
 
 #### Report
@@ -1061,7 +1061,7 @@ Line numbers below refer to qcom_qg.c in the new worktree.
 
 | Finding addressed | How | Where |
 | --- | --- | --- |
-| (1) Stale FIFO slots averaged in after a wrap or restart: the old test only checked coverage | Slots at or above STATUS3 are used only if since_restart_ms >= (fifo_len + 1) * slot_ms; otherwise only the slots since the release plus the accumulator. The release time is recorded after every release, including after errors and empty windows. use_len is capped at fifo_len. Debugfs shows last_since_restart_ms. | qcom_qg.c:566-575, :630 (worktree <SCRATCH>/gauge/linux) |
+| (1) Stale FIFO slots averaged in after a wrap or restart: the old test only checked coverage | Slots at or above STATUS3 are used only if since_restart_ms >= (fifo_len + 1) * slot_ms; otherwise only the slots since the release plus the accumulator. The release time is recorded after every release, including after errors and empty windows. use_len is capped at fifo_len. Debugfs shows last_since_restart_ms. | qcom_qg.c:566-575, :630 (worktree \<SCRATCH>/gauge/linux) |
 | (2) The resume estimate uses a last FIFO period dominated by wake-up activity | Quantified: about 0.08 mA of bias per wake sample out of 2048 samples, about 0.06 mAh over a 2475 s sleep (about 0.3 %). Cheap fix: after a long sleep the partial accumulator is left out (last_acc_dropped in debugfs). The newest slot is kept (about a 0.4 % chance it holds 1 of 256 wake samples). The measured 7 % gap is explained by the counter lagging up to one poll (30 s x about 200 mA = 1.7 mAh). | qcom_qg.c:588-595 |
 | (3) last_cap and the anchor are not locked against the work, IRQ threads and resume | New follow_lock, taken before qg->lock. It covers the samples, the counter clamp, last_cap, the anchor in the good-ocv IRQ and in resume, the sysfs readers and debugfs. Lockdep asserts are in qg_follow_sample, qg_follow_get, qg_follow_update and qg_update_ocv. power_supply_changed is called outside the lock. The resume count now goes up on every resume. | qcom_qg.c:181, :394-400, :505, :682, :719-736, :749-755, :917-931, :1013-1047, :1229-1240, :1326-1356 |
 | (4) The follow_poll_secs minimum of 5 s is below downstream's 12 s between on-demand holds | The minimum is now 15 s (QG_FOLLOW_MIN_POLL_SECS), with downstream's MIN_FIFO_FULL_TIME_MS 12000 (ds/qpnp-qg.c:454, :466-471) cited. Holds triggered by the poll, fifo-done or good-ocv within 12 s of the last release are skipped and counted as 'skipped'. Suspend and resume are exempt, as downstream's suspend path is (ds/qpnp-qg.c:3593-3612). Default stays 30 s. | qcom_qg.c:112-117, :508-513, :742-745 |
@@ -1135,7 +1135,7 @@ Every phone step is Alexander's to approve and run. The test is read-only except
 - Nothing is saved across reboots: each boot anchors on the power-on OCV, which is probably high when taken with USB attached. Unchanged in this round and still open, as instructed.
 - Readings of charge_counter and capacity lag the true value by up to one poll period (30 s, about 1.7 mAh at 200 mA awake). This explains today's 7 % gap after the sleep.
 - checkpatch was not re-run after the final small edit, which moved the INIT-mode f->last assignment ahead of the hold. The W=1 build was run after it.
-- Leftovers, all under <SCRATCH>/gauge/: linux (worktree of river-gauge2), build/, prep.log, ps.log, dtb.log, patches/ (0001 = the original e9806350135b, 0002 = this round), tools/block.c (edit input). To drop them later: git worktree remove, then delete branch river-gauge2.
+- Leftovers, all under \<SCRATCH>/gauge/: linux (worktree of river-gauge2), build/, prep.log, ps.log, dtb.log, patches/ (0001 = the original e9806350135b, 0002 = this round), tools/block.c (edit input). To drop them later: git worktree remove, then delete branch river-gauge2.
 
 #### Review: safe-to-try-with-plan
 
@@ -1160,4 +1160,4 @@ Summary: this round is safe to try under the test plan as written, with the corr
 
 Other residual risks: the empty-path and STATUS3-after-wrap cases can still charge a sleep at awake current (qcom_qg.c:573-603), so record `empty` and last_rt_len after one 10-11 minute sleep. The voltage rules use LAST_ADC_V for the first 30 s (:649-656). There is a pre-existing v1 use-after-free window on rmmod (:1269-1282 against power_supply_core.c:839-853).
 
-I did not contact the phone and did not modify their worktree or the repo. My only outputs are under <SCRATCH>/gauge-review/: build/, prep.log, ps.log, dtb.log. A copy of the river-gauge..river-gauge2 diff is at <SCRATCH>/gauge-review-diff.txt.
+I did not contact the phone and did not modify their worktree or the repo. My only outputs are under \<SCRATCH>/gauge-review/: build/, prep.log, ps.log, dtb.log. A copy of the river-gauge..river-gauge2 diff is at \<SCRATCH>/gauge-review-diff.txt.

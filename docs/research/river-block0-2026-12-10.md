@@ -85,7 +85,7 @@ The worktree was clean at build time (the release has no -dirty), and the nura r
 
 ### What it does to the hardware
 
-None. Nothing talked to the phone: no fastboot, adb, ssh, scp or ping, nothing sent to 172.16.42.1 or <LAN-IP>. All work was on the desktop: building, decompiling the dtb, and running wavcheck.py on synthetic WAVs.
+None. Nothing talked to the phone: no fastboot, adb, ssh, scp or ping, nothing sent to 172.16.42.1 or \<LAN-IP>. All work was on the desktop: building, decompiling the dtb, and running wavcheck.py on synthetic WAVs.
 
 ### Open issues
 
@@ -133,7 +133,7 @@ Sheet changes to make before the session:
 - 1.1: copy the module tar with an interactive sudo.
 - Optional: release FLL1 in river_codec_clocks when SYSCLK or DSPCLK setup fails.
 
-My W=1 objects are in <SCRATCH>/audio-river9-review0/build and the decompiled dtb is at <SCRATCH>/audio-river9-review0/r9.dts.
+My W=1 objects are in \<SCRATCH>/audio-river9-review0/build and the decompiled dtb is at \<SCRATCH>/audio-river9-review0/r9.dts.
 
 ### Review 2: needs-fixes-first
 
@@ -164,14 +164,14 @@ Corrections to the report:
 - The module copy in 1.1 should use the hashed, root-owned tar, not a new tar from modstage owned by uid 1000.
 - wavcheck's --ref correlation for a pure sine can come out at about -1 with an arbitrary delay, so 'correlation near 1' is not a valid L3 criterion. Use the absolute value plus the 997 Hz level check.
 
-All my checks were reads on the desktop. I ran only wavcheck.py on their synthetic WAVs. Nothing touched the phone. I created no files besides the empty review folder <SCRATCH>/audio-river9-review1/.
+All my checks were reads on the desktop. I ran only wavcheck.py on their synthetic WAVs. Nothing touched the phone. I created no files besides the empty review folder \<SCRATCH>/audio-river9-review1/.
 
 
 ### Report
 
 B0 is done. The four camera drivers (S5K4H7, S5K5E9, OV12A10, LC898217XC VCM) build on 7.1.3 with W=1, and a full river kernel build with them as modules passed. Nothing was run on the phone. No river camera dts was written and no PR #239 charger code was fetched.
 
-**Fetched** (files and sha256 in <SCRATCH>/camera/patches/SOURCES.txt):
+**Fetched** (files and sha256 in \<SCRATCH>/camera/patches/SOURCES.txt):
 - PR #239: all four short ids resolved (HTTP 200). Only these were fetched: 4f8f847cb5c6 (Val Packett, dts, reference only), b02a266ffad9 (Luca Weiss, S5K4H7YX), 34f57e7c8127 (Vitalii Skorkin, S5K5E9) and b4f0fceaa9c9 (Val Packett, msm8953.config, reference only).
 - From lore.kernel.org (t.mbox.gz, HTTP 200, no 403): the tissot v5 thread (msgid 20261127134507.125513-1-hikmahgumelar@gmail.com) and the LC898217XC v5 thread (20260411-media-i2c-lc898217xc-initial-driver-v5-2-c71ddcf40bad@mainlining.org). From them I kept tissot 4/7 (OV12A10 binding), 5/7 (OV12A10 driver) and LC 1/3 (binding), 2/3 (driver). Three review replies are saved in patches/reviews/.
 
@@ -196,7 +196,7 @@ B0 is done. The four camera drivers (S5K4H7, S5K5E9, OV12A10, LC898217XC VCM) bu
 - Downstream also lists a v_custom1 supply on S4 at 2.04 V for the main camera (R:1899). Repo rule 5 forbids any voltage on pm8953_s4, so do not model it.
 - No camera pin is in GPIO 0-3 or 96-99.
 
-Next step (B1/B2), optional: <SCRATCH>/camera/full/img/ramboot-7.1.3-rivercam0-g5cbf85a68252.img (sha256 37b39acd14f08ef53cd71ab3d3e33e929530276104e4728743629d75be4282d7). It has no camera dts nodes, so the four modules will not bind. B0 does not need it booted.
+Next step (B1/B2), optional: \<SCRATCH>/camera/full/img/ramboot-7.1.3-rivercam0-g5cbf85a68252.img (sha256 37b39acd14f08ef53cd71ab3d3e33e929530276104e4728743629d75be4282d7). It has no camera dts nodes, so the four modules will not bind. B0 does not need it booted.
 
 Commits:
 
@@ -212,7 +212,7 @@ Commits:
 ### Build evidence
 
 W=1 directory build:
-- Build dir <SCRATCH>/camera/build, using src/config-7.1.3-msm8953 plus VIDEO_S5K4H7YX, VIDEO_S5K5E9, VIDEO_OV12A10 and VIDEO_LC898217XC set to =m.
+- Build dir \<SCRATCH>/camera/build, using src/config-7.1.3-msm8953 plus VIDEO_S5K4H7YX, VIDEO_S5K5E9, VIDEO_OV12A10 and VIDEO_LC898217XC set to =m.
 - olddefconfig kept all four =m, with V4L2_CCI_I2C=m, VIDEO_QCOM_CAMSS=m and I2C_QCOM_CCI=m. modules_prepare finished with rc=0.
 - First W=1 build of the four objects failed (rc=2): "ov12a10.c:619:19: error: incompatible function pointer types ... const struct v4l2_subdev_client_info *" (and the same at 620). Fixed in 5cbf85a68252; ov12a10.o then built with rc=0.
 - Final W=1 build of drivers/media/i2c/ (four new objects removed first so they recompile), rc=0. The only warnings are in new code. Output:
@@ -462,7 +462,7 @@ I found no blockers, and nothing in the snippets can harm the phone or the user.
 4. When calling river-ramboot-image.sh by hand, keep qcom_stats in the blacklist: --blacklist "qcom_stats,i2c_gpio,mmc5633" for D1 and "qcom_stats,spi_gpio,st_lsm6dsx_spi" for D3, plus the same --extra list as build-test-kernel.sh. Then name the image to use.
 5. D2's input-enable violates qcom,tlmm-common.yaml:78-79. Use output-disable, or note that it is kept on purpose for a local test.
 
-Well supported: the I2C pins 14/15, the device addresses and IRQs on bus 4, IMU CS 0, IRQ 42, and the chip identity on this unit. Inferred: the SPI pin roles and the 0x1006 = BLSP2 QUP2 mapping. Guesses: the sensor supplies, the SPI mode, and which of the two mount-matrix candidates is right (D4 decides it). Snippet files are in <SCRATCH>/pins/snippets/.
+Well supported: the I2C pins 14/15, the device addresses and IRQs on bus 4, IMU CS 0, IRQ 42, and the chip identity on this unit. Inferred: the SPI pin roles and the 0x1006 = BLSP2 QUP2 mapping. Guesses: the sensor supplies, the SPI mode, and which of the two mount-matrix candidates is right (D4 decides it). Snippet files are in \<SCRATCH>/pins/snippets/.
 
 
 ### Report
@@ -506,7 +506,7 @@ Commits:
 
 ### Build evidence
 
-Quick W=1 checks (O=<SCRATCH>/haptics/qb, CONFIG_INPUT_AW8695=m, after modules_prepare):
+Quick W=1 checks (O=\<SCRATCH>/haptics/qb, CONFIG_INPUT_AW8695=m, after modules_prepare):
 - `make W=1 drivers/input/misc/aw8695.o` ended with '  CC [M]  drivers/input/misc/aw8695.o' and no warnings.
 - `make W=1 drivers/input/misc/` returned rc=0 with 0 compiler 'warning:' lines. The only W=1 messages were two kernel-doc notes in the existing qcom-spmi-haptics.c (lines 195 and 696).
 - `make W=1 qcom/sdm632-motorola-river.dtb` printed only '  DTC     arch/arm64/boot/dts/qcom/sdm632-motorola-river.dtb' and returned rc=0. Decompiling the dtb shows haptics@5b with compatible "awinic,aw8691", reg 0x5b, interrupts-extended <pm8953_gpios 5 2>, reset-gpios <pmi632_gpios 8 1>, and no haptics-reset-release state.
@@ -615,4 +615,4 @@ STOP CONDITIONS: the motor runs past the time limit, a 'Failed to stop ... holdi
 | The hard limit applies to each playback, not in total. After the limit fires, level returns to 0, and any new non-zero level (a new effect, an EV_FF replay count above 1, or the next memless replay) starts a new 5 s window. That is still bounded by userspace's effect lengths, and nothing can make it run forever. The report's 'every vibration has a hard time limit' is accurate, but readers should know it is per start. | minor |
 | The first modprobe of a motor driver belongs to the roadmap's 'needs a person watching' category. The sheet should say that step 1 onward runs only with Alexander holding the phone, not unattended under the standing yes. Installing linuxconsoletools is already marked as needing its own yes, which matches roadmap line 61-63 (installed system files). | minor |
 
-Corrections to the report: (1) The report and sheet say fftest's 'other effects fail to upload'. Effect 0 (periodic sine, 20 s) does upload and play, because ff-memless emulates FF_PERIODIC (ff-memless.c:533-536). (2) The report's 'bytes 2-3 = 0x1000' is right, but bytes 0-1 of the blob are a checksum and byte 4 (the header's first byte) is 0x85, not the 0x01 the driver writes. (3) On the AW8691 the regmap also refuses writes to 0x15-0x1F and above 0x42, not only 0x00-0x02. That is harmless and matches Motorola's access table. (4) The time limit applies to each start of a vibration, not in total. Everything else I checked matches the code and outputs. Reviewer build dir: <SCRATCH>/haptics-driver-review0/qb. Nothing was run against the phone, and nothing in the worktree or the nura repo was modified.
+Corrections to the report: (1) The report and sheet say fftest's 'other effects fail to upload'. Effect 0 (periodic sine, 20 s) does upload and play, because ff-memless emulates FF_PERIODIC (ff-memless.c:533-536). (2) The report's 'bytes 2-3 = 0x1000' is right, but bytes 0-1 of the blob are a checksum and byte 4 (the header's first byte) is 0x85, not the 0x01 the driver writes. (3) On the AW8691 the regmap also refuses writes to 0x15-0x1F and above 0x42, not only 0x00-0x02. That is harmless and matches Motorola's access table. (4) The time limit applies to each start of a vibration, not in total. Everything else I checked matches the code and outputs. Reviewer build dir: \<SCRATCH>/haptics-driver-review0/qb. Nothing was run against the phone, and nothing in the worktree or the nura repo was modified.

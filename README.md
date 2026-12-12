@@ -9,19 +9,20 @@ renamed postmarketOS) on the generic MSM8953 port.
 
 River boots **river29** by default: a local test kernel built from msm8953-mainline 7.1.3 with
 pending upstream series and local drivers added. Nura's own kernel stays on `/boot` as a
-fallback entry. Every other test kernel boots from RAM and changes nothing installed.
+fallback entry. Every other test kernel boots from RAM and adds only its own module folder
+under `/usr/lib/modules/`; nothing else installed changes.
 Details: [device.md](devices/river/device.md), [custom kernel guide](docs/guides/custom-kernel.md),
 [daily-kernel plan](devices/river/approvals/river29-daily.md).
 
 | Area | State under Linux |
 | --- | --- |
 | Basics | Touch, display, Wi-Fi, LTE data, SMS, SSH, microSD. Calls connect, without audio. |
-| Audio | Headphones, all three mics and the loudspeaker (at written caps) in the installed UCM profile. The earpiece plays; it is not in the profile yet ([audio plan](docs/guides/audio-plan.md), [mics log](devices/river/logs/2026-12-12-river25-mics.txt), [speaker log](devices/river/logs/2026-12-12-river26-speaker.txt)). |
+| Audio | Headphones, all three mics and the loudspeaker (at written caps) in the installed UCM profile. The earpiece plays and has its own profile; Headphones stays the default ([audio plan](docs/guides/audio-plan.md), [mics log](devices/river/logs/2026-12-12-river25-mics.txt), [speaker log](devices/river/logs/2026-12-12-river26-speaker.txt), [earpiece profile](devices/river/approvals/river29-quickwins.md)). |
 | Cameras | Main, front and depth cameras stream through libcamera ([night log](devices/river/logs/2026-12-12-river26-cameras-night.txt)). |
 | Sensors | Accelerometer and gyroscope ([log](devices/river/logs/2026-12-11-river18-imu.txt)), compass, light sensor, five board thermistors ([log](devices/river/logs/2026-12-12-river29.txt)). |
 | Vibration | The AW8691 motor buzzes on request ([log](devices/river/logs/2026-12-12-river27.txt)). |
 | Torch | Works, including the Phosh button. |
-| FM radio | Plays live to the earphones or the loudspeaker, with tune and seek, through the [`river-radio`](docs/guides/fm-radio.md) tool. A kernel V4L2 radio driver (`/dev/radio0`) passes `v4l2-compliance` 48/48 and records a station ([log](devices/river/logs/2026-12-12-river32-fm-driver.txt)). |
+| FM radio | Test kernels river31 and river32, booted from RAM (not in river29 yet). Plays live to the earphones or the loudspeaker, with tune and seek, through the [`river-radio`](docs/guides/fm-radio.md) tool. A kernel V4L2 radio driver (`/dev/radio0`) passes `v4l2-compliance` 48/48 and records a station ([log](devices/river/logs/2026-12-12-river32-fm-driver.txt)). |
 | Not yet | Charging under Linux, call audio, jack detection, GPS, a camera app, Phosh rotation. |
 
 The full table, with stock Android for comparison, is in [device.md](devices/river/device.md#what-works).
