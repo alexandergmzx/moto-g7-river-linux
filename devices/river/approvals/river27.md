@@ -51,3 +51,13 @@ Approved by Alexander on 2026-12-12 with the overnight plan ("River: overnight s
 river27 with earpiece tones up to its cap and compass readings, booted only if both reviews
 allow it; sound at any level: "Yes, any level"). Vibration was in that plan but is held back
 here by the first-load rule.
+
+## 6. Vibration (fresh yes, 2026-12-12)
+
+Approved by Alexander on 2026-12-12 in chat, nearby: "yes, run the vibration test, I'm nearby".
+Covers: `modprobe aw8695 max_play_ms=300` (first load), FF_RUMBLE buzzes of 300 ms (3x at the
+default gain 0x0e, then one each at aw8691_max_gain 0x14 and 0x20), one of 1000 ms at 0x0e with
+max_play_ms 1000; total on-time under 10 s; the mics (IN2L, IN2R, PGA 0) record a 3 s idle
+baseline first and every buzz; `rmmod aw8695` at the end (holds the chip in reset). Stop: a
+"Failed to stop" line, energy past a window, any i2c-0 error, Oops/WARN, battery under 3.7 V,
+Alexander says stop; if it ever keeps buzzing, he holds Power to switch the phone off.
