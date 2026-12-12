@@ -88,3 +88,28 @@ if possible, report.
 ## 6. Approval
 
 Approved by Alexander on 2026-12-12 in chat: "yes, I approve riverX02, tell me when ready".
+
+## 7. Outcome (2026-12-12)
+
+Stopped at step 11 by the stop rule (commands without a reply), back on river29, no failed
+units. Steps 1-10 ran:
+- Lazy power-on works.
+- Compliance is 48/48.
+- Measured latencies allow settle 0 (power-on 0.30 s instead of 1.31 s).
+- Injected RDS groups decode correctly in both layouts.
+- The tool is refused while the driver holds the channel.
+
+No RDS indoors (about -100 dBm, no RDS lock event in 2 min).
+
+Four findings for riverX03:
+1. `poll()` must not report readable before RDS started; `rds-ctl` exits at once.
+2. A timed-out command's reservation must be released after one grace wait. One lost reply
+   broke G_TUNER until power-off.
+3. The wakeup source does not stop a suspend through `/sys/power/state`: the driver's
+   suspend callback must refuse while the receiver is on.
+4. Rapid power on/off from many short-lived handles stalls the firmware: power-off should
+   be delayed (keep the receiver on a few seconds after the last user) so open/close
+   churn does not cycle the FM core.
+
+Step 12 (WCNSS stop/start) was not run. Log:
+[logs/2026-12-12-riverX02-desk.txt](../logs/2026-12-12-riverX02-desk.txt).

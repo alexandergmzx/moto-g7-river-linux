@@ -161,6 +161,7 @@ are floor values, not the phone's limits.
 | 2026-12-12 | FM test outdoors, phone unplugged, controlled over Wi-Fi ([sheet](approvals/river31-outdoor.md)): first run of the battery watchdog; **La Z 107.3 received with RDS lock (SINR 18), 95.9 at SINR 29 in stereo**, all recorded cleanly ([log](logs/2026-12-12-river31-fm-outdoor.txt)). Back on river29 |
 | 2026-12-12 | **Live FM radio on the loudspeaker** under Linux (river31 from RAM, [sheet](approvals/river31-live.md)): La Z, 97.7 and 91.3 played live, stereo with RDS, earphones as antenna; Alexander: "All 3 sound great" ([log](logs/2026-12-12-river31-fm-live.txt)). Back on river29 |
 | 2026-12-12 | `river-radio` tune/seek tool tested on river31 at the desk ([sheet](approvals/river31-radio.md)): start, tune, seek up and down, status, stop with full cleanup; heard on the loudspeaker. FM marked done; next for FM is a kernel radio driver ([worklist](worklist.md)) |
+| 2026-12-12 | riverX02 desk run ([sheet](approvals/riverX02.md)): lazy power-on, compliance 48/48, settle 0 works, injected RDS decodes; stopped at the concurrency step when the firmware stalled under rapid power cycling; four driver fixes found for riverX03; no RDS indoors. Back on river29 |
 | 2026-12-09 | Decision: the POCO F5 (marble) leaves the lab; the G7 is the development phone |
 
 ## Backups
