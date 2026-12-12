@@ -11,7 +11,8 @@ checks get a new rule and a test.
   `59153209+alexandergmzx@users.noreply.github.com`. No other address may appear.
 - Country and city: Mexico, Mexico City, the UTC-6 time zone, the carrier, and the FM
   stations received there.
-- Dates. Commits, documents and logs carry dates only; every commit time is 12:00:00 UTC.
+- Dates. Commits, documents and logs carry dates only; every commit time is 12:00:00 UTC on
+  the local (Mexico City) calendar date, so late work does not show as the next day.
 - Everything about the phone model: kernel logs (redacted), measurements, register dumps,
   and the SHA-256 sums of public images.
 
@@ -74,6 +75,10 @@ These get neutral wording (see the table below):
 All checks use one rule table: `scripts/publish-guard.py`.
 - `scripts/check-private.sh` and `scripts/check-publish.sh` are thin wrappers around it.
 - `scripts/redact.sh` rewrites logs with the same table.
+
+Specific words (tool names, shops, household words) are refused from the
+git-ignored `## Private words` section of `private.md` (``- <rule>: `regex` ``), so the
+published rule table stays generic.
 
 Identifiers come from the `## Identifiers` section of each git-ignored
 `devices/*/private.md`, one line per item: ``- <label>: `value` ``. The label decides the kind

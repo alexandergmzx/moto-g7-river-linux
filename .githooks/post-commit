@@ -5,7 +5,7 @@
 [ -n "$PUBLISH_GUARD_AMENDING" ] && exit 0
 t=$(TZ=UTC git log -1 --format='%ad %cd' --date=format-local:'%H:%M:%S')
 [ "$t" = "12:00:00 12:00:00" ] && exit 0
-d=$(TZ=UTC git log -1 --format=%ad --date=format-local:%Y-%m-%d)
+d=$(TZ=America/Mexico_City git log -1 --format=%ad --date=format-local:%Y-%m-%d)
 PUBLISH_GUARD_AMENDING=1 GIT_COMMITTER_DATE="${d}T12:00:00+0000" \
 	git commit --amend --no-edit --no-verify --quiet --date="${d}T12:00:00+0000" &&
 	echo "post-commit: set the commit date to $d 12:00 UTC (use scripts/commit.sh)" >&2

@@ -35,7 +35,7 @@ not repeated louder.
 ## Approval
 
 Approved by Alexander on 2026-12-12 with the overnight plan (the plan approved; sound question: "Yes, any
-sound question: "Yes, any level").
+level").
 
 ## Outcome
 
