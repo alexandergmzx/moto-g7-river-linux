@@ -13,6 +13,7 @@ Paths under `<SCRATCH>` were working copies and may be gone.
 | HX83112A touch following the panel | `river-touch` | safe-to-try-with-plan |
 | Fuel gauge following the current between OCV points | `river-gauge` | safe-to-try-with-plan |
 
+## Charger driver for the PMI632 (first round; superseded by the fix round below when recorded)
 
 ### Report
 
@@ -322,6 +323,7 @@ Also to correct in the report:
 
 Unattended overnight charging with this driver: no.
 
+## RPM sleep statistics and why s2idle is shallow
 
 ### Report
 
@@ -541,6 +543,7 @@ Corrections to the report:
 Leftovers from this review, nothing deleted: \<SCRATCH>/sleep-review0/build (dtb build), \<SCRATCH>/sleep-review0/olddefconfig.log and \<SCRATCH>/sleep-review0/dtb.log. No branch or worktree was created.
 
 
+## HX83112A touch following the panel
 
 ### Report
 
@@ -726,6 +729,7 @@ Not verified by me: the modpost link of the .ko, behaviour on the phone, the fw_
 
 Leftovers from this review, all under \<SCRATCH>/touch-review0/: build/ (O= directory), prepare.log, touch-build.log, dtb.log. I created no branch or worktree and changed nothing in their worktree or in the repo.
 
+## Fuel gauge following the current between OCV points
 
 ### Report
 
@@ -921,6 +925,7 @@ use the window's mean voltage plus the sag of its mean current through 0.25 ohm 
 give about 0.4 ohm), neither applies before the first window, and the floor is 3 %. Compiles
 with W=1, not reviewed again.
 
+### Touch following the panel: fix round (branch `river-touch2`)
 
 #### Report
 
@@ -1023,6 +1028,7 @@ The report's claims hold. I found no code defect and no regression against river
 4. Test plan, step 2: if touch stops working after a screen-on, the recovery is `modprobe -r himax_hx83112b; modprobe himax_hx83112b` with the screen on. Record which cycle it happened on: that is the init-once assumption failing.
 My build leftovers are all under \<SCRATCH>/touch-review/: build/ (the O= directory), olddefconfig.log, prepare.log and touch-build.log.
 
+### Fuel gauge following the current: fix round (branch `river-gauge2`)
 
 #### Report
 
@@ -1161,3 +1167,4 @@ Summary: this round is safe to try under the test plan as written, with the corr
 Other residual risks: the empty-path and STATUS3-after-wrap cases can still charge a sleep at awake current (qcom_qg.c:573-603), so record `empty` and last_rt_len after one 10-11 minute sleep. The voltage rules use LAST_ADC_V for the first 30 s (:649-656). There is a pre-existing v1 use-after-free window on rmmod (:1269-1282 against power_supply_core.c:839-853).
 
 I did not contact the phone and did not modify their worktree or the repo. My only outputs are under \<SCRATCH>/gauge-review/: build/, prep.log, ps.log, dtb.log. A copy of the river-gauge..river-gauge2 diff is at \<SCRATCH>/gauge-review-diff.txt.
+
