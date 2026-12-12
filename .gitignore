@@ -28,4 +28,10 @@ devices/*/.known_hosts
 /src/
 /build/
 __pycache__/
+.venv/
+# Recordings and media made during tests (they can carry room audio or images)
+*.wav
+*.mp3
+*.mp4
+*.ppm
 /devices/river/logs/img/

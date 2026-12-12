@@ -52,7 +52,7 @@ The POCO F5 (`marble`) left the lab; its plan is archived in
 ## Quick start
 
 ```sh
-scripts/install-hooks.sh                 # once per clone: block identifiers from commits
+scripts/install-hooks.sh                 # once per clone: publishing guards (pre-commit, commit-msg, pre-push)
 tests/run.sh                             # flash.sh tests, no phone needed
 scripts/flash.sh river --no-device       # check river's plan, images and checksums
 scripts/flash.sh river                   # also read the attached phone; writes nothing
@@ -74,6 +74,10 @@ scripts/river-ramboot-image.sh --help    # boot image for trying a self-built ke
   Anything touching charging, partitions or installed files needs a separate yes.
 - Battery decisions use the voltage, never the percentage, because river's gauge does not
   track charge yet and Linux does not charge it ([battery rule](devices/river/approvals/README.md#battery-rule-since-2026-12-12)).
+- Publishing guards (`scripts/install-hooks.sh`): `check-private.sh` refuses the identifiers
+  kept in the git-ignored `private.md` files, and `check-publish.sh` refuses credit lines, local
+  scratch paths, home-network and global IPv6 addresses and MACs (logs go through
+  `scripts/redact.sh`), at commit time and again before every push.
 - On river: never change the active slot; hold only Volume Down to reach lk2nd (both volume
   keys enter EDL); do not upgrade the kernel package until the touch module is rebuilt
   ([guide](docs/guides/building-the-touch-module.md)).
