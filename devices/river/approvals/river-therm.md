@@ -9,7 +9,7 @@ Rule: [README.md](README.md) and the lab's safety rules. Prepared during the nig
 | Release | `7.1.3-river-therm-g19a5902b39fe` |
 | Boot image | `artifacts/river/river-therm/ramboot-7.1.3-river-therm-g19a5902b39fe.img`, SHA-256 `6da262f28494cb755be232c03aecd26c60795d6d40078ee1977dd5547b570f44` |
 | Module archive | `artifacts/river/river-therm/modules-7.1.3-river-therm-g19a5902b39fe.tar`, SHA-256 `e4cf118ade19ccaafcb275c170af80c824906d8dc701ff4d2fdf7f8f691d47c1` |
-| Branch | `river-therm` = river26 + 2 commits ([patches](../../../src/patches/river-therm/)): qcom-spmi-vadc reads a board NTC on a raw mux input; five thermistors from the stock device tree (msm MPP4/CH8, chg MPP2/CH6, pa 0x36, xo 0x32 on the PM8953 VADC; quiet on PMI632 ADC5 0x53, gpio3 high-impedance) as thermal zones with no trips, no cooling, no polling |
+| Branch | `river-therm` = river26 + 2 commits (patches: `src/patches/river-therm/`): qcom-spmi-vadc reads a board NTC on a raw mux input; five thermistors from the stock device tree (msm MPP4/CH8, chg MPP2/CH6, pa 0x36, xo 0x32 on the PM8953 VADC; quiet on PMI632 ADC5 0x53, gpio3 high-impedance) as thermal zones with no trips, no cooling, no polling |
 | Command line | `modprobe.blacklist=qcom_stats,thermal_generic_adc`: the zones appear only after a load by name |
 
 ## 2. Review

@@ -43,7 +43,7 @@ checks get a new rule and a test.
 **Secrets and private files**
 - Keys and tokens.
 - Media with metadata or room audio. Photos, recordings and captures stay out of git.
-- Binaries. Their sums are tracked instead.
+- Binaries. Their sums are tracked instead, except for backups: those stay local.
 - `private.md` and the local tool configuration.
 
 **Times of day**
@@ -53,7 +53,7 @@ checks get a new rule and a test.
 **Personal details**
 These get neutral wording (see the table below):
 - home and household details;
-- sleep and wake times, and whether someone is at the desk;
+- sleep and wake times;
 - purchase and account history;
 - signal notes that point at the home;
 - the phone's security posture.

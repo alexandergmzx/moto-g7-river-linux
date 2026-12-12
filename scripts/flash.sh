@@ -391,7 +391,7 @@ fi
 [[ $typed == "$codename" ]] || die "you typed '$typed', not '$codename'; nothing was written"
 
 log_line() { # <step number> <command> <result>
-  printf '%s plan=%s step=%s %s %s\n' "$(date -Iseconds)" "$plan_sha" "$1" "$2" "$3" >>"$log"
+  printf '%s t+%ss plan=%s step=%s %s %s\n' "$(date -u +%F)" "$SECONDS" "$plan_sha" "$1" "$2" "$3" >>"$log"
 }
 refuse() { # <step number> <command> <reason>
   log_line "$1" "$2" "REFUSED ($3)"

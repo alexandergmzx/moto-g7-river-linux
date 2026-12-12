@@ -69,7 +69,7 @@
 [    0.000000] CPU features: detected: ARM erratum 845719
 [    0.000000] alternatives: applying boot alternatives
 [    0.000000] Kernel command line: plymouth.ignore-serial-consoles pmos_boot_uuid=REDACTED-UUID pmos_root_uuid=REDACTED-UUID pmos_rootfsopts=defaults panic=10 pmos.debug-shell modprobe.blacklist=qcom_qg,leds_qcom_flash,himax_hx83112b,qcom_spmi_adc5,nvmem_qcom_spmi_sdam
-[ 0.000000] Unknown kernel command line parameters "pmos_boot_uuid=REDACTED pmos_root_uuid=REDACTED pmos_rootfsopts=defaults", will be passed to user space.
+[    0.000000] Unknown kernel command line parameters "pmos_boot_uuid=REDACTED-UUID pmos_root_uuid=REDACTED-UUID pmos_rootfsopts=defaults", will be passed to user space.
 [    0.000000] printk: log buffer data + meta data: 131072 + 458752 = 589824 bytes
 [    0.000000] Dentry cache hash table entries: 524288 (order: 10, 4194304 bytes, linear)
 [    0.000000] Inode-cache hash table entries: 262144 (order: 9, 2097152 bytes, linear)
@@ -276,8 +276,8 @@
 [    0.774085]   with environment:
 [    0.774090]     HOME=/
 [    0.774096]     TERM=linux
-[ 0.774101] pmos_boot_uuid=REDACTED
-[ 0.774107] pmos_root_uuid=REDACTED
+[    0.774101]     pmos_boot_uuid=REDACTED-UUID
+[    0.774107]     pmos_root_uuid=REDACTED-UUID
 [    0.774112]     pmos_rootfsopts=defaults
 [    0.778675] cpu cpu0: Failed to set OPP config
 [    0.781481] s3: Bringing 0uV into 984000-984000uV

@@ -9,7 +9,7 @@ Rule: [README.md](README.md) and the lab's safety rules. This sheet covers only 
 | Release | `7.1.3-river20-g052e7e822545` |
 | Boot image | `artifacts/river/river20/ramboot-7.1.3-river20-g052e7e822545.img`, SHA-256 `e92efa504dc5e148b497c432330b504659d81c7175f02d92fb23a7b009bd6139` |
 | Module archive | `artifacts/river/river20/modules-7.1.3-river20-g052e7e822545.tar`, SHA-256 `5456e2ca5657c5ae2440bfa18cebb49b4d90b038416cea3ad6ed1aee796ebd69` |
-| Branch | `river-test20` = river16 + Hikmah Gumelar's tissot v5 patch 1/7 ([patches](../../../src/patches/river-test20/)) |
+| Branch | `river-test20` = river16 + Hikmah Gumelar's tissot v5 patch 1/7 (patches: `src/patches/river-test20/`) |
 | Command line | `modprobe.blacklist=qcom_stats,ov12a10,s5k4h7yx,s5k5e9` |
 
 ## 2. What is new, and the review

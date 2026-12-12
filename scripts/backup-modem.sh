@@ -73,8 +73,10 @@ else
 fi
 [[ ${#parts[@]} -gt 0 ]] || die "no partitions to read"
 
-out="$root/backups/$codename/$(date -u +%Y%m%dT%H%MZ)-fetch"
+# date only (docs/privacy-policy.md); a second backup on the same day gets -2, -3...
+out="$root/backups/$codename/$(date -u +%Y-%m-%d)-fetch" n=1
 mkdir -p "$(dirname "$out")"
+while [[ -e $out ]]; do n=$((n + 1)); out="${out%-fetch*}-fetch-$n"; done
 mkdir "$out" || die "$out already exists"
 tmp="$out/.tmp"; mkdir "$tmp"
 trap 'rm -f "$tmp"/* 2>/dev/null; rmdir "$tmp" 2>/dev/null || true' EXIT

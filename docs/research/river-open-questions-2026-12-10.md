@@ -8,6 +8,7 @@ downstream kernel, the aboot backup) and then checked by a second pass that trie
 claim. Each section gives the report, then **what the check corrected**: read both. The phone was
 not contacted. Paths under `<SCRATCH>` were working copies and may be gone.
 
+## Charging without a charger driver, and the SMB5 series
 
 ### Report
 
@@ -107,6 +108,7 @@ Still unverified, as the report says: the PMI632 power-on float voltage and curr
 - First charger test, all RAM-boot: (1) register dump before loading; (2) module blacklisted on the command line and loaded by hand; (3) battery node at 4.40 V with charge current at or below 1.5 A, PC USB port so input stays at 500 mA; (4) immediately read back 0x1070 and require 0x50, 0x1061 at or below 0x1E, 0x1370 at 0x0A; if 0x1070 is above 0x50, unplug USB at once; (5) watch gauge voltage, current and temperature every few seconds and stop above 4.42 V, above 45 °C, or on health not Good; (6) stay present for the whole first charge, and do not leave it on the charger overnight until one full cycle to termination has been observed; (7) dump the registers again afterwards and after a reboot into the stock Nura kernel, since the settings may persist.
 - Keep the existing rule: PR #239's PMI632 entry stays off river.
 
+## State of charge in the QGauge v1 driver
 
 ### Report
 
@@ -254,6 +256,7 @@ Not checked by me: lore search (not attempted), and any hardware behaviour. The 
 - Add power-supplies to river's qgauge node in the local dts once the SMB5 charger node is in place, so status reflects the charger.
 - Record in devices/river/worklist.md that v1 capacity is OCV-only and frozen while awake, and that v2 was still not posted on 2026-12-10. Any Tested-by or report text for the kernel list stays Alexander's own writing with disclosure.
 
+## Touch and panel power ordering, suspend messages, double Power press
 
 ### Report
 
@@ -361,6 +364,7 @@ Nothing here is safety-relevant for battery or bootloader, and nothing is meant 
 - Correct two repo notes, for Alexander to decide: docs/upstream/msm8953-mainline.md:33 (the `panel` property appears allowed via touchscreen.yaml), and any note that assumes mdp5 (the kernel binds msm_dpu).
 - Nothing here may be drafted for submission: Nura and msm8953-mainline refuse AI-assisted contributions, so these stay private research notes.
 
+## Reboot reasons and reaching lk2nd without keys
 
 ### Report
 

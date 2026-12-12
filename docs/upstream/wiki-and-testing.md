@@ -1,7 +1,7 @@
 # v26.12 test report and the Nura wiki
 
 The most time-sensitive item: Nura v26.12 testing ends **2026-12-13**. Checked
-2026-12-10 (UTC).
+2026-12-10.
 
 **AI policy:** issue comments fall under Nura's AI policy; the wiki rules add "avoiding:
 AI/LLMs assisted writing"

@@ -9,7 +9,7 @@ Rule: [README.md](README.md) and the lab's safety rules. This sheet covers only 
 | Release | `7.1.3-river25-gb5282a86fb8b` |
 | Boot image | `artifacts/river/river25/ramboot-7.1.3-river25-gb5282a86fb8b.img`, SHA-256 `aff794e96b681c4e2e7736e29d1638a718e1c3170fc2ff0e6dc3811e487d6f85` |
 | Module archive | `artifacts/river/river25/modules-7.1.3-river25-gb5282a86fb8b.tar`, SHA-256 `56a0ec1c0c201b004840c736bea38709a4c9a76991e1d68f3bec3e1c618fc3ef` |
-| Branch | `river-test25` = river21b + 8 commits ([patches](../../../src/patches/river-test25/)): river22's four mic commits, river23's two amplifier commits, the river24 bias test switches, and the new MCLK2 commit |
+| Branch | `river-test25` = river21b + 8 commits (patches: `src/patches/river-test25/`): river22's four mic commits, river23's two amplifier commits, the river24 bias test switches, and the new MCLK2 commit |
 | Command line | `modprobe.blacklist=qcom_stats,snd_soc_cs35l41_i2c` (as river23): the sound card appears only after the amplifier driver is loaded by hand |
 | Test files | `artifacts/river/river25/test-files/r25-mics.sh` (capture only, nothing played) and `r22-analyse.py` (desktop) |
 

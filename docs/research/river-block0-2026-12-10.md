@@ -71,10 +71,10 @@ modules: 101 copied for 99 names"
 All three warnings are in files I did not touch; the pmic-sec-write ones also appear in the river7 and river8 build logs. None come from the new or changed files.
 
 3. Boot image: `scripts/river-ramboot-image.sh --build out-river9/build --modules out-river9/modstage --initramfs initramfs-phone --cmdline "<same cmdline as build-test-kernel.sh>" --out out-river9/img-manual --extra "<same as build-test-kernel.sh>" --blacklist "<15 modules>"`. Last lines:
-"kernel  7.1.3-river9-g05910d14dcb7
+"kernel 7.1.3-river9-g05910d14dcb7
 … panic=10 modprobe.blacklist=qcom_stats,qcom_q6v5_pas,slim_qcom_ngd_ctrl,slim_laddr_test,slimbus,madera,madera_spi,irq_madera,pinctrl_madera,snd_soc_madera,snd_soc_wm_adsp,cs_dsp,snd_soc_cs47l35,snd_soc_madera_slimbus,snd_soc_river_madera
-image   …/out-river9/img-manual/ramboot-7.1.3-river9-g05910d14dcb7.img
-sha256  3caf577222d60c50e3fdeba03739dc0e0430960a328e7c8813ad2aea5a68c3bb"
+image …/out-river9/img-manual/ramboot-7.1.3-river9-g05910d14dcb7.img
+sha256 3caf577222d60c50e3fdeba03739dc0e0430960a328e7c8813ad2aea5a68c3bb"
 
 4. modules.dep:
 - snd-soc-cs47l35.ko depends on snd-soc-madera-slimbus, snd-soc-madera, snd-soc-wm-adsp, cs_dsp and slimbus.
@@ -216,10 +216,10 @@ W=1 directory build:
 - olddefconfig kept all four =m, with V4L2_CCI_I2C=m, VIDEO_QCOM_CAMSS=m and I2C_QCOM_CCI=m. modules_prepare finished with rc=0.
 - First W=1 build of the four objects failed (rc=2): "ov12a10.c:619:19: error: incompatible function pointer types ... const struct v4l2_subdev_client_info *" (and the same at 620). Fixed in 5cbf85a68252; ov12a10.o then built with rc=0.
 - Final W=1 build of drivers/media/i2c/ (four new objects removed first so they recompile), rc=0. The only warnings are in new code. Output:
-  CC [M]  drivers/media/i2c/lc898217xc.o
-  CC [M]  drivers/media/i2c/ov12a10.o
-  CC [M]  drivers/media/i2c/s5k4h7yx.o
-  CC [M]  drivers/media/i2c/s5k5e9.o
+  CC [M] drivers/media/i2c/lc898217xc.o
+  CC [M] drivers/media/i2c/ov12a10.o
+  CC [M] drivers/media/i2c/s5k4h7yx.o
+  CC [M] drivers/media/i2c/s5k5e9.o
   drivers/media/i2c/s5k5e9.c:432:29: warning: variable 'format' set but not used [-Wunused-but-set-variable]
   Warning: .../s5k4h7yx.c:143 struct member 'regmap' not described in 's5k4h7yx'
   These two were left alone: they do not stop the build.
@@ -227,8 +227,8 @@ W=1 directory build:
 Full build (build-test-kernel.sh, no W=1), with the same four symbols at -m, rc=0. Its only warnings are in qcom-smbchg.c:1126 and pmic-sec-write.c:30/64, not in camera code. Last lines:
   release 7.1.3-rivercam0-g5cbf85a68252
   modules: 101 copied for 99 names
-  image   .../full/img/ramboot-7.1.3-rivercam0-g5cbf85a68252.img
-  sha256  37b39acd14f08ef53cd71ab3d3e33e929530276104e4728743629d75be4282d7
+  image .../full/img/ramboot-7.1.3-rivercam0-g5cbf85a68252.img
+  sha256 37b39acd14f08ef53cd71ab3d3e33e929530276104e4728743629d75be4282d7
   rc=0
 The four .ko files are in full/modstage/lib/modules/7.1.3-rivercam0-g5cbf85a68252/kernel/drivers/media/i2c/.
 
@@ -507,9 +507,9 @@ Commits:
 ### Build evidence
 
 Quick W=1 checks (O=\<SCRATCH>/haptics/qb, CONFIG_INPUT_AW8695=m, after modules_prepare):
-- `make W=1 drivers/input/misc/aw8695.o` ended with '  CC [M]  drivers/input/misc/aw8695.o' and no warnings.
+- `make W=1 drivers/input/misc/aw8695.o` ended with ' CC [M] drivers/input/misc/aw8695.o' and no warnings.
 - `make W=1 drivers/input/misc/` returned rc=0 with 0 compiler 'warning:' lines. The only W=1 messages were two kernel-doc notes in the existing qcom-spmi-haptics.c (lines 195 and 696).
-- `make W=1 qcom/sdm632-motorola-river.dtb` printed only '  DTC     arch/arm64/boot/dts/qcom/sdm632-motorola-river.dtb' and returned rc=0. Decompiling the dtb shows haptics@5b with compatible "awinic,aw8691", reg 0x5b, interrupts-extended <pm8953_gpios 5 2>, reset-gpios <pmi632_gpios 8 1>, and no haptics-reset-release state.
+- `make W=1 qcom/sdm632-motorola-river.dtb` printed only ' DTC arch/arm64/boot/dts/qcom/sdm632-motorola-river.dtb' and returned rc=0. Decompiling the dtb shows haptics@5b with compatible "awinic,aw8691", reg 0x5b, interrupts-extended <pm8953_gpios 5 2>, reset-gpios <pmi632_gpios 8 1>, and no haptics-reset-release state.
 - dt_binding_check / dtbs_check were not run: dtschema (dt-validate) is not installed.
 
 Full build: `build-test-kernel.sh <worktree> -river10 <SCRATCH>/out-river10 -m INPUT_AW8695`. Last lines of run.log:
@@ -520,7 +520,7 @@ The three warnings are in existing files; build.log has no aw8695 warnings (only
 
 Boot image: `scripts/river-ramboot-image.sh` with the same arguments as the build script but `--blacklist "qcom_stats,aw8695"`. Last lines:
 'cmdline ... panic=10 modprobe.blacklist=qcom_stats,aw8695'
-'sha256  f2e05c2441c0635ff72c33402c4c7b3490cb4c6a3723bdbf33caeca247c0588c  .../img-haptics/ramboot-7.1.3-river10-gcf72afe40b39.img'
+'sha256 f2e05c2441c0635ff72c33402c4c7b3490cb4c6a3723bdbf33caeca247c0588c .../img-haptics/ramboot-7.1.3-river10-gcf72afe40b39.img'
 
 ### What it does to the hardware
 

@@ -11,7 +11,7 @@ system, and the kernel is not made the daily one (that is decision G3, asked sep
 | Release | `7.1.3-river26-g66ebb339eb28` |
 | Boot image | `artifacts/river/river26/ramboot-7.1.3-river26-g66ebb339eb28.img`, SHA-256 `6c2530790d2bf65f85f6294f5f17e5f4a4a73e906c1109b578250c7c3e354a59` |
 | Module archive | `artifacts/river/river26/modules-7.1.3-river26-g66ebb339eb28.tar`, SHA-256 `39a7510b0a9fd02ed4969ecff3ba67172d7ec9912f37f121fd2327221a656e8d` |
-| Branch | `river-test26` = river21b + 7 commits ([patches](../../../src/patches/river-test26/)): river22's four mic commits (fixed bias routes, input gain caps), river23's two amplifier commits (written caps), river25's MCLK2 commit. No test switches |
+| Branch | `river-test26` = river21b + 7 commits (patches: `src/patches/river-test26/`): river22's four mic commits (fixed bias routes, input gain caps), river23's two amplifier commits (written caps), river25's MCLK2 commit. No test switches |
 | Command line | only `qcom_stats` blacklisted: **the amplifier driver and the sound card load by themselves at boot**, with PipeWire running (new) |
 | Profile under test | `devices/river/fixes/ucm-drafts/mics-v2/`: `HiFi.conf` SHA-256 `04baac49a5ddfb805d0aacdd86537e3998f711212b0939a3fc139c5db03b9075` (headphones unchanged; Mic = bottom, Mic2 = top, Mic3 = back; PGA 12; the amplifier feeds pinned to None) |
 | Test files | `artifacts/river/river26/test-files/r26-test.sh` (reads and capture only), `r22-analyse.py` (desktop) |

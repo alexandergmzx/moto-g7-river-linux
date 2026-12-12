@@ -11,7 +11,7 @@ measuring path.
 | Release | `7.1.3-river31-g591f6732f6be` |
 | Boot image | `artifacts/river/river31/ramboot-7.1.3-river31-g591f6732f6be.img`, SHA-256 `18a198262e6746749e4cd2b7fe5419dedaacc7dbc0920ff69d8f7e47f0786c9c` |
 | Module archive | `artifacts/river/river31/modules-7.1.3-river31-g591f6732f6be.tar`, SHA-256 `73bca8b20114f0ef0911ff57438922e3ca1b1446fc43173d4c6bd1a7424d30bd` |
-| Branch | `river-test31` = river30 + 4 commits ([patches](../../../src/patches/river-test31/)): q6afe internal FM ports and the BT/FM config parameter (0x10211, 48 kHz stereo 16 bit), the INT_FM_TX capture DAI, INTERNAL_FM_TX in the q6routing capture mixers, an INT_FM_TX back-end link in river's card (dummy codec; SLIMbus links, amp link, caps and components unchanged) |
+| Branch | `river-test31` = river30 + 4 commits (patches: `src/patches/river-test31/`): q6afe internal FM ports and the BT/FM config parameter (0x10211, 48 kHz stereo 16 bit), the INT_FM_TX capture DAI, INTERNAL_FM_TX in the q6routing capture mixers, an INT_FM_TX back-end link in river's card (dummy codec; SLIMbus links, amp link, caps and components unchanged) |
 | Config / command line | identical to river30 |
 
 ## 2. Reviews (code + hardware safety, each verified by a second reader)

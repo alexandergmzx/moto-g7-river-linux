@@ -75,6 +75,7 @@ Each phase ends at a gate; Phase 2 is the contribution, and Phases 3 and 4 depen
 
 **Lesson (2026-12-11):** for any new phone, capture stock Android's ground truth *before* unlocking and installing Linux: a recording from each microphone, and the vendor's register values and settings for every feature ([guides/new-phone-before-linux.md](guides/new-phone-before-linux.md)). River skipped it; its microphones were found silent on Linux with no proof they ever worked, and the capture later needed a wipe of Nura and a stock re-flash.
 
+Run every check on stock Android before unlocking: a fault found later cannot be told apart from a Linux problem.
 
 - [x] Model is XT1962-4 with 4 GB RAM and 64 GB storage (Settings > About phone)
 - [ ] Touch responds across the whole replaced screen, edges and corners included (touch worked on stock Android; edges and corners not recorded)

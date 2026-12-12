@@ -10,7 +10,7 @@ the desk, under the overnight plan Alexander approved.
 | Release | `7.1.3-river27-g15d1ff774576` |
 | Boot image | `artifacts/river/river27/ramboot-7.1.3-river27-g15d1ff774576.img`, SHA-256 `942d495aa83f29abff51bd710d4625948604cebfd0e92e5880c89b6aa5bad264` |
 | Module archive | `artifacts/river/river27/modules-7.1.3-river27-g15d1ff774576.tar`, SHA-256 `791870bdfbac480b86e37899810c68c3234747561ecd83a19c4a36cf1e0016be` |
-| Branch | `river-test27` = river26 + 8 commits ([patches](../../../src/patches/river-test27/)): earpiece cap, AW8691 vibration (driver never reads 0x02), MMC5603 compass |
+| Branch | `river-test27` = river26 + 8 commits (patches: `src/patches/river-test27/`): earpiece cap, AW8691 vibration (driver never reads 0x02), MMC5603 compass |
 | Command line | `modprobe.blacklist=qcom_stats,aw8695,i2c_gpio,mmc5633`: the three new drivers load only by name |
 | Test files | `artifacts/river/river27/test-files/ep-selftest.sh`, `cmp-canary.sh`, `spk-997-m20-2s.wav`, `tone-ana.py` |
 

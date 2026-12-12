@@ -93,8 +93,11 @@ def main():
             print(f"  {n:14} {d:12} {s:>12}")
         return
 
-    stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%MZ")
-    out_dir = os.path.join(REPO, "backups", a.codename, f"{stamp}-debugshell")
+    stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")  # date only
+    out_dir, n = os.path.join(REPO, "backups", a.codename, f"{stamp}-debugshell"), 1
+    while os.path.exists(out_dir):
+        n += 1
+        out_dir = os.path.join(REPO, "backups", a.codename, f"{stamp}-debugshell-{n}")
     os.makedirs(out_dir)  # fails if it exists: never reuse a folder
     with open(os.path.join(out_dir, "partitions.txt"), "w") as fp:
         for n, (d, s) in sorted(parts.items()):

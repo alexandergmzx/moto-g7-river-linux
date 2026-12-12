@@ -9,7 +9,7 @@ Rule: [README.md](README.md) and the lab's safety rules. This sheet covers only 
 | Release | `7.1.3-river21b-ge81dce618190` |
 | Boot image | `artifacts/river/river21b/ramboot-7.1.3-river21b-ge81dce618190.img`, SHA-256 `fa36bde4bdb154ca4a4ce97598fde380ee3e27db3a77ac94cdc989de3c21adb5` |
 | Module archive | `artifacts/river/river21b/modules-7.1.3-river21b-ge81dce618190.tar`, SHA-256 `01ce504aac131a19eff0ea6ef2f96b98c2fe862691b7ff6418f13909e2284f7b` |
-| Branch | `river-test21b` = river-custom + 32 commits ([patches](../../../src/patches/river-test21b/)) |
+| Branch | `river-test21b` = river-custom + 32 commits (patches: `src/patches/river-test21b/`) |
 | Command line | the phone's own + `panic=10 modprobe.blacklist=qcom_stats`: **nothing new is blacklisted** |
 
 ## 2. What is new, and the review

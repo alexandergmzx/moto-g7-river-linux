@@ -9,7 +9,7 @@ Rule: [README.md](README.md) and the lab's safety rules. This sheet covers only 
 | Release | `7.1.3-river23-g61ddbf8b8efc` |
 | Boot image | `artifacts/river/river23/ramboot-7.1.3-river23-g61ddbf8b8efc.img`, SHA-256 `c671bcefc99970837cd84fa2bd8b179b415ed2f520badceb6e466b7017345250` |
 | Module archive | `artifacts/river/river23/modules-7.1.3-river23-g61ddbf8b8efc.tar`, SHA-256 `43d94c3ace251e0afa68fda7b17ee5806691e47c61939afa85d4f98bad94b9d4` |
-| Branch | `river-test23` = river21b + 2 commits ([patches](../../../src/patches/river-test23/)) |
+| Branch | `river-test23` = river21b + 2 commits (patches: `src/patches/river-test23/`) |
 | Command line | `modprobe.blacklist=qcom_stats,snd_soc_cs35l41_i2c`: the amplifier driver never loads by itself |
 
 ## 2. What is new, and the review

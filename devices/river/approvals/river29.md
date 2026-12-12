@@ -9,7 +9,7 @@ Rule: [README.md](README.md) and the lab's safety rules. Night of 2026-12-12.
 | Release | `7.1.3-river29-g8437cb0261ec` |
 | Boot image | `artifacts/river/river29/ramboot-7.1.3-river29-g8437cb0261ec.img`, SHA-256 `9f080f0466d8d49574bb12577a312cec8e5fcce6451f9f10c81b5b7fcba00085` |
 | Module archive | `artifacts/river/river29/modules-7.1.3-river29-g8437cb0261ec.tar`, SHA-256 `7cdbb17a3ae468b4ed88e0c5ea070d6d3b63381e2fac1c48c052bd6f00ed3255` |
-| Branch | `river-test29` = river26 + 12 commits ([patches](../../../src/patches/river-test29/)): earpiece cap, AW8691 vibration, MMC5603 compass, TMD3702 light/proximity, board thermistors |
+| Branch | `river-test29` = river26 + 12 commits (patches: `src/patches/river-test29/`): earpiece cap, AW8691 vibration, MMC5603 compass, TMD3702 light/proximity, board thermistors |
 | Command line | only `qcom_stats` blacklisted: the new drivers load by themselves at boot |
 
 ## 2. Reviews

@@ -9,7 +9,7 @@ Rule: [README.md](README.md) and the lab's safety rules. This sheet covers only 
 | Release | `7.1.3-river19-g60fe411ffedf` |
 | Boot image | `artifacts/river/river19/ramboot-7.1.3-river19-g60fe411ffedf.img`, SHA-256 `e8ca03ec0abceea839e9a7c71e2c50b918c65f346f78d0d86d8a6e23551afc58` |
 | Module archive | `artifacts/river/river19/modules-7.1.3-river19-g60fe411ffedf.tar`, SHA-256 `1c4b1f74c032f6b469b0d5d433f47b668a044eb355f86d27ed39a11765dd4622` |
-| Branch | `river-test19` = river18 + 1 commit ([patches](../../../src/patches/river-test19/)) |
+| Branch | `river-test19` = river18 + 1 commit (patches: `src/patches/river-test19/`) |
 | Command line | `modprobe.blacklist=qcom_stats,spi_gpio,st_lsm6dsx,st_lsm6dsx_spi,st_lsm6dsx_i2c` |
 
 ## 2. What is new, and the review

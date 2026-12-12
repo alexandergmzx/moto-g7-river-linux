@@ -62,20 +62,20 @@ Environment: export PATH=/usr/bin:$PATH; config = src/config-7.1.3-msm8953 + scr
 
 1. modules_prepare: rc=0 (prep.log), last lines:
   OBJCOPY arch/arm64/kernel/vdso32/vdso.so
-  LDS     scripts/module.lds
+  LDS scripts/module.lds
 
 2. After the 7 backports + v4 2/2 (before local commits): `make ARCH=arm64 LLVM=1 O=$B W=1 drivers/power/supply/` rc=0 (build1.log). "CC [M] drivers/power/supply/qcom_smbx.o" with no diagnostic. The only compiler warning in the directory is the pre-existing qcom-smbchg.c:1126 -Wuninitialized (already in Nura's tree per the test-kernel log) plus kernel-doc notes for that same file. Last lines:
-  AR      drivers/power/supply/built-in.a
+  AR drivers/power/supply/built-in.a
   make[1]: Leaving directory '.../charger/build'
 
 3. Final committed tree (HEAD bf3d7e3b4779), qcom_smbx.c and power_supply_core.c touched to force a rebuild: same command, rc=0 (build3.log), complete compiler output:
-  CC      drivers/power/supply/power_supply_core.o
-  CC [M]  drivers/power/supply/qcom_smbx.o
-  AR      drivers/power/supply/built-in.a
+  CC drivers/power/supply/power_supply_core.o
+  CC [M] drivers/power/supply/qcom_smbx.o
+  AR drivers/power/supply/built-in.a
 No warning, no error.
 
 4. dtb: `make ARCH=arm64 LLVM=1 O=$B W=1 qcom/sdm632-motorola-river.dtb` rc=0 (dtb.log), complete output:
-  DTC     arch/arm64/boot/dts/qcom/sdm632-motorola-river.dtb
+  DTC arch/arm64/boot/dts/qcom/sdm632-motorola-river.dtb
 No warning.
 
 5. checkpatch on the local driver diff: 0 errors, 1 warning (binding and driver in one patch; intended for a local commit).
@@ -371,9 +371,9 @@ Run by me in a fresh build dir \<SCRATCH>/sleep/build2 (PATH=/usr/bin first, .co
 
 Last lines of \<SCRATCH>/sleep/build2-dtb.log:
 ```
-  HOSTLD  scripts/dtc/fdtoverlay
-  UPD     include/config/kernel.release
-  DTC     arch/arm64/boot/dts/qcom/sdm632-motorola-river.dtb
+  HOSTLD scripts/dtc/fdtoverlay
+  UPD include/config/kernel.release
+  DTC arch/arm64/boot/dts/qcom/sdm632-motorola-river.dtb
 make[1]: Leaving directory '<SCRATCH>/sleep/build2'
 ```
 
@@ -590,20 +590,20 @@ The builds ran on the working tree before the two commits were made; the tree wa
 1. `modules_prepare`: rc 0. Last lines of \<SCRATCH>/touch/prepare.log:
 ```
   OBJCOPY arch/arm64/kernel/vdso32/vdso.so
-  LDS     scripts/module.lds
+  LDS scripts/module.lds
 ```
 
 2. `make ... W=1 drivers/input/touchscreen/`: rc 0. A grep of \<SCRATCH>/touch/touch-build.log for "warn", "error" or "himax" matches only the compile line. Last lines:
 ```
-  CC [M]  drivers/input/touchscreen/s6sy761.o
-  CC [M]  drivers/input/touchscreen/himax_hx83112b.o
-  LD [M]  drivers/input/touchscreen/goodix_ts.o
+  CC [M] drivers/input/touchscreen/s6sy761.o
+  CC [M] drivers/input/touchscreen/himax_hx83112b.o
+  LD [M] drivers/input/touchscreen/goodix_ts.o
 ```
 This is a directory build: it produces himax_hx83112b.o, not a .ko. modpost and the final module link were not run. `llvm-nm -u` on the object lists `devm_drm_panel_add_follower` and `drm_is_panel_follower` as undefined; both are exported by drm_panel.c (:573, :690 region), which is built in here.
 
 3. `make ... W=1 qcom/sdm632-motorola-river.dtb`: rc 0, no warnings. Whole output (\<SCRATCH>/touch/dtb-build.log):
 ```
-  DTC     arch/arm64/boot/dts/qcom/sdm632-motorola-river.dtb
+  DTC arch/arm64/boot/dts/qcom/sdm632-motorola-river.dtb
 ```
 
 `scripts/checkpatch.pl --strict -g river-custom..HEAD`: 0 warnings, 0 checks; the only error on each commit is the missing Signed-off-by, which is intended for local test commits.
@@ -611,8 +611,8 @@ This is a directory build: it produces himax_hx83112b.o, not a .ko. modpost and 
 Not run: a full kernel build, `modules` / modpost, `dt_binding_check` / `dtbs_check`.
 
 Patches (SHA-256):
-- becf40d39ce8c2362712557dff4c74d80411927801a14aae47497ecb84ab053c  \<SCRATCH>/touch/patches/0001-LOCAL-TEST-ONLY-Input-himax_hx83112b-follow-the-pane.patch
-- 9d2e4d7dc4ead0bf463f3b33d3b2c089c262a8d8918784387e2bb8ae1609453f  \<SCRATCH>/touch/patches/0002-LOCAL-TEST-ONLY-river-let-the-HX83112A-touch-follow-.patch
+- becf40d39ce8c2362712557dff4c74d80411927801a14aae47497ecb84ab053c \<SCRATCH>/touch/patches/0001-LOCAL-TEST-ONLY-Input-himax_hx83112b-follow-the-pane.patch
+- 9d2e4d7dc4ead0bf463f3b33d3b2c089c262a8d8918784387e2bb8ae1609453f \<SCRATCH>/touch/patches/0002-LOCAL-TEST-ONLY-river-let-the-HX83112A-touch-follow-.patch
 
 ### Hardware accesses the code performs
 
@@ -791,11 +791,11 @@ Ran, on the content that was then committed unchanged (Ubuntu clang 18.1.3, PATH
 1. .config = src/config-7.1.3-msm8953 + `scripts/config -m BATTERY_QCOM_QG`, then `make ARCH=arm64 LLVM=1 O=<SCRATCH>/gauge/kb olddefconfig` and `modules_prepare`. Result: CONFIG_BATTERY_QCOM_QG=m. Log: \<SCRATCH>/gauge/kb-prep.log.
 2. `make ARCH=arm64 LLVM=1 O=.../kb -j W=1 drivers/power/supply/` returned rc=0. Log: \<SCRATCH>/gauge/kb-ps.log.
 
-Line 33 of that log is `CC [M]  drivers/power/supply/qcom_qg.o`; no warning or error in the log names qcom_qg.c. The only compiler warning is qcom-smbchg.c:1126 (-Wuninitialized), plus kernel-doc warnings for pmi8994_fg.c and qcom-smbchg.c; none of those files is touched by this commit. Last lines of the log:
+Line 33 of that log is `CC [M] drivers/power/supply/qcom_qg.o`; no warning or error in the log names qcom_qg.c. The only compiler warning is qcom-smbchg.c:1126 (-Wuninitialized), plus kernel-doc warnings for pmi8994_fg.c and qcom-smbchg.c; none of those files is touched by this commit. Last lines of the log:
 ```
 Warning: .../drivers/power/supply/qcom-smbchg.c:1455 This comment starts with '/**', but isn't a kernel-doc comment. ...
 static int smbchg_init(struct smbchg_chip *chip)
-  AR      drivers/power/supply/built-in.a
+  AR drivers/power/supply/built-in.a
 make[1]: Leaving directory '<SCRATCH>/gauge/kb'
 ```
 Object: \<SCRATCH>/gauge/kb/drivers/power/supply/qcom_qg.o (260896 bytes).

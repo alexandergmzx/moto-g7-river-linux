@@ -9,7 +9,7 @@ Rule: [README.md](README.md) and the lab's safety rules. Prepared during the nig
 | Release | `7.1.3-river28-g15ce4e2f4917` |
 | Boot image | `artifacts/river/river28/ramboot-7.1.3-river28-g15ce4e2f4917.img`, SHA-256 `5f3c2d4d637e6bbb52cf720011edf3fc4926e126cfc55ff721fd6d97b21d239e` |
 | Module archive | `artifacts/river/river28/modules-7.1.3-river28-g15ce4e2f4917.tar`, SHA-256 `521df6f07053b7f306a2cb85ed6e0e9614367c8a03cc2021e8494f21154435f2` |
-| Branch | `river-light` (= river27 + 2 commits, [patches](../../../src/patches/river-test28/)): a new polled IIO driver for the ams TMD3702, written from its datasheet (probe writes nothing unless the ID is 0x10; CFG1 bit 5 set so the VCSEL is not driven at double current; the chip sleeps between reads), and its node at 0x49 on the compass's bit-banged I2C |
+| Branch | `river-light` (= river27 + 2 commits, patches: `src/patches/river-test28/`): a new polled IIO driver for the ams TMD3702, written from its datasheet (probe writes nothing unless the ID is 0x10; CFG1 bit 5 set so the VCSEL is not driven at double current; the chip sleeps between reads), and its node at 0x49 on the compass's bit-banged I2C |
 | Command line | `modprobe.blacklist=qcom_stats,aw8695,i2c_gpio,mmc5633,tmd3702` |
 | Test file | `artifacts/river/river28/test-files/lt-test.sh` (sum in `artifacts/SHA256SUMS`) |
 

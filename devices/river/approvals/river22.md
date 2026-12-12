@@ -9,7 +9,7 @@ Rule: [README.md](README.md) and the lab's safety rules. This sheet covers only 
 | Release | `7.1.3-river22-g9a6f2bdea648` |
 | Boot image | `artifacts/river/river22/ramboot-7.1.3-river22-g9a6f2bdea648.img`, SHA-256 `08adc9f0556c97d2f7936325b0291aa18607fbb150d7c2492a5e451388c789c7` |
 | Module archive | `artifacts/river/river22/modules-7.1.3-river22-g9a6f2bdea648.tar`, SHA-256 `d324774ef7bebdef9c41552d01d351b7b32c0d5e87c6c8e724c02f2d47c780af` |
-| Branch | `river-test22` = river21b + 4 commits ([patches](../../../src/patches/river-test22/)) |
+| Branch | `river-test22` = river21b + 4 commits (patches: `src/patches/river-test22/`) |
 | Command line | as river21b: only `qcom_stats` blacklisted; everything autoloads |
 | Test files | `artifacts/river/river22/test-files/r22-mics.sh` (capture only) and `r22-analyse.py` (desktop); UCM draft `devices/river/fixes/ucm-drafts/mics/` |
 

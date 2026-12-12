@@ -68,7 +68,7 @@
 [    0.000000] CPU features: detected: Kernel page table isolation (KPTI)
 [    0.000000] CPU features: detected: ARM erratum 845719
 [    0.000000] alternatives: applying boot alternatives
-[ 0.000000] Kernel command line: quiet splash plymouth.ignore-serial-consoles plymouth.prefer-fbcon loglevel=2 pmos_boot_uuid=REDACTED pmos_root_uuid=REDACTED pmos_rootfsopts=defaults
+[    0.000000] Kernel command line: quiet splash plymouth.ignore-serial-consoles plymouth.prefer-fbcon loglevel=2 pmos_boot_uuid=REDACTED-UUID pmos_root_uuid=REDACTED-UUID pmos_rootfsopts=defaults
 [    0.000000] Unknown kernel command line parameters "splash pmos_boot_uuid=REDACTED-UUID pmos_root_uuid=REDACTED-UUID pmos_rootfsopts=defaults", will be passed to user space.
 [    0.000000] printk: log buffer data + meta data: 131072 + 458752 = 589824 bytes
 [    0.000000] Dentry cache hash table entries: 524288 (order: 10, 4194304 bytes, linear)
@@ -277,8 +277,8 @@
 [    0.566341]   with environment:
 [    0.566347]     HOME=/
 [    0.566352]     TERM=linux
-[ 0.566357] pmos_boot_uuid=REDACTED
-[ 0.566362] pmos_root_uuid=REDACTED
+[    0.566357]     pmos_boot_uuid=REDACTED-UUID
+[    0.566362]     pmos_root_uuid=REDACTED-UUID
 [    0.566367]     pmos_rootfsopts=defaults
 [    0.569419] cpu cpu0: Failed to set OPP config
 [    0.572370] s3: Bringing 0uV into 984000-984000uV
@@ -401,7 +401,7 @@
 [    7.176382] systemd[1]: Created slice User and Session Slice.
 [    7.176585] systemd[1]: Started Forward Password Requests to Wall Directory Watch.
 [    7.176959] systemd[1]: Set up automount Arbitrary Executable File Formats File System Automount Point.
-[ 7.177027] systemd[1]: Expecting device /dev/disk/by-uuid/REDACTED...
+[    7.177027] systemd[1]: Expecting device /dev/disk/by-uuid/REDACTED-UUID...
 [    7.177071] systemd[1]: Reached target Local dm-clone Devices.
 [    7.177130] systemd[1]: Reached target Login Prompts.
 [    7.177178] systemd[1]: Reached target Image Downloads.
@@ -481,7 +481,7 @@
 [    7.412296] systemd[1]: Finished Load Kernel Modules.
 [    7.414115] systemd[1]: Finished Load udev Rules from Credentials.
 [    7.417340] systemd[1]: Finished Virtual Console Setup.
-[ 7.418750] EXT4-fs (loop0p2): re-mounted REDACTED.
+[    7.418750] EXT4-fs (loop0p2): re-mounted REDACTED-UUID.
 [    7.421829] systemd[1]: Finished Remount Root and Kernel File Systems.
 [    7.425859] systemd[1]: Mounting FUSE Control File System...
 [    7.426428] systemd[1]: Rebuild Hardware Database skipped, unmet condition check ConditionNeedsUpdate=/etc
@@ -570,7 +570,7 @@
 Dec 06 t-47m16s qcom-msm8953 systemd[1]: Started QRTR TFTP service.
 Dec 06 t-47m16s qcom-msm8953 systemd[1]: Started Qualcomm remotefs service.
 Dec 06 t-47m16s qcom-msm8953 systemd[1]: Starting Network Manager...
-Dec 06 t+0m00s qcom-msm8953 NetworkManager[2085]: <info> [t+0m00s] NetworkManager (version 1.58.0) is starting... (boot:REDACTED-UUID)
+Dec 06 t-47m16s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m00s] NetworkManager (version 1.58.0) is starting... (boot:REDACTED-UUID)
 Dec 06 t-47m16s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m00s] Read config: /etc/NetworkManager/NetworkManager.conf, /usr/lib/NetworkManager/conf.d/{50-connectivity.conf,50-dns.conf,50-hostname-mode.conf,50-nftables.conf,50-random-mac.conf,50-wwan-policy.conf}
 Dec 06 t-47m15s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m00s] manager[0xffffbdc72760]: monitoring kernel firmware directory '/lib/firmware'.
 Dec 06 t-47m15s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m00s] hostname: hostname: using hostnamed
@@ -592,7 +592,7 @@ Dec 06 t-47m15s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m00s] dhcp: init:
 Dec 06 t-47m15s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m00s] manager: (lo): new Loopback device (/org/freedesktop/NetworkManager/Devices/1)
 Dec 06 t-47m15s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m00s] device (lo): state change: unmanaged -> unavailable (reason 'connection-assumed', managed-type: 'external')
 Dec 06 t-47m15s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m00s] device (lo): state change: unavailable -> disconnected (reason 'connection-assumed', managed-type: 'external')
-Dec 06 t+0m01s qcom-msm8953 NetworkManager[2085]: <info> [t+0m00s] device (lo): Activation: starting connection 'lo' (REDACTED-UUID)
+Dec 06 t-47m15s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m00s] device (lo): Activation: starting connection 'lo' (REDACTED-UUID)
 Dec 06 t-47m15s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m00s] manager: (ipa_lan0): new Generic device (/org/freedesktop/NetworkManager/Devices/2)
 Dec 06 t-47m15s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m00s] device (usb0): carrier: link connected
 Dec 06 t-47m15s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m00s] manager: (usb0): new Ethernet device (/org/freedesktop/NetworkManager/Devices/3)
@@ -617,12 +617,12 @@ Dec 06 t-47m11s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m04s] device (wla
 Dec 06 t-47m11s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m04s] manager: (wlan0): new 802.11 Wi-Fi device (/org/freedesktop/NetworkManager/Devices/4)
 Dec 06 t-47m11s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m04s] rfkill1: found Wi-Fi radio killswitch (at /sys/devices/platform/soc@0/a204000.remoteproc/remoteproc/remoteproc0/remoteproc0:smd-edge/remoteproc0:smd-edge.WCNSS_CTRL.-1.-1/a204000.remoteproc:smd-edge:wcnss:wifi/ieee80211/phy0/rfkill1) (driver wcn36xx)
 Dec 06 t-47m11s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m04s] device (wlan0): state change: unmanaged -> unavailable (reason 'managed', managed-type: 'external')
-Dec 06 t-46m41s qcom-msm8953 systemd[1]: Starting Modem Manager...
+Dec 06 t-47m09s qcom-msm8953 systemd[1]: Starting Modem Manager...
 Dec 06 t-47m09s qcom-msm8953 [2464]: <msg> ModemManager (version 1.25.95) starting in system bus...
-Dec 06 t-46m41s qcom-msm8953 systemd[1]: Started Modem Manager.
+Dec 06 t-47m09s qcom-msm8953 systemd[1]: Started Modem Manager.
 Dec 06 t-47m07s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m08s] device (wlan0): set-hw-addr: set MAC address to <MAC> (scanning)
-Dec 06 t-46m40s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m35s] modem-manager: ModemManager now available
-Dec 06 t-46m40s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m35s] modem-manager: ModemManager now available
+Dec 06 t-47m07s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m08s] modem-manager: ModemManager not available
+Dec 06 t-47m07s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m08s] modem-manager: ModemManager now available
 Dec 06 t-47m07s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m08s] device (wlan0): supplicant interface state: internal-starting -> disconnected
 Dec 06 t-47m07s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m08s] device (wlan0): state change: unavailable -> disconnected (reason 'supplicant-available', managed-type: 'full')
 Dec 06 t-47m07s qcom-msm8953 [2464]: <msg> [qrtr0/probe] probe step: start
@@ -635,23 +635,23 @@ Dec 06 t-47m04s qcom-msm8953 [2464]: <msg> [base-manager] running setup for devi
 Dec 06 t-47m04s qcom-msm8953 [2464]: <msg> [base-manager] couldn't check support for device '/sys/devices/platform/soc@0/a204000.remoteproc/remoteproc/remoteproc0/remoteproc0:smd-edge/remoteproc0:smd-edge.WCNSS_CTRL.-1.-1/a204000.remoteproc:smd-edge:wcnss:wifi': not supported by any plugin
 Dec 06 t-47m04s qcom-msm8953 [2464]: <wrn> [modem0] couldn't reset QMI port 'qrtr0' with data interface 'rmnet_ipa0': Couldn't query file info: Error when getting information for file “/dev/qrtr0”: No such file or directory
 Dec 06 t-47m04s qcom-msm8953 [2464]: <wrn> [location-cache] Error loading cached location from /var/lib/ModemManager/location.ini: No such file or directory
-Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: /readwrite/shob.bin opened for reading from 0:16
-Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: Reader received end of transfer from 0:16
-Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: /readwrite/shob.bin opened for reading from 0:17
-Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: /readwrite/dhob.bin opened for reading from 0:18
-Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: Reader received end of transfer from 0:18
-Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: /readwrite/dhob.bin opened for reading from 0:19
-Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: /readwrite/datablock/id_00 opened for reading from 0:20
-Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: Reader received end of transfer from 0:20
-Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: /readwrite/datablock/id_00 opened for reading from 0:21
-Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: /readwrite/mot_rfs/imei_sv opened for reading from 0:24
-Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: Reader received end of transfer from 0:24
-Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: /readwrite/mot_rfs/imei_sv opened for reading from 0:25
-Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: Reader received end of transfer from 0:25
-Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: /readwrite/mot_rfs/imei_sv opened for reading from 0:26
-Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: /readwrite/ticf.bin opened for reading from 0:40
-Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: Reader received end of transfer from 0:40
-Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: /readwrite/ticf.bin opened for reading from 0:41
+Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: /readwrite/shob.bin opened for reading from t+11h43m
+Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: Reader received end of transfer from t+11h43m
+Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: /readwrite/shob.bin opened for reading from t+11h44m
+Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: /readwrite/dhob.bin opened for reading from t+11h45m
+Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: Reader received end of transfer from t+11h45m
+Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: /readwrite/dhob.bin opened for reading from t+11h46m
+Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: /readwrite/datablock/id_00 opened for reading from t+11h47m
+Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: Reader received end of transfer from t+11h47m
+Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: /readwrite/datablock/id_00 opened for reading from t+11h48m
+Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: /readwrite/mot_rfs/imei_sv opened for reading from t+11h51m
+Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: Reader received end of transfer from t+11h51m
+Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: /readwrite/mot_rfs/imei_sv opened for reading from t+11h52m
+Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: Reader received end of transfer from t+11h52m
+Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: /readwrite/mot_rfs/imei_sv opened for reading from t+11h53m
+Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: /readwrite/ticf.bin opened for reading from t-11h52m
+Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: Reader received end of transfer from t-11h52m
+Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: /readwrite/ticf.bin opened for reading from t-11h51m
 Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: /readwrite/mcfg.tmp opened for reading from 0:82
 Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: Reader received end of transfer from 0:82
 Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: /readwrite/mcfg.tmp opened for writing from 0:83
@@ -666,7 +666,7 @@ Dec 06 t-46m59s qcom-msm8953 [2464]: <wrn> [device qcom-soc] error initializing:
 Dec 06 t-46m59s qcom-msm8953 NetworkManager[2085]: <warn>  [t+0m16s] modem["qrtr0"]: cannot enable/disable modem: locked
 Dec 06 t-46m59s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m16s] manager: (qrtr0): new Broadband device (/org/freedesktop/NetworkManager/Devices/5)
 Dec 06 t-46m59s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m16s] device (qrtr0): state change: unmanaged -> unavailable (reason 'managed', managed-type: 'external')
-Dec 06 t-45m48s qcom-msm8953 NetworkManager[2085]: <warn>  [t+1m27s] device (qrtr0): error setting IPv4 forwarding to '0': No error information
+Dec 06 t-46m59s qcom-msm8953 NetworkManager[2085]: <warn>  [t+0m16s] device (qrtr0): error setting IPv4 forwarding to '0': No error information
 Dec 06 t-46m59s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m16s] device (qrtr0): modem state 'locked'
 Dec 06 t-46m59s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m16s] device (qrtr0): state change: unavailable -> disconnected (reason 'none', managed-type: 'full')
 Dec 06 t-46m48s qcom-msm8953 [2464]: <msg> [modem0] state changed (locked -> initializing)
@@ -674,12 +674,12 @@ Dec 06 t-46m43s qcom-msm8953 ModemManager[2464]: Bail out! ERROR:../src/mm-share
 Dec 06 t-46m43s qcom-msm8953 (coredump-worker)[4110]: Process 2464 (ModemManager) of user 0 dumped core.
                                                       
                                                       Stack trace of thread 2464:
-                                                      #0  0x0000ffffbedf3ccc n/a (n/a + 0x0)
-                                                      #1  0x0000ffffbedf3e60 n/a (n/a + 0x0)
-                                                      #2  0x0000ffffbedc2484 n/a (n/a + 0x0)
-                                                      #3  0x0000ffffbeba8c78 g_assertion_message (libglib-2.0.so.0 + 0x89c78)
-                                                      #4  0x1df0d17861fb005b n/a (n/a + 0x0)
-                                                      #5  0x1df0d17861fb005b n/a (n/a + 0x0)
+                                                      #0 0x0000ffffbedf3ccc n/a (n/a + 0x0)
+                                                      #1 0x0000ffffbedf3e60 n/a (n/a + 0x0)
+                                                      #2 0x0000ffffbedc2484 n/a (n/a + 0x0)
+                                                      #3 0x0000ffffbeba8c78 g_assertion_message (libglib-2.0.so.0 + 0x89c78)
+                                                      #4 0x1df0d17861fb005b n/a (n/a + 0x0)
+                                                      #5 0x1df0d17861fb005b n/a (n/a + 0x0)
                                                       ELF object binary architecture: AARCH64
 Dec 06 t-46m42s qcom-msm8953 systemd[1]: ModemManager.service: Main process exited, code=dumped, status=6/ABRT
 Dec 06 t-46m42s qcom-msm8953 systemd[1]: ModemManager.service: Killing process 3032 (qmi-proxy) with signal SIGKILL.
@@ -703,10 +703,10 @@ Dec 06 t-46m36s qcom-msm8953 [4159]: <msg> [base-manager] couldn't check support
 Dec 06 t-46m31s qcom-msm8953 [4159]: <wrn> [modem0] couldn't build device ids: Unknown device subsystem
 Dec 06 t-46m31s qcom-msm8953 [4159]: <msg> [modem0] state changed (unknown -> disabled)
 Dec 06 t-46m31s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m44s] manager: (qrtr0): new Broadband device (/org/freedesktop/NetworkManager/Devices/6)
-Dec 06 t-46m59s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m16s] device (qrtr0): state change: unmanaged -> unavailable (reason 'managed', managed-type: 'external')
-Dec 06 t-46m59s qcom-msm8953 NetworkManager[2085]: <warn>  [t+0m16s] device (qrtr0): error setting IPv4 forwarding to '0': No error information
+Dec 06 t-46m31s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m44s] device (qrtr0): state change: unmanaged -> unavailable (reason 'managed', managed-type: 'external')
+Dec 06 t-46m31s qcom-msm8953 NetworkManager[2085]: <warn>  [t+0m44s] device (qrtr0): error setting IPv4 forwarding to '0': No error information
 Dec 06 t-46m31s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m44s] device (qrtr0): modem state 'enabling'
-Dec 06 t-46m59s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m16s] device (qrtr0): state change: unavailable -> disconnected (reason 'none', managed-type: 'full')
+Dec 06 t-46m31s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m44s] device (qrtr0): state change: unavailable -> disconnected (reason 'none', managed-type: 'full')
 Dec 06 t-46m31s qcom-msm8953 [4159]: <msg> [modem0] state changed (disabled -> enabling)
 Dec 06 t-46m31s qcom-msm8953 [4159]: <wrn> [modem0] failed checking whether autoconnect is disabled or not: QMI protocol error (70): 'InvalidOperation'
 Dec 06 t-46m31s qcom-msm8953 [4159]: <msg> [modem0] power state updated: on
@@ -723,7 +723,7 @@ Dec 06 t-46m29s qcom-msm8953 [4159]: <msg> [modem0] 3GPP registration state chan
 Dec 06 t-46m29s qcom-msm8953 [4159]: <msg> [modem0] state changed (searching -> registered)
 Dec 06 t-46m29s qcom-msm8953 [4159]: <msg> [modem0] 3GPP packet service state changed (detached -> attached)
 Dec 06 t-45m49s qcom-msm8953 NetworkManager[2085]: <info>  [t+1m27s] audit: op="connection-add" uuid="REDACTED-UUID" name="telcel" pid=4275 uid=0 result="success"
-Dec 06 t+1m27s qcom-msm8953 NetworkManager[2085]: <info> [t+1m27s] policy: auto-activating connection 'telcel' (REDACTED)
+Dec 06 t-45m49s qcom-msm8953 NetworkManager[2085]: <info>  [t+1m27s] policy: auto-activating connection 'telcel' (REDACTED-UUID)
 Dec 06 t-45m48s qcom-msm8953 NetworkManager[2085]: <info>  [t+1m27s] device (qrtr0): Activation: starting connection 'telcel' (REDACTED-UUID)
 Dec 06 t-45m48s qcom-msm8953 NetworkManager[2085]: <info>  [t+1m27s] device (qrtr0): state change: disconnected -> prepare (reason 'none', managed-type: 'full')
 Dec 06 t-45m48s qcom-msm8953 NetworkManager[2085]: <info>  [t+1m27s] manager: NetworkManager state is now CONNECTING
@@ -796,7 +796,7 @@ Dec 06 t-45m48s qcom-msm8953 NetworkManager[2085]: <info>  [t+1m27s] device (qrt
 Dec 06 t-45m48s qcom-msm8953 NetworkManager[2085]: <info>  [t+1m27s] device (qrtr0): state change: secondaries -> activated (reason 'none', managed-type: 'full')
 Dec 06 t-45m48s qcom-msm8953 NetworkManager[2085]: <info>  [t+1m27s] manager: NetworkManager state is now CONNECTED_LOCAL
 Dec 06 t-45m48s qcom-msm8953 NetworkManager[2085]: <info>  [t+1m27s] device (qrtr0): Activation: successful, device activated.
-Dec 06 t-45m48s qcom-msm8953 NetworkManager[2085]: <warn>  [t+1m27s] platform-linux: do-change-link[7]: failure 22 (Invalid argument), setting MTU to requested size is not possible
-Dec 06 t-45m48s qcom-msm8953 NetworkManager[2085]: <warn>  [t+1m27s] device (qrtr0): mtu: failure to set MTU. Did you configure the MTU correctly?
-Dec 06 t-45m48s qcom-msm8953 NetworkManager[2085]: <warn>  [t+1m27s] platform-linux: do-change-link[7]: failure 22 (Invalid argument), setting MTU to requested size is not possible
-Dec 06 t-45m48s qcom-msm8953 NetworkManager[2085]: <warn>  [t+1m27s] device (qrtr0): mtu: failure to set MTU. Did you configure the MTU correctly?
+Dec 06 t-45m14s qcom-msm8953 NetworkManager[2085]: <warn>  [t+2m01s] platform-linux: do-change-link[7]: failure 22 (Invalid argument), setting MTU to requested size is not possible
+Dec 06 t-45m14s qcom-msm8953 NetworkManager[2085]: <warn>  [t+2m01s] device (qrtr0): mtu: failure to set MTU. Did you configure the MTU correctly?
+Dec 06 t-44m44s qcom-msm8953 NetworkManager[2085]: <warn>  [t+2m31s] platform-linux: do-change-link[7]: failure 22 (Invalid argument), setting MTU to requested size is not possible
+Dec 06 t-44m44s qcom-msm8953 NetworkManager[2085]: <warn>  [t+2m31s] device (qrtr0): mtu: failure to set MTU. Did you configure the MTU correctly?

@@ -1,9 +1,7 @@
 # Big or device-specific binaries: never in git; their SHA-256 sums are tracked.
 /images/**
 !/images/SHA256SUMS
-/backups/**
-!/backups/**/
-!/backups/*/*/SHA256SUMS
+/backups/
 /artifacts/**
 !/artifacts/SHA256SUMS
 # Local copies of harness runs (scripts/river-mic-harness.sh): recordings stay out of git

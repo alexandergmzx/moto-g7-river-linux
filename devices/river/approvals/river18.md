@@ -9,7 +9,7 @@ Rule: [README.md](README.md) and the lab's safety rules. This sheet covers only 
 | Release | `7.1.3-river18-g2c9d19987d8e` |
 | Boot image | `artifacts/river/river18/ramboot-7.1.3-river18-g2c9d19987d8e.img`, SHA-256 `81213ff4ba897ff65e1f3bb543e5de2e5af55de067bf9b105d19573c7260f963` |
 | Module archive | `artifacts/river/river18/modules-7.1.3-river18-g2c9d19987d8e.tar`, SHA-256 `061fda0ed11473aef27494a5cbb77b182122050298eea89bf07295e122d7705f` |
-| Branch | `river-test18` = river15 + 2 commits ([patches](../../../src/patches/river-test18/)) |
+| Branch | `river-test18` = river15 + 2 commits (patches: `src/patches/river-test18/`) |
 | Command line | `modprobe.blacklist=qcom_stats,spi_gpio,st_lsm6dsx,st_lsm6dsx_spi,st_lsm6dsx_i2c` |
 
 Never boot any other river18 image (an earlier build lacked `st_lsm6dsx_i2c` in its blacklist).

@@ -12,7 +12,7 @@ About 5 minutes of FM.
 | Release | `7.1.3-riverX01-g4b5335d897cb` |
 | Boot image | `artifacts/river/riverX01/ramboot-7.1.3-riverX01-g4b5335d897cb.img`, SHA-256 `9df6261744ab6d74996efe1d51239255a08e46bd555fcee35c5b63eb954beb92` |
 | Module archive | `artifacts/river/riverX01/modules-7.1.3-riverX01-g4b5335d897cb.tar`, SHA-256 `713b136171af7489a80f88a748292343f759b91a8c2cd4b37c295473532a4fb6` |
-| Branch | `river-testX01` = river32 + 3 commits ([patches](../../../src/patches/river-testX01/)): RDS in `radio-wcnss-fm` and two rounds of review fixes |
+| Branch | `river-testX01` = river32 + 3 commits (patches: `src/patches/river-testX01/`): RDS in `radio-wcnss-fm` and two rounds of review fixes |
 | Config / command line | identical to river32 (driver blacklisted: loaded by hand) |
 
 ## 2. What is new (reviewed from two angles, verified, fixes applied)

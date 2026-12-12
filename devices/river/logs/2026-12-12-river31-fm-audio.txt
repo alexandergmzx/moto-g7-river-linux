@@ -7,24 +7,24 @@
 # session ended (nothing changed on the phone). Relaunched as a systemd user unit: worked.
 #
 # Run 1, 91.3 MHz: card released, SLIMBUS_0_TX 0, only INTERNAL_FM_TX routed; the ADSP accepted
-#   the INT_FM_TX port (no "AFE enable ... failed", no q6 errors); arecord 30 s OK. Station weak
-#   now (RSSI -99..-102, SINR 2-4). Recording -27 dBFS RMS, mono (L=R), envelope std 3.2 dB vs
-#   2.2 for same-spectrum noise, strongest lines 60 Hz harmonics (hum): weak program at best.
+# the INT_FM_TX port (no "AFE enable ... failed", no q6 errors); arecord 30 s OK. Station weak
+# now (RSSI -99..-102, SINR 2-4). Recording -27 dBFS RMS, mono (L=R), envelope std 3.2 dB vs
+# 2.2 for same-spectrum noise, strongest lines 60 Hz harmonics (hum): weak program at best.
 # Scan (one rx over 87.9-107.9, 101 channels): median RSSI -103; 95.9 MHz -89 SINR 10 the best
-#   steady one; the seek ended on 107.9 at -82 SINR 28 (transient).
+# steady one; the seek ended on 107.9 at -82 SINR 28 (transient).
 # Run 2, 107.9 MHz: held at RSSI -117, SINR 0; recording -36.6 dBFS steady hiss (envelope std
-#   0.4 dB = noise): the demodulator output reaches the capture, no station.
+# 0.4 dB = noise): the demodulator output reaches the capture, no station.
 # Run 3, 95.9 MHz: RSSI -89 steady, SINR 22-25, stereo flag on and off. Recording -15.0 dBFS RMS,
-#   peaks -0.1 dBFS, L/R correlation 0.998, envelope std 2.0 dB vs 0.9 for noise: a broadcast.
-#   MP3 sent to Alexander to judge by ear.
+# peaks -0.1 dBFS, L/R correlation 0.998, envelope std 2.0 dB vs 0.9 for noise: a broadcast.
+# MP3 sent to Alexander to judge by ear.
 # Every run: FM unrouted before anything else, receiver disabled (CC 0), card back to Headphones,
-#   remoteprocs running, Wi-Fi connected. dmesg flags were only the APPS_FM open/close lines
-#   (the script's pattern was too broad).
+# remoteprocs running, Wi-Fi connected. dmesg flags were only the APPS_FM open/close lines
+# (the script's pattern was too broad).
 # Step 6 FAILED: paplay of run 3 through the Headphones sink (60 %, HPOUT1 72) returned 0 and the
-#   routing read correct (HPOUT1 inputs from SLIMRX, switch on), but the PC line-in recorded only
-#   -75 dBFS of 60 Hz hum. Stopped as the sheet says; rebooted to river29 (no failed units).
-#   Cause open: river31's audio changes vs. the playback path, the cable, or PulseAudio after the
-#   profile switch. Checking needs a playback test on river29 first.
+# routing read correct (HPOUT1 inputs from SLIMRX, switch on), but the PC line-in recorded only
+# -75 dBFS of 60 Hz hum. Stopped as the sheet says; rebooted to river29 (no failed units).
+# Cause open: river31's audio changes vs. the playback path, the cable, or PulseAudio after the
+# profile switch. Checking needs a playback test on river29 first.
 #
 # ---- FM tool output, run 3 (95.9 MHz) ----
   0.004 ctrl /dev/rpmsg_ctrl2, endpoint device /dev/rpmsg0; opening (the channel open happens here)

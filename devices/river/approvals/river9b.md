@@ -9,7 +9,7 @@ Rule: [README.md](README.md) and the lab's safety rules. This sheet covers only 
 | Release | `7.1.3-river9b-g9a21a099a50e` |
 | Boot image | `artifacts/river/river9b/ramboot-7.1.3-river9b-g9a21a099a50e.img`, SHA-256 `405f0225d22383011653c5e0a2ea240bd57c4e584db0c11aec20f75b592a48d2` |
 | Module archive | `artifacts/river/river9b/modules-7.1.3-river9b-g9a21a099a50e.tar`, SHA-256 `1ba46819c3331415d510544744cde86a2ff0c2e75d31a375f524b69f384ab90c` |
-| Branch | `river-test9b` = river9 + 2 commits ([patches](../../../src/patches/river-test9b/)) |
+| Branch | `river-test9b` = river9 + 2 commits (patches: `src/patches/river-test9b/`) |
 | Command line | same blacklist as river9: nothing new loads at boot |
 
 ## 2. What is new, and the review

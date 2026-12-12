@@ -68,7 +68,7 @@
 [    0.000000] CPU features: detected: Kernel page table isolation (KPTI)
 [    0.000000] CPU features: detected: ARM erratum 845719
 [    0.000000] alternatives: applying boot alternatives
-[ 0.000000] Kernel command line: quiet splash plymouth.ignore-serial-consoles plymouth.prefer-fbcon loglevel=2 pmos_boot_uuid=REDACTED pmos_root_uuid=REDACTED pmos_rootfsopts=defaults
+[    0.000000] Kernel command line: quiet splash plymouth.ignore-serial-consoles plymouth.prefer-fbcon loglevel=2 pmos_boot_uuid=REDACTED-UUID pmos_root_uuid=REDACTED-UUID pmos_rootfsopts=defaults
 [    0.000000] Unknown kernel command line parameters "splash pmos_boot_uuid=REDACTED-UUID pmos_root_uuid=REDACTED-UUID pmos_rootfsopts=defaults", will be passed to user space.
 [    0.000000] printk: log buffer data + meta data: 131072 + 458752 = 589824 bytes
 [    0.000000] Dentry cache hash table entries: 524288 (order: 10, 4194304 bytes, linear)
@@ -278,8 +278,8 @@
 [    0.545595]   with environment:
 [    0.545600]     HOME=/
 [    0.545605]     TERM=linux
-[ 0.545610] pmos_boot_uuid=REDACTED
-[ 0.545615] pmos_root_uuid=REDACTED
+[    0.545610]     pmos_boot_uuid=REDACTED-UUID
+[    0.545615]     pmos_root_uuid=REDACTED-UUID
 [    0.545621]     pmos_rootfsopts=defaults
 [    0.547948] s3: Bringing 0uV into 984000-984000uV
 [    0.548408] s4: Bringing 0uV into 1036000-1036000uV
@@ -407,7 +407,7 @@
 [    7.552964] systemd[1]: Created slice User and Session Slice.
 [    7.553277] systemd[1]: Started Forward Password Requests to Wall Directory Watch.
 [    7.553816] systemd[1]: Set up automount Arbitrary Executable File Formats File System Automount Point.
-[ 7.553968] systemd[1]: Expecting device /dev/disk/by-uuid/REDACTED...
+[    7.553968] systemd[1]: Expecting device /dev/disk/by-uuid/REDACTED-UUID...
 [    7.554049] systemd[1]: Reached target Local dm-clone Devices.
 [    7.554147] systemd[1]: Reached target Login Prompts.
 [    7.554220] systemd[1]: Reached target Image Downloads.
@@ -482,7 +482,7 @@
 [    7.758799] systemd[1]: Finished Create List of Static Device Nodes.
 [    7.771229] systemd[1]: modprobe@fuse.service: Deactivated successfully.
 [    7.771871] systemd[1]: Finished Load Kernel Module fuse.
-[ 7.774114] EXT4-fs (loop0p2): re-mounted REDACTED.
+[    7.774114] EXT4-fs (loop0p2): re-mounted REDACTED-UUID.
 [    7.777792] systemd[1]: swclock-offset-boot.service: Deactivated successfully.
 [    7.778708] systemd[1]: Finished Setting the system time according to an offset file.
 [    7.780101] systemd[1]: Finished Load Kernel Modules.

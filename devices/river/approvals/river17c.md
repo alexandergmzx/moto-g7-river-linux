@@ -9,7 +9,7 @@ Rule: [README.md](README.md) and the lab's safety rules. This sheet covers only 
 | Release | `7.1.3-river17c-g33042168a090` |
 | Boot image | `artifacts/river/river17c/ramboot-7.1.3-river17c-g33042168a090.img`, SHA-256 `9dd1f44fafe7f6a3df3135ce2228b6703888c232d0991ce1e1f8d4eeeec08963` |
 | Module archive | `artifacts/river/river17c/modules-7.1.3-river17c-g33042168a090.tar`, SHA-256 `ed9c772334ad27f71ae8c04a93094936a008aff629739566acc4982a7da2c8aa` |
-| Branch | `river-test17c` = river13 + 4 commits ([patches](../../../src/patches/river-test17c/)) |
+| Branch | `river-test17c` = river13 + 4 commits (patches: `src/patches/river-test17c/`) |
 | Command line | `modprobe.blacklist=qcom_stats,ov12a10,s5k4h7yx,s5k5e9` |
 
 ## 2. What is new, and the review

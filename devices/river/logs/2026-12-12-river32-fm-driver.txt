@@ -2,13 +2,13 @@
 # at the desk on USB (sheet approvals/river32.md, section 7). Earphones plugged in as antenna.
 #
 # RDS capture (river-fm.py rds 107300 30): all commands status 0 (groups on, firmware PS/RT on,
-#   both off again before disable). Indoors La Z RSSI -86, SINR 6: one RDS-lock event at the end,
+# both off again before disable). Indoors La Z RSSI -86, SINR 6: one RDS-lock event at the end,
 # no RDS group data, PS/RT replies empty. To be repeated outdoors.
 # Driver: loaded by hand; /dev/radio0 "Qualcomm WCNSS FM receiver", tuner 87.5-107.9 MHz, stereo,
-#   hwseek-wrap; tune 107.3 ok; seek up -> 88.1; seek down -> 107.3; v4l2-compliance: 48 tests,
-#   48 succeeded, 0 failed, 0 warnings; La Z recorded through the driver (fd held open, river31
-#   routing): 30 s, -17.2 dBFS RMS, envelope 2.6 dB vs 1.0 noise (program); unrouted and the card
-#   given back; rmmod clean; no driver errors in dmesg. Back on river29.
+# hwseek-wrap; tune 107.3 ok; seek up -> 88.1; seek down -> 107.3; v4l2-compliance: 48 tests,
+# 48 succeeded, 0 failed, 0 warnings; La Z recorded through the driver (fd held open, river31
+# routing): 30 s, -17.2 dBFS RMS, envelope 2.6 dB vs 1.0 noise (program); unrouted and the card
+# given back; rmmod clean; no driver errors in dmesg. Back on river29.
 # Alexander (listening): 91.3 his favourite, La Z the strongest, 97.7 also strong; the La Z
 # recording through the driver "sounds clear".
 #
@@ -194,7 +194,7 @@ Total for radio-wcnss-fm device /dev/radio0: 48, Succeeded: 48, Failed: 0, Warni
   1.165   <- 0f 04 01 13 4c 00
   1.166 RDS processing 0x03 (RT|PS, no AF jump): CC status 0 OK
   1.166 rds capture start 2026-12-12 t-0m13s (wall clock, UTC), 30 s on 107300 kHz; every frame is logged as "event" or "<-" with its raw hex
- 21.176 rds query at 2026-12-12 t+0m07s
+ 11.176 rds query at 2026-12-12 t-0m03s
  11.177 cmd 0x4c0b 0b 4c 00
  11.178   <- 0f 0c 01 0b 4c 00 00 00 00 00 00 00 00 00
  11.178   get program service: CC status 0, params 00 00 00 00 00 00 00 00

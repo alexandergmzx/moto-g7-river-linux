@@ -35,6 +35,7 @@ Conventions:
 - Sensor steps s01-s10: no app held the raw accelerometer, gyroscope or magnetometer, so the
   poses gave no raw vectors (details under Sensors).
 
+## Speaker (CS35L41, Android i2c-2 0x40)
 
 ### What Android does
 
@@ -99,6 +100,7 @@ Linux values come from code and device tree; no Linux register dump during playb
    calibration path for this case.
 3. Optional: one Linux register dump during playback, to confirm PWR_CTRL2 and 0x2024.
 
+## Vibration (AW8691, Android i2c-2 0x5b, driver aw869x v1.4.0)
 
 ### What Android does
 
@@ -149,6 +151,7 @@ device.md lists vibration as "no driver yet"; the local river-haptics driver (in
 5. Not needed: streaming mode, FIFO interrupts, the context GPIO (TLMM 9).
 6. Unknown until river27: whether 6.25 V / 0x0e feels like Android's long vibration.
 
+## Sensors
 
 ### What Android does
 
@@ -196,6 +199,7 @@ place, iio-sensor-proxy sees it (river19b). No magnetometer, light, proximity or
 4. SAR is on an AP bus (I2C 2, 0x28, GPIO 86): a candidate for a plain Linux driver if wanted.
 5. Diff persist `sns.reg` against the pre-Android backup.
 
+## Cameras
 
 ### What Android does
 
@@ -248,6 +252,7 @@ river26: all three stream through libcamera (main 720p, front 8 MP, depth 5 MP);
 4. Flash strobe: stock's pre-flash and main-flash currents above are the reference.
 5. Still open: depth mode and link timing, camera clock rates (no `clk_summary`).
 
+## USB and power
 
 ### What Android does
 
@@ -282,6 +287,7 @@ Charging is disabled while Linux runs (charges in Motorola's fastboot); charger 
 2. Record DisplayPort as unsupported.
 3. Wall-charger type and input current, sleep statistics off USB: need a new capture.
 
+## Other
 
 ### Display and backlight
 

@@ -12,7 +12,7 @@ because RDS needs the outdoor signal. Short: about 5 minutes of FM.
 | Release | `7.1.3-river32-gdfae2346a6bb` |
 | Boot image | `artifacts/river/river32/ramboot-7.1.3-river32-gdfae2346a6bb.img`, SHA-256 `d42b82de02af15951c9c9f21e98cf15b2e5d7caacb304a8e4eee8a1c8e29f71c` |
 | Module archive | `artifacts/river/river32/modules-7.1.3-river32-gdfae2346a6bb.tar`, SHA-256 `161fe0d2436433713cdf579f82157b1bd6bdbdcbc82c7cb894dcea71c48046df` |
-| Branch | `river-test32` = river31 + 2 commits ([patches](../../../src/patches/river-test32/)): `radio-wcnss-fm`, a V4L2 radio driver (about 990 lines) that binds by rpmsg name to `APPS_FM` |
+| Branch | `river-test32` = river31 + 2 commits (patches: `src/patches/river-test32/`): `radio-wcnss-fm`, a V4L2 radio driver (about 990 lines) that binds by rpmsg name to `APPS_FM` |
 | Config | river31 + `MEDIA_RADIO_SUPPORT`, `RADIO_ADAPTERS`, `RADIO_WCNSS_FM=m` (and generic tuner modules pulled in by `MEDIA_ATTACH`, never loaded: no such hardware) |
 | Command line | river31's + `modprobe.blacklist=...,radio_wcnss_fm`: the driver loads only by hand |
 
@@ -66,7 +66,7 @@ Approved by Alexander on 2026-12-12 in chat: "Yes, I approve".
 
 ## 7. Change before the run (2026-12-12)
 
-Run at the desk on USB instead of the outdoors (Alexander: indoors is clear enough; he is not in the
+Run at the desk on USB instead of outdoors (Alexander: indoors is clear enough; he is not in the
 room), plus one 30 s recording of La Z through the driver, sent to him as a WAV: `/dev/radio0`
 held open (`sleep 45 < /dev/radio0`) so the receiver stays on, tuned with `v4l2-ctl`; the
 river31 routing procedure (card profile off, `MultiMedia2 Mixer SLIMBUS_0_TX` 0, only

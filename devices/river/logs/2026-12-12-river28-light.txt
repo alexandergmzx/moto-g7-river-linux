@@ -13,25 +13,25 @@ t+0m26s pinned value in: C=0 R=0 G=0 B=0 ill=0
 t+0m27s ALS dark, backlight 160: C=0 R=1 G=0 B=0 ill=0
 t+0m27s pinned value in: C=0 R=1 G=0 B=0 ill=0
 t+0m29s ALS backlight 1: C=0 R=1 G=0 B=0 ill=0 (bl read back 1)
-t+0m31s ALS backlight 1: C=0 R=0 G=0 B=0 ill=0 (bl read back 1)
+t+0m30s ALS backlight 1: C=0 R=0 G=0 B=0 ill=0 (bl read back 1)
 t+0m31s ALS backlight 1: C=0 R=0 G=0 B=0 ill=0 (bl read back 1)
 t+0m34s ALS backlight 1023: C=0 R=0 G=0 B=0 ill=0 (bl read back 1023)
 t+0m35s ALS backlight 1023: C=0 R=1 G=0 B=0 ill=0 (bl read back 1023)
 t+0m36s ALS backlight 1023: C=0 R=0 G=0 B=0 ill=0 (bl read back 1023)
-t+0m40s ALS backlight 2047: C=0 R=0 G=0 B=0 ill=0 (bl read back 2047)
-t+0m40s ALS backlight 2047: C=0 R=0 G=0 B=0 ill=0 (bl read back 2047)
+t+0m38s ALS backlight 2047: C=0 R=0 G=0 B=0 ill=0 (bl read back 2047)
+t+0m39s ALS backlight 2047: C=0 R=0 G=0 B=0 ill=0 (bl read back 2047)
 t+0m40s ALS backlight 2047: C=0 R=0 G=0 B=0 ill=0 (bl read back 2047)
 t+0m43s ALS backlight 4095: C=0 R=0 G=0 B=0 ill=0 (bl read back 4095)
 t+0m44s ALS backlight 4095: C=1 R=0 G=0 B=0 ill=0 (bl read back 4095)
 t+0m45s ALS backlight 4095: C=0 R=0 G=0 B=0 ill=0 (bl read back 4095)
-t+0m58s ALS torch off: C=0 R=0 G=0 B=0 ill=0
-t+0m59s ALS torch off: C=0 R=0 G=0 B=0 ill=0
-t+0m58s ALS torch off: C=0 R=0 G=0 B=0 ill=0
+t+0m48s ALS torch off: C=0 R=0 G=0 B=0 ill=0
+t+0m49s ALS torch off: C=0 R=0 G=0 B=0 ill=0
+t+0m50s ALS torch off: C=0 R=0 G=0 B=0 ill=0
 t+0m53s ALS torch on: C=1 R=1 G=0 B=1 ill=1
 t+0m54s ALS torch on: C=1 R=1 G=0 B=1 ill=1
 t+0m55s ALS torch on: C=1 R=1 G=1 B=1 ill=1
 t+0m55s prox torch on: 99
-t+0m58s ALS torch off: C=0 R=0 G=0 B=0 ill=0
+t+0m57s ALS torch off: C=0 R=0 G=0 B=0 ill=0
 t+0m58s ALS torch off: C=0 R=0 G=0 B=0 ill=0
 t+0m59s ALS torch off: C=0 R=0 G=0 B=0 ill=0
 t+0m59s end: 4080000.remoteproc=running a204000.remoteproc=running adsp=running  new error lines: 0

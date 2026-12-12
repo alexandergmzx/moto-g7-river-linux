@@ -46,7 +46,8 @@ The POCO F5 (`marble`) left the lab; its plan is archived in
 | `docs/` | [Roadmap](docs/roadmap.md), [device comparison](docs/device-comparison.md), [guides](docs/guides/README.md), [upstream contribution notes](docs/upstream/README.md), archive. |
 | `scripts/` | `flash.sh`, `backup-modem.sh`, `river-apply-fixes.sh`, `river-ramboot-image.sh`, `river-build-test-kernel.sh`, `pc-linein-record.sh`, `wavcheck.py`, `tone-segments.py`, `upstream-clone.sh`, `river-radio.py`, privacy helpers. |
 | `tests/` | `run.sh`: tests for `flash.sh` against a fake fastboot; more tests for the radio, mic, harvest and battery tools. No phone involved. |
-| `images/`, `backups/`, `artifacts/` | Git-ignored binaries; their SHA-256 sums are tracked. |
+| `images/`, `artifacts/` | Git-ignored binaries; their SHA-256 sums are tracked. |
+| `backups/` | Git-ignored phone backups; their sums stay local (some partitions hold the IMEI). |
 | `src/` | Git-ignored clones of upstream projects (`scripts/upstream-clone.sh`). |
 
 ## Quick start

@@ -70,9 +70,9 @@ Once unlocked, install from iLtanaka's fork exactly as the wiki describes; this 
 
 ```bash
 # 1. U-Boot on slot B (fastboot: Volume Down + Power); Android stays on slot A
-fastboot getvar current-slot           # ask twice: the first answer after a reboot can be wrong
+fastboot getvar current-slot # ask twice: the first answer after a reboot can be wrong
 fastboot getvar current-slot
-fastboot flash boot_b boot-uboot.img   # from the u-boot-marble releases
+fastboot flash boot_b boot-uboot.img # from the u-boot-marble releases
 fastboot set_active b
 fastboot reboot
 
@@ -80,12 +80,12 @@ fastboot reboot
 git clone -b marble https://github.com/iLtanaka/pmaports.git
 git -C pmaports remote add upstream https://gitlab.nura.eco/nura/pmaports.git
 git -C pmaports fetch --depth=1 upstream main
-pmbootstrap --aports=./pmaports init     # vendor: xiaomi, codename: marble, UI: Phosh or Plasma Mobile
+pmbootstrap --aports=./pmaports init # vendor: xiaomi, codename: marble, UI: Phosh or Plasma Mobile
 pmbootstrap build firmware-xiaomi-marble # must be built first
-pmbootstrap install --split              # add --fde --add postmarketos-buffybox-unl0kr for encryption
+pmbootstrap install --split # add --fde --add postmarketos-buffybox-unl0kr for encryption
 
 # 3. Phone: hold Volume Down while U-Boot starts → "Enable USB mass storage"
-scripts/marble-install list              # from the u-boot-marble repository
+scripts/marble-install list # from the u-boot-marble repository
 scripts/marble-install install --layout dual --pmos-size 64G --dry-run
 scripts/marble-install install --layout dual --pmos-size 64G
 ```

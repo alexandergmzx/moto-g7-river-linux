@@ -54,7 +54,7 @@ SSH_OPTS=(-o BatchMode=yes -o ConnectTimeout=5 -o ServerAliveInterval=5
 	-i "$HOME/.ssh/id_ed25519")
 
 die() { echo "river-mic-harness: $*" >&2; exit 1; }
-say() { echo "$(date -u +%H:%M:%SZ) $*"; }
+say() { echo "t+${SECONDS}s $*"; }   # offsets, not clock times (docs/privacy-policy.md)
 usage() { sed -n '3,17p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 1; }
 
 mode=${1:-}
@@ -73,7 +73,7 @@ while [[ $# -gt 0 ]]; do
 	esac
 done
 [[ $fetch_only == 1 && -z $runid ]] && die "--fetch-only needs --runid"
-[[ -n $runid ]] || runid=$mode-$(date -u +%Y%m%dt%H%M%Sz)
+[[ -n $runid ]] || runid=$mode-$(date -u +%Y%m%d)-$$
 [[ $runid =~ ^[a-z0-9_-]{1,40}$ ]] || die "run id '$runid': only [a-z0-9_-], at most 40"
 # the phone paths go into remote shell commands unquoted by the remote side
 for p in "$PHONE_DIR" "$RUN_BASE"; do

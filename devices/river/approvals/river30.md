@@ -10,7 +10,7 @@ The phone stays on USB for the whole run.
 | Release | `7.1.3-river30-gb20106e2c1ae` |
 | Boot image | `artifacts/river/river30/ramboot-7.1.3-river30-gb20106e2c1ae.img`, SHA-256 `f28627c2e457cefd03df74ff4ee95a9f66c3ea8125bb4cde7b80f7610ae93f90` |
 | Module archive | `artifacts/river/river30/modules-7.1.3-river30-gb20106e2c1ae.tar`, SHA-256 `f64a3a40ec0c0ecc0806adf6a07be7b1ae4c86fc0b8f1ec011d0bf79f640d081` |
-| Branch | `river-test30` = river29 + 4 commits ([patches](../../../src/patches/river-test30/)): the three `river-gauge2` commits (follow current between OCV points, fix round, load-compensated empty rule) and the OCV table lookup in degC |
+| Branch | `river-test30` = river29 + 4 commits (patches: `src/patches/river-test30/`): the three `river-gauge2` commits (follow current between OCV points, fix round, load-compensated empty rule) and the OCV table lookup in degC |
 | Config | river29's plus `CONFIG_RPMSG_CTRL=m` only; dtb identical to river29 |
 | Command line | river29's plus `qcom_qg.follow_current=1 qcom_smd.dyndbg=+p` (SMD channel scan in dmesg) |
 

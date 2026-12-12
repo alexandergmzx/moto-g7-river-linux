@@ -8,9 +8,6 @@ The POCO F5 is the only device with both a 3.5 mm jack and an IR blaster that al
 
 The POCO F5 is no longer in the lab (decided 2026-12-09); its column stays for reference.
 
-# Device comparison
-
-
 ## Benchmarks
 
 Per-chip averages from CPU Monkey; the G7's AnTuTu score uses an older version and is only a rough guide.

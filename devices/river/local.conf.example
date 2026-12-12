@@ -1,0 +1,5 @@
+# Copy to devices/river/local.conf (git-ignored) and fill in from the phone:
+#   ssh phone cat /proc/cmdline   ->  pmos_boot_uuid=... pmos_root_uuid=...
+# The values identify this phone's partitions: never commit them (docs/privacy-policy.md).
+PMOS_BOOT_UUID=
+PMOS_ROOT_UUID=

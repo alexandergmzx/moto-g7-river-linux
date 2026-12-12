@@ -4,7 +4,7 @@ Approved by Alexander: "yes, run the thermistors too"; river28 already approved.
 ## river-therm
 t+0m00s MPP2: id [a104: 11 a105: 04 ] mode [a140: 41 ] en [a146: 80 ]
 t+0m00s MPP2 mode 4 is an output or sink: stop before the load
-t+0m00s MPP2: id [a104: 11 a105: 04 ] mode [a140: 41 ] en [a146: 80 ]
+t+0m16s MPP2: id [a104: 11 a105: 04 ] mode [a140: 41 ] en [a146: 80 ]
 t+0m16s MPP2 mode 4 (input: 0 digital, 4 analog; pinctrl-spmi-mpp.c encoding)
 t+0m16s MPP4: id [a304: 11 a305: 04 ] mode [a340: 00 ] en [a346: 00 ]
 t+0m16s MPP4 mode 0 (input: 0 digital, 4 analog; pinctrl-spmi-mpp.c encoding)
@@ -22,7 +22,7 @@ t+1m19s read 7: cpu4-thermal=31400 cpu5-thermal=30700 chg-thermal=28142 pa-therm
 t+1m29s read 8: cpu4-thermal=31000 cpu5-thermal=30400 chg-thermal=28095 pa-thermal=26809 xo-thermal=28285 quiet-thermal=28715 cpu6-thermal=30700 cpu7-thermal=30700 cpu0-thermal=30700 gpu-thermal=30700 qcom-qg=26100 pmi632-thermal=37000 pm8953-thermal=31059 msm-thermal=26476  bat_C=261
 t+1m40s read 9: cpu4-thermal=31000 cpu5-thermal=30100 chg-thermal=28000 pa-thermal=26761 xo-thermal=28190 quiet-thermal=28623 cpu6-thermal=30700 cpu7-thermal=31000 cpu0-thermal=30700 gpu-thermal=30700 qcom-qg=26100 pmi632-thermal=37000 pm8953-thermal=30274 msm-thermal=26428  bat_C=261
 t+1m50s read 10: cpu4-thermal=31000 cpu5-thermal=30100 chg-thermal=27952 pa-thermal=26761 xo-thermal=28142 quiet-thermal=28577 cpu6-thermal=30400 cpu7-thermal=31000 cpu0-thermal=30700 gpu-thermal=30700 qcom-qg=26100 pmi632-thermal=37000 pm8953-thermal=30274 msm-thermal=26380  bat_C=261
-t+0m00s end: new errors 0
+t+2m00s end: new errors 0
 
 => Five board thermistors read as thermal zones: msm 26.4, chg 28.0, pa 26.8, xo 28.1, quiet 28.6 C
    after 1.5 min, cooling smoothly after the boot, between the battery (26.1) and the PM8953 die (30.3).
@@ -34,29 +34,29 @@ t+4m53s iio-sensor-proxy: inactive
 t+4m55s probe: [   45.195718] i2c-gpio i2c-sensors: using lines 526 (SDA) and 527 (SCL)|[   45.211281] tmd3702 4-0049: ID 0x10 REVID 0x01 REVID2 0x07|
 t+4m55s proximity at rest (nothing near), 20 reads:
 t+5m16s prox: 103 108 103 103 100 100 103 102 95 100 97 102 102 96 92 104 103 101 101 104
-t+5m19s ALS dark, backlight 160: C=1281 R=639 G=471 B=238 ill=1281
-t+5m19s ALS dark, backlight 160: C=1281 R=639 G=471 B=238 ill=1281
+t+5m17s ALS dark, backlight 160: C=1281 R=639 G=470 B=238 ill=1281
+t+5m18s ALS dark, backlight 160: C=1281 R=639 G=471 B=238 ill=1281
 t+5m19s ALS dark, backlight 160: C=1281 R=639 G=471 B=238 ill=1281
 t+5m21s ALS backlight 1: C=1281 R=639 G=470 B=238 ill=1281 (bl read back 1)
 t+5m23s ALS backlight 1: C=1282 R=639 G=470 B=238 ill=1282 (bl read back 1)
 t+5m24s ALS backlight 1: C=1282 R=639 G=471 B=238 ill=1281 (bl read back 1)
-t+5m28s ALS backlight 1023: C=1280 R=639 G=470 B=238 ill=1280 (bl read back 1023)
 t+5m26s ALS backlight 1023: C=1280 R=639 G=470 B=238 ill=1280 (bl read back 1023)
 t+5m27s ALS backlight 1023: C=1280 R=639 G=470 B=238 ill=1280 (bl read back 1023)
+t+5m28s ALS backlight 1023: C=1280 R=639 G=470 B=238 ill=1280 (bl read back 1023)
 t+5m31s ALS backlight 2047: C=1281 R=639 G=470 B=238 ill=1280 (bl read back 2047)
-t+5m33s ALS backlight 2047: C=1280 R=639 G=470 B=238 ill=1280 (bl read back 2047)
 t+5m32s ALS backlight 2047: C=1280 R=639 G=470 B=238 ill=1280 (bl read back 2047)
-t+5m37s ALS backlight 4095: C=1280 R=639 G=470 B=238 ill=1280 (bl read back 4095)
-t+5m37s ALS backlight 4095: C=1280 R=639 G=470 B=238 ill=1280 (bl read back 4095)
+t+5m33s ALS backlight 2047: C=1280 R=639 G=470 B=238 ill=1280 (bl read back 2047)
+t+5m35s ALS backlight 4095: C=1280 R=639 G=470 B=238 ill=1280 (bl read back 4095)
 t+5m36s ALS backlight 4095: C=1280 R=639 G=470 B=238 ill=1280 (bl read back 4095)
-t+5m51s ALS torch off: C=1280 R=639 G=470 B=238 ill=1280
-t+5m51s ALS torch off: C=1280 R=639 G=470 B=238 ill=1280
-t+5m51s ALS torch off: C=1280 R=639 G=470 B=238 ill=1280
-t+5m47s ALS torch on: C=1280 R=639 G=470 B=238 ill=1280
-t+5m47s ALS torch on: C=1280 R=639 G=470 B=238 ill=1280
+t+5m37s ALS backlight 4095: C=1280 R=639 G=470 B=238 ill=1280 (bl read back 4095)
+t+5m41s ALS torch off: C=1280 R=639 G=470 B=238 ill=1280
+t+5m42s ALS torch off: C=1280 R=639 G=470 B=238 ill=1280
+t+5m43s ALS torch off: C=1280 R=639 G=470 B=238 ill=1280
+t+5m45s ALS torch on: C=1280 R=639 G=470 B=238 ill=1280
 t+5m46s ALS torch on: C=1280 R=639 G=470 B=238 ill=1280
-t+3m47s prox torch on: 108
-t+5m51s ALS torch off: C=1280 R=639 G=470 B=238 ill=1280
+t+5m47s ALS torch on: C=1280 R=639 G=470 B=238 ill=1280
+t+5m47s prox torch on: 108
+t+5m50s ALS torch off: C=1280 R=639 G=470 B=238 ill=1280
 t+5m51s ALS torch off: C=1280 R=639 G=470 B=238 ill=1280
 t+5m52s ALS torch off: C=1279 R=638 G=470 B=238 ill=1280
 t+5m52s end: 4080000.remoteproc=running a204000.remoteproc=running adsp=running  new error lines: 0

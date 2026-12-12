@@ -126,37 +126,37 @@ game fusion(no mag) disabled (0 clients), gyro-rate= 200.00Hz, q=< 0, 0, 0, 0 > 
 geomag fusion (no gyro) disabled (0 clients), gyro-rate= 200.00Hz, q=< 0, 0, 0, 0 > (0), b=< 0, 0, 0 >
 Recent Sensor events:
 Moto CapSense Ch0: last 10 events
-	 3 (ts=15852.375209660, wall=t-11m36s) 1.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
-	 9 (ts=16369.540100793, wall=t-5m18s) 2.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
-	 3 (ts=15852.375209660, wall=t-11m36s) 1.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
-	 4 (ts=15991.030895160, wall=t-11m36s) 32.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
-	 9 (ts=16369.540100793, wall=t-5m18s) 2.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
-	 8 (ts=16369.460510950, wall=t-5m18s) 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
-	 7 (ts=16252.760785910, wall=t-7m14s) 2.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
-	 9 (ts=16448.858752471, wall=t-0m29s) 1.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
-	 9 (ts=16448.858752471, wall=t-0m29s) 1.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
-	 9 (ts=16369.540100793, wall=t-5m18s) 2.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 1 (ts=t+0m00s, wall=t-56m34s) 1.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 2 (ts=t+0m00s, wall=t-56m33s) 2.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 3 (ts=t+0m32s, wall=t-56m01s) 1.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 4 (ts=t+1m33s, wall=t-55m00s) 2.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 5 (ts=t+5m27s, wall=t-51m07s) 1.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 6 (ts=t+5m27s, wall=t-51m06s) 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 7 (ts=t+5m58s, wall=t-50m35s) 2.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 8 (ts=t+6m08s, wall=t-50m26s) 1.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 9 (ts=t+6m09s, wall=t-50m25s) 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	10 (ts=t+6m40s, wall=t-49m53s) 2.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
 Moto CapSense Ch2: last 9 events
-	 1 (ts=13649.734977567, wall=t-11m00s) 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
-	 9 (ts=13649.735023520, wall=t-0m25s) 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 1 (ts=t-2h05m, wall=t-3h01m) 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 2 (ts=t-2h02m, wall=t-2h59m) 2.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
 	 3 (ts=t-1h28m, wall=t-2h25m) 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
-	 4 (ts=15991.030895160, wall=t-11m36s) 32.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
-	 3 (ts=15723.897579084, wall=t-16m03s) 2.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
-	 9 (ts=16369.540100793, wall=t-5m18s) 2.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
-	 9 (ts=16448.858752471, wall=t-0m29s) 1.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
-	 8 (ts=16369.460510950, wall=t-5m18s) 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
-	 9 (ts=16448.858752471, wall=t-0m29s) 1.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 4 (ts=t-1h28m, wall=t-2h25m) 2.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 5 (ts=t-1m38s, wall=t-58m12s) 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 6 (ts=t-1m19s, wall=t-57m54s) 2.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 7 (ts=t+3m02s, wall=t-53m31s) 1.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 8 (ts=t+4m40s, wall=t-51m53s) 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 9 (ts=t+5m25s, wall=t-51m09s) 2.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
 Moto CapSense Ch1: last 10 events
-	 4 (ts=16027.456106365, wall=t-11m00s) 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
-	 8 (ts=16369.460510950, wall=t-5m18s) 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
-	 3 (ts=15852.375209660, wall=t-11m36s) 1.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
-	 1 (ts=15725.170908217, wall=t-16m02s) 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
-	 3 (ts=15852.375209660, wall=t-11m36s) 1.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
-	 3 (ts=15852.375209660, wall=t-11m36s) 1.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
-	 1 (ts=15725.170908217, wall=t-16m02s) 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
-	 7 (ts=16252.760785910, wall=t-7m14s) 2.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
-	 2 (ts=15722.884140571, wall=t-16m04s) 32.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
-	10 (ts=16661.844872720, wall=t-0m25s) 2.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 1 (ts=t-1m27s, wall=t-58m01s) 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 2 (ts=t-1m19s, wall=t-57m54s) 2.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 3 (ts=t+0m00s, wall=t-56m34s) 1.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 4 (ts=t+0m00s, wall=t-56m33s) 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 5 (ts=t+0m30s, wall=t-56m03s) 1.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 6 (ts=t+0m32s, wall=t-56m01s) 2.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 7 (ts=t+1m33s, wall=t-55m00s) 1.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 8 (ts=t+5m25s, wall=t-51m09s) 2.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	 9 (ts=t+5m58s, wall=t-50m35s) 1.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
+	10 (ts=t+6m30s, wall=t-50m03s) 2.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 
 LTV Gesture: last 5 events
 	 1 (ts=15204.530570765, wall=t-24m42s) 1.00, 0.00, 0.00, 0.00, -70769114937394979602671075328.00, 76171252802374905240961248135217152.00, 30145821461575221796925341696.00, 0.00, 20783871580280636250129432576.00, 0.00, 0.00, 0.00, 30187349952425577456934584320.00, 0.00, 0.00, 0.00, 
 	 2 (ts=15724.606935093, wall=t-16m03s) 1.00, 0.00, 0.00, 0.00, 134505275584982956763617689600.00, 0.00, 54650681712032994993186537472.00, 0.00, -70769114937394979602671075328.00, 76171252802374905240961248135217152.00, 0.00, 0.00, -70769114937394979602671075328.00, 76171252802374905240961248135217152.00, 0.00, 0.00, 
@@ -419,84 +419,84 @@ Connection Number: 6
 	 Display Rotate 0x00000025 | status: active | pending flush events 0 
 0 direct connections
 Previous Registrations:
-t-7m13s - 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.classifier.brightline.BrightLineFalsingManager
-t-7m13s - 0x00000024 pid= 2329 uid=10174 package=com.android.keyguard.KeyguardUpdateMonitor
-t-16m02s - 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
-t-16m02s - 0x00000024 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
-t-16m02s - 0x0000002b pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
-t-16m02s - 0x0000002a pid= 3702 uid=10173 package=com.motorola.motodisplay.m.c.j
-t-16m02s - 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
-t-16m02s - 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeSensors
-t-16m02s + 0x00000025 pid= 1715 uid= 1000 package=com.android.server.policy.WindowOrientationListener samplingPeriod=66667us batchingPeriod=0us
-t-5m17s - 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
-t-5m17s + 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
-t-5m17s - 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
-t-5m17s + 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
-t-16m02s - 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
-t-13m06s + 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.classifier.brightline.BrightLineFalsingManager samplingPeriod=20000us batchingPeriod=0us
-t-13m06s + 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
-t-13m06s + 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeSensors samplingPeriod=200000us batchingPeriod=0us
-t-13m06s + 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s samplingPeriod=0us batchingPeriod=0us
-t-13m06s - 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeTriggers
-t-16m02s - 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
-t-13m06s + 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeTriggers samplingPeriod=200000us batchingPeriod=0us
-t-13m06s + 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
-t-13m06s + 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s samplingPeriod=0us batchingPeriod=0us
-t-5m17s - 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
-t-5m17s + 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
-t-13m54s + 0x0000002a pid= 3702 uid=10173 package=com.motorola.motodisplay.m.c.j samplingPeriod=0us batchingPeriod=0us
-t-16m02s - 0x0000002b pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
-t-13m54s + 0x0000002b pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
-t-13m54s + 0x0000002b pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s samplingPeriod=0us batchingPeriod=0us
-t-16m02s - 0x00000024 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
-t-13m54s + 0x00000024 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
-t-13m54s + 0x00000024 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s samplingPeriod=0us batchingPeriod=0us
-t-16m02s - 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.classifier.brightline.BrightLineFalsingManager
-t-13m55s - 0x00000025 pid= 1715 uid= 1000 package=com.android.server.policy.WindowOrientationListener
-t-7m15s + 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.classifier.brightline.BrightLineFalsingManager samplingPeriod=20000us batchingPeriod=0us
-t-7m13s - 0x0000002b pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
-t-7m13s - 0x0000002a pid= 3702 uid=10173 package=com.motorola.motodisplay.m.c.j
-t-7m13s + 0x00000025 pid= 1715 uid= 1000 package=com.android.server.policy.WindowOrientationListener samplingPeriod=66667us batchingPeriod=0us
-t-7m13s - 0x00000024 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
+t-0m18s - 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.classifier.brightline.BrightLineFalsingManager
+t-0m18s - 0x00000024 pid= 2329 uid=10174 package=com.android.keyguard.KeyguardUpdateMonitor
+t-0m24s - 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
+t-0m24s - 0x00000024 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
+t-0m24s - 0x0000002b pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
+t-0m24s - 0x0000002a pid= 3702 uid=10173 package=com.motorola.motodisplay.m.c.j
+t-0m24s - 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
+t-0m24s - 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeSensors
+t-0m24s + 0x00000025 pid= 1715 uid= 1000 package=com.android.server.policy.WindowOrientationListener samplingPeriod=66667us batchingPeriod=0us
+t-0m24s - 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
+t-0m24s + 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-0m25s - 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
+t-0m25s + 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-0m29s - 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
+t-0m29s + 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.classifier.brightline.BrightLineFalsingManager samplingPeriod=20000us batchingPeriod=0us
+t-0m29s + 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-0m29s + 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeSensors samplingPeriod=200000us batchingPeriod=0us
+t-0m29s + 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s samplingPeriod=0us batchingPeriod=0us
+t-0m29s - 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeTriggers
+t-0m29s - 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
+t-0m29s + 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeTriggers samplingPeriod=200000us batchingPeriod=0us
+t-0m29s + 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-0m29s + 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s samplingPeriod=0us batchingPeriod=0us
+t-0m29s - 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
+t-0m29s + 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-0m29s + 0x0000002a pid= 3702 uid=10173 package=com.motorola.motodisplay.m.c.j samplingPeriod=0us batchingPeriod=0us
+t-0m29s - 0x0000002b pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
+t-0m29s + 0x0000002b pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-0m29s + 0x0000002b pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s samplingPeriod=0us batchingPeriod=0us
+t-0m29s - 0x00000024 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
+t-0m29s + 0x00000024 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-0m29s + 0x00000024 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s samplingPeriod=0us batchingPeriod=0us
+t-0m30s - 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.classifier.brightline.BrightLineFalsingManager
+t-0m30s - 0x00000025 pid= 1715 uid= 1000 package=com.android.server.policy.WindowOrientationListener
+t-0m40s + 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.classifier.brightline.BrightLineFalsingManager samplingPeriod=20000us batchingPeriod=0us
+t-0m40s - 0x0000002b pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
+t-0m40s - 0x0000002a pid= 3702 uid=10173 package=com.motorola.motodisplay.m.c.j
+t-0m40s + 0x00000025 pid= 1715 uid= 1000 package=com.android.server.policy.WindowOrientationListener samplingPeriod=66667us batchingPeriod=0us
+t-0m40s - 0x00000024 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
 t-1m29s + 0x00000014 pid=17337 uid=10164 package=gocp samplingPeriod=0us batchingPeriod=0us
 t-1m29s - 0x00000001 pid=17337 uid=10164 package=com.google.android.location.collectionlib.SensorScanner$SensorEventListenerAdapter
-t-1m36s + 0x00000001 pid=17337 uid=10164 package=com.google.android.location.collectionlib.SensorScanner$SensorEventListenerAdapter samplingPeriod=20000us batchingPeriod=0us
+t-1m33s + 0x00000001 pid=17337 uid=10164 package=com.google.android.location.collectionlib.SensorScanner$SensorEventListenerAdapter samplingPeriod=20000us batchingPeriod=0us
 t-1m33s - 0x00000001 pid=17337 uid=10164 package=com.google.android.location.collectionlib.SensorScanner$SensorEventListenerAdapter
 t-1m36s + 0x00000001 pid=17337 uid=10164 package=com.google.android.location.collectionlib.SensorScanner$SensorEventListenerAdapter samplingPeriod=20000us batchingPeriod=0us
-t-13m54s + 0x0000002a pid= 3702 uid=10173 package=com.motorola.motodisplay.m.c.j samplingPeriod=0us batchingPeriod=0us
-t-13m54s - 0x0000002b pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
-t-13m54s + 0x0000002b pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
-t-13m54s + 0x0000002b pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s samplingPeriod=0us batchingPeriod=0us
-t-13m54s - 0x00000024 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
-t-13m54s + 0x00000024 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
-t-13m54s + 0x00000024 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s samplingPeriod=0us batchingPeriod=0us
-t-13m54s + 0x00000024 pid= 2329 uid=10174 package=com.android.keyguard.KeyguardUpdateMonitor samplingPeriod=200000us batchingPeriod=0us
-t-13m55s - 0x00000025 pid= 1715 uid= 1000 package=com.android.server.policy.WindowOrientationListener
-t-16m02s - 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.classifier.brightline.BrightLineFalsingManager
-t-16m02s - 0x00000024 pid= 2329 uid=10174 package=com.android.keyguard.KeyguardUpdateMonitor
-t-16m02s - 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
-t-16m02s - 0x00000024 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
-t-16m02s - 0x0000002b pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
-t-16m02s - 0x0000002a pid= 3702 uid=10173 package=com.motorola.motodisplay.m.c.j
-t-16m02s - 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
-t-16m02s - 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeSensors
-t-16m02s + 0x00000025 pid= 1715 uid= 1000 package=com.android.server.policy.WindowOrientationListener samplingPeriod=66667us batchingPeriod=0us
-t-7m15s - 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
-t-7m15s + 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
-t-7m15s - 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
-t-7m15s + 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
-t-7m15s - 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
-t-7m15s + 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.classifier.brightline.BrightLineFalsingManager samplingPeriod=20000us batchingPeriod=0us
-t-7m15s + 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeSensors samplingPeriod=200000us batchingPeriod=0us
-t-7m15s + 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
-t-7m15s + 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s samplingPeriod=0us batchingPeriod=0us
-t-7m15s - 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeTriggers
-t-7m15s - 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
-t-7m15s + 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
-t-7m15s + 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s samplingPeriod=0us batchingPeriod=0us
-t-7m15s + 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeTriggers samplingPeriod=200000us batchingPeriod=0us
-t-7m15s - 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
-t-7m15s + 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-3m00s + 0x0000002a pid= 3702 uid=10173 package=com.motorola.motodisplay.m.c.j samplingPeriod=0us batchingPeriod=0us
+t-3m00s - 0x0000002b pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
+t-3m00s + 0x0000002b pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-3m00s + 0x0000002b pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s samplingPeriod=0us batchingPeriod=0us
+t-3m00s - 0x00000024 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
+t-3m00s + 0x00000024 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-3m00s + 0x00000024 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s samplingPeriod=0us batchingPeriod=0us
+t-3m00s + 0x00000024 pid= 2329 uid=10174 package=com.android.keyguard.KeyguardUpdateMonitor samplingPeriod=200000us batchingPeriod=0us
+t-3m01s - 0x00000025 pid= 1715 uid= 1000 package=com.android.server.policy.WindowOrientationListener
+t-5m15s - 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.classifier.brightline.BrightLineFalsingManager
+t-5m15s - 0x00000024 pid= 2329 uid=10174 package=com.android.keyguard.KeyguardUpdateMonitor
+t-5m17s - 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
+t-5m17s - 0x00000024 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
+t-5m17s - 0x0000002b pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
+t-5m17s - 0x0000002a pid= 3702 uid=10173 package=com.motorola.motodisplay.m.c.j
+t-5m17s - 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
+t-5m17s - 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeSensors
+t-5m17s + 0x00000025 pid= 1715 uid= 1000 package=com.android.server.policy.WindowOrientationListener samplingPeriod=66667us batchingPeriod=0us
+t-5m17s - 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
+t-5m17s + 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-5m18s - 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
+t-5m18s + 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-5m19s - 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
+t-5m19s + 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.classifier.brightline.BrightLineFalsingManager samplingPeriod=20000us batchingPeriod=0us
+t-5m19s + 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeSensors samplingPeriod=200000us batchingPeriod=0us
+t-5m19s + 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-5m19s + 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s samplingPeriod=0us batchingPeriod=0us
+t-5m19s - 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeTriggers
+t-5m19s - 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
+t-5m19s + 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-5m19s + 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s samplingPeriod=0us batchingPeriod=0us
+t-5m19s + 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeTriggers samplingPeriod=200000us batchingPeriod=0us
+t-5m19s - 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
+t-5m19s + 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
 t-5m58s + 0x0000002a pid= 3702 uid=10173 package=com.motorola.motodisplay.m.c.j samplingPeriod=0us batchingPeriod=0us
 t-5m58s - 0x0000002b pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
 t-5m58s + 0x0000002b pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
@@ -506,31 +506,31 @@ t-5m58s + 0x00000024 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g sa
 t-5m58s + 0x00000024 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s samplingPeriod=0us batchingPeriod=0us
 t-5m58s + 0x00000024 pid= 2329 uid=10174 package=com.android.keyguard.KeyguardUpdateMonitor samplingPeriod=200000us batchingPeriod=0us
 t-5m58s - 0x00000025 pid= 1715 uid= 1000 package=com.android.server.policy.WindowOrientationListener
-t-16m02s - 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.classifier.brightline.BrightLineFalsingManager
-t-16m02s - 0x00000024 pid= 2329 uid=10174 package=com.android.keyguard.KeyguardUpdateMonitor
-t-16m02s - 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
-t-16m02s - 0x00000024 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
-t-16m02s - 0x0000002b pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
-t-16m02s - 0x0000002a pid= 3702 uid=10173 package=com.motorola.motodisplay.m.c.j
-t-16m02s - 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
-t-16m02s - 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeSensors
-t-16m02s + 0x00000025 pid= 1715 uid= 1000 package=com.android.server.policy.WindowOrientationListener samplingPeriod=66667us batchingPeriod=0us
-t-13m07s - 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
-t-13m07s + 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
-t-13m07s - 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
-t-13m07s + 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
-t-13m06s - 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
-t-13m06s + 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.classifier.brightline.BrightLineFalsingManager samplingPeriod=20000us batchingPeriod=0us
-t-13m06s + 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeSensors samplingPeriod=200000us batchingPeriod=0us
-t-13m06s - 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeTriggers
-t-13m06s + 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeTriggers samplingPeriod=200000us batchingPeriod=0us
-t-13m06s + 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
-t-13m06s + 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s samplingPeriod=0us batchingPeriod=0us
-t-13m06s - 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
-t-13m06s + 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
-t-13m06s + 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s samplingPeriod=0us batchingPeriod=0us
-t-11m36s - 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
-t-11m36s + 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-7m13s - 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.classifier.brightline.BrightLineFalsingManager
+t-7m13s - 0x00000024 pid= 2329 uid=10174 package=com.android.keyguard.KeyguardUpdateMonitor
+t-7m13s - 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
+t-7m13s - 0x00000024 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
+t-7m13s - 0x0000002b pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
+t-7m13s - 0x0000002a pid= 3702 uid=10173 package=com.motorola.motodisplay.m.c.j
+t-7m13s - 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
+t-7m13s - 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeSensors
+t-7m13s + 0x00000025 pid= 1715 uid= 1000 package=com.android.server.policy.WindowOrientationListener samplingPeriod=66667us batchingPeriod=0us
+t-7m14s - 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
+t-7m14s + 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-7m14s - 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
+t-7m14s + 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-7m15s - 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
+t-7m15s + 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.classifier.brightline.BrightLineFalsingManager samplingPeriod=20000us batchingPeriod=0us
+t-7m15s + 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeSensors samplingPeriod=200000us batchingPeriod=0us
+t-7m15s - 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeTriggers
+t-7m15s + 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeTriggers samplingPeriod=200000us batchingPeriod=0us
+t-7m15s + 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-7m15s + 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s samplingPeriod=0us batchingPeriod=0us
+t-7m15s - 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
+t-7m15s + 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-7m15s + 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s samplingPeriod=0us batchingPeriod=0us
+t-7m15s - 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
+t-7m15s + 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
 t-9m48s + 0x0000002a pid= 3702 uid=10173 package=com.motorola.motodisplay.m.c.j samplingPeriod=0us batchingPeriod=0us
 t-9m48s - 0x0000002b pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
 t-9m48s + 0x0000002b pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
@@ -544,63 +544,63 @@ t-10m49s - 0x00000010 pid=17831 uid=10164 package=com.google.ccc.abuse.droidguar
 t-10m49s - 0x00000011 pid=17831 uid=10164 package=com.google.ccc.abuse.droidguard.events.b
 t-10m49s + 0x00000011 pid=17831 uid=10164 package=com.google.ccc.abuse.droidguard.events.b samplingPeriod=20000us batchingPeriod=0us
 t-10m49s + 0x00000010 pid=17831 uid=10164 package=com.google.ccc.abuse.droidguard.events.b samplingPeriod=20000us batchingPeriod=0us
-t-16m02s - 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.classifier.brightline.BrightLineFalsingManager
-t-16m02s - 0x00000024 pid= 2329 uid=10174 package=com.android.keyguard.KeyguardUpdateMonitor
-t-5m17s - 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
-t-5m17s - 0x00000024 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
-t-5m17s - 0x0000002b pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
-t-5m17s - 0x0000002a pid= 3702 uid=10173 package=com.motorola.motodisplay.m.c.j
-t-5m17s - 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeSensors
-t-5m17s + 0x00000025 pid= 1715 uid= 1000 package=com.android.server.policy.WindowOrientationListener samplingPeriod=66667us batchingPeriod=0us
-t-5m17s - 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
-t-7m15s - 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
-t-7m15s + 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
-t-7m15s + 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.classifier.brightline.BrightLineFalsingManager samplingPeriod=20000us batchingPeriod=0us
-t-7m15s + 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeSensors samplingPeriod=200000us batchingPeriod=0us
-t-7m15s + 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s samplingPeriod=0us batchingPeriod=0us
-t-7m15s - 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
-t-7m15s + 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
-t-7m15s - 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeTriggers
-t-7m15s + 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeTriggers samplingPeriod=200000us batchingPeriod=0us
-t-7m15s + 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s samplingPeriod=0us batchingPeriod=0us
-t-7m15s - 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
-t-7m15s + 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
-t-16m02s - 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.classifier.brightline.BrightLineFalsingManager
-t-16m02s - 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeSensors
-t-16m02s - 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
-t-16m02s - 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
-t-7m15s - 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
-t-7m15s + 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
-t-7m15s + 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s samplingPeriod=0us batchingPeriod=0us
-t-7m15s + 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.classifier.brightline.BrightLineFalsingManager samplingPeriod=20000us batchingPeriod=0us
-t-7m15s - 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
-t-7m15s + 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
-t-7m15s + 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeSensors samplingPeriod=200000us batchingPeriod=0us
-t-7m15s + 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s samplingPeriod=0us batchingPeriod=0us
-t-7m15s - 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeTriggers
-t-7m15s + 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeTriggers samplingPeriod=200000us batchingPeriod=0us
-t-7m15s - 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
-t-7m15s + 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
-t-1m33s - 0x00000001 pid=17337 uid=10164 package=com.google.android.location.collectionlib.SensorScanner$SensorEventListenerAdapter
 t-10m51s - 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.classifier.brightline.BrightLineFalsingManager
-t-5m17s - 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeSensors
-t-5m17s - 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
-t-16m02s - 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
-t-1m36s + 0x00000001 pid=17337 uid=10164 package=com.google.android.location.collectionlib.SensorScanner$SensorEventListenerAdapter samplingPeriod=20000us batchingPeriod=0us
-t-1m33s - 0x00000001 pid=17337 uid=10164 package=com.google.android.location.collectionlib.SensorScanner$SensorEventListenerAdapter
-t-7m15s - 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
-t-7m15s + 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.classifier.brightline.BrightLineFalsingManager samplingPeriod=20000us batchingPeriod=0us
-t-7m15s + 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
-t-7m15s + 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s samplingPeriod=0us batchingPeriod=0us
-t-7m15s + 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeSensors samplingPeriod=200000us batchingPeriod=0us
-t-7m15s - 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
-t-7m15s + 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
-t-7m15s - 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeTriggers
-t-7m15s + 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeTriggers samplingPeriod=200000us batchingPeriod=0us
-t-7m15s + 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s samplingPeriod=0us batchingPeriod=0us
-t-7m14s - 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
-t-7m14s + 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
-t-1m36s + 0x00000001 pid=17337 uid=10164 package=com.google.android.location.collectionlib.SensorScanner$SensorEventListenerAdapter samplingPeriod=20000us batchingPeriod=0us
+t-10m51s - 0x00000024 pid= 2329 uid=10174 package=com.android.keyguard.KeyguardUpdateMonitor
+t-10m54s - 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
+t-10m54s - 0x00000024 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
+t-10m54s - 0x0000002b pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
+t-10m54s - 0x0000002a pid= 3702 uid=10173 package=com.motorola.motodisplay.m.c.j
+t-10m54s - 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeSensors
+t-10m54s + 0x00000025 pid= 1715 uid= 1000 package=com.android.server.policy.WindowOrientationListener samplingPeriod=66667us batchingPeriod=0us
+t-10m54s - 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
+t-10m59s - 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
+t-11m00s + 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-11m00s + 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.classifier.brightline.BrightLineFalsingManager samplingPeriod=20000us batchingPeriod=0us
+t-11m00s + 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeSensors samplingPeriod=200000us batchingPeriod=0us
+t-11m00s + 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s samplingPeriod=0us batchingPeriod=0us
+t-11m00s - 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
+t-11m00s + 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-11m00s - 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeTriggers
+t-11m00s + 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeTriggers samplingPeriod=200000us batchingPeriod=0us
+t-11m00s + 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s samplingPeriod=0us batchingPeriod=0us
+t-11m00s - 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
+t-11m00s + 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-11m32s - 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.classifier.brightline.BrightLineFalsingManager
+t-11m32s - 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeSensors
+t-11m32s - 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
+t-11m33s - 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
+t-11m36s - 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
+t-11m36s + 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-11m36s + 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s samplingPeriod=0us batchingPeriod=0us
+t-11m36s + 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.classifier.brightline.BrightLineFalsingManager samplingPeriod=20000us batchingPeriod=0us
+t-11m36s - 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
+t-11m36s + 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-11m36s + 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeSensors samplingPeriod=200000us batchingPeriod=0us
+t-11m36s + 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s samplingPeriod=0us batchingPeriod=0us
+t-11m36s - 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeTriggers
+t-11m36s + 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeTriggers samplingPeriod=200000us batchingPeriod=0us
+t-11m36s - 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
+t-11m36s + 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-13m00s - 0x00000001 pid=17337 uid=10164 package=com.google.android.location.collectionlib.SensorScanner$SensorEventListenerAdapter
+t-13m00s - 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.classifier.brightline.BrightLineFalsingManager
+t-13m00s - 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeSensors
+t-13m00s - 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
+t-13m02s - 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s
+t-13m03s + 0x00000001 pid=17337 uid=10164 package=com.google.android.location.collectionlib.SensorScanner$SensorEventListenerAdapter samplingPeriod=20000us batchingPeriod=0us
+t-13m03s - 0x00000001 pid=17337 uid=10164 package=com.google.android.location.collectionlib.SensorScanner$SensorEventListenerAdapter
+t-13m06s - 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
+t-13m06s + 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.classifier.brightline.BrightLineFalsingManager samplingPeriod=20000us batchingPeriod=0us
+t-13m06s + 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-13m06s + 0x00000007 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s samplingPeriod=0us batchingPeriod=0us
+t-13m06s + 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeSensors samplingPeriod=200000us batchingPeriod=0us
+t-13m06s - 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
+t-13m06s + 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-13m06s - 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeTriggers
+t-13m06s + 0x00000006 pid= 2329 uid=10174 package=com.android.systemui.doze.DozeTriggers samplingPeriod=200000us batchingPeriod=0us
+t-13m06s + 0x00000026 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.s samplingPeriod=0us batchingPeriod=0us
+t-13m07s - 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
+t-13m07s + 0x00000027 pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us
+t-13m07s + 0x00000001 pid=17337 uid=10164 package=com.google.android.location.collectionlib.SensorScanner$SensorEventListenerAdapter samplingPeriod=20000us batchingPeriod=0us
 t-13m54s + 0x0000002a pid= 3702 uid=10173 package=com.motorola.motodisplay.m.c.j samplingPeriod=0us batchingPeriod=0us
 t-13m54s - 0x0000002b pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g
 t-13m54s + 0x0000002b pid= 3702 uid=10173 package=com.motorola.motodisplay.m.g samplingPeriod=0us batchingPeriod=0us

@@ -101,7 +101,7 @@ are floor values, not the phone's limits.
 | 2026-12-09 | lk2nd fastboot: `userdata` ← `…-sshd.img` (SSH by key enabled); boots; SSH by key works |
 | 2026-12-09 | Wi-Fi fixed (NV file), modem fixed (rmtfs `-S a`, persist RFS copy for tqftpserv); IMEI matches; registered on TELCEL LTE. See `fixes/README.md` |
 | 2026-12-09 | Mobile data bearer connects but traffic stalls (first SIM: line without a data plan; see the next rows) |
-| 2026-12-09 | Wi-Fi joined; internet works |
+| 2026-12-09 | Wi-Fi joined (the Wi-Fi network); internet works |
 | 2026-12-09 | Touch fixed: Himax HX83112A at 0x48, patched driver + device tree (fix 4); survives reboot |
 | 2026-12-09 | SMS to own number: sent to the network, rejected by the SMS centre (RP cause 21) |
 | 2026-12-09 | Second Telcel SIM with data: LTE data works (ping 20/20, HTTPS, 5 MB at 1.65 MB/s). The earlier stall was the first line having no data plan |
@@ -111,7 +111,7 @@ are floor values, not the phone's limits.
 | 2026-12-10 | Testing Luca Weiss's HX83112A series v1: his module (`2de9ee34`) and a dtb without `l10` always-on (`8f7e06e1`) installed in `updates/` and both dtb paths; clean probe. `river-apply-fixes.sh --check` reports fix 4 as different until a version is chosen |
 | 2026-12-10 | Luca's series: module reload, suspend/resume (146 s s2idle) and 5 cold boots pass; a probe with the screen off fails silently and is not retried ([log](logs/2026-12-10-hx83112a-luca-v1.txt)) |
 | 2026-12-10 | Root filesystem and `/boot` backed up over SSH (`2026-12-10-rootfs`) |
-| 2026-12-10 | Settings: screen lock off, swipe unlock, automatic login (`greetd` `initial_session`); see `fixes/README.md` |
+| 2026-12-10 | Session settings for testing without touch; see `fixes/README.md` |
 | 2026-12-10 | **Self-built kernel 7.1.3-river1 booted from RAM** through lk2nd `fastboot boot` (debug shell, nothing mounted): fuel gauge, ADC, flash LED and in-tree HX83112A load; torch lights at 100 mA ([log](logs/2026-12-10-river1-testkernel.txt)) |
 | 2026-12-10 | Test kernel's modules copied to `/usr/lib/modules/7.1.3-river1-g29dc0087d85a/` (new folder; Nura's untouched) |
 | 2026-12-10 | 7.1.3-river1 booted from RAM again, full system: Wi-Fi, modem, GPU, touch; battery 79 % in Phosh, torch button works. The installed kernel is still Nura's 7.1.3-msm8953 |

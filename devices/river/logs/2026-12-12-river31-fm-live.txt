@@ -1,12 +1,12 @@
 # river31 live FM listening outdoors, phone unplugged, controlled over Wi-Fi, 2026-12-12
 # (sheet approvals/river31-live.md). Earphones in the jack as antenna. 60 s per station.
 # Run 1, to the earphones: all three stations played (arecord 0 overruns, no
-#   kernel flags, clean cleanup). Alexander heard 91.3: "Sounds great" (missed the first two,
-#   earphones not in his ears). Its log was overwritten by run 2.
+# kernel flags, clean cleanup). Alexander heard 91.3: "Sounds great" (missed the first two,
+# earphones not in his ears). Its log was overwritten by run 2.
 # Run 2, to the loudspeaker (FM_OUT=speaker, sink 60 %): La Z 107.3 SINR 16,
-#   97.7 SINR 17, 91.3 SINR 20, all stereo + RDS; 0 overruns; no kernel flags; FM off, routing and
-#   Headphones profile restored. Alexander: "Can listen perfectly", "sounds clear", "All 3 sound
-#   great".
+# 97.7 SINR 17, 91.3 SINR 20, all stereo + RDS; 0 overruns; no kernel flags; FM off, routing and
+# Headphones profile restored. Alexander: "Can listen perfectly", "sounds clear", "All 3 sound
+# great".
 # Wi-Fi: mDNS name lookup failed outdoors; the phone kept its Wi-Fi address.
 #
 # ---- run 2 log ----
