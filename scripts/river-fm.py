@@ -15,7 +15,8 @@
 #                                         <s> seconds (max 60, station read every 5 s), disable.
 #                                         Run under `timeout` (TERM), never kill -9.
 # Environment FM_ANTENNA=0|1 (optional): send SET_ANTENNA 0x4C07 with that value after the band
-# config (added 2026-12-12 with Alexander's yes; runtime setting, lost when the receiver is off).
+# config (added 2026-12-12 with Alexander's yes). The value PERSISTS in the FM core after the
+# receiver is disabled, until the WCNSS restarts (reboot); never send 1 on river (no input).
 # Exit: 0 pass, 1 fail, 2 refused/usage. Prints one line per step.
 import errno, fcntl, glob, os, select, signal, struct, sys, time
 
