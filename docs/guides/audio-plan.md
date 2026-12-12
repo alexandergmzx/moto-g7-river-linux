@@ -1,10 +1,12 @@
 # River audio plan: first sound soon, then daily use
 
-Status 2026-12-10. This plan merges three draft plans and two independent reviews. Line references are to `src/linux-msm8953` (branch river-custom) unless marked DS (Motorola's downstream `android_kernel_motorola_sdm632`, lineage-23.0) or LOS (LineageOS `android_device_motorola_river`). DS and LOS references come from the research notes and the plan authors' reading. They were not re-fetched for this merge. Anything marked *unverified* is a guess.
+Status 2026-12-12: done are first sound (M1-M3, river9, 2026-12-11), headphones, three mics (M6, river25), a capped loudspeaker (M7, river26) and the UCM profile installed (M8, no earpiece in it). The earpiece plays (M4, river27) but is not in the profile. M5: everything loads at boot in the daily river29; suspend with the amp is untested. Open: jack detection (M9), calls (M10). Not started: protection firmware (M11). Details in [device.md](../../devices/river/device.md) and the dated logs.
+
+Plan written 2026-12-10. This plan merges three draft plans and two independent reviews. Line references are to `src/linux-msm8953` (branch river-custom) unless marked DS (Motorola's downstream `android_kernel_motorola_sdm632`, lineage-23.0) or LOS (LineageOS `android_device_motorola_river`). DS and LOS references come from the research notes and the plan authors' reading. They were not re-fetched for this merge. Anything marked *unverified* is a guess.
 
 All kernel C, dts and UCM written in the lab for this plan is **LOCAL TEST** material. It stays in the lab unless Alexander decides otherwise (see "What may go upstream").
 
-## Where we are
+## Where we are (starting point, 2026-12-10)
 
 Tested on the phone today:
 - `spi_7` works from Linux ([log](../../devices/river/logs/2026-12-10-river5-spi7-bus.txt)).
@@ -46,7 +48,7 @@ The first headphone output goes into the PC's line-in and is checked by a small 
 | M5 | Survive normal use | No hand-ordered modprobes; stop/start, suspend, codec resets handled | Normal boot, 20 play/stop cycles, suspend/resume, 10 min playback | Sound every time with codec autosuspend back on | 1-2 evenings + 30 min |
 | M6 | Microphones | Capture from IN1L, IN2L, IN2R, headset IN1BR | `arecord` per mic | Each mic responds to its own taps; mapping recorded | 1 evening + 30 min |
 | M7 | Loudspeaker (CS35L41) | Capped, clean speaker output, amp DSP bypassed | 7a probe only; 7b 2 s bursts at written limits | No `dev_crit` from the amp; ceiling recorded | 1-2 evenings + 1 session |
-| M8 | UCM2 and PipeWire | Usable from Phosh with ceilings enforced | Phosh sound settings, output switching, recording | UI 100 % stays at or below the ceilings; 10 min without xruns | 2-3 evenings |
+| M8 | UCM2 and PulseAudio | Usable from Phosh with ceilings enforced | Phosh sound settings, output switching, recording | UI 100 % stays at or below the ceilings; 10 min without xruns | 2-3 evenings |
 | M9 | Jack detection and buttons | Automatic headphone switching, headset mic, buttons | Plug/unplug 20 times, buttons | 20/20 correct, no IRQ storm | 1-2 weeks |
 | M10 | Voice calls | Two-way call audio | Calls with the SIM | 5 min both ways per output | about 1 week |
 | M11 | (optional) Speaker protection firmware | Lift the speaker cap safely | Firmware boots, same level as the M7 ceiling | Firmware runs | unknown |
@@ -146,7 +148,7 @@ The node is `audio-codec@0` under `&spi_7`:
 
 ### Phone test (one river9 boot, each command its own yes)
 
-1. Stop the user's PipeWire, PipeWire-Pulse (service and socket units), WirePlumber and feedbackd. Without UCM, WirePlumber's generic profile could open the card and set levels. The exact unit names on Nura are *unverified*; check with `systemctl --user list-units`. Never run `alsactl store`.
+1. Stop feedbackd, and stop the PulseAudio daemon for the session (pkill; check with `fuser /dev/snd/*` that nothing holds the card). PulseAudio is the sound server and WirePlumber's audio part is off. Do not disable PulseAudio autospawn permanently, because Phosh relies on it. Never run `alsactl store`.
 2. Baseline: `grep -E 'msmgpio|slim|bam' /proc/interrupts`.
 3. `sudo modprobe madera_spi`. The codec component module stays blacklisted for now.
 4. **Right away** hold the codec awake: `echo on | sudo tee /sys/bus/spi/devices/spi<N>.0/power/control`. The codec autosuspends after 100 ms (madera-core.c:734-735), and each runtime resume hard-resets it through GPIO 68 (madera-core.c:289-311), which knocks it off SLIMbus. Holding it awake before the NGD and ADSP load keeps that variable out of M2-M3.
@@ -407,7 +409,7 @@ Alexander: present at the desk for the whole session; approves the limits and ea
 
 ---
 
-## M8: UCM2 and PipeWire
+## M8: UCM2 and PulseAudio
 
 ### Work
 
@@ -419,7 +421,7 @@ Alexander: present at the desk for the whole session; approves the limits and ea
   - Mic1, Mic2, Headset Mic.
 - Use PlaybackVolume and PlaybackMixerElem so that 100 % in the UI equals the ceiling.
 - Test from an `ALSA_CONFIG_UCM2` directory first, then install. Installing on the phone is a file change and needs a yes.
-- Re-enable PipeWire, WirePlumber and feedbackd only after the ceilings exist.
+- Let PulseAudio and feedbackd run again only after the ceilings exist. PulseAudio is the sound server; WirePlumber's audio part is off. Do not disable PulseAudio autospawn, because Phosh relies on it.
 
 ### Size
 
@@ -540,13 +542,13 @@ A call to a known number: both directions on earpiece, speaker and headset, plus
 - Boost values copied exactly; stop on any `dev_crit`.
 
 **Userspace**
-- PipeWire, WirePlumber and feedbackd stay stopped until the UCM ceilings exist. No `alsactl store`.
+- PulseAudio (stopped for the session, autospawn left on because Phosh relies on it) and feedbackd stay stopped until the UCM ceilings exist. WirePlumber's audio part is off. No `alsactl store`.
 
 **Power**
 - The address-query stub keeps the bus powered until reboot: no sleep-current measurements and no suspend in those boots.
 
 **After each session**
-- Reboot into Nura's own kernel.
+- Reboot into the installed default kernel (river29 since 2026-12-12; Nura's own kernel is the third lk2nd entry).
 - Redact the logs with `scripts/redact.sh` into `devices/river/logs/`, update `device.md`, and commit.
 
 ---
@@ -582,10 +584,10 @@ Not usable as a source for anything submitted: Motorola's madera-slimbus.c (fact
 6. Does the disable_stream backport apply cleanly? Does master fix the NGD sync-transfer reference leak?
 7. Does the ADSP offer servreg, which would make a pd-mapper entry for msm8953 the proper boot-order fix?
 8. Does PM8953 GPIO6 `dtest3` carry the 32.768 kHz clock? Does the PMIC GPIO state survive a warm reboot?
-9. Which board revision is this XT1962-4: production/DVT1B (earpiece on SPKOUT) or EVT (EPOUT)? The read is `fastboot getvar all` in Motorola's fastboot. It needs a reboot there, and the output must be redacted (it carries the serial).
+9. Which board revision is this XT1962-4: production/DVT1B (earpiece on SPKOUT) or EVT (EPOUT)? The read is `fastboot getvar all` in Motorola's fastboot. It needs a reboot there, and the output must be redacted (it carries the serial). Answered 2026-12-12 (river27): the earpiece plays on SPKOUT (cap 104), the production/DVT1B layout.
 10. What really feeds DCVDD, and what is S4's voltage under mainline?
 11. CS35L41: what are the real VA/VP rails, is stock 'SPK AMP PCM Gain' the same register as 'Analog PCM Volume', and what is the speaker's power rating?
-12. Mic-to-input mapping on this unit.
+12. Mic-to-input mapping on this unit. Answered 2026-12-12 (moderate confidence): bottom = IN1L, top = IN2L, back = IN2R.
 13. madera-jack.c size and adaptation effort; the meaning of micd-configs bias 2 and gpsw.
 14. Do q6voiced and callaudiod work with a SLIMbus voice back end, and how bad is the echo without calibration?
 15. Are the q6afe, q6asm and q6routing nodes and config present in the fork's msm8953 build? (Desktop check in M0.)
@@ -594,12 +596,12 @@ Not usable as a source for anything submitted: Motorola's madera-slimbus.c (fact
 
 ## Decisions for Alexander
 
-- **How should the first headphone output be checked?** Options: (a) Phone jack cabled into the PC's line-in, checked by a desktop script before anyone listens; (b) Earbuds resting on the desk at -40 dB, no cable; (c) Earpiece first, no headphones Recommendation: (a), if you have a 3.5 mm cable and a PC line-in or USB sound card. It is the only output that can be measured before anyone listens, and it rules out a full-scale surprise. If not, (b) with the same volume steps, never worn during loads or route changes.
-- **Do you approve the river9 shape: one RAM-boot kernel, every new driver a blacklisted module loaded one at a time, the codec held awake by a sysfs write right after it loads, and DCVDD/SPKVDD on a placeholder regulator (never S4)?** Options: (a) Yes, the single river9 session covers M1-M3 (and optionally M4); (b) Separate kernels per step Recommendation: (a). It is the river6 method that already worked: stop at the first failure, with each risky step tied to a command you approve. (b) costs about three sessions for the same evidence.
-- **Is a capped loudspeaker without Motorola's protection firmware acceptable, first for testing and later for daily use?** Options: (a) No speaker until the protection firmware runs (M11); (b) Capped: ASP source, ~400 Hz high-pass, analog gain at most 8, ceiling in UCM; (c) Stock gains without protection Recommendation: (b), never (c). The cap makes it quieter than stock. Whether that loudness is enough for daily use is your call after M7. M11 can lift the cap later.
-- **Will you email Cirrus (patches@opensource.cirrus.com) now, in your own words, to ask whether they have Madera SLIMbus or madera-jack code queued, and which property name they want for the codec-to-SLIMbus link?** Options: (a) Send now and keep testing locally meanwhile; (b) Wait until local first sound works; (c) Skip Recommendation: (a). It costs nothing, the answer may save the jack port or reshape the glue, and nothing should be posted upstream before an answer or 2-3 weeks of silence. It cannot be AI-drafted.
-- **Who writes the dts and UCM that may be submitted?** Options: (a) AI-assisted LOCAL TEST versions now, and you rewrite them later; (b) You write them from the start, from the verified value tables, and they are reviewed against the sources Recommendation: Throwaway LOCAL TEST nodes for river9 (speed), then (b) once the layout settles (from M5/M8 on). msm8953-mainline and pmaports take no AI-assisted work, so writing them once saves a second round of testing.
-- **Do you want the optional reads in the next session?** Options: (a) Read-only in Linux at the start of the river9 boot: regulator_summary (S4/L6) and qrtr-lookup (servreg); (b) Also the board revision via fastboot getvar all in Motorola's fastboot (an extra reboot; output must be redacted); (c) Neither Recommendation: (a) now. It costs a minute and settles the S4 question and the boot-order fix. (b) only before M4 if the earpiece is silent on SPKOUT.
+- **How should the first headphone output be checked?** Options: (a) Phone jack cabled into the PC's line-in, checked by a desktop script before anyone listens; (b) Earbuds resting on the desk at -40 dB, no cable; (c) Earpiece first, no headphones Recommendation: (a), if you have a 3.5 mm cable and a PC line-in or USB sound card. It is the only output that can be measured before anyone listens, and it rules out a full-scale surprise. If not, (b) with the same volume steps, never worn during loads or route changes. Outcome: (a), PC line-in, 2026-12-11.
+- **Do you approve the river9 shape: one RAM-boot kernel, every new driver a blacklisted module loaded one at a time, the codec held awake by a sysfs write right after it loads, and DCVDD/SPKVDD on a placeholder regulator (never S4)?** Options: (a) Yes, the single river9 session covers M1-M3 (and optionally M4); (b) Separate kernels per step Recommendation: (a). It is the river6 method that already worked: stop at the first failure, with each risky step tied to a command you approve. (b) costs about three sessions for the same evidence. Outcome: (a), approved and run 2026-12-11 ([sheet](../../devices/river/approvals/river9.md)).
+- **Is a capped loudspeaker without Motorola's protection firmware acceptable, first for testing and later for daily use?** Options: (a) No speaker until the protection firmware runs (M11); (b) Capped: ASP source, ~400 Hz high-pass, analog gain at most 8, ceiling in UCM; (c) Stock gains without protection Recommendation: (b), never (c). The cap makes it quieter than stock. Whether that loudness is enough for daily use is your call after M7. M11 can lift the cap later. Outcome: (b), capped, in daily use since 2026-12-12.
+- **Will you email Cirrus (patches@opensource.cirrus.com) now, in your own words, to ask whether they have Madera SLIMbus or madera-jack code queued, and which property name they want for the codec-to-SLIMbus link?** Options: (a) Send now and keep testing locally meanwhile; (b) Wait until local first sound works; (c) Skip Recommendation: (a). It costs nothing, the answer may save the jack port or reshape the glue, and nothing should be posted upstream before an answer or 2-3 weeks of silence. It cannot be AI-drafted. Outcome: not recorded; still open.
+- **Who writes the dts and UCM that may be submitted?** Options: (a) AI-assisted LOCAL TEST versions now, and you rewrite them later; (b) You write them from the start, from the verified value tables, and they are reviewed against the sources Recommendation: Throwaway LOCAL TEST nodes for river9 (speed), then (b) once the layout settles (from M5/M8 on). msm8953-mainline and pmaports take no AI-assisted work, so writing them once saves a second round of testing. Outcome: not recorded; still open.
+- **Do you want the optional reads in the next session?** Options: (a) Read-only in Linux at the start of the river9 boot: regulator_summary (S4/L6) and qrtr-lookup (servreg); (b) Also the board revision via fastboot getvar all in Motorola's fastboot (an extra reboot; output must be redacted); (c) Neither Recommendation: (a) now. It costs a minute and settles the S4 question and the boot-order fix. (b) only before M4 if the earpiece is silent on SPKOUT. Outcome: not recorded; still open (the earpiece played on SPKOUT, so (b) is no longer needed).
 
 ## How this plan was made
 

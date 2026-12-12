@@ -1,6 +1,6 @@
 # Guides
 
-How-tos distilled from what was done on river (Moto G7) on 2026-12-09. Commands that write
+How-tos distilled from the work on river (Moto G7) since 2026-12-09. Commands that write
 to a phone need Alexander's yes first (lab safety rules).
 
 | Guide | What it covers |
@@ -13,9 +13,9 @@ to a phone need Alexander's yes first (lab safety rules).
 | [building-the-touch-module.md](building-the-touch-module.md) | Building the patched Himax module on the phone against the running kernel |
 | [river9-session.md](river9-session.md) | Session sheet for first sound: river9, codec over SPI, SLIMbus, the tone generator, then playback measured on the PC first |
 | [audio-plan.md](audio-plan.md) | River audio bring-up: milestones from codec control to Phosh, merged from three draft plans after two reviews |
-| [slimbus-first-test.md](slimbus-first-test.md) | First audio step: bring up only the SLIMbus controller and check that the codec answers on the bus, with test kernel river6. Not yet run |
+| [slimbus-first-test.md](slimbus-first-test.md) | First audio step: bring up only the SLIMbus controller and check that the codec answers on the bus, with test kernel river6. Run 2026-12-10 (evening, Mexico City): codec answered on SLIMbus ([log](../../devices/river/logs/2026-12-10-river6-slimbus.txt)) |
 | [charger-approval.md](charger-approval.md) | One page: what the charger test changes, what protects the battery, what does not, and what Alexander approves step by step |
 | [charger-first-test.md](charger-first-test.md) | Plan, complete register list and pre-flight reads for the first supervised test of a local PMI632 charger driver. Not yet run |
 | [custom-kernel.md](custom-kernel.md) | A river kernel with the pending battery, flash and touch series: build on the PC, boot from RAM through lk2nd with `scripts/river-ramboot-image.sh`. Built and booted 2026-12-10 |
 | [upgrading-river.md](upgrading-river.md) | `apk upgrade` without losing the fixes: what the kernel package owns, the hold, the check before reboot |
-| [android-harvest.md](android-harvest.md) | Ground truth from stock Android: what to capture per subsystem, the session order (U0, H, O, U1), the blocklist, privacy, and the read-only kit `scripts/android-harvest/` with its self-test. River run started 2026-12-12 |
+| [android-harvest.md](android-harvest.md) | Ground truth from stock Android: what to capture per subsystem, the session order (U0, H, O, U1), the blocklist, privacy, and the read-only kit `scripts/android-harvest/` with its self-test. River run done 2026-12-11/12 (Mexico City); results in [android-ground-truth-2026-12-11.md](../research/android-ground-truth-2026-12-11.md) |

@@ -7,9 +7,9 @@ renamed postmarketOS) on the generic MSM8953 port.
 
 ## Devices
 
-| Codename | Phone | OS | State (2026-12-10) |
+| Codename | Phone | OS | State (2026-12-12) |
 | --- | --- | --- | --- |
-| [`river`](devices/river/device.md) ([worklist](devices/river/worklist.md)) | Moto G7, XT1962-4, replaced BOE screen | Nura v26.12, Phosh | Wi-Fi, LTE data, SMS, calls (no audio), touch work after [four local fixes](devices/river/fixes/README.md). Audio, haptics and sensors do not work yet. |
+| [`river`](devices/river/device.md) ([worklist](devices/river/worklist.md)) | Moto G7, XT1962-4, replaced BOE screen | Nura v26.12, Phosh | Local test kernel river29 as default boot entry ([fixes and installed files](devices/river/fixes/README.md)): Wi-Fi, LTE data, SMS, calls (no audio), touch, headphones, three mics, loudspeaker (capped), vibration, IMU, compass, light/proximity, cameras. Not yet: charging, call audio, earpiece in the profile, jack detection, GPS. |
 | [`mondrian`](devices/mondrian/device.md) | POCO F5 Pro, 23013PC75G | LineageOS, then Magisk + ROS 2 | Bootloader locked; unlock requested next. |
 
 The POCO F5 (`marble`) left the lab; its plan is archived in

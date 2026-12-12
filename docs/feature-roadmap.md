@@ -29,8 +29,10 @@ active, 48 h idle awake, 80 h asleep).
 
 ## Principles
 
-1. One new thing per test kernel, booted from RAM. The installed `7.1.3-msm8953` stays
-   untouched until the daily-kernel decision (Track G).
+1. One new thing per test kernel, booted from RAM. Daily-kernel decision taken 2026-12-11
+   (G3, option 2: extlinux boot entry). Since 2026-12-12 river29 (`7.1.3-river29-g8437cb0261ec`)
+   boots by default from `/boot/river29/`. river26 is the second entry and Nura's
+   `7.1.3-msm8953` the third; their files are unchanged. Test kernels still boot from RAM.
 2. Review before phone: every branch gets an adversarial review and a clean build first. A new
    driver is blacklisted at boot and loaded by name.
 3. Whatever a file can prove is verified from the file (IDs, logs, captured frames, recorded WAV levels,
@@ -43,9 +45,10 @@ active, 48 h idle awake, 80 h asleep).
    river's codec); speaker only inside written limits.
 6. Local first: commits are `LOCAL TEST ONLY`, Alexander sole author, binaries out of git with
    sums tracked. Nothing is drafted for Nura, msm8953-mainline or libcamera.
-7. Every milestone names its failure sign and its way back (any reboot returns to Nura's kernel).
+7. Every milestone names its failure sign and its way back (a normal reboot returns to the
+   daily kernel river29; river26 and Nura's own kernel remain as the other boot entries).
 
-## Step 0: the standing yes (needs Alexander's approval of the wording)
+## Step 0: the standing yes (approved by Alexander 2026-12-11, in force)
 
 Today's rule ("a yes covers that one command only") makes unattended phone work impossible.
 Change, in his local rules file (git-ignored) and mirrored in the worklist's safety notes:
@@ -65,7 +68,7 @@ Change, in his local rules file (git-ignored) and mirrored in the worklist's saf
 
 ## Track A: Audio (first priority; plan merged from three drafts after two reviews)
 
-Full plan text to be saved as `docs/guides/audio-plan.md` (from the panel's merged result;
+Full plan text: [audio plan](guides/audio-plan.md) (the merged result of the drafts and
 reviews). Shape: one RAM-boot kernel, **river9**, built on
 branch `river-test6`; every new driver a blacklisted module loaded one at a time; the codec
 held awake right after its driver loads; `DCVDD`/`SPKVDD` on a placeholder regulator.
@@ -80,7 +83,7 @@ held awake right after its driver loads; `DCVDD`/`SPKVDD` on a placeholder regul
 | A5 | Survive normal use | boot-order fix (`softdep` or pd-mapper entry), codec reset/re-enumeration handling, NGD power-reference leak | Normal boot, 20 play/stop cycles, suspend/resume, 10 min playback | no |
 | A6 | Microphones | routes for IN1L, IN2L, IN2R, headset IN1BR | `arecord` per mic; desktop script checks levels | 5 min: tap or speak near each mic |
 | A7 | Loudspeaker (CS35L41) | `SND_SOC_CS35L41_I2C`, node at `i2c_2` 0x40 (reset 94, IRQ 63), codec-to-amp link, amp DSP bypassed, written gain ceiling, 400 Hz high-pass | 7a probe only (unattended); 7b 2 s bursts at the limits | 15 min at the desk; **decision: capped speaker without protection firmware** |
-| A8 | UCM2 + PipeWire | UCM profile under `devices/river/fixes/` with the ceilings | Phosh volume and output switching; 10 min without dropouts | 10 min |
+| A8 | UCM2 + PulseAudio | UCM profile under `devices/river/fixes/` with the ceilings | Phosh volume and output switching; 10 min without dropouts (in substance 2026-12-12: profile `fixes/ucm-drafts/mics-spk` installed with Headphones default, Speaker and Bottom/Top/Back mics; PulseAudio volume steps and Speaker/Headphones switching checked by the phone. Still open: earpiece in the profile, the Phosh check by hand, 10 min without dropouts) | 10 min |
 | A7c | Louder loudspeaker (optional, later) | raise the kernel's analog cap from 8 (8.5 dB) toward stock's 18 dB, without protection firmware | stepped short bursts with Alexander listening, then real music; stop before any rattle or warmth; settle below that | session at the desk; risk: speaker heat and excursion with no protection model |
 | A9 | Jack detection (later) | port Cirrus's `madera-jack` (about 2,500 lines) | 20 plug/unplug cycles | 10 min |
 
@@ -107,8 +110,8 @@ written and an inferred address.
 | B6 | Flash strobe | sysfs strobe first; then `V4L2_FLASH_LED_CLASS=m`, `flash-leds` on the main sensor | Strobe stops at its timeout, no fault; only above 3.8 V battery **No desk help needed** (decided 2026-12-12): runs unattended, frames judged on the PC; daylight and the phone propped up are the only needs. |
 | B7 | Camera app | Userspace: libcamera software ISP, a preview app | Three cameras listed; preview and photo in Phosh, upright **No desk help needed** (decided 2026-12-12): runs unattended, frames judged on the PC; daylight and the phone propped up are the only needs. |
 
-Needs Alexander: almost nothing until B5 (a printed page), B6 (watch the first strobe) and B7
-(15 min). Expected to stay open: 12 MP stills, colour quality (tuning is weeks and cannot be
+Needs Alexander: none at the desk (decided 2026-12-12); B5-B7 run unattended and frames are
+judged on the PC. The only needs are daylight and the phone propped up. Expected to stay open: 12 MP stills, colour quality (tuning is weeks and cannot be
 AI-assisted for libcamera), possibly autofocus. Effort: B0-B2 about a week; all of B 3-5 weeks.
 
 ## Track C: GPS (this weekend)
@@ -126,11 +129,13 @@ modem) only as a fallback.
 
 - D0, desktop: pin table with a confidence per pin from Motorola's device tree and sensor
   configuration, the Android sensor log (`devices/river/logs/2026-12-09-android-sensors.txt`)
-  for axis signs, and a copy of the `persist` backup. Drop the planned pinmux read: it answers
-  nothing about ownership and breaks the no-dump rule (strike it in `docs/roadmap.md`).
+  for axis signs, and a copy of the `persist` backup. The planned pinmux read was dropped
+  2026-12-10 (struck in `docs/roadmap.md`); D2 answers the ownership question instead.
 - D1: magnetometer MMC5603 over `i2c-gpio` on GPIO 14/15 (pattern proven on eight sibling
   phones; `MMC5633=m`). Also the canary that taking sensor pins is harmless here. Only address
   0x30; never 0x1A; no scan.
+  **D1 done 2026-12-12:** MMC5603 reads over i2c-gpio (river27) and is in the daily kernel
+  river29. Still open: compass calibration (hard-iron offset).
 - D2: pin-claim test: a kernel that only claims GPIO 20-23 as inputs. Pass: no reset.
 - D3 (may fail): LSM6DSM over `spi-gpio` (`SPI_GPIO=m`), 1 MHz, 2 mA drive, no interrupt,
   loaded by name. Pass: WHO_AM_I `0x6a` and about 9.8 m/s² on one axis. Garbage means stop
@@ -145,6 +150,9 @@ modem) only as a fallback.
   variant, cross-checked against Motorola's driver; no register-0 write; bounded play time.
 - E2: node at `i2c_2` 0x5b, reset PMI632 GPIO 8, IRQ PM8953 GPIO 5; pass: ID and an input
   device with rumble. E3: `fftest` pulses (Alexander: 5 min, phone in hand). E4: feedbackd.
+- **E1-E3 done 2026-12-12:** local aw8695 driver with an AW8691 variant; 300 ms and 1 s buzzes
+  heard by the mics at 203 Hz and felt by Alexander (river27); loads at boot in river29. Open:
+  E4 feedbackd (udev has no `FEEDBACKD_TYPE`), strength control (boost).
 
 ## Track F: the rest (fillers, after A-E)
 
@@ -152,6 +160,12 @@ Unattended: venus firmware name and a decode test; board thermistors; backlight 
 panel's `SET_DISPLAY_OFF -110`. Five minutes of hands each: notification LED (is there one?),
 OTG, Bluetooth pairing, the two-press wake. Larger: wake on call/SMS, Bluetooth audio,
 voice calls, light/proximity sensor (new driver), deep sleep (weeks, may fail). Parked: charger.
+
+Done 2026-12-12: board thermistors (msm, chg, pa, xo, quiet zones; river-therm, in river29);
+light/proximity TMD3702 via a local polled driver (river28, in river29; proximity not yet in
+iio-sensor-proxy, lux conversion open). Closed: notification LED (none on this phone). Still
+open: venus, backlight control, `SET_DISPLAY_OFF -110`, OTG, Bluetooth pairing, the two-press
+wake, wake on call/SMS, Bluetooth audio, voice calls, deep sleep; charger parked.
 
 ## Track G: one daily kernel
 
@@ -164,8 +178,15 @@ voice calls, light/proximity sensor (new driver), deep sleep (weeks, may fail). 
 - G2: each feature joins only after its own single-feature kernel passed.
 - G3 (decision, later): how to boot it daily (second boot entry beside Nura's kernel, or an
   installable package once audio is in), only after a recovery drill.
+- **Now:** G1 superseded: river11 was never booted as the daily kernel; the combined kernels
+  river21b and then river26 took its place. G3 decided 2026-12-11 (an extlinux boot entry from
+  `/boot`, after a recovery drill), installed 2026-12-12. Daily kernel since 2026-12-12 is river29
+  (`7.1.3-river29-g8437cb0261ec`), with river26 second and Nura's kernel third.
 
-## Track H: housekeeping (first unattended block)
+## Track H: housekeeping (notes refreshed 2026-12-10)
+
+Still open, Alexander's own: the Nura v26.12 test report by 2026-12-13 and the Tested-by for
+Luca's series. The original plan:
 
 Refresh the stale notes found by the survey: `devices/river/next-session.md` (rewrite),
 `device.md` "What works" (touch, IMU, GPS rows; add Bluetooth, OTG, keys, haptics),
@@ -176,27 +197,25 @@ series (facts are in `docs/upstream/wiki-and-testing.md` and `docs/upstream/kern
 
 ## Sequence
 
-| Block | Content |
-| --- | --- |
-| Unattended 0 (starts on approval) | Step 0 wording; H refresh; save the audio plan; A0 (river9 code, build, review); B0 fetch and ports; D0 pin table; E1 port; G1 branch; C1 reads |
-| **Weekend session** (60 min + 40 outdoors) | River9: A1-A3 (and A4 if smooth). B1 platform boot. GPS outdoors (C2). Approve the first sheets |
-| Unattended 1 (under sheets) | A3 fix rounds, A5; B2-B3 frames; D1-D2; analysis of captures; charging stops |
-| **Session 2** (45 min) | A4 earpiece, A6 mics; E2-E3 vibration; D3 sensor read |
-| Unattended 2 | A7a amp probe, A8 UCM; B4 main camera; D4; fold passes into `river-daily` |
-| **Session 3** (60 min) | A7b speaker at limits; B5 focus page, B6 strobe; D5 rotation; E4 |
-| **Session 4** (45 min) | A8 in Phosh; B7 camera app; daily-kernel decision and recovery drill |
+The 2026-12-10 block plan is superseded: the work ran as river9 to river29, an Android
+ground-truth trip on 2026-12-11/12, and the daily kernels river26 and then river29. Remaining
+work:
 
-Parallel on the desktop: A0 glue, B0 ports, E1 port, D0 evidence (disjoint directories, one
-branch each from `river-custom`; one dts commit per feature so `river-daily` can pick them).
-Serial: everything on the one phone, 3-4 kernels per session.
+- Rotation in Phosh (D5).
+- Camera app, autofocus, 12 MP and flash strobe (B5-B7, unattended).
+- Earpiece in the audio profile; jack detection (A9); suspend with the amp loaded (A5).
+- Feedbackd (E4); proximity in iio-sensor-proxy; compass calibration.
+- GPS outdoors (C2, needs the SIM back).
+- Charger (parked).
 
 ## Decisions still open (asked when they come up)
 
-1. First headphone check through the PC's line-in: is a 3.5 mm cable and a line-in at hand?
-2. Capped loudspeaker without Motorola's protection firmware: acceptable for tests, and later daily?
+Settled: 1 (line-in cable in use since 2026-12-11), 2 (capped speaker without protection
+firmware in the installed profile since 2026-12-12), 4 (G3: extlinux boot entry, chosen
+2026-12-11). Still open: 3 (email to Cirrus), 5 (when to revisit the charger).
+
 3. Email Cirrus (his own words) about Madera SLIMbus and jack code before anything is posted?
-4. Daily-kernel boot method (G3). 5. When to revisit the charger (recommended: after Session 2,
-   since speaker, camera and GPS tests are battery-limited without it).
+5. When to revisit the charger (speaker, camera and GPS tests are battery-limited without it).
 
 ## Verification
 
@@ -271,8 +290,8 @@ Serial: everything on the one phone, 3-4 kernels per session.
 - 2026-12-11: **river21b passes**: on one kernel, with nothing loaded by hand, the headphone tests,
   main and front camera captures and the rotation sensor all pass; iio-sensor-proxy polls the
   sensor at boot (G1 met in substance; daily boot method still open).
-- 2026-12-11: **A8 in substance and B7's base**: on river21b, sound plays through PipeWire with
-  the UCM profile and the kernel cap (Phosh's maximum = raw 120); libcamera lists and runs all
+- 2026-12-11: **A8 in substance and B7's base**: on river21b, sound plays through PulseAudio (river's sound server; found
+  2026-12-12, first written here as PipeWire) with the UCM profile and the kernel cap (Phosh's maximum = raw 120); libcamera lists and runs all
   three cameras as the user, frames processed by the software ISP
   ([log](../devices/river/logs/2026-12-11-river21b-pipewire-libcamera.txt)).
 - 2026-12-11: river22 (microphones: MICVDD, bias, input caps) and river23 (loudspeaker amplifier
@@ -290,3 +309,13 @@ Serial: everything on the one phone, 3-4 kernels per session.
   dtest3); river26 (everything that passed) is the daily kernel with the mic profile; holes
   mapped. A7b: clean up to -3 dBFS at the caps; Speaker device for the profile in review.
   A7c (louder than the 8.5 dB cap, toward stock's 18 dB) added as an optional later step.
+- 2026-12-12: Speaker in the installed profile (`mics-spk`; PulseAudio volume and switching
+  checked); loudspeaker clean to full scale at the caps, self-measured
+  ([log](../devices/river/logs/2026-12-12-river26-spk-selftest.txt)).
+- 2026-12-12: river27: the earpiece plays at its cap 104, the compass reads, the vibration
+  buzzes ([log](../devices/river/logs/2026-12-12-river27.txt)). river28: TMD3702 light/proximity
+  ([log](../devices/river/logs/2026-12-12-river28-light.txt)). river-therm: board thermistors
+  ([log](../devices/river/logs/2026-12-12-river-therm-and-light.txt)).
+- 2026-12-12: **river29 (river26 + earpiece cap, AW8691, MMC5603, TMD3702, thermistors) is the
+  daily kernel** from `/boot`, with river26 and Nura kept
+  ([log](../devices/river/logs/2026-12-12-river29.txt)).

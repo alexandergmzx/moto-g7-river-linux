@@ -7,7 +7,7 @@ Why: Alexander wants most work to run unattended ([feature roadmap](../../../doc
 Step 0). Under "a yes covers that one command only", test kernels can be prepared unattended, but
 nothing can be verified on the phone without him.
 
-## Proposed rule (to go into the local rules file, safety rules)
+## The rule (local rules file, safety rules, since 2026-12-11)
 
 > Test kernels on river may be approved as a whole: an approval sheet
 > `devices/river/approvals/river<N>.md` is written (boot image SHA-256, what is new, the exact list of
@@ -22,6 +22,11 @@ nothing can be verified on the phone without him.
 > written limits; the first load of anything a review marked "needs a person watching"; any
 > further step after an unexpected reset, a failed pass criterion or a battery below the sheet's
 > floor (the work stops, the phone goes back on Nura's kernel if possible, and a report follows).
+
+Note (2026-12-12): the rule above is kept as approved. Since 2026-12-12 a plain reboot lands
+on the default entry river29 (river26 second, Nura's own kernel third). The `*-daily.md`
+files ([river26-daily.md](river26-daily.md), [river29-daily.md](river29-daily.md)) are
+`/boot` install plans that needed a fresh yes; they are not sheets under this rule.
 
 ## What a sheet contains
 

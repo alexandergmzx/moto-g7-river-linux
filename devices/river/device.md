@@ -44,7 +44,7 @@ Sizes: `system_a` 2,952,790,016 bytes (the 3.25 GB rootfs image does not fit), `
 passwords are refused; `sudo` asks for the PIN, written `<PIN>` in this repo; the value is in
 `devices/river/private.md`, git-ignored).
 
-Official images boot with SSH off and touch does not work, so the installed image is
+Official images boot with SSH off and touch does not work, so the image first installed was
 `images/river/…-sshd.img`: the official image with, in its root filesystem,
 `80-pmbootstrap-install-disable-sshd.preset` removed, `sshd.service` enabled,
 `/home/user/.ssh/authorized_keys` (this PC's `id_ed25519.pub`, 10000:10000, 700/600) and
@@ -53,11 +53,16 @@ Official images boot with SSH off and touch does not work, so the installed imag
 The initramfs debug shell does not work on this image as shipped: `telnetd` exists only inside
 `busybox-extras`, without a link. A RAM-booted image that adds the link works
 (`scripts/river-ramboot-image.sh --debug-shell`, then `telnet 172.16.42.1`).
+Since 2026-12-12 (return from Android) `userdata` holds `20261211-nura-river-restore.img`
+(`backups/river/2026-12-11-restore-image`), built from the -sshd image's layout and the
+2026-12-11 rootfs copy, so it keeps the same SSH setup.
 Local settings, user credentials among them, are not documented here.
 
 ## Touchscreen
 
-Fixed on 2026-12-09, see `fixes/README.md` (fix 4). Original diagnosis:
+Fixed on 2026-12-09 for Nura's kernel by fix 4 (see `fixes/README.md`). The daily river29
+kernel has its own `himax_hx83112b` driver (branch `river-custom`) and does not use fix 4.
+Original diagnosis:
 the kernel's river device tree expects a Novatek NT36672A at I2C 0-0001
 (`novatek,nt36672a-ts`); the driver fails with `Error reading from 0x78: -6`. lk2nd detects
 the panel as `qcom,mdss_dsi_mot_boe_624_1080p_vid_v0`. The replacement screen most likely
@@ -158,12 +163,13 @@ are floor values, not the phone's limits.
 | Folder (under `backups/river/`) | Method | Content |
 | --- | --- | --- |
 | `2026-12-10-fetch` | `scripts/backup-modem.sh river` from lk2nd fastboot, after the first Nura boot | 58 partitions, 495 MB: everything except `userdata`, `system_*`, `vendor_*`, `oem_*`. Each read twice and identical; `persist` passes `e2fsck -fn`. |
-
 | `2026-12-10-rootfs` | `sudo tar --one-file-system` of `/` and `/boot` over SSH, zstd on the desktop, before the first self-built kernel | 1.59 GB, 145,561 entries, reads back end to end. File-level, taken from the running system: for restoring files, not a partition image. Holds the home folder and network secrets: keep it private. |
 | `2026-12-11-stock-vendor-oem` | `sudo dd` of `vendor_a`, `oem_a`, `system_a` over SSH from Nura (read-only), each sum equal to the one taken on the phone (twice) | Stock QPUS30.52-16-2-13 system/vendor/oem: Motorola's shipped audio, touch and haptics modules, mixer files, firmware; the answer key for the Linux drivers |
 | `2026-12-11-rootfs` | as `2026-12-10-rootfs`, before the Android trip | 1.97 GB zstd, 169,379 entries (equal to `find -xdev` on the phone); restore source |
 | `2026-12-11-restore-image` | built on the desktop (fakeroot, `mke2fs -d`) from the -sshd image's layout and the rootfs copy above | `20261211-nura-river-restore.img`, 10.2 GB, same UUIDs; `e2fsck` clean; flashed to `userdata` by `devices/river-return/flash.conf` |
 | `2026-12-12-fetch` | `scripts/backup-modem.sh river` from lk2nd fastboot (RAM boot), before the Android trip | 58 partitions, each read twice; `persist` e2fsck clean; modemst1/2, fsg_a/b, persist, persist2, frp, misc, utags, devinfo byte-identical to `2026-12-10-fetch` |
+| `2026-12-12-android-harvest` | earlier harvest run under rooted stock Android 13, U0 only | 116 files, 18 MB; superseded by `2026-12-12-android-harvest-2` |
+| `2026-12-12-android-harvest-2` | harvest script under rooted stock Android 13 (U0, one prompted sitting, U1 final) | 1069 files, sums checked, 328 MB; ground truth for the drivers ([notes](../../docs/research/android-ground-truth-2026-12-11.md)) |
 | `2026-12-12-fetch-2` | `scripts/backup-modem.sh river` from lk2nd fastboot (RAM boot), after the return from Android | 58 partitions, each read twice. Differs from both pre-trip fetches only in `modemst1`, `modemst2`, `persist`, `persist2`, `utags`, `utagsBackup`, `frp`, `logs` (Android writes these); the pre-trip `2026-12-10-fetch` stays the reference |
 
 Truly empty on this phone: `boot_a` past lk2nd, `carrier`, `devinfo`, `dpo`, `fsc`, `metadata`,
@@ -175,13 +181,13 @@ boot did not write `modemst1`/`modemst2`.
 ## What works
 
 State on 2026-12-12. "Nura v26.12" is Nura's own kernel 7.1.3-msm8953 with fixes 1-4, still on `/boot` as the
-second boot entry; since 2026-12-12 the phone boots **river29** by default ([plan](approvals/river29-daily.md); river26 is the second entry), so the
-last column describes the daily system for everything river29 contains. Other test kernels are booted from RAM
-and change nothing installed. Plans: [feature roadmap](../../docs/feature-roadmap.md).
+third boot entry; since 2026-12-12 the phone boots **river29** by default ([plan](approvals/river29-daily.md); river26 is the second entry), so the
+last column describes the daily system for everything river29 contains. Other test kernels boot from RAM;
+each adds only its own module folder under `/usr/lib/modules/` and changes nothing else installed. Plans: [feature roadmap](../../docs/feature-roadmap.md).
 
 | Feature | Stock Android | Nura v26.12 | Test kernels |
 | --- | --- | --- | --- |
-| Touch | Works | Works (fix 4: Luca Weiss's HX83112A series; a load with the screen off fails silently) | Works as a panel follower, also after a load with the screen off (river7) |
+| Touch | Works | Works (fix 4: Luca Weiss's HX83112A series; a load with the screen off fails silently) | **river29, daily:** own `himax_hx83112b` driver, works (panel follower; a load with the screen off also works, river7) |
 | Display, GPU | Works | Works; brightness control untested | Same |
 | USB networking, SSH | | Works (SSH key only) | Same |
 | Wi-Fi | Works | Works after fix 1 | Same |
@@ -189,8 +195,8 @@ and change nothing installed. Plans: [feature roadmap](../../docs/feature-roadma
 | SMS | | Works both ways (to own number; incoming lands in Chatty). A line without credit gets RP cause 21 | |
 | Calls | | Connect (call to *264 went active); no audio | |
 | GPS | | Untested: ModemManager offers GPS and XTRA; the modem needs a SIM first ([log](logs/2026-12-10-gps-readiness.txt)) | |
-| Audio | Works (all three mics, speaker; harvest 2026-12-11) | None (no codec driver) | **river29, daily:** headphones (capped, PulseAudio volume), **three mics** (bottom IN1L, top IN2L, back IN2R; needed the codec's 32 kHz MCLK2 from PM8953 GPIO6, river25), **loudspeaker** (CS35L41 at written caps, no protection firmware; clean to full scale, self-measured) — all in the installed UCM profile, Headphones default ([mics](logs/2026-12-12-river25-mics.txt), [profile](logs/2026-12-12-river26-speaker-profile.txt)). Not yet: earpiece, jack detection, headset mic, call audio |
-| Battery level | Works | None (no gauge driver) | Works; with `follow_current=1` the percentage tracks real use (river3, river8) |
+| Audio | Works (all three mics, speaker; harvest 2026-12-11) | None (no codec driver) | **river29, daily:** headphones (capped, PulseAudio volume), **three mics** (bottom IN1L, top IN2L, back IN2R; needed the codec's 32 kHz MCLK2 from PM8953 GPIO6, river25), **loudspeaker** (CS35L41 at written caps, no protection firmware; clean to full scale, self-measured) — all in the installed UCM profile, Headphones default ([mics](logs/2026-12-12-river25-mics.txt), [profile](logs/2026-12-12-river26-speaker-profile.txt)). Earpiece plays in river29 (cap 104, self-measured in river27) but is not yet in the installed profile. Not yet: earpiece in the profile, jack detection, headset mic, call audio |
+| Battery level | Works | None (no gauge driver) | **river29, daily:** voltage, current and temperature read (QGauge v1); the percentage is set at boot and then stays frozen (no resting sample). The `follow_current=1` prototype (branch `river-gauge`, tested on river3/river8) is not in river29 |
 | Charging | Works | **No charging while Linux runs**; charges in Motorola's fastboot (`sudo reboot bootloader`, back with `fastboot reboot`), up to 4.09 V at rest, about 80 % of design | Charger driver built (river2), test parked |
 | Torch / flash LED | Works | None | Torch works, Phosh button too; strobe untested |
 | Vibration | Works | None | **river29, daily:** driver loads at boot (input "aw8691"). **Buzzes under Linux** (river27, 2026-12-12, Alexander nearby): AW8691 via the local AW8695 port (never reads 0x02), 300 ms and 1 s buzzes heard by the mics at 203 Hz, stopped on time ([log](logs/2026-12-12-river27.txt)). Not yet: strength control (boost), feedbackd |
@@ -199,9 +205,9 @@ and change nothing installed. Plans: [feature roadmap](../../docs/feature-roadma
 | Bluetooth | Works | Controller up (`hci0`); pairing untested | |
 | USB OTG | | Untested | |
 | Volume and Power keys | Works | Registered; volume keys untested in Phosh | |
-| Cameras | Works | None | **river29, daily:** all three stream through libcamera (main OV12A10 720p 30 fps, front S5K4H7 8 MP 25.7 fps, depth S5K5E9 5 MP 7.5-10 fps); real scenes seen from main and front (river17c, river20). Not yet: image-quality check in daylight, a camera app, autofocus, flash strobe ([night log](logs/2026-12-12-river26-cameras-night.txt)) |
+| Cameras | Works | None | **river29, daily:** all three stream through libcamera (main OV12A10 720p 30 fps, front S5K4H7 8 MP 25.7 fps, depth S5K5E9 5 MP 7.5-10 fps); real scenes seen from all three (main and front first in river17c/river20; depth too in the river26 night pass, 60 frames). Not yet: image-quality check in daylight, a camera app, autofocus, flash strobe ([night log](logs/2026-12-12-river26-cameras-night.txt)) |
 | Accelerometer, gyroscope, magnetometer, light, proximity | Works | None (no device-tree nodes; river has no sensor hub, the chips sit on SSC buses) | **Accelerometer and gyroscope work** (LSM6DSM over bit-banged SPI, river18; mount matrix measured, [log](logs/2026-12-11-river18-imu.txt)). iio-sensor-proxy sees it (river19b). **Magnetometer reads** (river27: MMC5603 over bit-banged I2C, steady, about 580 uT from a hard-iron offset after the magnet test, [log](logs/2026-12-12-river27.txt)). **Light sensor works** (TMD3702, river28: reacts to room light, 0 in the dark; iio-sensor-proxy HasAmbientLight). **river29, daily:** IMU, compass and light/proximity chip load at boot; five board thermistors read 24-28 C ([log](logs/2026-12-12-river29.txt)). Not yet: Phosh rotating (needs Alexander), proximity in iio-sensor-proxy, compass calibration |
-| Fingerprint, NFC, IR, FM radio | Fingerprint works | Not feasible or no hardware (see worklist, Closed) | |
+| Fingerprint, NFC, IR, FM radio, notification LED | Fingerprint works; no notification LED | Not feasible or no hardware (see worklist, Closed) | |
 
 ## Images
 

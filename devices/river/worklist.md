@@ -14,7 +14,7 @@ Details per item: [device.md](device.md) (state, timeline), [fixes/README.md](fi
 [open questions after the first test kernel](../../docs/research/river-open-questions-2026-12-10.md)
 (charging, fuel-gauge percentage, touch/panel ordering, reboot reasons; verified research),
 [kernel prototypes and reviews](../../docs/research/river-prototypes-2026-12-10.md)
-(charger driver, sleep statistics, touch following the panel, gauge following the current; none run yet),
+(charger driver: not run; sleep statistics and gauge following the current: tested on river3; touch following the panel: tested on river7),
 [docs/upstream/](../../docs/upstream/README.md) (how each project takes contributions).
 
 Legend for effort: **config** (settings only) · **dts** (device tree only) · **dts+drv** (device
@@ -28,12 +28,12 @@ driver) · **n/a** (not feasible or no hardware).
   (`qcom,tz_gpio`). For 135-138 (spi_7, the audio codec) the same downstream device tree drives
   the bus from Linux on every river variant, so source says Linux owns it; that contradicts
   Motorola's own list. **Tested 2026-12-10: the spi_7 controller probes and reads its registers
-  from Linux without any fault ([log](logs/2026-12-10-river5-spi7-bus.txt)).** GPIO 0-3 stay off limits. (Earlier note: not tested on the phone ([audio/haptics research](../../docs/research/river-audio-haptics-2026-12-10.md)). Test it alone first: the bus
-  without any device, from RAM, nothing else new in that kernel. Never touch GPIO 0-3.
+  from Linux without any fault ([log](logs/2026-12-10-river5-spi7-bus.txt)).** GPIO 0-3 stay off limits.
 - Every write to the phone (files on its system, `/boot`, modules) is shown first and needs a
   yes; partitions only through `scripts/flash.sh`. Since 2026-12-11 a test kernel can be approved
   as a whole through an approval sheet ([approvals/](approvals/README.md)); the sheet lists what
-  it covers, and charging, partitions, system files and the speaker stay outside any sheet.
+  it covers, and charging, partitions, `/boot`, installed system files and the speaker above its written limits
+  stay outside any sheet.
 - Keep the stock files (`.orig`) and the backup (`backups/river/2026-12-10-fetch/`, copy it
   to a second disk).
 
@@ -61,7 +61,7 @@ driver) · **n/a** (not feasible or no hardware).
   inside `busybox-extras` without a link). 2026-12-10: works in a RAM-booted image that adds the
   link (`scripts/river-ramboot-image.sh --debug-shell`), telnet 172.16.42.1.
 
-### Fixes on the running system (`scripts/river-apply-fixes.sh --check`: all present)
+### Fixes on the running system (`scripts/river-apply-fixes.sh --check`: all present on Nura's own kernel)
 
 - [x] Fix 1, Wi-Fi: river's `WCNSS_qcom_wlan_nv.bin` from `vendor_a`
 - [x] Fix 2, modem: rmtfs `-S a` for Motorola's `fsg_a`/`fsg_b`; crash loop gone
@@ -69,7 +69,8 @@ driver) · **n/a** (not feasible or no hardware).
   bootloader's
 - [x] Fix 4, touch: the BOE panel's Himax HX83112A at 0x48 found (`Unknown product id: 83112a`),
   driver patched, device-tree node added; 1,246 positions in 45 s, no checksum errors;
-  survives reboot ([fixes/README.md](fixes/README.md))
+  survives reboot ([fixes/README.md](fixes/README.md)). Used only when Nura's own kernel (third
+  boot entry) boots; river29 and river26 have their own himax_hx83112b driver.
 
 ### Verified on the phone
 
@@ -78,7 +79,7 @@ driver) · **n/a** (not feasible or no hardware).
   ([device.md, Network](device.md#network-telcel-measured-2026-12-09-indoors-weak-reception-spot))
 - [x] Bands: LTE 1/2/3/4/5/7/12/17/28/66 (all of Telcel's 4/7/66), WCDMA 1/2/4/5/8, GSM quad-band
 - [x] SMS sent and received (own number, lands in Chatty); a line without credit gets RP cause 21
-- [x] Voice call connects (`*264` went active); no sound (audio not supported yet)
+- [x] Voice call connects (`*264` went active); no sound (call audio through q6voice not done yet; see Audio, Voice calls)
 - [x] SIM: PIN handling, swap needs a reboot, APN `internet.itelcel.com`
 - [x] Bluetooth controller up (`hci0`, powered)
 - [x] GPU Adreno 506 running with its firmware; display and backlight work
@@ -131,8 +132,9 @@ driver) · **n/a** (not feasible or no hardware).
   `scripts/river-ramboot-image.sh`, started with lk2nd's `fastboot boot`; nothing written to a
   partition. Full Nura runs on it (Wi-Fi, modem, GPU, touch, no failed units). Guide:
   [custom-kernel.md](../../docs/guides/custom-kernel.md).
-- [ ] The same as an installable package (pmbootstrap, local pmaports fork), for daily use.
-  Needs `pmbootstrap` installed. **config**
+- [ ] Later: an installable package (pmbootstrap, local pmaports fork) to replace the
+  hand-installed `/boot/river29` entry. River29 is the daily kernel without one since
+  2026-12-12. Needs `pmbootstrap` installed. **config**
 - [x] Fuel gauge works in the test kernel (2026-12-10, [log](logs/2026-12-10-river1-testkernel.txt)): Val Packett's QGauge series v1,
   river battery node (3000 mAh, 3.4-4.4 V) with the ATL OCV tables. Phosh and upower show
   79 %, 4.09 V, 27 °C; on battery the current reads -250 to -390 mA. **dts+drv**
@@ -173,8 +175,7 @@ driver) · **n/a** (not feasible or no hardware).
   `0xc140000` with BAM at `0xc104000`; no MI2S path to the codec, so no shortcut around
   SLIMbus). Missing in mainline: Madera SLIMbus stream glue (new code), Madera jack detection,
   the NGD `disable_stream` fix (in master, not in 7.1.3), and the NGD only comes up if its
-  module loads before the ADSP boots. First steps, each alone: the NGD controller with no
-  codec; the codec ID read over SPI after the spi_7 bus test.
+  module loads before the ADSP boots. Done: NGD on river6, codec on river9.
 - [x] Kernel config in the custom kernel: `SLIMBUS`, `SLIM_QCOM_NGD_CTRL`, `MFD_MADERA`,
   `MFD_MADERA_SPI`, `MFD_CS47L35`, `SND_SOC_CS35L41_I2C`; `SND_SOC_CS47L35` is a hidden symbol
   and needs a `select` from the machine driver. **config**
@@ -201,8 +202,9 @@ driver) · **n/a** (not feasible or no hardware).
 - [ ] UCM2 profile: speaker, earpiece (start quiet), headphones, mics. **config** Installed 2026-12-12 with headphones, three mics and speaker (`fixes/ucm-drafts/mics-spk`); earpiece still to add.
 - [ ] Voice calls: q6voice SLIMbus ports. **dts+drv** (needs the SIM: weekend or later)
 - [ ] Headset jack detection and buttons: port Madera accessory detection. **port**
-- [ ] Tests without SIM: speaker, earpiece, headphones playback; both mics and headset mic
-  capture; 10 min without xruns; suspend/resume; ADSP restart.
+- [ ] Tests without SIM: done: speaker, earpiece (river27, -12 dB cap), headphones,
+  bottom/top/back mics. Open: headset mic, 10 min without xruns, suspend/resume with the amp
+  loaded, ADSP restart.
 
 #### Haptics
 
@@ -214,11 +216,10 @@ driver) · **n/a** (not feasible or no hardware).
   lists a TI DRV2624 at 0x5A, so both chips are possible on river units.
   Research 2026-12-10 ([audio/haptics research](../../docs/research/river-audio-haptics-2026-12-10.md)): production river has the Awinic AW869x at 0x5B (the DRV2624
   node is only for EVT0 boards); its reset is PMI632 GPIO 8, which mainline never configures,
-  and downstream accepts only ID 0x91 (AW8691). Next test: drive PMI632 GPIO 8 high as a
-  push-pull output, then a single read of register 0x00 at 0x5B (expect 0x91). No mainline
+  and downstream accepts only ID 0x91 (AW8691). No mainline
   driver covers the AW8691 (the pending AW8695 v4 accepts only 0x95).
   2026-12-10, test kernel river3 with `i2c_2` enabled: neither 0x5A nor 0x5B answers a single
-  read ([log](logs/2026-12-10-river3-sleep-current.txt)). Next: release the chip's reset line (PMI632 GPIO 8 for the AW8691) and read again.
+  read ([log](logs/2026-12-10-river3-sleep-current.txt)).
   Since 2026-12-10 no install is needed: enable `i2c_2` in the test kernel's dts and boot it
   from RAM without keys ([custom-kernel.md](../../docs/guides/custom-kernel.md), section 5).
 - [ ] AW8691 at i2c_2 0x5B (reset PMI632 GPIO 8, IRQ PM8953 GPIO 5): the pending AW8695 driver
@@ -226,7 +227,9 @@ driver) · **n/a** (not feasible or no hardware).
   needed); i2c_2 enablement. **port** Being ported 2026-12-10 (branch `river-haptics`, feature
   roadmap Track E). **Works locally** (river27 buzz test; driver in the daily kernel river29 since 2026-12-12); strength control (boost) and the upstream variant still open.
 - [ ] Leave `pmi632_vib` disabled (Motorola deletes it on river).
-- [ ] Tests: `fftest`, Phosh keyboard feedback via feedbackd.
+- [ ] Tests: buzz test done (river27). Open: `fftest` and Phosh keyboard feedback. feedbackd
+  does not drive the device yet: its input device has no `FEEDBACKD_TYPE` udev property
+  ([river29 log](logs/2026-12-12-river29.txt)).
 - [ ] Upstream: report the AW8691 behaviour on the AW8695 series (kernel; disclosure).
 
 #### Torch and camera flash
@@ -254,9 +257,13 @@ driver) · **n/a** (not feasible or no hardware).
 - [ ] Waking needs two Power presses: the first wakes the phone, the screen blinks and goes
   dark again (the press is also handled as a normal key press). With it, the BOE panel driver
   logs `SET_DISPLAY_OFF failed: -110` when suspending with the screen off and again after
-  resume. Research running 2026-12-10.
+  resume. Research done 2026-12-10
+  ([open questions](../../docs/research/river-open-questions-2026-12-10.md)): probably a race in
+  Phosh, which blanks the screen on key release (Phosh issue 941; not confirmed on the phone);
+  the -110 is a known msm DSI video-mode problem. Next: capture one resume with
+  `G_MESSAGES_DEBUG=phosh-screen-saver-manager`.
 - [ ] Wake on incoming call or SMS from s2idle: not supported in the kernel today (SMD/QRTR
-  interrupts are not wake-enabled). Test after the weekend with the SIM. **dts+drv**
+  interrupts are not wake-enabled). Test once the SIM is back in the phone (out since the Android trip). **dts+drv**
 
 #### Tests with the gear on hand (no new kernel)
 
@@ -267,8 +274,9 @@ driver) · **n/a** (not feasible or no hardware).
   reverse orientation; note the 1 A VBUS limit.
 - [ ] microSD: hot insert and remove, exFAT/FAT32, survives suspend. Read speed done
   2026-12-10: UHS SDR104 (200 MHz, 4-bit), 74 MB/s (`dd`, 512 MB, direct).
-- [ ] Bluetooth: pair a device; audio over Bluetooth waits for audio support.
-- [ ] Headset: plug test waits for audio and jack detection.
+- [ ] Bluetooth: pair a device, then test audio over Bluetooth (local audio works since river26).
+- [ ] Headset: headphone playback works; plug detection waits for Madera jack detection; the
+  headset mic needs a 4-pole headset.
 
 #### SIM-dependent (weekend)
 
@@ -323,10 +331,12 @@ driver) · **n/a** (not feasible or no hardware).
 - [ ] Light/proximity TMD3702 (0x49, IRQ GPIO 43): no mainline compatible yet. **new** Local polled driver (river28, 2026-12-12, [log](logs/2026-12-12-river28-light.txt)): chip answers, **proximity and light work** (1280 counts with the room light, 0 dark; [log](logs/2026-12-12-river-therm-and-light.txt)). In the daily kernel river29 since 2026-12-12; iio-sensor-proxy shows light but not proximity. Lux conversion and proximity in iio-sensor-proxy still to do.
 - [x] LSM6DSM accel/gyro (SSC SPI, IRQ GPIO 42) over spi-gpio; the GPIO 20-23 mapping is an
   inference to verify. **dts**
-  **Done** (river18: bit-banged SPI, mount matrix measured; daily in river26).
+  **Done** (river18: bit-banged SPI, mount matrix measured; in the daily kernel river29, and in
+  river26 before it).
 - [x] Mount matrix and validation against the Android log (axes, 9.8 m/s² at rest, rate).
   **Done 2026-12-12** ([log](logs/2026-12-12-imu-vs-android.txt)): river26's matrix is right; Motorola's sensor registry gives the same axes; flat |g| 9.87 m/s² on both. Android never logged the accelerometer during the poses, so no per-pose numbers.
-- [ ] Fallback if the buses are locked: the Qualcomm SMGR route (WIP elsewhere).
+- [x] ~~Fallback: SMGR route~~ Not needed: the SSC buses work from Linux (river15 pin claim,
+  river18 IMU).
 - [ ] Upstream: dts via msm8953-mainline (Alexander), mainline later
   ([roadmap Phase 2](../../docs/roadmap.md)).
 
@@ -335,11 +345,11 @@ driver) · **n/a** (not feasible or no hardware).
 - [x] Enable CAMSS and CCI in the river dts (Val's commit `4f8f847cb5c6` on PR #239). **dts**
   **Done** (river12).
 - [x] Front S5K4H7 and wide S5K5E9: drivers only on PR #239's branch; build and test. **port**
-  **Done** (river13/16/20; daily in river26).
+  **Done** (river13/16/20; in the daily kernel river29).
 - [x] Main OV12A10: driver now on the list (tissot series v5, 720p mode only so far; 12 MP needs
   new mode tables from its author); river's address is most likely 0x36 (from Motorola's
   camera library), so no clash with the front camera; DT rotation 270. **dts+drv**
-  **Done** at 720p (river17c; daily in river26). 12 MP modes still need the author.
+  **Done** at 720p (river17c; in the daily kernel river29). 12 MP modes still need the author.
 - [ ] Autofocus VCM (LC898217XH) and module EEPROM (GT24P64B). **dts+drv**
 - [ ] libcamera: `cam -l`, captures, gnome-snapshot. **config** `cam` lists and captures all three (river21b, river26 night test 2026-12-12: real scenes after 60 frames); a camera app is still to choose and install. (libcamera refuses AI-assisted
   contributions; any sensor-helper patch is Alexander's own work.)
@@ -351,18 +361,14 @@ driver) · **n/a** (not feasible or no hardware).
   `CLK_OPS_PARENT_ENABLE` in `gcc-msm8953.c` fixed it on sdm660 (SoC-wide change). **dts+drv**
   Seen on this unit since 2026-12-10, twice at 1.57 s while the panel driver loads, on test kernels
   that load it from the initramfs ([log](logs/2026-12-10-river5-spi7-bus.txt)); harmless so far.
-- [x] Board thermistors (msm, charger, quiet) as thermal zones. **dts** **Done 2026-12-12** (river-therm: msm, chg, pa, xo, quiet read 26-29 C, [log](logs/2026-12-12-river-therm-and-light.txt)); in the daily kernel river29 since 2026-12-12. Today: only CPU, GPU,
-  PMI632 and PM8953 zones; the PM8953 VADC exposes no thermistor channels ([log](logs/2026-12-10-platform-readonly.txt)).
+- [x] Board thermistors (msm, charger, quiet) as thermal zones. **dts** **Done 2026-12-12** (river-therm: msm, chg, pa, xo, quiet read 26-29 C, [log](logs/2026-12-12-river-therm-and-light.txt)); in the daily kernel river29 since 2026-12-12. On Nura's own kernel
+  (2026-12-10) only CPU, GPU, PMI632 and PM8953 zones exist ([log](logs/2026-12-10-platform-readonly.txt)); river29 adds msm, chg,
+  pa, xo and quiet (PM8953 VADC MPP2/MPP4, PMI632 ADC5).
 - [x] RPM sleep statistics work, 2026-12-10 (test kernel river3,
   [log](logs/2026-12-10-river3-sleep-current.txt)): `qcom,rpm-stats` at `0x290000`, size
   `0x10000`, shows `vlow` and `vmin`, both at count 0 after two sleeps. The node is right for
-  msm8953; the dts line for msm8953-mainline is Alexander's to write. Earlier note:
-- [x] RPM sleep statistics: one `qcom,rpm-stats` node at `0x290000` (as on sdm630), to see
-  whether deep sleep is ever reached. **dts** `CONFIG_QCOM_STATS=m` is there; the node is the
-  only thing missing ([log](logs/2026-12-10-platform-readonly.txt)).
-  Candidate dtb built (`fixes/dt/river-i2c2-rpmstats.dts`). The address was confirmed on
-  2026-12-10 (test kernel river3: `vlow`, `vmin` readable, both 0). Measured sleep current:
-  30.6 mA ([log](logs/2026-12-10-river3-sleep-current.txt)); the earlier 7 %/h estimate is superseded.
+  msm8953; the dts line for msm8953-mainline is Alexander's to write. **dts**
+  Candidate dtb: `fixes/dt/river-i2c2-rpmstats.dts`. Measured sleep current: 30.6 mA ([log](logs/2026-12-10-river3-sleep-current.txt)); the earlier 7 %/h estimate is superseded.
 - [x] Notification LED: check visually whether one exists (charging, phone off) before any dts.
   `CONFIG_LEDS_QCOM_LPG=m`; no LED node in the dtb, only the MMC activity LEDs exist ([log](logs/2026-12-10-platform-readonly.txt)).
   **Closed 2026-12-12:** under stock Android Alexander saw no LED (harvest step k02, "no led").

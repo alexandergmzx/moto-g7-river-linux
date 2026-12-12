@@ -27,7 +27,7 @@ Track: [worklist.md](../../devices/river/worklist.md), Track 1.
   voltage in SMB2 encoding, about 4.82 V on the PMI632 instead of 4.4 V. Any charger build
   must use the PMI632 encoding (3.6 V + 10 mV per step) and be checked by reading the
   register back before the battery is left on the charger.
-- Leave `pmi632_vib` disabled (river's vibrator is an AW8691 or a DRV2624 on i2c_2, not the PMIC).
+- Leave `pmi632_vib` disabled (river's vibrator is the AW8691 on i2c_2, driven by the local aw8695 port since river27, not the PMIC).
 - No kernel package upgrade on the phone until the touch module is rebuilt (fix 4).
 - The first boots are RAM-only (`fastboot boot` from lk2nd), never a flash. A flash or a
   package install on the phone needs Alexander's yes, like every other write.
@@ -178,8 +178,9 @@ Steps, each write or boot with Alexander's yes:
 4. First boot of a new build: `--debug-shell` and `--blacklist` for the drivers under test.
    The boot stops before the root filesystem is touched; `telnet 172.16.42.1`, load the
    drivers one at a time with `modprobe`, then `pmos_continue_boot` or `reboot -f`.
-5. Back to Nura's kernel: any restart. `panic=10` is always on the command line, so a panic
-   restarts by itself; a silent hang needs Power held for 10 to 15 s.
+5. Back to the installed system: any restart boots the default entry (river29 since
+   2026-12-12; river26 second, Nura's own kernel third). `panic=10` is always on the
+   command line, so a panic restarts by itself; a silent hang needs Power held for 10 to 15 s.
 
 A full boot does write to the root filesystem like any boot (fsck, journal, state). Take a
 file backup first (`devices/river/device.md`, Backups).

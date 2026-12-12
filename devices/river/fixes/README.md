@@ -1,6 +1,6 @@
 # Fixes applied on the running Nura system (river)
 
-All are files on Nura's own root filesystem; no partition is written.
+All are files on Nura's root and /boot filesystems. No partition is flashed or raw-written.
 `scripts/river-apply-fixes.sh --check` reports which are present; without `--check` it
 re-applies missing ones, asking before each.
 
@@ -91,6 +91,9 @@ place of the local patch, and a device tree without `l10` always-on. It passed t
 checklist on this phone ([log](../logs/2026-12-10-hx83112a-luca-v1.txt)); it is what
 mainline will carry, so the local variant is kept only for reference.
 
+Fix 4 is used only when Nura's own kernel (third boot entry) runs. The daily river29 and
+river26 use their in-tree `himax_hx83112b`, and `--check` reports fix 4 as refused there.
+
 Files:
 - `touch/himax_hx83112b.c`, `touch/Kbuild`: the driver with Luca's series applied (his patch
   2/3; the ID-table hunk backported by hand to 7.1.3) and the module build file. The series
@@ -139,10 +142,13 @@ Not fixes: conveniences for a test phone, and files of the test kernel. Not cove
 | No screen lock after blanking | `gsettings set org.gnome.desktop.screensaver lock-enabled false` (as `user`, with `DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/10000/bus`) | `gsettings reset org.gnome.desktop.screensaver lock-enabled` |
 | Lock screen opens with a swipe | `gsettings set mobi.phosh.shell.lockscreen require-unlock false` | `gsettings reset mobi.phosh.shell.lockscreen require-unlock` |
 | No PIN at boot | `/etc/phrog/greetd-config.toml`: the `[initial_session]` block enabled (`command = "systemd-cat phosh-session"`, `user = "user"`); now `9b36d03a…`, original kept as `greetd-config.toml.orig` (`a699fd6e…`) | `sudo cp /etc/phrog/greetd-config.toml.orig /etc/phrog/greetd-config.toml` |
-| Test kernels' modules | `/usr/lib/modules/7.1.3-river<N>-g…/` for N = 1, 3-9, 9b, 12, 13, 15-18, 17b, 17c, 19b, 20, 21b, 22, 23 (about 818 modules and 57 MB each, from `artifacts/river/river<N>/modules-…tar`). Nura's kernel ignores the folders; a RAM-booted test kernel needs its own for Wi-Fi, modem and GPU | `sudo rm -r /usr/lib/modules/7.1.3-river[0-9]*-g*` |
+| Test kernels' modules | `/usr/lib/modules/7.1.3-river<N>-g…/` for N = 1, 3-9, 9b, 12, 13, 15-18, 17b, 17c, 19b, 20, 21b, 22, 23, 25, 27, 28 and `7.1.3-river-therm-g…` (check with `ls /usr/lib/modules` on the phone first). About 818 modules and 57 MB each, from `artifacts/river/river<N>/modules-…tar`. Nura's kernel ignores the folders; a RAM-booted test kernel needs its own for Wi-Fi, modem and GPU. Keep `7.1.3-river26-g66ebb339eb28` and `7.1.3-river29-g8437cb0261ec`: they belong to the boot entries (rows below) | `sudo rm -r /usr/lib/modules/7.1.3-river{1,3,4,5,6,7,8,9,9b,12,13,15,16,17,18,17b,17c,19b,20,21b,22,23,25,27,28,-therm}-g*` (names each test folder; no glob that matches river26 or river29) |
 | Camera tools (2026-12-11) | `sudo apk add v4l-utils libcamera-tools` (pulls in `v4l-utils-libs`, `gtest`) | `sudo apk del v4l-utils libcamera-tools` |
-| Headphone audio profile (UCM2, 2026-12-11) | `/usr/share/alsa/ucm2/Motorola/river/HiFi.conf` (`c4a02b7f…`), `Motorola/river/river-cs47l35.conf` (`4e906829…`), symlink `conf.d/river/river-cs47l35.conf`; from [ucm/](ucm/). Used only on a test kernel with the rivercs47l35 card (river21b); hardware volume only with the kernel cap (component `river-hpcap:120`) | `sudo rm -r /usr/share/alsa/ucm2/Motorola/river /usr/share/alsa/ucm2/conf.d/river` |
+| Headphone audio profile (UCM2, 2026-12-11) | `/usr/share/alsa/ucm2/Motorola/river/HiFi.conf` (`c4a02b7f…`), `Motorola/river/river-cs47l35.conf` (`4e906829…`), symlink `conf.d/river/river-cs47l35.conf`; from [ucm/](ucm/). Used only on a test kernel with the rivercs47l35 card (river21b); hardware volume only with the kernel cap (component `river-hpcap:120`). Superseded 2026-12-12: `HiFi.conf` is now the mics-spk profile (row "Audio profile" below) | `sudo rm -r /usr/share/alsa/ucm2/Motorola/river /usr/share/alsa/ucm2/conf.d/river` (removes the whole profile, including the one the daily kernel uses) |
 | User in group `video` (2026-12-11) | `sudo adduser user video`, for the camera software ISP's buffers (`/dev/udmabuf` is `root:video 0660`); takes effect at the next login | `sudo deluser user video` |
+| Daily kernel river29 (2026-12-12) | `/boot/river29/{vmlinuz,initramfs,sdm632-motorola-river.dtb}`, `/boot/extlinux/extlinux.conf` (default river29; river26 and Nura labels unchanged), backup `/boot/extlinux/extlinux.conf.river26`; module folder `/usr/lib/modules/7.1.3-river29-g8437cb0261ec`. Files and sums: `artifacts/river/river29/boot/`; plan [approvals/river29-daily.md](../approvals/river29-daily.md) | `sudo cp /boot/extlinux/extlinux.conf.river26 /boot/extlinux/extlinux.conf && sync` (river26) or `.nura`; if it does not boot: Volume Down at power-on, `fastboot boot artifacts/river/river26/ramboot-7.1.3-river26-g66ebb339eb28.img`, then the same |
+| Daily kernel river26 (2026-12-12, now second entry) | `/boot/river26/{vmlinuz,initramfs,sdm632-motorola-river.dtb}`, `/boot/extlinux/extlinux.conf` (default river26; Nura's label unchanged), backup `/boot/extlinux/extlinux.conf.nura`; module folder `/usr/lib/modules/7.1.3-river26-g66ebb339eb28`. Files and sums: `artifacts/river/river26/boot/`; plan [approvals/river26-daily.md](../approvals/river26-daily.md) | `sudo cp /boot/extlinux/extlinux.conf.nura /boot/extlinux/extlinux.conf && sync`; if it does not boot: Volume Down at power-on, `fastboot boot artifacts/river/nura/ramboot-nura-7.1.3-msm8953.img`, then the same |
+| Audio profile (UCM2, 2026-12-12) | `/usr/share/alsa/ucm2/Motorola/river/HiFi.conf` (`a5476205…`, from [ucm-drafts/mics-spk/](ucm-drafts/mics-spk/)): Headphones, Speaker, Bottom/Top/Back microphones; needs river26 or later | the mics-v2 file (`04baac49…`, no Speaker) or [ucm/](ucm/)'s headphone-only file (`c4a02b7f…`), then `pulseaudio --kill` |
 
 The boot PIN is the login screen (the `phrog` greeter under `greetd`), not the lock screen:
 the two `gsettings` keys do not affect it. Without a login the GNOME keyring stays locked, so
@@ -150,6 +156,3 @@ an app that uses it may ask for the PIN once. `greetd-config.toml` belongs to th
 `greetd-phrog`; an upgrade keeps the edited file and writes the new one as `.apk-new`.
 Anyone holding the phone now gets in without the PIN: fine for a test phone without a SIM,
 to be undone before daily use.
-| Daily kernel river29 (2026-12-12) | `/boot/river29/{vmlinuz,initramfs,sdm632-motorola-river.dtb}`, `/boot/extlinux/extlinux.conf` (default river29; river26 and Nura labels unchanged), backup `/boot/extlinux/extlinux.conf.river26`; module folder `/usr/lib/modules/7.1.3-river29-g8437cb0261ec`. Files and sums: `artifacts/river/river29/boot/`; plan [approvals/river29-daily.md](../approvals/river29-daily.md) | `sudo cp /boot/extlinux/extlinux.conf.river26 /boot/extlinux/extlinux.conf && sync` (river26) or `.nura`; if it does not boot: Volume Down at power-on, `fastboot boot artifacts/river/river26/ramboot-7.1.3-river26-g66ebb339eb28.img`, then the same |
-| Daily kernel river26 (2026-12-12, now second entry) | `/boot/river26/{vmlinuz,initramfs,sdm632-motorola-river.dtb}`, `/boot/extlinux/extlinux.conf` (default river26; Nura's label unchanged), backup `/boot/extlinux/extlinux.conf.nura`; module folder `/usr/lib/modules/7.1.3-river26-g66ebb339eb28`. Files and sums: `artifacts/river/river26/boot/`; plan [approvals/river26-daily.md](../approvals/river26-daily.md) | `sudo cp /boot/extlinux/extlinux.conf.nura /boot/extlinux/extlinux.conf && sync`; if it does not boot: Volume Down at power-on, `fastboot boot artifacts/river/nura/ramboot-nura-7.1.3-msm8953.img`, then the same |
-| Audio profile (UCM2, 2026-12-12) | `/usr/share/alsa/ucm2/Motorola/river/HiFi.conf` (`a5476205…`, from [ucm-drafts/mics-spk/](ucm-drafts/mics-spk/)): Headphones, Speaker, Bottom/Top/Back microphones; needs river26 or later | the mics-v2 file (`04baac49…`, no Speaker) or [ucm/](ucm/)'s headphone-only file (`c4a02b7f…`), then `pulseaudio --kill` |
