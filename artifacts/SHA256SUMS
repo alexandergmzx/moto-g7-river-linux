@@ -194,3 +194,14 @@ fbd620768cccbd5882f77b59cd2f14a77688041fb25b94e136229f5a743ca715  river/river26/
 70701c7f71fd88f97e38cb1a5433dea1c3c64fe6002c315a7450c0df597038db  river/river27/test-files/ep-selftest.sh
 4e21d301435c7a5363b585bb5874d57a5d617b11760850df6da1e2be18913fd9  river/river27/test-files/vib-test.py
 d309c87780037686e7498560d1d3a0fa6c74d96432541638aae7f12e3e1c9df2  river/river26/test-files/soak-log.sh
+a378b89faa6f6ff391d6cb02c43fa8664cf39c4b0bdd80ecc170e8850a0b4657  river/river28/config-7.1.3-river28
+d7b814ad49dac418f880bcef826bf63c868af0310e0c9302382901bed0fa4715  river/river28/Image.gz-7.1.3-river28-g15ce4e2f4917
+521df6f07053b7f306a2cb85ed6e0e9614367c8a03cc2021e8494f21154435f2  river/river28/modules-7.1.3-river28-g15ce4e2f4917.tar
+5f3c2d4d637e6bbb52cf720011edf3fc4926e126cfc55ff721fd6d97b21d239e  river/river28/ramboot-7.1.3-river28-g15ce4e2f4917.img
+2c4d742cfe829585744aa7eae5cc4bd5eda39b299166c83e1fc2fc395a439b96  river/river28/sdm632-motorola-river.river28.dtb
+bb2f87bb144f1d33f705cd65cc231a61baec36e7ab471bcd0e46889617954518  river/river28/test-files/lt-test.sh
+e66ebf417f2f22872a15fc9ec155c62e139b9cbfc3bbe8834f3cc2a60ea87d68  river/river-therm/config-7.1.3-river-therm-g19a5902b39fe
+78b650d0e1dc2a7f9201a4ce7c809e44041145a5967d6318d398689ca1a1233f  river/river-therm/Image.gz-7.1.3-river-therm-g19a5902b39fe
+e4cf118ade19ccaafcb275c170af80c824906d8dc701ff4d2fdf7f8f691d47c1  river/river-therm/modules-7.1.3-river-therm-g19a5902b39fe.tar
+6da262f28494cb755be232c03aecd26c60795d6d40078ee1977dd5547b570f44  river/river-therm/ramboot-7.1.3-river-therm-g19a5902b39fe.img
+f2a83e871056c160ec43fe9a7917d912928f0fdf5e3e88d4111d82a0ddf064ac  river/river-therm/sdm632-motorola-river.river-therm.dtb
