@@ -61,3 +61,5 @@ max_play_ms 1000; total on-time under 10 s; the mics (IN2L, IN2R, PGA 0) record 
 baseline first and every buzz; `rmmod aw8695` at the end (holds the chip in reset). Stop: a
 "Failed to stop" line, energy past a window, any i2c-0 error, Oops/WARN, battery under 3.7 V,
 Alexander says stop; if it ever keeps buzzing, he holds Power to switch the phone off.
+
+Placement: Alexander confirmed on 2026-12-12 that the phone sits where vibration cannot make it fall ("Also it is safe to vibrate, won't fall because of that").
