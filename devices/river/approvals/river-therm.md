@@ -38,3 +38,10 @@ An MPP found in output mode before the load; Oops/BUG/WARN; an unexpected reset;
 ## 5. Approval
 
 Approved by Alexander on 2026-12-12 in chat: "yes, run the thermistors too".
+
+## 6. Correction during the run
+
+The first run stopped before the load: the script read MPP2 MODE_CTL 0x41 as "output", but in
+pinctrl-spmi-mpp.c mode 4 is ANALOG_INPUT (0 digital in, 1 digital out, 2 digital bidir, 3 analog
+bidir, 4 analog in, 5 analog out, 6 sink). The check now accepts only 0 and 4 (it had wrongly
+accepted 3). Nothing was loaded; same actions.
