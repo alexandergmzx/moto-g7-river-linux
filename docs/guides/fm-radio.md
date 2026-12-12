@@ -1,0 +1,68 @@
+# FM radio on river: tune and seek (local test tool)
+
+`scripts/river-radio.py` turns river's FM receiver on, plays it to the earphones or the
+loudspeaker, and takes `tune`, `seek` and `status` commands while it plays. It is a local test
+tool for the lab, built on the probe and the live-listening scripts of 2026-12-12
+([research](../research/river-fm-2026-12-12.md), [live log](../../devices/river/logs/2026-12-12-river31-fm-live.txt)).
+It is not meant for submission anywhere. **Not yet run on the phone**; the first run goes
+through an approval sheet like `river31-live`.
+
+## What it needs
+
+- The **river31** kernel booted from RAM: FM audio (`INT_FM_TX`, `hw:0,1`) exists only there.
+  `rpmsg_ctrl` and `rpmsg_char` loaded, as for `river-fm.py`.
+- **Earphones in the jack.** They are the antenna, also when playing to the loudspeaker.
+- On the phone, in one folder (for example `/tmp`): `river-fm.py`, `river-radio.py`,
+  `river-radio-audio.sh`, `river-radio-post.sh`. The daemon imports `river-fm.py` from its own
+  folder and uses its whitelist unchanged.
+- The phone's user (`user`, uid 10000) with `sudo`; battery V_est at least 3.75 V.
+
+## Commands
+
+Run as the phone's user, not as root:
+
+```sh
+python3 /tmp/river-radio.py start 107.3              # earphones, stops by itself after 30 min
+python3 /tmp/river-radio.py start 97.7 --speaker --minutes 10
+python3 /tmp/river-radio.py status                   # 97.7 MHz  signal -80 dBm?  SINR 17  stereo  RDS
+python3 /tmp/river-radio.py tune 91.3
+python3 /tmp/river-radio.py seek up                  # or: seek down
+python3 /tmp/river-radio.py stop
+```
+
+- `start` launches two units: the root unit `river-radio` (the daemon, which owns the receiver
+  and serves `/run/river-radio.sock`) and the user unit `river-radio-audio` (routing and
+  playback). `stop` stops the audio first, then the daemon.
+- Frequencies: 87.5 to 108.0 MHz on a 100 kHz grid. Test stations: La Z 107.3, 97.7, 91.3.
+- A seek waits up to 20 s for the firmware's search-complete event, else cancels the search
+  and reports where it stopped.
+- "signal" and "SINR" are the chip's raw bytes read as signed 8-bit; the dBm unit is an
+  inference (printed as `dBm?`), and the chip understates what is audible (La Z read -114 and was clear).
+- Logs: `/tmp/radio/daemon.txt` (every command and event, as `river-fm.py` prints them) and
+  `/tmp/radio/audio.txt`.
+
+## Safety
+
+- **Never SET_ANTENNA 1** (0x4C07): it reads -117 on every channel and the value stays in the FM
+  core until a reboot. The daemon never sends 0x4C07 at all (it refuses it in code, and the
+  unit is started with `FM_ANTENNA` unset). Nothing on the never-send list can be sent: every
+  command goes through `river-fm.py`'s `cmd()` whitelist.
+- The receiver is always disabled (0x4C02) when the daemon ends: on `stop`, on SIGTERM, SIGHUP
+  or SIGINT, on any failed FM command, and at the time limit (`--minutes`, at most 120; the
+  units also carry `RuntimeMaxSec`). Stop it with `river-radio.py stop` (audio first, then the
+  receiver); `sudo systemctl stop river-radio` also works; never `kill -9`. When the audio side
+  stops on its own (battery, kernel message, routing, sink gone), it stops the daemon too.
+- Audio checks every 2 s, as in `fm-live.sh`: daemon alive, routing unchanged, no DSP/FM kernel
+  message, battery V_est at least 3.75 V; sink volume starts at 60 % and is capped at 70 %.
+  For the loudspeaker the Speaker profile is switched before any routing and its gains are
+  checked against the caps. On every exit the FM input is unrouted, `SLIMBUS_0_TX` and the mic
+  source are restored and the Headphones profile comes back (`river-radio-post.sh` repeats
+  that as `ExecStopPost`).
+- Keep sessions short (Alexander, 2026-12-12). Running it on the phone follows the lab's safety rules: it
+  boots no kernel and writes no partition, but a run needs a sheet or his yes.
+
+## Tests
+
+`python3 tests/river-radio/test_daemon.py` runs the daemon on the desktop against a fake
+firmware (no phone): command parsing, the socket protocol, seek and cancel, and the
+receiver-off path on stop, signals, failures and the time limit.
