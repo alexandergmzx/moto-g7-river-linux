@@ -45,8 +45,8 @@ passwords are refused; `sudo` asks for the PIN, written `<PIN>` in this repo; th
 `devices/river/private.md`, git-ignored).
 
 Official images boot with SSH off and touch does not work, so the image first installed was
-`images/river/…-sshd.img`, made from the official image. The SSH part of the changes, in its
-root filesystem: `80-pmbootstrap-install-disable-sshd.preset` removed, `sshd.service` enabled,
+`images/river/…-sshd.img`, made from the official image. Local settings, user credentials
+among them, are not documented here. The SSH part of the changes, in its root filesystem: `80-pmbootstrap-install-disable-sshd.preset` removed, `sshd.service` enabled,
 `/home/user/.ssh/authorized_keys` (this PC's `id_ed25519.pub`, 10000:10000, 700/600) and
 `/etc/ssh/sshd_config.d/10-local.conf` (`PasswordAuthentication no`,
 `KbdInteractiveAuthentication no`), written with `debugfs -w` and checked with `e2fsck -fn`.
@@ -56,7 +56,6 @@ The initramfs debug shell does not work on this image as shipped: `telnetd` exis
 Since 2026-12-12 (return from Android) `userdata` holds `20261211-nura-river-restore.img`
 (`backups/river/2026-12-11-restore-image`), built from the -sshd image's layout and the
 2026-12-11 rootfs copy, so it keeps the same SSH setup.
-Local settings, user credentials among them, are not documented here.
 
 ## Touchscreen
 
