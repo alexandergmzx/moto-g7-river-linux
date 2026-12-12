@@ -53,4 +53,4 @@ battery); any DSP/APR/ADSP/pronto message in dmesg; Alexander says stop (I stop 
 
 ## 5. Approval
 
-(waiting)
+Approved by Alexander on 2026-12-12 in chat: "yes, go ahead, ttell me when to unplug the phones".
