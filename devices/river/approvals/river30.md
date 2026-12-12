@@ -56,3 +56,16 @@ battery above 42 C.
 ## 5. Approval
 
 Approved by Alexander on 2026-12-12 in chat: "yes, I approve river30, run it".
+
+## 6. Outcome (2026-12-12)
+
+- Booted by the hands-free route; up in 30 s, no failed units, Wi-Fi connected, the three
+  remoteprocs running. The pronto edge offers `APPS_FM` (with the BT, ANT, Wi-Fi channels).
+- T0: 77 % from the power-on OCV 4.106 V; USB-rest 4.085 V before the boot (21 mV, just over the
+  flag). After 8 min on USB: 77 %, counter -0.7 mAh, 15 samples, 0 errors.
+- F1 PASS: APPS_FM opened and closed cleanly, nothing sent.
+- F2 PASS: all commands status 0 without Android's fm_qsoc_patches; the seek found 91.3 MHz at
+  RSSI -82 (SINR 11), 17-22 dB above the five listed channels (-92 to -104). Receiver disabled;
+  Wi-Fi/BT block unaffected. Open: RSSI with the cable unplugged (needs Alexander).
+- Rebooted to river29 (no failed units, proximity, earpiece profile and Wi-Fi present).
+- Log: [logs/2026-12-12-river30-fm.txt](../logs/2026-12-12-river30-fm.txt).

@@ -390,4 +390,4 @@ driver) · **n/a** (not feasible or no hardware).
 - [x] Fingerprint: Egistec ET516 on TrustZone-owned SPI; matching in a closed TZ app. **n/a**
 - [x] NFC: only on XT1962-5; this is XT1962-4. **n/a**
 - [x] IR: none on river. **n/a**
-- [x] FM radio: no mainline path (would need a new driver and working audio first). **n/a**
+- [ ] FM radio: **receiver works under Linux** (2026-12-12, river30: the WCNSS firmware offers `APPS_FM`; enable, band config, tune, RSSI and seek from userspace through rpmsg_char; seek found 91.3 MHz, [log](logs/2026-12-12-river30-fm.txt), [notes](../../docs/research/river-fm-2026-12-12.md)). Next: sound (INT_FM_TX AFE port, river31), then a tune/seek tool. Reopened from "n/a".
