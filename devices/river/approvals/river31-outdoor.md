@@ -32,6 +32,9 @@ everything after the boot goes over Wi-Fi SSH (by address or `qcom-msm8953.local
 | --- | --- |
 | `scripts/river-fm.py` | `12479adcfd84e2022f7cda1a964716be2043543d0ea047419317ef31026faef7` (only the header comment changed since river31) |
 | `artifacts/river/river31/test-files/fm-f3.sh` | `198fbb6ff13658e87ba013b28f4b9e031c0e0e574e1e807b2c4f93a1aabb8257` (unroute and card back on any exit; a FAIL from the FM tool is a stop; the APPS_FM open/close lines are no longer flagged) |
+| `artifacts/river/river31/test-files/fm-outdoor.sh` | `b28bbb46a19ec80d583a708dab7b9eaea66ce8da9d50d8dd87c8b50269378585` |
+
+(The script is listed under its later name; a copy with the same commands and renamed labels.)
 | `artifacts/river/river31/test-files/fm-unroute.sh` | `598191427202cf482efacbc9d1cd75f004e84d99b1366f072c4c65ef3286517e` (ExecStopPost: INTERNAL_FM_TX 0) |
 | `scripts/river-batt-guard.sh` | `c9c30d68272df5d44d6c982575cbd9d2dd2627c793eeef6029c774e200a88093` (its header still says the percentage is frozen: true for river29, not river31) |
 

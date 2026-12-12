@@ -37,6 +37,7 @@ driver) · **n/a** (not feasible or no hardware).
 - Keep the stock files (`.orig`) and the backup (`backups/river/2026-12-10-fetch/`, copy it
   to a second disk).
 
+## Done
 
 ### Unlock, install
 
@@ -93,6 +94,7 @@ driver) · **n/a** (not feasible or no hardware).
 - [x] Research recorded: IMU wiring (SSC buses, no sensor hub), upstream routes and AI
   policies, the remaining subsystems ([notes](../../docs/research/river-subsystems-2026-12-10.md))
 
+## Left to do
 
 ### Track 0: keep what works
 
@@ -109,6 +111,7 @@ driver) · **n/a** (not feasible or no hardware).
   boot, and how to get back (lk2nd fastboot, re-flash the `-sshd` image, re-apply fixes).
 - [ ] **Second backup copy** of `backups/river/2026-12-10-fetch/` on another disk.
 
+### Track 1: daily use (priority)
 
 #### Battery and charging
 

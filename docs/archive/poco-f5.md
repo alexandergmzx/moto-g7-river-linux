@@ -215,6 +215,7 @@ The two risks most likely to stall everything come before Nura is even installed
 
 | Risk | Impact | Mitigation |
 | --- | --- | --- |
+| A China model | No global unlock path | Check for the global model and ROM first; do not use a China unit for this plan |
 | Xiaomi denies or delays the unlock (account under 30 days, one device per year, China unit) | Blocks every phase | Use a Mi account older than 30 days; confirm a global model and check `fastboot getvar unlocked` first |
 | Unlock approval takes long | Stock tests and the unlock drift apart | Finish every stock test first |
 | Many out-of-tree patches (GPS, calls, charging, cameras) | Slow review for the testing MR | Upstream them in pieces before the MR |
