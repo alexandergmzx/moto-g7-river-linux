@@ -67,3 +67,9 @@ Approved by Alexander on 2026-12-12 in chat: "yes, I approve river31, run it".
   the PC line-in (only hum), although paplay succeeded and the routing read correct. Stopped;
   back on river29. Log: [logs/2026-12-12-river31-fm-audio.txt](../logs/2026-12-12-river31-fm-audio.txt).
 - First launch method (setsid over SSH) was killed at the SSH logout; systemd user units work.
+
+## 7. Re-run (2026-12-12)
+
+The 3.5 mm cable had come out of the phone's jack (found by Alexander), which explains the silent
+replay and the weak reception. Approved by Alexander in chat: "Omg, the cable was disconnected.
+Try this whole thing again" — the same actions as section 3 once more, with the scan first.
