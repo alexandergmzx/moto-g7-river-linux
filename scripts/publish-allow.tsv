@@ -23,3 +23,4 @@ tool	scripts/check-publish\.sh		old versions of the guard quote the tool pattern
 scratch-path	scripts/check-publish\.sh		old versions of the guard quote the scratch pattern
 tool	docs/guides/charger-first-test\.md		a third-party commit trailer quoted in a review
 purchase-history	docs/device-comparison\.md	^399 USD$	a public list price in a cited headline
+clock-time	devices/river/logs/2026-12-09-nura-modem-fixed\.txt	^0:[0-9]{1,2}$	tqftpserv node:port values, not times
