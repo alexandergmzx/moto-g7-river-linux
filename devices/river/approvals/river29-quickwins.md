@@ -45,3 +45,12 @@ Approved by Alexander on 2026-12-12 in chat: "yes, approve 1 to 8, keep the vibr
 4. `61-river-proximity.rules` installed: PROXIMITY_NEAR_LEVEL=150 on the tmd3702 iio device;
    after restarting iio-sensor-proxy HasProximity, HasAccelerometer, HasAmbientLight all true;
    raw 101 at rest. The proxy logs a ring-buffer warning for the accelerometer (falls back).
+5-6. Session and final near level: waiting for Alexander at the desk.
+7. Strobe (phone face up on the desk, the main camera sees the desk lit): all five
+   steps, fault only `flash-timeout-exceeded` (the safety timer, expected), no kernel message,
+   battery 4.085 V before and after (USB). Frames lit at 30 fps: 4 / 4 / 4 / 10 / 38, i.e.
+   0.13 s for the 100 ms steps, 0.33 s for 300 ms, 1.27 s for 1280 ms. The LED's trigger was
+   `pattern` at the start (set by feedbackd, inference); the test never wrote it. Log on the phone
+   `/tmp/fl/log.txt` (copied to `logs/2026-12-12-river29-strobe.txt`).
+8. Module cleanup: the 25 folders removed by full name after checking each exists; left
+   `7.1.3-msm8953`, river26, river29; root filesystem 6.8 GB -> 5.4 GB used.
