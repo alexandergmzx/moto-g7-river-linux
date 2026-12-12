@@ -95,3 +95,6 @@ run both scans".
 - Conclusion: the FM audio path works end to end (FM core -> INT_FM_TX -> capture -> replay);
   reception is the limit: even the strongest local stations sit near the noise floor with any
   antenna setting. The board's FM antenna path probably needs something Android enables.
+- Alexander listened to the WAVs and heard La Z in the antenna-0 recording ("I can hear it on
+  antena 0!"): FM program audio received, recorded and played back under Linux. The analysis
+  had called it hiss (RSSI -114, SINR 0), but its envelope varied 1.5 dB against 0.4 dB for noise.
