@@ -39,5 +39,4 @@ ADSP state change; unexpected reset (no retry); battery under 3.7 V.
 
 ## 5. Approval
 
-Not yet approved. (Held back on 2026-12-12: the overnight plan named the light sensor only as
-part of river27, and a general "be proactive" message is not a sheet approval.)
+Approved by Alexander on 2026-12-12 in chat: "Boot river28, no problem".
