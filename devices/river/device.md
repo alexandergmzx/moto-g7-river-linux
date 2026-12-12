@@ -176,6 +176,7 @@ State on 2026-12-12. "Nura v26.12" is Nura's own kernel 7.1.3-msm8953 with fixes
 second boot entry; since 2026-12-12 the phone boots **river26** by default ([plan](approvals/river26-daily.md)), so the
 last column describes the daily system for everything river26 contains. Other test kernels are booted from RAM
 and change nothing installed. Plans: [feature roadmap](../../docs/feature-roadmap.md).
+
 | Feature | Stock Android | Nura v26.12 | Test kernels |
 | --- | --- | --- | --- |
 | Touch | Works | Works (fix 4: Luca Weiss's HX83112A series; a load with the screen off fails silently) | Works as a panel follower, also after a load with the screen off (river7) |
