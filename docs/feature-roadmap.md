@@ -103,9 +103,9 @@ written and an inferred address.
 | B2 | Front S5K4H7 | Node at `cci_i2c0` 0x10, CSIPHY2, 4 lanes, MCLK1, reset GPIO 132, GPIO 50 supply switch | Module by name: chip ID in dmesg; then a raw frame with `v4l2-ctl` and `cam -c1 -C1 -F`; the frame is checked on the PC |
 | B3 | Depth S5K5E9 | Node at `cci_i2c1` 0x2d, CSIPHY0, 2 lanes, reset GPIO 129 | Chip ID; one frame; front still works |
 | B4 | Main OV12A10 | Tissot v5 driver; node at 0x36, CSIPHY1, MCLK0, reset GPIO 40, supply switches GPIO 47/35 | ID `0x1241`; on a mismatch stop (unit may carry an S5K3L6); 720p frame |
-| B5 | Autofocus + EEPROM (may fail) | LC898217XC driver with a local compatible at 0x72; `lens-focus`; at24 node | Sharpness changes between two frames of a printed page |
-| B6 | Flash strobe | sysfs strobe first; then `V4L2_FLASH_LED_CLASS=m`, `flash-leds` on the main sensor | Strobe stops at its timeout, no fault; only above 3.8 V battery |
-| B7 | Camera app | Userspace: libcamera software ISP, a preview app | Three cameras listed; preview and photo in Phosh, upright |
+| B5 | Autofocus + EEPROM (may fail) | LC898217XC driver with a local compatible at 0x72; `lens-focus`; at24 node | Sharpness changes between two frames of a printed page **No desk help needed** (decided 2026-12-12): runs unattended, frames judged on the PC; daylight and the phone propped up are the only needs. |
+| B6 | Flash strobe | sysfs strobe first; then `V4L2_FLASH_LED_CLASS=m`, `flash-leds` on the main sensor | Strobe stops at its timeout, no fault; only above 3.8 V battery **No desk help needed** (decided 2026-12-12): runs unattended, frames judged on the PC; daylight and the phone propped up are the only needs. |
+| B7 | Camera app | Userspace: libcamera software ISP, a preview app | Three cameras listed; preview and photo in Phosh, upright **No desk help needed** (decided 2026-12-12): runs unattended, frames judged on the PC; daylight and the phone propped up are the only needs. |
 
 Needs Alexander: almost nothing until B5 (a printed page), B6 (watch the first strobe) and B7
 (15 min). Expected to stay open: 12 MP stills, colour quality (tuning is weeks and cannot be
