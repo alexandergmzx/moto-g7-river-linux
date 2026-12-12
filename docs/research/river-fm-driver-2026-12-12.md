@@ -501,3 +501,10 @@ The research was checked against the sources. Corrections applied above:
 firmware announces the channel by itself, and an `rpmsg_driver` matching the name `APPS_FM` would
 bind without any device-tree change (section 4.2, the rpmsg-name option). A DT child under
 `qcom,wcnss` stays the option that matches the existing bluetooth/wifi children.
+
+## 11. Decisions (Alexander, 2026-12-12)
+
+- Write our own driver (not a joint driver with the vince author; the vince driver is a reference
+  only, GPL-2.0-only, nothing copied).
+- Match by channel name: an `rpmsg_driver` with id `APPS_FM`, no device-tree change.
+- Signal scaling: decide with the prototype.
