@@ -38,4 +38,8 @@ louder than the tone, any warmth; an `aplay` hang; battery under 3.7 V; Alexande
 
 ## 4. Approval
 
-Not yet approved.
+Approved by Alexander on 2026-12-12 in chat, at the desk: "yes, I approve, go" (also the go for burst 1).
+
+## 5. Outcome
+
+All four bursts clean on Alexander's word, no amp error or IRQ, battery 4.10 V ([log](../logs/2026-12-12-river26-speaker.txt)). Step 1 was not done right at first (PipeWire was not stopped: wrong unit names); found when burst 2 reached no output, fixed before burst 2 was played again. The highest tested clean level is -3 dBFS at the caps.

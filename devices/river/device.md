@@ -147,6 +147,7 @@ are floor values, not the phone's limits.
 | 2026-12-11 | river26 (everything that passed in one kernel, card and amplifier loading at boot) under its sheet: the mic profile `ucm-drafts/mics-v2` (from a copy in /tmp, not installed) records Bottom, Top and Back microphones with only their own biases on; amplifier off throughout; FLL1 message once at card bind, no other error ([log](logs/2026-12-12-river26.txt)). Top mic 0.4 dB under the sheet's level criterion in a quieter room |
 | 2026-12-12 | **river26 is the default kernel** (decision G3, option 2, [plan and outcome](approvals/river26-daily.md)): `/boot/river26/` (kernel, initramfs, dtb), `extlinux.conf` default river26 with Nura's own entry kept (`extlinux.conf.nura` backup), mic profile installed. Recovery drill first (Nura's kernel from a RAM image). Boots in 39 s: headphones and three mics in PipeWire, amplifier off |
 | 2026-12-12 | Mic-to-hole check through PipeWire with Alexander (spoken label + puff at each hole): bottom = IN1L, top = IN2L, back = IN2R, as the profile names them (moderate confidence) ([log](logs/2026-12-12-river26-mic-holes.txt)). The 200.7 Hz line on the back mic is most likely desk vibration (it fades when the phone is lifted) |
+| 2026-12-12 | Loudspeaker at the caps (digital 0 dB, analog 8.5 dB) with louder signals: 997 Hz bursts at -14, -10, -6, -3 dBFS all clean by ear, no amp error ([log](logs/2026-12-12-river26-speaker.txt)) |
 | 2026-12-09 | Decision: the POCO F5 (marble) leaves the lab; the G7 is the development phone |
 
 ## Backups

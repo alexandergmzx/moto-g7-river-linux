@@ -1,0 +1,23 @@
+# river26 loudspeaker, louder signals at the same caps, 2026-12-12
+# Sheet devices/river/approvals/river26-spk.md; Alexander at the desk; daily kernel river26.
+Path as river23 B3: SLIMRX1/2 -> LHPF1 (high-pass, 0xf0,0xc4, inputs at 26) -> AIF1TX1 (32) ->
+CS35L41 (PCM source ASP), SPK Digital 817 (0 dB), SPK Analog 8 (8.5 dB) = the kernel caps.
+997 Hz, 2 s bursts, each on Alexander's go:
+
+| burst | level | amp IRQ | dmesg | battery | Alexander |
+| --- | --- | --- | --- | --- | --- |
+| 1 | -14 dBFS | 0 -> 0 | nothing | 4.10 V | clean |
+| 2 | -10 dBFS | 0 -> 0 | nothing | 4.10 V | clean (played twice, see below) |
+| 3 | -6 dBFS | 0 -> 0 | nothing | 4.10 V | clean |
+| 4 | -3 dBFS | 0 -> 0 | nothing | 4.10 V | clean |
+
+=> Clean up to -3 dBFS at the caps, 17 dB above river23's loudest burst; no amp error, no IRQ.
+
+Procedure miss: step 1's stop of PipeWire/WirePlumber named units that do not exist on this
+phone (pipewire-pulse.*), so systemctl stopped nothing (same mistake as river25). Burst 1 still
+played. Afterwards a respawned PulseAudio re-applied the UCM verb, which pins 'AIF1TX1 Input 1'
+to None (by design), so the first burst 2 reached no output. Fixed: units stopped one by one,
+the route set again once PulseAudio had settled, and checked immediately before each burst
+(the script refused to play unless AIF1TX1 = LHPF1). Burst 2 was then played to the speaker.
+End: AIF1TX1 None, LHPF1 inputs None, SPK Digital 577, SPK Analog 0 (read back), PipeWire and
+WirePlumber started again; SPK Main AMP Off; PipeWire shows Headphones and Bottom microphone.
