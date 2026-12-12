@@ -1,0 +1,40 @@
+# river26 loudspeaker self-test, 2026-12-12, nobody at the desk (sheet river26-spk2)
+Phone measures its own speaker: top mic (IN2L, far) and back mic (IN2R, next to the speaker), PGA 0.
+Caps unchanged: SPK Digital 817 (0 dB), SPK Analog 8 (8.5 dB). 997 Hz 2 s beeps, then pink noise.
+
+## Phone log
+t+0m00s pulseaudio card profile off
+t+0m00s pipewire.socket: inactive
+t+0m00s pipewire.service: inactive
+t+0m00s wireplumber.service: inactive
+t+0m02s setup done: AIF1TX1=58 SPK 817/8 bat=4097498 qg=26400 pmi632=37000 pm8953=30175 cpu4=32300 irq=0
+t+0m20s spk-997-m20-2s: aplay=0 arecord=0 irq 0->0 bat=4097498 qg=26400 pmi632=37000 pm8953=30224 cpu4=31700 dmesg=[|]
+t+0m27s spk-997-m14-2s: aplay=0 arecord=0 irq 0->0 bat=4097498 qg=26400 pmi632=37000 pm8953=30175 cpu4=32300 dmesg=[|]
+t+0m35s spk-997-m10-2s: aplay=0 arecord=0 irq 0->0 bat=4097498 qg=26400 pmi632=37000 pm8953=30371 cpu4=32000 dmesg=[|]
+t+0m42s spk-997-m06-2s: aplay=0 arecord=0 irq 0->0 bat=4097498 qg=26400 pmi632=37000 pm8953=30224 cpu4=32300 dmesg=[|]
+t+0m50s spk-997-m03-2s: aplay=0 arecord=0 irq 0->0 bat=4097498 qg=26400 pmi632=37000 pm8953=30371 cpu4=32300 dmesg=[|]
+t+1m21s spk-997-m00-2s: aplay=0 arecord=0 irq 0->0 bat=4098276 qg=26400 pmi632=37000 pm8953=29439 cpu4=31000 dmesg=[|]
+t+1m55s pink-m12rms-20s: aplay=0 arecord=0 irq 0->0 bat=4098276 qg=26400 pmi632=37000 pm8953=29292 cpu4=31400 dmesg=[|]
+t+2m24s restored: AIF1TX1=0 SPK 577/0 profile=HiFi (Headphones, Mic) pw=active
+
+## Analysis (PC; tone level of the 997 Hz line, THD = harmonics 2-5)
+rec-spk-997-m20-2s.wav top: tone  -72.6 dBFS  THD  -44.5 dB  H2-5 [-53.9, -47.0, -54.1, -51.3]  clipped 0  (2.6 s)
+rec-spk-997-m20-2s.wav back: tone  -33.8 dBFS  THD  -44.0 dB  H2-5 [-48.9, -45.7, -84.7, -62.9]  clipped 0  (2.6 s)
+rec-spk-997-m14-2s.wav top: tone  -65.9 dBFS  THD  -42.3 dB  H2-5 [-49.4, -44.4, -58.2, -50.1]  clipped 0  (3.3 s)
+rec-spk-997-m14-2s.wav back: tone  -29.2 dBFS  THD  -24.1 dB  H2-5 [-25.2, -30.9, -42.0, -55.8]  clipped 0  (3.5 s)
+rec-spk-997-m10-2s.wav top: tone  -62.8 dBFS  THD  -39.3 dB  H2-5 [-47.0, -42.9, -57.3, -43.4]  clipped 0  (2.5 s)
+rec-spk-997-m10-2s.wav back: tone  -25.4 dBFS  THD  -19.6 dB  H2-5 [-20.0, -30.1, -48.6, -45.0]  clipped 0  (2.5 s)
+rec-spk-997-m06-2s.wav top: tone  -58.0 dBFS  THD  -38.2 dB  H2-5 [-46.9, -42.4, -56.7, -41.6]  clipped 0  (2.5 s)
+rec-spk-997-m06-2s.wav back: tone  -22.7 dBFS  THD  -15.0 dB  H2-5 [-15.2, -29.3, -40.1, -41.7]  clipped 0  (2.5 s)
+rec-spk-997-m03-2s.wav top: tone  -55.4 dBFS  THD  -36.7 dB  H2-5 [-45.6, -42.2, -51.3, -39.2]  clipped 0  (2.5 s)
+rec-spk-997-m03-2s.wav back: tone  -21.4 dBFS  THD  -11.2 dB  H2-5 [-11.3, -29.2, -33.8, -35.7]  clipped 0  (2.5 s)
+rec-spk-997-m00-2s.wav top: tone  -52.8 dBFS  THD  -32.3 dB  H2-5 [-43.4, -43.1, -46.1, -33.2]  clipped 0  (2.5 s)
+rec-spk-997-m00-2s.wav back: tone  -20.4 dBFS  THD   -8.0 dB  H2-5 [-8.1, -40.5, -28.9, -32.8]  clipped 0  (2.5 s)
+Pink noise 20 s at -12 dBFS RMS: top mic -61.8 dBFS in every 2 s window (no fade), back -24.5; no clipping.
+
+## Reading
+- Top mic: +17.2 dB for +17 dB (-20 -> -3 dBFS), then +2.6 dB at 0 dBFS: linear. THD -44.5 -> -36.7 over the levels Alexander judged clean, -32.3 at 0 dBFS (within 6 dB of the -3 dBFS reference). The 5th harmonic grows at 0 dBFS (onset of clipping: identical L+R at -6 dB each sum to +0.02 dB).
+- Back mic: next to the speaker, it overloads (compresses +12.4 dB for +17; H2 up to -8 dB): the mic, not the speaker.
+- No amp IRQ, no dmesg line, battery 4.10 V, temperatures unchanged (qg 26.4 C, pmi632 37 C, pm8953 29-30 C).
+=> Clean to full scale at the caps; the profile may use SPK Analog 8.
+Detector bug on the first pass (threshold from the median, which was the tone): fixed to the 5th percentile before going on; no louder step ran on the bad reading.

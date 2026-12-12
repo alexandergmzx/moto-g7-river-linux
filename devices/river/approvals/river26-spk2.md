@@ -36,3 +36,7 @@ not repeated louder.
 
 Approved by Alexander on 2026-12-12 with the overnight plan (the plan approved; sound question: "Yes, any
 sound question: "Yes, any level").
+
+## Outcome
+
+All steps passed (log devices/river/logs/2026-12-12-river26-spk-selftest.txt): linear to 0 dBFS on the far mic, THD -32 dB at full scale, 20 s pink noise steady, no amp event, no temperature rise. Restored.
