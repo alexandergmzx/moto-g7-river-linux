@@ -198,6 +198,6 @@ written by Alexander.
 
 ## Naming
 
-Test kernels were numbered river1 to river32. From 2026-12-12 the series continues as riverX1,
-riverX2, riverX3 and so on (localversion `-riverXN`, branch `river-testXN`, folders
-`artifacts/river/riverXN/`, sheets `devices/river/approvals/riverXN.md`). There is no river33.
+Test kernels were numbered river1 to river32. From 2026-12-12 the series continues as riverX01,
+riverX02, riverX03 and so on, with two digits (localversion `-riverX01`, branch `river-testX01`,
+folders `artifacts/river/riverX01/`, sheets `devices/river/approvals/riverX01.md`). There is no river33.
