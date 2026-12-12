@@ -188,7 +188,6 @@ fbd620768cccbd5882f77b59cd2f14a77688041fb25b94e136229f5a743ca715  river/river26/
 942d495aa83f29abff51bd710d4625948604cebfd0e92e5880c89b6aa5bad264  river/river27/ramboot-7.1.3-river27-g15d1ff774576.img
 3ecb222a1d2df633ddabba07d42abf63c5c1fb7b5fe932fc3be3488b3866ac5b  river/river27/sdm632-motorola-river.river27.dtb
 76ce8bfbd8f8c8a2de8e126f42a5142d880058c4d8922977a46e21c6aa827559  river/river27/test-files/cmp-canary.sh
-9dc50a7fb04bfb52a326ac15efef546edd0aba294297e5d61c5fc7ff9852eecf  river/river27/test-files/ep-selftest.sh
 8b1a11bd89ad590e4ade574c1cc2a383663a4e95555693d227db9e298d341905  river/river27/test-files/spk-997-m20-2s.wav
 0114817615e9f6d0b8b1937d62926f3647d9666ed4882b6dbf592a9879d71f4b  river/river27/test-files/tone-ana.py
 70701c7f71fd88f97e38cb1a5433dea1c3c64fe6002c315a7450c0df597038db  river/river27/test-files/ep-selftest.sh
@@ -216,3 +215,14 @@ d9960f2dc9a04ac4af22c1528fc18ac0aa2b266f33fa723fa567271bc9612d2f  river/river29/
 8a9b126f851a11d0b07dce0e0eafd81bc4c0b2270c8451e799ef8bcfdaad29c2  river/river29/boot/initramfs
 631b0f8996d41932e9adf175f836f45ee778d3a1db196098aeca66407380992e  river/river29/boot/sdm632-motorola-river.dtb
 4ce040c03e704662063d2d7923d4a1d0fd7f43dfb53523d0fa313b980f84ce86  river/river29/boot/vmlinuz
+617b57129f1e4734f5c7acdb43e75f664cbf249c47b5fd129a2f723317fbea31  river/river29/test-files/61-river-proximity.rules
+9f25893c69d0eb7887823a387ba100713ed5a7bdce8395b4604f9773f2a0fa10  river/river29/test-files/73-river-vibra.rules
+d67cf9cd564d9933518d60d326cc8ce0f89844af7953266994877c862c077110  river/river29/test-files/cue.py
+5a5c4354ecc676f615c9c59d5c15ffa2784e9580dda97034fa951fc31b15d921  river/river29/test-files/ep2-selftest.sh
+f99d6ad0c0612ef47bb8434aa796e469403a36c600106c91a7a1d9adaba7bb0c  river/river29/test-files/session.sh
+c8b4088bfc75eaf751fa8cf7f1c3ca348a06d3614df277271fa8960ac922c906  river/river29/test-files/speech-m6pk.wav
+ded9624d9d96b07d526a7e1847f2a9694b10e8ca444eca246b2c104924ae96af  river/river29/test-files/spk-997-m06-2s.wav
+70fb5bffebcf298be362b8a53556eb4a37c128d110f08b3755f91147a2bec992  river/river29/test-files/spk-997-m10-2s.wav
+8b1a11bd89ad590e4ade574c1cc2a383663a4e95555693d227db9e298d341905  river/river29/test-files/spk-997-m20-2s.wav
+c7b6711e82dcb3c28823ed64a5e1ad43a6ae9f0200f6bd517625466a33d84fa2  river/river29/test-files/strobe.sh
+0114817615e9f6d0b8b1937d62926f3647d9666ed4882b6dbf592a9879d71f4b  river/river29/test-files/tone-ana.py
