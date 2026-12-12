@@ -61,4 +61,6 @@ installed under the river26 sheet).
    tested cmdline; codec, amplifier and card by themselves, FLL1 message once, no "Missing
    MCLK2", no MICVDD dummy, `devices_deferred` empty; amplifier Off, all AIF1TX inputs None.
    PipeWire: sink Headphones; source "Bottom microphone" (default), profiles for Top and Back
-   microphones. Fixes 1-4 present.
+   microphones. `river-apply-fixes.sh --check`: fixes 1-3 present; fix 4 reported "refused" because
+   its touch module was built for Nura's kernel. river26 does not need it: its own `himax_hx83112b`
+   (river-custom) is loaded and "Himax Touchscreen" is registered (input3).
