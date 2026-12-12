@@ -178,7 +178,7 @@ driver) · **n/a** (not feasible or no hardware).
 - [x] Kernel config in the custom kernel: `SLIMBUS`, `SLIM_QCOM_NGD_CTRL`, `MFD_MADERA`,
   `MFD_MADERA_SPI`, `MFD_CS47L35`, `SND_SOC_CS35L41_I2C`; `SND_SOC_CS47L35` is a hidden symbol
   and needs a `select` from the machine driver. **config**
-  **Done** (river9 onward; river26 is the daily kernel, 2026-12-12).
+  **Done** (river9 onward; daily kernel river26, then river29 since 2026-12-12).
 - [x] **SLIMbus controller up, 2026-12-10** (test kernel river6, [log](logs/2026-12-10-river6-slimbus.txt)): NGD at `0xc140000` and BAM
   at `0xc104000` exchange capabilities with the ADSP; load the NGD module before starting the
   ADSP. **The codec answers on SLIMbus**: `1fa:6360:0:0` got logical address `0x8a`. Earlier plan: SLIMbus controller nodes for msm8953 (NGD at `0xc140000`, BAM at `0xc104000`); the NGD
@@ -224,7 +224,7 @@ driver) · **n/a** (not feasible or no hardware).
 - [ ] AW8691 at i2c_2 0x5B (reset PMI632 GPIO 8, IRQ PM8953 GPIO 5): the pending AW8695 driver
   (v4) plus an AW8691 variant (ID 0x91; v4 has no F0 detection any more, so no F0 tweak is
   needed); i2c_2 enablement. **port** Being ported 2026-12-10 (branch `river-haptics`, feature
-  roadmap Track E).
+  roadmap Track E). **Works locally** (river27 buzz test; driver in the daily kernel river29 since 2026-12-12); strength control (boost) and the upstream variant still open.
 - [ ] Leave `pmi632_vib` disabled (Motorola deletes it on river).
 - [ ] Tests: `fftest`, Phosh keyboard feedback via feedbackd.
 - [ ] Upstream: report the AW8691 behaviour on the AW8695 series (kernel; disclosure).
@@ -319,8 +319,8 @@ driver) · **n/a** (not feasible or no hardware).
 
 - [x] ~~Read-only pinmux check of the SSC buses~~ Dropped 2026-12-10 (pinctrl dumps are forbidden and would not show ownership); replaced by a pin-claim test kernel ([feature roadmap](../../docs/feature-roadmap.md), Track D2).
 - [x] Magnetometer MMC5603 (SSC i2c bus 4, 0x30) over i2c-gpio on GPIO 14/15, as sibling phones
-  do. **dts** **Reads on Linux 2026-12-12** (river27, [log](logs/2026-12-12-river27.txt)); calibration in userspace still to do.
-- [ ] Light/proximity TMD3702 (0x49, IRQ GPIO 43): no mainline compatible yet. **new** Local polled driver (river28, 2026-12-12, [log](logs/2026-12-12-river28-light.txt)): chip answers, **proximity and light work** (1280 counts with the room light, 0 dark; [log](logs/2026-12-12-river-therm-and-light.txt)). Lux conversion and iio-sensor-proxy still to do.
+  do. **dts** **Reads on Linux 2026-12-12** (river27, [log](logs/2026-12-12-river27.txt)); In the daily kernel river29; calibration in userspace still to do.
+- [ ] Light/proximity TMD3702 (0x49, IRQ GPIO 43): no mainline compatible yet. **new** Local polled driver (river28, 2026-12-12, [log](logs/2026-12-12-river28-light.txt)): chip answers, **proximity and light work** (1280 counts with the room light, 0 dark; [log](logs/2026-12-12-river-therm-and-light.txt)). In the daily kernel river29 since 2026-12-12; iio-sensor-proxy shows light but not proximity. Lux conversion and proximity in iio-sensor-proxy still to do.
 - [x] LSM6DSM accel/gyro (SSC SPI, IRQ GPIO 42) over spi-gpio; the GPIO 20-23 mapping is an
   inference to verify. **dts**
   **Done** (river18: bit-banged SPI, mount matrix measured; daily in river26).
@@ -351,7 +351,7 @@ driver) · **n/a** (not feasible or no hardware).
   `CLK_OPS_PARENT_ENABLE` in `gcc-msm8953.c` fixed it on sdm660 (SoC-wide change). **dts+drv**
   Seen on this unit since 2026-12-10, twice at 1.57 s while the panel driver loads, on test kernels
   that load it from the initramfs ([log](logs/2026-12-10-river5-spi7-bus.txt)); harmless so far.
-- [x] Board thermistors (msm, charger, quiet) as thermal zones. **dts** **Done 2026-12-12** (river-therm: msm, chg, pa, xo, quiet read 26-29 C, [log](logs/2026-12-12-river-therm-and-light.txt)); to fold into the daily kernel. Today: only CPU, GPU,
+- [x] Board thermistors (msm, charger, quiet) as thermal zones. **dts** **Done 2026-12-12** (river-therm: msm, chg, pa, xo, quiet read 26-29 C, [log](logs/2026-12-12-river-therm-and-light.txt)); in the daily kernel river29 since 2026-12-12. Today: only CPU, GPU,
   PMI632 and PM8953 zones; the PM8953 VADC exposes no thermistor channels ([log](logs/2026-12-10-platform-readonly.txt)).
 - [x] RPM sleep statistics work, 2026-12-10 (test kernel river3,
   [log](logs/2026-12-10-river3-sleep-current.txt)): `qcom,rpm-stats` at `0x290000`, size
