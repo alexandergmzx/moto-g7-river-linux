@@ -66,8 +66,7 @@ Approved by Alexander on 2026-12-12 in chat: "Yes, I approve".
 
 ## 7. Change before the run (2026-12-12)
 
-Run at the desk on USB instead of outdoors (Alexander: indoors is clear enough; he is not in the
-room), plus one 30 s recording of La Z through the driver, sent to him as a WAV: `/dev/radio0`
+Run at the desk on USB instead of outdoors (Alexander: indoors is clear enough), plus one 30 s recording of La Z through the driver, sent to him as a WAV: `/dev/radio0`
 held open (`sleep 45 < /dev/radio0`) so the receiver stays on, tuned with `v4l2-ctl`; the
 river31 routing procedure (card profile off, `MultiMedia2 Mixer SLIMBUS_0_TX` 0, only
 `INTERNAL_FM_TX` 1), `arecord -D hw:0,1` 30 s, then unrouted and the card given back before the fd

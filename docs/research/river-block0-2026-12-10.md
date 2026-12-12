@@ -14,6 +14,7 @@ Follow-ups by the main session: the audio session sheet was corrected for every 
 review (see [river9-session.md](../guides/river9-session.md)); `alsa-utils` was found already
 installed on the phone (read-only check), so that blocker needed no change.
 
+## Audio: test kernel river9 (audio plan M0)
 
 ### Report
 
@@ -166,6 +167,7 @@ Corrections to the report:
 
 All my checks were reads on the desktop. I ran only wavcheck.py on their synthetic WAVs. Nothing touched the phone. I created no files besides the empty review folder \<SCRATCH>/audio-river9-review1/.
 
+## Cameras: driver sources (B0)
 
 ### Report
 
@@ -295,6 +297,7 @@ None needed for B0 (no phone work). For B1/B2 later: boot a kernel with &camss a
 
 Wiring-table citations: the main camera hardware is at R:1933-1936, not R:1897-1899, and the OV12A10 address-clash note is at R:1957, not R:1916. VCM vaf on river's mainline dts is L17 at 2.85 V (fixed min = max), not 2.8 V. Add the &camss vdda-supply = pm8953_s3 (fixed 0.984-1.24 V) from Val's dts to the table. S5K5E9 init_state initialises only a TRY format, so the active format and pixel rate are not set at probe (functional, to fix in B2). Everything else in the report (hashes, commits, authorship, build results, probe and power behaviour, open issues) checked out.
 
+## Rotation: sensor pin and wiring evidence (D0)
 
 ### Report
 
@@ -464,6 +467,7 @@ I found no blockers, and nothing in the snippets can harm the phone or the user.
 
 Well supported: the I2C pins 14/15, the device addresses and IRQs on bus 4, IMU CS 0, IRQ 42, and the chip identity on this unit. Inferred: the SPI pin roles and the 0x1006 = BLSP2 QUP2 mapping. Guesses: the sensor supplies, the SPI mode, and which of the two mount-matrix candidates is right (D4 decides it). Snippet files are in \<SCRATCH>/pins/snippets/.
 
+## Vibration: AW8691 driver, test kernel river10 (E1)
 
 ### Report
 
@@ -616,3 +620,4 @@ STOP CONDITIONS: the motor runs past the time limit, a 'Failed to stop ... holdi
 | The first modprobe of a motor driver belongs to the roadmap's 'needs a person watching' category. The sheet should say that step 1 onward runs only with Alexander holding the phone, not unattended under the standing yes. Installing linuxconsoletools is already marked as needing its own yes, which matches roadmap line 61-63 (installed system files). | minor |
 
 Corrections to the report: (1) The report and sheet say fftest's 'other effects fail to upload'. Effect 0 (periodic sine, 20 s) does upload and play, because ff-memless emulates FF_PERIODIC (ff-memless.c:533-536). (2) The report's 'bytes 2-3 = 0x1000' is right, but bytes 0-1 of the blob are a checksum and byte 4 (the header's first byte) is 0x85, not the 0x01 the driver writes. (3) On the AW8691 the regmap also refuses writes to 0x15-0x1F and above 0x42, not only 0x00-0x02. That is harmless and matches Motorola's access table. (4) The time limit applies to each start of a vibration, not in total. Everything else I checked matches the code and outputs. Reviewer build dir: \<SCRATCH>/haptics-driver-review0/qb. Nothing was run against the phone, and nothing in the worktree or the nura repo was modified.
+
