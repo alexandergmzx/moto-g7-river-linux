@@ -12,7 +12,7 @@
 #        river-fm.py rx <kHz>[,<kHz>...]   enable receiver, Mexico band, tune each frequency,
 #                                         read station parameters, one upward seek, disable
 #        river-fm.py listen <kHz> <s>      enable receiver, Mexico band, tune one frequency, hold it
-#                                         <s> seconds (max 60, station read every 5 s), disable.
+#                                         <s> seconds (max 3600, station read every 5 s), disable.
 #                                         Run under `timeout` (TERM), never kill -9.
 # Environment FM_ANTENNA=0|1 (optional): send SET_ANTENNA 0x4C07 with that value after the band
 # config (added 2026-12-12 with Alexander's yes). The value PERSISTS in the FM core after the
@@ -172,8 +172,8 @@ def main():
             print('frequencies in kHz, comma separated; listen needs <kHz> <seconds>'); return 2
         if sys.argv[1] == 'rx' and not freqs:
             print('rx: give at least one frequency'); return 2
-        if sys.argv[1] == 'listen' and (len(freqs) != 1 or not 1 <= hold <= 60):
-            print('listen: one frequency and 1..60 seconds'); return 2
+        if sys.argv[1] == 'listen' and (len(freqs) != 1 or not 1 <= hold <= 3600):
+            print('listen: one frequency and 1..3600 seconds'); return 2
         if not all(87500 <= f <= 108000 and (f - 87500) % 100 == 0 for f in freqs):
             print('frequencies must be 87500..108000 kHz on a 100 kHz grid'); return 2
     for sg in (signal.SIGTERM, signal.SIGHUP):          # make finally run on a kill
