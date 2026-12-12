@@ -73,3 +73,7 @@ Approved by Alexander on 2026-12-12 in chat: "yes, I approve river31, run it".
 The 3.5 mm cable had come out of the phone's jack (found by Alexander), which explains the silent
 replay and the weak reception. Approved by Alexander in chat: "Omg, the cable was disconnected.
 Try this whole thing again" — the same actions as section 3 once more, with the scan first.
+Antenna (2026-12-12): reception stayed at the noise floor with cable and earphones (91.3 -100,
+107.3 -99), so SET_ANTENNA 0x4C07 (value 0 or 1, runtime only) was added to the FM script's
+whitelist (`FM_ANTENNA=0|1`). Approved by Alexander in chat: "yes, add the antenna command and
+run both scans".

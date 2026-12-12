@@ -14,10 +14,12 @@
 #        river-fm.py listen <kHz> <s>      enable receiver, Mexico band, tune one frequency, hold it
 #                                         <s> seconds (max 60, station read every 5 s), disable.
 #                                         Run under `timeout` (TERM), never kill -9.
+# Environment FM_ANTENNA=0|1 (optional): send SET_ANTENNA 0x4C07 with that value after the band
+# config (added 2026-12-12 with Alexander's yes; runtime setting, lost when the receiver is off).
 # Exit: 0 pass, 1 fail, 2 refused/usage. Prints one line per step.
 import errno, fcntl, glob, os, select, signal, struct, sys, time
 
-WHITELIST = {0x4C01, 0x4C02, 0x4C03, 0x4C04, 0x4C05, 0x4C06, 0x4C09, 0x4C0A, 0x4C0B, 0x4C0C,
+WHITELIST = {0x4C01, 0x4C02, 0x4C03, 0x4C04, 0x4C05, 0x4C06, 0x4C07, 0x4C09, 0x4C0A, 0x4C0B, 0x4C0C,
              0x4C0D, 0x4C0E, 0x4C10, 0x4C11, 0x4C12, 0x4C13, 0x4C16, 0x4C18, 0x4C1C, 0x5401,
              0x5405}
 NEVER = {0x5001, 0x5002, 0x5004, 0x5008, 0x5009, 0x5403, 0x5404, 0x5406, 0x5407, 0x5408,
@@ -192,6 +194,11 @@ def main():
             say('  recv conf', r[2].hex(' '))
             conf = bytes([0, 0, 0, 0]) + struct.pack('<II', 87500, 108000)
             ok &= must(fm, fm.cmd(0x4C04, conf), 'recv conf: 75 us, 200 kHz, RBDS, 87.5-108 MHz')
+            ant = os.environ.get('FM_ANTENNA')
+            if ant is not None:
+                if ant not in ('0', '1'):
+                    say('FM_ANTENNA must be 0 or 1'); return 2
+                ok &= must(fm, fm.cmd(0x4C07, bytes([int(ant)])), f'set antenna {ant}')
             if not ok:
                 return 1
             if sys.argv[1] == 'listen':
