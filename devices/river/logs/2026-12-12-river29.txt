@@ -1,0 +1,24 @@
+# river29 RAM boot, 2026-12-12 (sheet river29, his approval)
+Boot; uname 7.1.3-river29-g8437cb0261ec; cmdline blacklists only qcom_stats; no failed units.
+
+Everything loaded by itself: tmd3702 mmc5633 snd_soc_river_madera aw8695 thermal_generic_adc
+qcom_spmi_vadc i2c_gpio i2c_algo_bit.
+- i2c-gpio i2c-sensors: using lines 526 (SDA) and 527 (SCL); tmd3702 2-0049: ID 0x10 REVID 0x01
+  REVID2 0x07; mmc5603 iio device present.
+- aw8695 0-005b: interrupt not used (SYSINT is never read); aw8691 ready, play time limit 5000 ms.
+  udev: ID_INPUT=1, no FEEDBACKD_TYPE (feedbackd will not drive it).
+- Five board zones (no trips): msm 25.7, chg 28.1, pa 25.8, xo 28.5, quiet 29.1 C; MPP2/MPP4 MODE_CTL
+  0x41/0x40 (mode 4 = analog input), enabled.
+- Card components 'river-hpcap:120 river-incap:128 river-epcap:104 river-spkcap:817:8', earpiece
+  max 104; remoteprocs running; touch present; cam -l lists 3 cameras.
+- iio-sensor-proxy: HasAccelerometer true, HasAmbientLight true, HasProximity false.
+- No Oops/BUG/WARN (the first error grep matched only "warning: mounting unchecked fs" and the driver's
+  "play time limit" text).
+
+Stop: the sheet's "anyone holding the haptics node" fired: /dev/input/event4 (aw8691) was open in
+hkdm (Nura's hotkey daemon, /etc/hkdm/config.d: volume/power key combinations). It only reads key
+events, so the hold is harmless, but the sheet said stop: rmmod aw8695 (rc 0, motor held in reset),
+the 10-minute idle recheck skipped, reboot to river26. No buzz was played.
+
+For the daily install: allow hkdm as a reader in the sheet; fix iio-sensor-proxy proximity (it
+reports HasProximity false now, so the "always near" risk did not show) before installing.

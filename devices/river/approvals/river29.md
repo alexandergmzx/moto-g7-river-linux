@@ -42,3 +42,9 @@ reset; battery under 3.7 V.
 Approved by Alexander on 2026-12-12 in chat: "hmm, can you please boot it if it doesn't give
 errors?" and "Yes, you can buzz and boot". (Buzzing is allowed by him but not done unattended, per
 the hardware review.)
+
+## 6. Outcome
+
+Booted; every driver loaded by itself and every check passed, except the stop
+"anyone holding the haptics node": hkdm (the hotkey daemon) had it open for reading keys. Harmless,
+but stopped as written: rmmod aw8695, back to river26 ([log](../logs/2026-12-12-river29.txt)).

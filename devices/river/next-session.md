@@ -24,8 +24,9 @@ Replace this file's contents each time.
 
 ## Waiting for a yes (each one line)
 
-1. **A river29 daily kernel**: river26 + earpiece cap, compass, vibration, light/proximity and
-   the thermistors (all passed on 2026-12-12), installed like river26 (/boot, Nura kept as fallback).
+1. **Install river29 as the daily kernel** (built, reviewed, RAM-booted 2026-12-12: everything came
+   up by itself; [log](logs/2026-12-12-river29.txt)): like river26 (/boot, Nura kept as fallback).
+   Before: allow hkdm as a reader of the vibration node; check proximity in iio-sensor-proxy.
 2. **Earpiece in the audio profile** (it plays; profile entry and a listening check).
 3. **Vibration strength:** the driver ignores the stronger gain settings; next step copies
    Android's boost setting (a kernel and a buzz test, measured by the mics).
