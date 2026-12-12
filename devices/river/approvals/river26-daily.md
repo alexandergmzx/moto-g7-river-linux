@@ -49,3 +49,16 @@ installed under the river26 sheet).
   kernel the default again; kernel upgrades stay off anyway (touch module rule).
 - Not tested before: suspend with the amplifier loaded (hardware review F5). If sleep misbehaves,
   use the way back.
+- Approved by Alexander on 2026-12-11 in chat: "yes, I approve commands 0 to 6, run them".
+
+## Outcome (2026-12-12)
+
+0. Recovery drill: Nura's own kernel started from `ramboot-nura-7.1.3-msm8953.img` through lk2nd
+   from RAM; SSH up on `7.1.3-msm8953`, no failed units.
+1-5. All five files sum-checked on the phone; installed; `extlinux.conf.nura` kept
+   (`6998e866…`); new `extlinux.conf` `420b288a…`; `HiFi.conf` `04baac49…`. `/boot` 24 % used.
+6. Reboot: river26 up from `/boot` in 39 s, `7.1.3-river26-g66ebb339eb28`, no failed units,
+   tested cmdline; codec, amplifier and card by themselves, FLL1 message once, no "Missing
+   MCLK2", no MICVDD dummy, `devices_deferred` empty; amplifier Off, all AIF1TX inputs None.
+   PipeWire: sink Headphones; source "Bottom microphone" (default), profiles for Top and Back
+   microphones. Fixes 1-4 present.
