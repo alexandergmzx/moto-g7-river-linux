@@ -172,3 +172,7 @@ bd3d5547dca8df6cedfcfd50c4e672f20991d0bcb07110d6a0714fcff8c3215c  river/nura/ram
 5faf5e8c77d4ad74ca55e70fe44e9c6672fb0af5a356ba26c88e2e0c84842f6a  river/river26/boot/initramfs
 6b6d9615c961821e7684d7c7baf6a4538d74460dd90479964a0a458896507806  river/river26/boot/sdm632-motorola-river.dtb
 fbf61888090a2291751bd2577cfb9d563a7cce047ce3319be00929904cad7fab  river/river26/boot/vmlinuz
+23169447a99e38d783851c30243227bf27ea4def4afa4cdd379f4fb4db50bfe4  river/river26/test-files/spk-997-m03-2s.wav
+ded9624d9d96b07d526a7e1847f2a9694b10e8ca444eca246b2c104924ae96af  river/river26/test-files/spk-997-m06-2s.wav
+70fb5bffebcf298be362b8a53556eb4a37c128d110f08b3755f91147a2bec992  river/river26/test-files/spk-997-m10-2s.wav
+4240011f73ea6b6842e0546be5d8e4cedc2fa5e23848e08d4957049006d0a926  river/river26/test-files/spk-997-m14-2s.wav
