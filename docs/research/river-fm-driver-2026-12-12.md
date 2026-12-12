@@ -493,3 +493,11 @@ The research was checked against the sources. Corrections applied above:
     `xiaomi,vince` gate (0035:700); the control-lock deadlock (0036); suspend handling;
     v4l2-compliance as an RF action; audio port ids differing between forks (137 vs 150); stale
     maintainer addresses in qcom,wcnss.yaml; si470x I2C is "Odd Fixes" (MAINTAINERS:24435).
+
+## 10. Read-only check on the daily kernel (2026-12-12, river29)
+
+`/sys/bus/rpmsg/devices/remoteproc1:smd-edge.APPS_FM.-1.-1` exists on a normal boot, with
+`modalias` `rpmsg:APPS_FM` and **no driver bound** (next to `APPS_RIVA_BT_ACL/CMD`). So the
+firmware announces the channel by itself, and an `rpmsg_driver` matching the name `APPS_FM` would
+bind without any device-tree change (section 4.2, the rpmsg-name option). A DT child under
+`qcom,wcnss` stays the option that matches the existing bluetooth/wifi children.
