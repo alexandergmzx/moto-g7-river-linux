@@ -191,14 +191,14 @@ and change nothing installed. Plans: [feature roadmap](../../docs/feature-roadma
 | Battery level | Works | None (no gauge driver) | Works; with `follow_current=1` the percentage tracks real use (river3, river8) |
 | Charging | Works | **No charging while Linux runs**; charges in Motorola's fastboot (`sudo reboot bootloader`, back with `fastboot reboot`), up to 4.09 V at rest, about 80 % of design | Charger driver built (river2), test parked |
 | Torch / flash LED | Works | None | Torch works, Phosh button too; strobe untested |
-| Vibration | Works | None | Chip identified: AW8691 at i2c_2 0x5B, ID 0x91 (river4); no driver yet |
+| Vibration | Works | None | Chip identified: AW8691 at i2c_2 0x5B, ID 0x91 (river4). Driver in river27 (local AW8695 port, never reads 0x02), not yet loaded: its first load needs Alexander present ([sheet](approvals/river27.md)) |
 | Suspend | | s2idle, about 30.6 mA (1 %/h); waking needs two Power presses; a plugged cable wakes it | Same; the SoC never reaches its low-power modes (RPM stats, river3) |
 | microSD | | Works, UHS SDR104, 74 MB/s read | |
 | Bluetooth | Works | Controller up (`hci0`); pairing untested | |
 | USB OTG | | Untested | |
 | Volume and Power keys | Works | Registered; volume keys untested in Phosh | |
 | Cameras | Works | None | **river26, daily:** all three stream through libcamera (main OV12A10 720p 30 fps, front S5K4H7 8 MP 25.7 fps, depth S5K5E9 5 MP 7.5-10 fps); real scenes seen from main and front (river17c, river20). Not yet: image-quality check in daylight, a camera app, autofocus, flash strobe ([night log](logs/2026-12-12-river26-cameras-night.txt)) |
-| Accelerometer, gyroscope, magnetometer, light, proximity | Works | None (no device-tree nodes; river has no sensor hub, the chips sit on SSC buses) | **Accelerometer and gyroscope work** (LSM6DSM over bit-banged SPI, river18; mount matrix measured, [log](logs/2026-12-11-river18-imu.txt)). iio-sensor-proxy sees it (river19b). Not yet: Phosh rotating (needs Alexander), magnetometer, light, proximity |
+| Accelerometer, gyroscope, magnetometer, light, proximity | Works | None (no device-tree nodes; river has no sensor hub, the chips sit on SSC buses) | **Accelerometer and gyroscope work** (LSM6DSM over bit-banged SPI, river18; mount matrix measured, [log](logs/2026-12-11-river18-imu.txt)). iio-sensor-proxy sees it (river19b). **Magnetometer reads** (river27: MMC5603 over bit-banged I2C, steady, about 580 uT from a hard-iron offset after the magnet test, [log](logs/2026-12-12-river27.txt)). Not yet: Phosh rotating (needs Alexander), light, proximity |
 | Fingerprint, NFC, IR, FM radio | Fingerprint works | Not feasible or no hardware (see worklist, Closed) | |
 
 ## Images
