@@ -320,7 +320,7 @@ driver) · **n/a** (not feasible or no hardware).
 - [x] ~~Read-only pinmux check of the SSC buses~~ Dropped 2026-12-10 (pinctrl dumps are forbidden and would not show ownership); replaced by a pin-claim test kernel ([feature roadmap](../../docs/feature-roadmap.md), Track D2).
 - [x] Magnetometer MMC5603 (SSC i2c bus 4, 0x30) over i2c-gpio on GPIO 14/15, as sibling phones
   do. **dts** **Reads on Linux 2026-12-12** (river27, [log](logs/2026-12-12-river27.txt)); calibration in userspace still to do.
-- [ ] Light/proximity TMD3702 (0x49, IRQ GPIO 43): no mainline compatible yet. **new** Local polled driver written and reviewed 2026-12-12 (river28, [sheet](approvals/river28.md), waiting for approval).
+- [ ] Light/proximity TMD3702 (0x49, IRQ GPIO 43): no mainline compatible yet. **new** Local polled driver (river28, 2026-12-12, [log](logs/2026-12-12-river28-light.txt)): chip answers, **proximity works**; light reads 0 in a dark room, to repeat with light.
 - [x] LSM6DSM accel/gyro (SSC SPI, IRQ GPIO 42) over spi-gpio; the GPIO 20-23 mapping is an
   inference to verify. **dts**
   **Done** (river18: bit-banged SPI, mount matrix measured; daily in river26).

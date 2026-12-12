@@ -23,8 +23,8 @@ Replace this file's contents each time.
 
 ## Waiting for a yes (each one line)
 
-1. **river28, light/proximity sensor:** sheet [approvals/river28.md](approvals/river28.md), runs
-   without you (torch and screen brightness as the light source).
+1. **river28, light sensor in the light:** proximity works; the light channel read 0 in the dark
+   room. One more run of the same sheet with the room light on (no hands needed).
 2. **river-therm, board thermistors:** sheet [approvals/river-therm.md](approvals/river-therm.md),
    runs without you.
 3. **Vibration strength:** the driver ignores the stronger gain settings; next step copies
