@@ -79,3 +79,20 @@ otherwise the return timer reboots it at 60 minutes); battery above 42 C; Alexan
 Approved by Alexander on 2026-12-12 in chat: "yes" (to: "Do you approve the outdoor test as
 described: river31 boot, the sleep block, the return timer, the battery watchdog, and the FM
 scans and recordings over Wi-Fi with the phone unplugged?").
+
+## 6. Outcome (2026-12-12)
+
+- Desk steps passed: runuser without pam_systemd (the test stays in its unit's cgroup), busybox
+  timeout, persistent journal, PulseAudio reachable from a root unit, sums matched.
+- Units up; logind BlockInhibited held sleep and idle; watchdog started at V_est 4.08 V on USB.
+  After the unplug it read USB below 0.01 V and -140 to -560 mA.
+- Moving the phone outdoors dropped it off the hotspot; Alexander switched it back to the
+  Wi-Fi network and the test started over Wi-Fi.
+- fm-outdoor: every step rc=0, no watchdog STOP. La Z 107.3 RSSI -96, SINR 18, RDS lock (both
+  states); 95.9 SINR 25-29, stereo; 97.7 SINR 19, stereo + RDS. Recordings at -9 to -13 dBFS with
+  program-like envelopes ([log](../logs/2026-12-12-river31-fm-outdoor.txt)); WAVs and an
+  short clip of La Z sent to Alexander. Placement, not the kernel or the antenna setting,
+  had been the limit at the desk.
+- Back on USB: watchdog, sleep hold and return timer stopped (timer gone from list-timers);
+  `/home/user/fmout` removed after the copy; the watchdog's notes are in the persistent journal.
+  Rebooted to river29: no failed units, Wi-Fi up, V_est 4.03 V.

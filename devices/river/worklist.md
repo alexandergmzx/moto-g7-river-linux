@@ -384,10 +384,3 @@ driver) · **n/a** (not feasible or no hardware).
   [rmtfs-tqftpserv.md](../../docs/upstream/rmtfs-tqftpserv.md)).
 - [ ] Wiki river page status, agreed with ValPackett (BOE touch variant, fixes needed on v26.12).
 - [ ] Keep this worklist, `device.md` and `docs/roadmap.md` current after each session.
-
-### Closed: not feasible or no hardware
-
-- [x] Fingerprint: Egistec ET516 on TrustZone-owned SPI; matching in a closed TZ app. **n/a**
-- [x] NFC: only on XT1962-5; this is XT1962-4. **n/a**
-- [x] IR: none on river. **n/a**
-- [ ] FM radio: **receiver works under Linux** (2026-12-12, river30: the WCNSS firmware offers `APPS_FM`; enable, band config, tune, RSSI and seek from userspace through rpmsg_char; seek found 91.3 MHz, [log](logs/2026-12-12-river30-fm.txt), [notes](../../docs/research/river-fm-2026-12-12.md)). **Sound works too** (river31: INT_FM_TX AFE port; La Z heard by Alexander in a recording through earphones, [log](logs/2026-12-12-river31-fm-audio.txt)). Next: better reception (what Android does for the headset antenna), live playback instead of record-and-replay, a tune/seek tool. Reopened from "n/a".
