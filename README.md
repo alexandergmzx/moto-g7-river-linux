@@ -5,11 +5,32 @@ safely, backing up what cannot be replaced, and preparing fixes for upstream pro
 The main device is a Motorola Moto G7 (`river`) running [Nura](https://nura.eco) (the
 renamed postmarketOS) on the generic MSM8953 port.
 
+## What river runs now (2026-12-12)
+
+River boots **river29** by default: a local test kernel built from msm8953-mainline 7.1.3 with
+pending upstream series and local drivers added. Nura's own kernel stays on `/boot` as a
+fallback entry. Every other test kernel boots from RAM and changes nothing installed.
+Details: [device.md](devices/river/device.md), [custom kernel guide](docs/guides/custom-kernel.md),
+[daily-kernel plan](devices/river/approvals/river29-daily.md).
+
+| Area | State under Linux |
+| --- | --- |
+| Basics | Touch, display, Wi-Fi, LTE data, SMS, SSH, microSD. Calls connect, without audio. |
+| Audio | Headphones, all three mics and the loudspeaker (at written caps) in the installed UCM profile. The earpiece plays; it is not in the profile yet ([audio plan](docs/guides/audio-plan.md), [mics log](devices/river/logs/2026-12-12-river25-mics.txt), [speaker log](devices/river/logs/2026-12-12-river26-speaker.txt)). |
+| Cameras | Main, front and depth cameras stream through libcamera ([night log](devices/river/logs/2026-12-12-river26-cameras-night.txt)). |
+| Sensors | Accelerometer and gyroscope ([log](devices/river/logs/2026-12-11-river18-imu.txt)), compass, light sensor, five board thermistors ([log](devices/river/logs/2026-12-12-river29.txt)). |
+| Vibration | The AW8691 motor buzzes on request ([log](devices/river/logs/2026-12-12-river27.txt)). |
+| Torch | Works, including the Phosh button. |
+| FM radio | Plays live to the earphones or the loudspeaker, with tune and seek, through the [`river-radio`](docs/guides/fm-radio.md) tool. A kernel V4L2 radio driver (`/dev/radio0`) passes `v4l2-compliance` 48/48 and records a station ([log](devices/river/logs/2026-12-12-river32-fm-driver.txt)). |
+| Not yet | Charging under Linux, call audio, jack detection, GPS, a camera app, Phosh rotation. |
+
+The full table, with stock Android for comparison, is in [device.md](devices/river/device.md#what-works).
+
 ## Devices
 
 | Codename | Phone | OS | State (2026-12-12) |
 | --- | --- | --- | --- |
-| [`river`](devices/river/device.md) ([worklist](devices/river/worklist.md)) | Moto G7, XT1962-4, replaced BOE screen | Nura v26.12, Phosh | Local test kernel river29 as default boot entry ([fixes and installed files](devices/river/fixes/README.md)): Wi-Fi, LTE data, SMS, calls (no audio), touch, headphones, three mics, loudspeaker (capped), vibration, IMU, compass, light/proximity, cameras. Not yet: charging, call audio, earpiece in the profile, jack detection, GPS. |
+| [`river`](devices/river/device.md) ([worklist](devices/river/worklist.md)) | Moto G7, XT1962-4, replaced BOE screen | Nura v26.12, Phosh | Local test kernel river29 as default boot entry ([fixes and installed files](devices/river/fixes/README.md)). See the table above. |
 | [`mondrian`](devices/mondrian/device.md) | POCO F5 Pro, 23013PC75G | LineageOS, then Magisk + ROS 2 | Bootloader locked; unlock requested next. |
 
 The POCO F5 (`marble`) left the lab; its plan is archived in
@@ -19,11 +40,11 @@ The POCO F5 (`marble`) left the lab; its plan is archived in
 
 | Path | What it holds |
 | --- | --- |
-| `devices/<codename>/` | `device.md` (facts, timeline, what works), `flash.conf` (flash plan), `flash.log`, dated `logs/`, and for river `fixes/` (what is installed on the phone, with undo). `private.md` holds serials and IMEIs and is git-ignored. |
+| `devices/<codename>/` | `device.md` (facts, timeline, what works), `flash.conf` (flash plan), `flash.log`, dated `logs/`, and for river `fixes/` (what is installed on the phone, with undo). `private.md` holds serials, IMEIs and other identifiers and is git-ignored. |
 | `devices/_template/` | Copy it to add a phone. |
 | `docs/` | [Roadmap](docs/roadmap.md), [device comparison](docs/device-comparison.md), [guides](docs/guides/README.md), [upstream contribution notes](docs/upstream/README.md), archive. |
-| `scripts/` | `flash.sh`, `backup-modem.sh`, `river-apply-fixes.sh`, `river-ramboot-image.sh`, `river-build-test-kernel.sh`, `pc-linein-record.sh`, `wavcheck.py`, `tone-segments.py`, `upstream-clone.sh`, privacy helpers. |
-| `tests/` | `run.sh`: tests for `flash.sh` against a fake fastboot; no phone involved. |
+| `scripts/` | `flash.sh`, `backup-modem.sh`, `river-apply-fixes.sh`, `river-ramboot-image.sh`, `river-build-test-kernel.sh`, `pc-linein-record.sh`, `wavcheck.py`, `tone-segments.py`, `upstream-clone.sh`, `river-radio.py`, privacy helpers. |
+| `tests/` | `run.sh`: tests for `flash.sh` against a fake fastboot; more tests for the radio, mic, harvest and battery tools. No phone involved. |
 | `images/`, `backups/`, `artifacts/` | Git-ignored binaries; their SHA-256 sums are tracked. |
 | `src/` | Git-ignored clones of upstream projects (`scripts/upstream-clone.sh`). |
 
@@ -47,6 +68,11 @@ scripts/river-ramboot-image.sh --help    # boot image for trying a self-built ke
 - Partitions holding the IMEI, calibration or the boot chain (`modemst*`, `fsg`, `persist`,
   `abl`, `xbl`, `tz`, `sbl1`, `aboot` and others) cannot be written by these scripts at all.
 - Back up a phone before its first write; backups are read-only and never written back.
+- Test kernels run under [approval sheets](devices/river/approvals/README.md): each sheet
+  names the boot image checksum, the allowed steps, the stop conditions and a battery floor.
+  Anything touching charging, partitions or installed files needs a separate yes.
+- Battery decisions use the voltage, never the percentage, because river's gauge does not
+  track charge yet and Linux does not charge it ([battery rule](devices/river/approvals/README.md#battery-rule-since-2026-12-12)).
 - On river: never change the active slot; hold only Volume Down to reach lk2nd (both volume
   keys enter EDL); do not upgrade the kernel package until the touch module is rebuilt
   ([guide](docs/guides/building-the-touch-module.md)).
@@ -56,6 +82,10 @@ scripts/river-ramboot-image.sh --help    # boot image for trying a self-built ke
 What these fixes mean for Nura, msm8953-mainline, lk2nd, the Linux kernel and the wiki,
 and how each project takes contributions, is tracked in
 [docs/upstream/](docs/upstream/README.md).
+
+## How this repo is written
+
+Parts of the code and notes were written with AI assistance; they are local test work and are not submitted to projects that do not accept AI-assisted contributions.
 
 ## License
 
