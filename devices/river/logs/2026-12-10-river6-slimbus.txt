@@ -1,5 +1,5 @@
 # River: first SLIMbus bring-up (test kernel river6)
-# 2026-12-11 (2026-12-10 evening in Mexico City). 7.1.3-river6-g8d408a88a564 =
+# 2026-12-10. 7.1.3-river6-g8d408a88a564 =
 # river-custom + SLIMbus BAM (0xc104000, SPI 180) and NGD (0xc140000, SPI 163) nodes, the
 # codec's SLIMbus device slim1fa,6360 reg <0 0>, CONFIG_SLIMBUS=m, CONFIG_SLIM_QCOM_NGD_CTRL=m,
 # a local address-query stub. Procedure: docs/guides/slimbus-first-test.md.

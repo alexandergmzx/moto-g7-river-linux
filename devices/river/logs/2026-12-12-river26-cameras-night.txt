@@ -10,11 +10,11 @@ All rc 0, no kernel message. The only errors are the known s5k4h7yx "Unable to g
 (no get_selection in the driver). It was dark and the phone lay screen-up (back lenses on
 the desk), so no frame of this first pass shows a scene; see the second pass below. Frames deleted from the phone's /tmp.
 
-## Second pass: 60 frames per camera (the room light was on; 8 frames were too few
+## Second pass: 60 frames per camera (a light was on; 8 frames were too few
 for the software ISP's auto-exposure to settle), torch 60/255 for the back cameras
 | camera | last frame | what it shows |
 | --- | --- | --- |
-| front S5K4H7 3256x2448 | mean 79.5, std 42 | ceiling, wall and the room light: real scene, sane exposure (light clipped) |
+| front S5K4H7 3256x2448 | mean 79.5, std 42 | overhead scene with a light: real scene, sane exposure (light clipped) |
 | main OV12A10 1272x720, torch | mean 59, std 16 | desk-level scene: real scene; blue-grey cast, faint vertical column stripes on the right half, soft focus (no autofocus driver) |
 | depth S5K5E9 2584x1944, torch | mean 58, std 23 | the same floor area, sharper and with usable colour |
 All rotated 90 degrees as the sensors' Rotation property says (front 90, back 270): an app must

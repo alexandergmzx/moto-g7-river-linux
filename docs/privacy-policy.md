@@ -76,7 +76,7 @@ All checks use one rule table: `scripts/publish-guard.py`.
 - `scripts/check-private.sh` and `scripts/check-publish.sh` are thin wrappers around it.
 - `scripts/redact.sh` rewrites logs with the same table.
 
-Specific words (tool names, shops, household words) are refused from the
+Specific words (tool names and other telling words) are refused from the
 git-ignored `## Private words` section of `private.md` (``- <rule>: `regex` ``), so the
 published rule table stays generic.
 
