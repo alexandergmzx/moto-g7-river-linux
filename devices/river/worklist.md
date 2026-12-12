@@ -175,25 +175,30 @@ driver) · **n/a** (not feasible or no hardware).
   the NGD `disable_stream` fix (in master, not in 7.1.3), and the NGD only comes up if its
   module loads before the ADSP boots. First steps, each alone: the NGD controller with no
   codec; the codec ID read over SPI after the spi_7 bus test.
-- [ ] Kernel config in the custom kernel: `SLIMBUS`, `SLIM_QCOM_NGD_CTRL`, `MFD_MADERA`,
+- [x] Kernel config in the custom kernel: `SLIMBUS`, `SLIM_QCOM_NGD_CTRL`, `MFD_MADERA`,
   `MFD_MADERA_SPI`, `MFD_CS47L35`, `SND_SOC_CS35L41_I2C`; `SND_SOC_CS47L35` is a hidden symbol
   and needs a `select` from the machine driver. **config**
+  **Done** (river9 onward; river26 is the daily kernel, 2026-12-12).
 - [x] **SLIMbus controller up, 2026-12-10** (test kernel river6, [log](logs/2026-12-10-river6-slimbus.txt)): NGD at `0xc140000` and BAM
   at `0xc104000` exchange capabilities with the ADSP; load the NGD module before starting the
   ADSP. **The codec answers on SLIMbus**: `1fa:6360:0:0` got logical address `0x8a`. Earlier plan: SLIMbus controller nodes for msm8953 (NGD at `0xc140000`, BAM at `0xc104000`); the NGD
   `disable_stream` power fix is already in mainline (099460e42aa8). No extra q6afe DAI entries
   are needed. **dts**
-- [ ] CS47L35 codec on spi_7 (IRQ GPIO 46, reset GPIO 68, MCLK2 32 kHz; the binding also
+- [x] CS47L35 codec on spi_7 (IRQ GPIO 46, reset GPIO 68, MCLK2 32 kHz; the binding also
   requires SPKVDD, DBVDD2, CPVDD2 and the GPIO/IRQ controller properties); check the DCVDD
   voltage before powering it. **dts**
-- [ ] CS35L41 speaker amp on i2c_2 at 0x40 (reset GPIO 94, IRQ GPIO 63, boost values copied
+  **Done** (river9; MCLK2 from PM8953 GPIO6 dtest3 in river25 made the mics work, 2026-12-12, [log](logs/2026-12-12-river25-mics.txt)).
+- [x] CS35L41 speaker amp on i2c_2 at 0x40 (reset GPIO 94, IRQ GPIO 63, boost values copied
   exactly from Motorola's tree); first sound with the DSP bypassed, low volume. **dts**
-- [ ] Madera SLIMbus data path: new glue between the codec and the Qualcomm SLIMbus stack
+  **Done** (river23 first sound; river26 self-test: clean to full scale at the caps, 2026-12-12, [log](logs/2026-12-12-river26-spk-selftest.txt)).
+- [x] Madera SLIMbus data path: new glue between the codec and the Qualcomm SLIMbus stack
   (Motorola's `madera-slimbus.c` is a functional reference only); ask Cirrus first whether
   code exists. **new**
-- [ ] Machine driver: SLIMbus back ends, Madera clocks, the codec-to-amp link, model
+  **Done** (local glue, river9; bit-exact loopback).
+- [x] Machine driver: SLIMbus back ends, Madera clocks, the codec-to-amp link, model
   `motorola-river`. **dts+drv**
-- [ ] UCM2 profile: speaker, earpiece (start quiet), headphones, mics. **config**
+  **Done** (river-madera.c, test-only; caps for HPOUT1, inputs, speaker).
+- [ ] UCM2 profile: speaker, earpiece (start quiet), headphones, mics. **config** Installed 2026-12-12 with headphones, three mics and speaker (`fixes/ucm-drafts/mics-spk`); earpiece still to add.
 - [ ] Voice calls: q6voice SLIMbus ports. **dts+drv** (needs the SIM: weekend or later)
 - [ ] Headset jack detection and buttons: port Madera accessory detection. **port**
 - [ ] Tests without SIM: speaker, earpiece, headphones playback; both mics and headset mic
@@ -316,8 +321,9 @@ driver) · **n/a** (not feasible or no hardware).
 - [ ] Magnetometer MMC5603 (SSC i2c bus 4, 0x30) over i2c-gpio on GPIO 14/15, as sibling phones
   do. **dts**
 - [ ] Light/proximity TMD3702 (0x49, IRQ GPIO 43): no mainline compatible yet. **new**
-- [ ] LSM6DSM accel/gyro (SSC SPI, IRQ GPIO 42) over spi-gpio; the GPIO 20-23 mapping is an
+- [x] LSM6DSM accel/gyro (SSC SPI, IRQ GPIO 42) over spi-gpio; the GPIO 20-23 mapping is an
   inference to verify. **dts**
+  **Done** (river18: bit-banged SPI, mount matrix measured; daily in river26).
 - [ ] Mount matrix and validation against the Android log (axes, 9.8 m/s² at rest, rate).
 - [ ] Fallback if the buses are locked: the Qualcomm SMGR route (WIP elsewhere).
 - [ ] Upstream: dts via msm8953-mainline (Alexander), mainline later
@@ -325,13 +331,16 @@ driver) · **n/a** (not feasible or no hardware).
 
 ### Track 4: cameras
 
-- [ ] Enable CAMSS and CCI in the river dts (Val's commit `4f8f847cb5c6` on PR #239). **dts**
-- [ ] Front S5K4H7 and wide S5K5E9: drivers only on PR #239's branch; build and test. **port**
-- [ ] Main OV12A10: driver now on the list (tissot series v5, 720p mode only so far; 12 MP needs
+- [x] Enable CAMSS and CCI in the river dts (Val's commit `4f8f847cb5c6` on PR #239). **dts**
+  **Done** (river12).
+- [x] Front S5K4H7 and wide S5K5E9: drivers only on PR #239's branch; build and test. **port**
+  **Done** (river13/16/20; daily in river26).
+- [x] Main OV12A10: driver now on the list (tissot series v5, 720p mode only so far; 12 MP needs
   new mode tables from its author); river's address is most likely 0x36 (from Motorola's
   camera library), so no clash with the front camera; DT rotation 270. **dts+drv**
+  **Done** at 720p (river17c; daily in river26). 12 MP modes still need the author.
 - [ ] Autofocus VCM (LC898217XH) and module EEPROM (GT24P64B). **dts+drv**
-- [ ] libcamera: `cam -l`, captures, gnome-snapshot. **config** (libcamera refuses AI-assisted
+- [ ] libcamera: `cam -l`, captures, gnome-snapshot. **config** `cam` lists and captures all three (river21b, river26 night test 2026-12-12: real scenes after 60 frames); a camera app is still to choose and install. (libcamera refuses AI-assisted
   contributions; any sensor-helper patch is Alexander's own work.)
 - [ ] Upstream: `Tested-by` on the tissot CAMSS/OV12A10 patches and on sensor drivers when posted.
 
@@ -353,8 +362,9 @@ driver) · **n/a** (not feasible or no hardware).
   Candidate dtb built (`fixes/dt/river-i2c2-rpmstats.dts`). The address was confirmed on
   2026-12-10 (test kernel river3: `vlow`, `vmin` readable, both 0). Measured sleep current:
   30.6 mA ([log](logs/2026-12-10-river3-sleep-current.txt)); the earlier 7 %/h estimate is superseded.
-- [ ] Notification LED: check visually whether one exists (charging, phone off) before any dts.
+- [x] Notification LED: check visually whether one exists (charging, phone off) before any dts.
   `CONFIG_LEDS_QCOM_LPG=m`; no LED node in the dtb, only the MMC activity LEDs exist ([log](logs/2026-12-10-platform-readonly.txt)).
+  **Closed 2026-12-12:** under stock Android Alexander saw no LED (harvest step k02, "no led").
 - [ ] SAR sensor SX9331 (i2c_2 0x28): new driver, low value; only RF power back-off. **new**
 
 ### Track 6: community and documentation
