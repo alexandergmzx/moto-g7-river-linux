@@ -57,3 +57,13 @@ V_est below 3.75 V or the battery above 42 C.
 ## 5. Approval
 
 Approved by Alexander on 2026-12-12 in chat: "yes, I approve river31, run it".
+
+## 6. Outcome (2026-12-12)
+
+- The ADSP accepted the INT_FM_TX port; FM audio records from `hw:0,1`. Three runs (91.3 weak,
+  107.9 no station, 95.9 a broadcast at SINR 22-25: -15 dBFS RMS, stereo content). No DSP,
+  modem or pronto error; FM unrouted and the card restored after every run.
+- Step 6 failed: the playback of the 95.9 recording through the Headphones output did not reach
+  the PC line-in (only hum), although paplay succeeded and the routing read correct. Stopped;
+  back on river29. Log: [logs/2026-12-12-river31-fm-audio.txt](../logs/2026-12-12-river31-fm-audio.txt).
+- First launch method (setsid over SSH) was killed at the SSH logout; systemd user units work.

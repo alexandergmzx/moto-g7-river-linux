@@ -1,0 +1,93 @@
+# river31 RAM boot, FM gate F3 (FM audio capture), 2026-12-12 (sheet
+# approvals/river31.md, Alexander's approval). Phone on USB, line cable jack -> PC line-in.
+#
+# Boot, up in 30 s, no failed units, remoteprocs running, card components as river29;
+# new controls "MultiMedia1..8 Mixer INTERNAL_FM_TX". No audio/DSP errors at boot.
+# First F3 launch: detached with setsid over SSH, killed before its first line when the SSH
+# session ended (nothing changed on the phone). Relaunched as a systemd user unit: worked.
+#
+# Run 1, 91.3 MHz: card released, SLIMBUS_0_TX 0, only INTERNAL_FM_TX routed; the ADSP accepted
+#   the INT_FM_TX port (no "AFE enable ... failed", no q6 errors); arecord 30 s OK. Station weak
+#   now (RSSI -99..-102, SINR 2-4). Recording -27 dBFS RMS, mono (L=R), envelope std 3.2 dB vs
+#   2.2 for same-spectrum noise, strongest lines 60 Hz harmonics (hum): weak program at best.
+# Scan (one rx over 87.9-107.9, 101 channels): median RSSI -103; 95.9 MHz -89 SINR 10 the best
+#   steady one; the seek ended on 107.9 at -82 SINR 28 (transient).
+# Run 2, 107.9 MHz: held at RSSI -117, SINR 0; recording -36.6 dBFS steady hiss (envelope std
+#   0.4 dB = noise): the demodulator output reaches the capture, no station.
+# Run 3, 95.9 MHz: RSSI -89 steady, SINR 22-25, stereo flag on and off. Recording -15.0 dBFS RMS,
+#   peaks -0.1 dBFS, L/R correlation 0.998, envelope std 2.0 dB vs 0.9 for noise: a broadcast.
+#   MP3 sent to Alexander to judge by ear.
+# Every run: FM unrouted before anything else, receiver disabled (CC 0), card back to Headphones,
+#   remoteprocs running, Wi-Fi connected. dmesg flags were only the APPS_FM open/close lines
+#   (the script's pattern was too broad).
+# Step 6 FAILED: paplay of run 3 through the Headphones sink (60 %, HPOUT1 72) returned 0 and the
+#   routing read correct (HPOUT1 inputs from SLIMRX, switch on), but the PC line-in recorded only
+#   -75 dBFS of 60 Hz hum. Stopped as the sheet says; rebooted to river29 (no failed units).
+#   Cause open: river31's audio changes vs. the playback path, the cable, or PulseAudio after the
+#   profile switch. Checking needs a playback test on river29 first.
+#
+# ---- FM tool output, run 3 (95.9 MHz) ----
+  0.004 ctrl /dev/rpmsg_ctrl2, endpoint device /dev/rpmsg0; opening (the channel open happens here)
+  0.007 open OK
+  0.008 cmd 0x4c01 01 4c 00
+  0.038 enable receiver (sent once, no retry): CC status 0 OK
+  1.040 cmd 0x4c05 05 4c 02 00 01
+  1.041 mute: hard 0, soft 1: CC status 0 OK
+  1.041 cmd 0x4c06 06 4c 04 00 01 01 01
+  1.042 stereo auto: CC status 0 OK
+  1.042 cmd 0x4c16 16 4c 01 07
+  1.042 cmd 0x4c03 03 4c 00
+  1.043 get recv conf: CC status 0 OK
+  1.043   recv conf 00 00 00 00 cc 55 01 00 e0 a5 01 00
+  1.043 cmd 0x4c04 04 4c 0c 00 00 00 00 cc 55 01 00 e0 a5 01 00
+  1.044 recv conf: 75 us, 200 kHz, RBDS, 87.5-108 MHz: CC status 0 OK
+  1.044 cmd 0x5401 01 54 04 9c 76 01 00
+  1.094 tune 95900 kHz: CS status 0 OK
+  6.100 cmd 0x4c0a 0a 4c 00
+  6.108 station read: CC status 0 OK
+  6.108   holding 95900: freq 95900 kHz service 0 rssi 167 (s8 -89) stereo 1 rds 0 mute 0 sinr 22 (s8 22)
+ 11.111 cmd 0x4c0a 0a 4c 00
+ 11.118 station read: CC status 0 OK
+ 11.119   holding 95900: freq 95900 kHz service 0 rssi 167 (s8 -89) stereo 0 rds 0 mute 0 sinr 22 (s8 22)
+ 16.123 cmd 0x4c0a 0a 4c 00
+ 16.131 station read: CC status 0 OK
+ 16.131   holding 95900: freq 95900 kHz service 0 rssi 167 (s8 -89) stereo 1 rds 0 mute 0 sinr 22 (s8 22)
+ 21.137 cmd 0x4c0a 0a 4c 00
+ 21.144 station read: CC status 0 OK
+ 21.145   holding 95900: freq 95900 kHz service 0 rssi 167 (s8 -89) stereo 0 rds 0 mute 0 sinr 22 (s8 22)
+ 26.145 cmd 0x4c0a 0a 4c 00
+ 26.153 station read: CC status 0 OK
+ 26.153   holding 95900: freq 95900 kHz service 0 rssi 167 (s8 -89) stereo 0 rds 0 mute 0 sinr 23 (s8 23)
+ 31.159 cmd 0x4c0a 0a 4c 00
+ 31.171 station read: CC status 0 OK
+ 31.171   holding 95900: freq 95900 kHz service 0 rssi 167 (s8 -89) stereo 1 rds 0 mute 0 sinr 24 (s8 24)
+ 36.174 cmd 0x4c0a 0a 4c 00
+ 36.182 station read: CC status 0 OK
+ 36.182   holding 95900: freq 95900 kHz service 0 rssi 167 (s8 -89) stereo 1 rds 0 mute 0 sinr 24 (s8 24)
+ 41.188 cmd 0x4c0a 0a 4c 00
+ 41.196 station read: CC status 0 OK
+ 41.196   holding 95900: freq 95900 kHz service 0 rssi 167 (s8 -89) stereo 0 rds 0 mute 0 sinr 24 (s8 24)
+ 46.100 cmd 0x4c0a 0a 4c 00
+ 46.108 station read: CC status 0 OK
+ 46.108   holding 95900: freq 95900 kHz service 0 rssi 167 (s8 -89) stereo 0 rds 0 mute 0 sinr 25 (s8 25)
+ 46.108 cmd 0x4c02 02 4c 00
+ 46.120 disable receiver: CC status 0 OK
+ 46.122 closed
+ 46.181 dmesg [  307.787326]  remoteproc1:smd-edge: set_state(APPS_FM, 2)
+ 46.181 dmesg [  355.407868]  remoteproc1:smd-edge: set_state(APPS_FM, 0)
+ 46.181 dmesg [  376.438660]  remoteproc1:smd-edge: set_state(APPS_FM, 1)
+ 46.181 dmesg [  376.442192]  remoteproc1:smd-edge: set_state(APPS_FM, 2)
+ 46.181 dmesg [  422.559971]  remoteproc1:smd-edge: set_state(APPS_FM, 0)
+ 46.182 dmesg [  530.799170]  remoteproc1:smd-edge: set_state(APPS_FM, 1)
+ 46.182 dmesg [  530.802787]  remoteproc1:smd-edge: set_state(APPS_FM, 2)
+ 46.182 dmesg [  576.909188]  remoteproc1:smd-edge: set_state(APPS_FM, 0)
+# ---- F3 script log, run 3 ----
+527.52 card profile off
+530.42 routed: INTERNAL_FM_TX=on SLIMBUS_0_TX=off bat=4083484
+566.54 FM unrouted (INTERNAL_FM_TX=off); arecord=0
+576.94 fm tool rc=0 last:  46.108   holding 95900: freq 95900 kHz service 0 rssi 167 (s8 -89) stereo 0 rds 0 mute 0 sinr 25 (s8 25)| 46.120 disable receiver: CC status 0 OK|
+577.52 card profile back to Headphones
+577.53 dmesg flags: [[  530.799170]  remoteproc1:smd-edge: set_state(APPS_FM, 1)|[  530.802787]  remoteproc1:smd-edge: set_state(APPS_FM, 2)|[  576.909188]  remoteproc1:smd-edge: set_state(APPS_FM, 0)|]
+577.54 4080000.remoteproc running
+577.55 a204000.remoteproc running
+577.56 adsp running
