@@ -1,6 +1,5 @@
 # river31 FM test outdoors, phone unplugged, controlled over Wi-Fi, 2026-12-12
-# Sheet approvals/river31-outdoor.md. Earphones in the
-# jack as antenna. Safety units: sleep hold, 60-min return timer, battery watchdog (first run).
+# Sheet approvals/river31-outdoor.md. Earphones in the jack as antenna. Safety units: sleep hold, 60-min return timer, battery watchdog (first run).
 # The phone dropped off Wi-Fi when moved (the hotspot); Alexander switched it back to the Wi-Fi
 # network, then the test ran. Every step rc=0; no watchdog STOP; battery V_est 4.00-4.06 V,
 # current -60 to -560 mA (Wi-Fi + screen), battery 27-28 C.

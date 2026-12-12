@@ -2,7 +2,7 @@
 
 > Imported from the earlier planning document "Linux mobile - IMU & Community Roadmap", tab "POCO F5 Pro", on 2026-12-10. This file is now the source; the doc is no longer updated.
 
-The F5 Pro (`mondrian`, 23013PC75G, 12/256 GB) gets official LineageOS (current builds are Android 17), then Magisk root and an Ubuntu chroot running ROS 2 Humble; its cameras and IMU reach ROS 2 through an Android bridge app, because Android keeps them behind its own services ([LineageOS install guide](https://wiki.lineageos.org/devices/mondrian/install/variant1/)). It is the fast phone for computer vision, separate from the Moto G7 Nura work Its 30 W Qi wireless charging is listed as supported on LineageOS.
+The F5 Pro (`mondrian`, 23013PC75G, 12/256 GB) gets official LineageOS (current builds are Android 17), then Magisk root and an Ubuntu chroot running ROS 2 Humble; its cameras and IMU reach ROS 2 through an Android bridge app, because Android keeps them behind its own services ([LineageOS install guide](https://wiki.lineageos.org/devices/mondrian/install/variant1/)). It is the fast phone for computer vision, separate from the Moto G7 Nura work. Its 30 W Qi wireless charging is listed as supported on LineageOS.
 
 ## Before unlocking
 
