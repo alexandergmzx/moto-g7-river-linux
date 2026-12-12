@@ -24,6 +24,17 @@ yes first (lab safety rules).
   install the backup comes right after lk2nd is on `boot_a`, before anything else is written.
   River has one (`2026-12-10-fetch`); `backup-modem.sh` cannot make a new one until it
   reads `private.md` (step 6).
+- **A charged battery, judged by voltage.** Linux never charges river (USB only holds the
+  battery) and its percentage is frozen after boot, so neither tells you how full it is.
+  Before a flash: charge in Motorola's fastboot until its screen says "Battery OK (Charging)"
+  (at least 30 minutes; it stops near 4.09 V), and if Linux is running, check
+  `scripts/river-battery-check.sh write` (estimated rest voltage at least 3.80 V; 3.85 V for
+  long writes such as `userdata`). lk2nd's fastboot cannot report the battery and does not
+  charge. A write over USB costs little (a 7-minute `userdata` write is at most about 1.5 %
+  even if the battery carried it all); the danger is starting low without knowing, or the
+  cable dropping out. A dropped cable during a write is a stop: reconnect and check before
+  anything else. Motorola's bootloader powers the phone down by itself below its own
+  threshold. Rule table: [approvals/README.md](../../devices/river/approvals/README.md#battery-rule-since-2026-12-12).
 
 ## The two fastboots
 

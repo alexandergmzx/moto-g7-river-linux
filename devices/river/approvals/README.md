@@ -28,12 +28,31 @@ on the default entry river29 (river26 second, Nura's own kernel third). The `*-d
 files ([river26-daily.md](river26-daily.md), [river29-daily.md](river29-daily.md)) are
 `/boot` install plans that needed a fresh yes; they are not sheets under this rule.
 
+## Battery rule (since 2026-12-12)
+
+River's Linux gauge sets the percentage once at boot and Linux never charges the battery (USB
+only holds it; Motorola's fastboot charges). So every decision uses the voltage, never the
+percentage. Estimated rest voltage: V_est = voltage_now + |current_now| x 0.25 ohm. Levels from
+the ATL table at 25 C (`fixes/dt/river-battery-jg30-atl-ocv.dtsi`):
+
+| When | Rule | Left, about |
+| --- | --- | --- |
+| Any write to the phone (`/boot`, `/etc`, `/usr`, modules) | V_est >= 3.80 V and USB in | 38 % |
+| Start of an unplugged run | V_est >= 3.85 V, watchdog running | 50 % |
+| Before each hands-on round or load step | V_est >= 3.70 V | 13 % |
+| Stop a test | V_est < 3.75 V, or V < 3.55 V twice, or battery > 42 C | 22 % |
+| Power off (no USB) | V_est < 3.65 V | 5 % |
+
+Check from the PC: `scripts/river-battery-check.sh write|start|round` (reads only; exit 1 =
+refuse). Watchdog for unplugged runs: `scripts/river-batt-guard.sh`, copied to `/tmp` and run
+as a root unit (see its header). The old default "3.6 V at rest" left only about 4 %.
+
 ## What a sheet contains
 
 1. Kernel release, boot image path and SHA-256, module archive SHA-256, branch and commits.
 2. What is new compared with the previous approved kernel, and the review verdict.
 3. Allowed actions, as exact commands.
-4. Pass criteria and stop conditions (including battery floor, default 3.6 V at rest).
+4. Pass criteria and stop conditions, with the battery rule below.
 5. What a failure looks like and the way back.
 6. The approval: date and Alexander's words, added when he gives them.
 
