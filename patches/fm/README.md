@@ -36,8 +36,8 @@ Do not install this on the daily kernel.
 
 The WCNSS core owns protocol state, command serialization, RDS and power.
 The V4L2 handlers use a per-device band derived from the profile. The only
-profile is WCN3660B, with a 200 kHz grid and a 75 µs default. Earlier desk
-tests exercised this configuration. The refactor still needs a phone run.
+profile is WCN3660B, with a 200 kHz grid and a 75 µs default. The [X03 desk run](../../devices/river/logs/2026-12-13-riverX03-desk.txt)
+confirmed tuning, seeking, single-loss recovery and audible 97.7 MHz reception.
 The SMD adapter uses bounded retries on a full FIFO. Its close operation must
 quiesce callbacks before returning. Keep the receive-only command allowlist.
 

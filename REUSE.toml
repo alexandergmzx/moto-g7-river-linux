@@ -60,3 +60,9 @@ path = ["patches/fm/river-audio/*.patch"]
 precedence = "override"
 SPDX-FileCopyrightText = "2026 Alexander Gomez"
 SPDX-License-Identifier = "GPL-2.0-only AND BSD-3-Clause"
+
+[[annotations]]
+path = ["patches/madera/*.patch"]
+precedence = "override"
+SPDX-FileCopyrightText = ["2015-2018 Cirrus Logic, Inc. and Cirrus Logic International Semiconductor Ltd.", "2026 Alexander Gomez"]
+SPDX-License-Identifier = "GPL-2.0-only"

@@ -5,3 +5,4 @@
 *.xz binary
 # Unified diff context lines carry a mandatory leading space.
 patches/fm/**/*.patch -whitespace
+patches/madera/*.patch -whitespace

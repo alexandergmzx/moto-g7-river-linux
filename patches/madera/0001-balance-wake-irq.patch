@@ -1,0 +1,39 @@
+diff --git a/drivers/irqchip/irq-madera.c b/drivers/irqchip/irq-madera.c
+index b32982c11515..551bcb657aa3 100644
+--- a/drivers/irqchip/irq-madera.c
++++ b/drivers/irqchip/irq-madera.c
+@@ -112,10 +112,24 @@ static int madera_suspend(struct device *dev)
+ 	return 0;
+ }
+ 
++/*
++ * On chips with IRQCHIP_ENABLE_WAKEUP_ON_SUSPEND the IRQ core may
++ * already have undone madera_suspend()'s disable. It restores that
++ * disable after resume_noirq. Leave both noirq transitions to the core
++ * in that case, even if the line signals a wakeup in the meantime.
++ */
++static bool madera_irq_enabled_by_pm(struct madera *madera)
++{
++	return irqd_is_enabled_on_suspend(irq_get_irq_data(madera->irq));
++}
++
+ static int madera_suspend_noirq(struct device *dev)
+ {
+ 	struct madera *madera = dev_get_drvdata(dev->parent);
+ 
++	if (madera_irq_enabled_by_pm(madera))
++		return 0;
++
+ 	dev_dbg(madera->irq_dev, "No IRQ suspend, reenabling IRQ\n");
+ 
+ 	/* Re-enable interrupts to service wakeup interrupts from the chip */
+@@ -128,6 +142,9 @@ static int madera_resume_noirq(struct device *dev)
+ {
+ 	struct madera *madera = dev_get_drvdata(dev->parent);
+ 
++	if (madera_irq_enabled_by_pm(madera))
++		return 0;
++
+ 	dev_dbg(madera->irq_dev, "No IRQ resume, disabling IRQ\n");
+ 
+ 	/*

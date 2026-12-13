@@ -14,7 +14,7 @@ Dec 9, 2026 · @Alexander Gomez
 
 ## FM update
 
-The [shared radio tools](guides/fm-radio.md) and [kernel patches](../patches/fm/README.md) are ready for local review. The [X03 desk run](../devices/river/approvals/riverX03.md) proved tuning, seeking and injected RDS. Reply recovery passed. Investigate the idle suspend warning in the Madera interrupt driver.
+The [shared radio tools](guides/fm-radio.md) and [kernel patches](../patches/fm/README.md) are ready for local review. The [X03 desk run](../devices/river/approvals/riverX03.md) proved tuning, seeking and injected RDS. Reply recovery passed. The [Madera interrupt patch](../patches/madera/README.md) addresses a likely cause of the idle suspend warning. Hardware confirmation is pending.
 
 ## Goal and starting point
 
