@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Silent River X05 WCNSS restart check for a separately approved USB run."""
+"""Silent River WCNSS restart check for a separately approved USB run."""
 import argparse
 import errno
 import os
@@ -11,7 +11,7 @@ import threading
 import time
 
 fm = runpy.run_path(str(Path(__file__).with_name('disconnect.py')), run_name='fm_checks')
-RELEASE = '7.1.3-riverX05-gad7c829c7ae1'
+RELEASES = ('7.1.3-riverX05-gad7c829c7ae1', '7.1.3-riverX06-g530c641776f4')
 
 
 def channel_for(remote):
@@ -22,9 +22,9 @@ def channel_for(remote):
     return matches[0] if matches else None
 
 
-def run():
+def run(release):
     require, check, wait_for = (fm[name] for name in ('require', 'check', 'wait_for'))
-    require(os.uname().release == RELEASE and os.geteuid() == 0, 'requires root on River X05')
+    require(os.uname().release == release and os.geteuid() == 0, 'requires root on the selected River test kernel')
     check()
     remote, = [p.resolve() for p in Path('/sys/class/remoteproc').glob('remoteproc*')
                if (p / 'name').read_text().strip() == 'a204000.remoteproc']
@@ -79,5 +79,5 @@ def run():
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--restart', action='store_true', required=True)
-    parser.parse_args()
-    run()
+    parser.add_argument('--release', choices=RELEASES, default=RELEASES[0])
+    run(parser.parse_args().release)

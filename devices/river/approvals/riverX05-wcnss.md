@@ -44,3 +44,34 @@ stopped. A repeat needs a separately approved procedure that brings the
 Wi-Fi interface down while WCNSS is still responsive, checks USB control,
 and then stops the remoteproc. Such a repeat would cover FM restart with
 Wi-Fi quiesced. Recovery with Wi-Fi active remains unverified.
+
+## Proposed follow-up with Wi-Fi quiesced
+
+Use the verified X06 RAM image and USB boot procedure from
+[the X06 test sheet](riverX06-rds.md). Requires separate approval.
+Check that USB SSH is active and that wlan0 is the sole WCNSS Wi-Fi
+interface. Before starting the FM reader, disconnect Wi-Fi while
+firmware is still responsive. Set wlan0 unmanaged for this boot,
+take it down and verify the administrative UP flag is clear.
+
+```sh
+sudo nmcli device disconnect wlan0
+sudo nmcli device set wlan0 managed no
+sudo ip link set dev wlan0 down
+```
+
+Check the kernel log and USB connectivity again. If any teardown
+command times out, stop here and return to river29. Otherwise run
+the same guarded stop/start check after recording the X06 release
+and the updated script digest. Test the old handle, the new endpoint,
+tuning and V4L2 compliance. Restore river29 and verify its Wi-Fi comes
+back. This isolates FM restart with Wi-Fi down. It does not validate
+recovery while an active Wi-Fi connection is being torn down.
+
+X06 command after staging the two scripts under the same temporary
+path as before. Updated restart script SHA-256 `afabad90c2f743366ff2e5ed953f5a6114adf6e942e7bab2e6d1c3078d275df8`.
+The disconnect script digest above is unchanged.
+
+```sh
+sudo timeout 90 python3 -I -u /tmp/<test-dir>/restart-wcnss.py --restart --release 7.1.3-riverX06-g530c641776f4
+```
