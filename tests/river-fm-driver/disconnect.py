@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""One silent, approved X04 FM driver unbind/rebind. Never run by tests/run.sh."""
+"""One silent, approved River FM driver unbind/rebind. Never run by tests/run.sh."""
 import argparse
 import errno
 import fcntl
@@ -14,7 +14,7 @@ import subprocess
 import threading
 import time
 
-RELEASE = '7.1.3-riverX04-g6a644246c355'
+RELEASES = ('7.1.3-riverX04-g6a644246c355', '7.1.3-riverX05-gad7c829c7ae1')
 BUS = Path('/sys/bus/rpmsg')
 DRIVER = BUS / 'drivers/radio-wcnss-fm'
 VIDEO = Path('/sys/class/video4linux')
@@ -97,8 +97,9 @@ def check_old_fd(fd):
         raise RuntimeError('old descriptor still connected')
 
 
-def run():
-    require(os.uname().release == RELEASE and os.geteuid() == 0, 'requires River X04 root')
+def run(release):
+    require(os.uname().release == release and os.geteuid() == 0,
+            'requires root on the selected River test kernel')
     check()
     channel, = (BUS / 'devices').glob('*.APPS_FM.*')
     identity = channel.resolve(strict=True)
@@ -149,5 +150,6 @@ def run():
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--unbind', action='store_true', required=True)
-    parser.parse_args()
-    run()
+    parser.add_argument('--release', choices=RELEASES, default=RELEASES[0])
+    args = parser.parse_args()
+    run(args.release)

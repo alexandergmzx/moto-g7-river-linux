@@ -1,0 +1,120 @@
+diff --git a/drivers/media/radio/radio-wcnss-fm-test.c b/drivers/media/radio/radio-wcnss-fm-test.c
+index 3ed17dc9d242..891db09b9263 100644
+--- a/drivers/media/radio/radio-wcnss-fm-test.c
++++ b/drivers/media/radio/radio-wcnss-fm-test.c
+@@ -1093,13 +1093,13 @@ static void fm_test_remove_in_flight(struct kunit *test)
+ 
+ 	KUNIT_ASSERT_EQ(test, 0, fm_test_power_on(fm));
+ 	fm->to.cmd = msecs_to_jiffies(5000);
+-	fm->to.remove = msecs_to_jiffies(5000);
++	fm->to.remove = msecs_to_jiffies(100);
+ 	f->drop_opcode = FM_GET_STATION_PARAM;
+ 	init_completion(&t.done);
+ 	k = kthread_run(fm_test_cmd_fn, &t, "fm-test-cmd");
+ 	KUNIT_ASSERT_FALSE(test, IS_ERR(k));
+ 	msleep(50);
+-	/* the chip is gone: DISABLE_RECV is not answered either */
++	/* A dead chip also drops DISABLE_RECV. Its wait must be bounded. */
+ 	f->drop_opcode = FM_DISABLE_RECV;
+ 	t0 = jiffies;
+ 	fm_mark_gone(fm);
+@@ -1113,6 +1113,23 @@ static void fm_test_remove_in_flight(struct kunit *test)
+ 	KUNIT_EXPECT_FALSE(test, f->open);
+ }
+ 
++/* On unbind, a live receiver may acknowledge disable after a short delay. */
++static void fm_test_remove_disable_reply(struct kunit *test)
++{
++	struct fm_fake *f = fm_test_full(test);
++	struct wcnss_fm *fm = f->fm;
++
++	KUNIT_ASSERT_EQ(test, 0, fm_test_power_on(fm));
++	f->late_opcode = FM_DISABLE_RECV;
++	f->late_ms = 20;
++	fm_mark_gone(fm);
++	mutex_lock(&fm->lock);
++	fm_power_off(fm, fm->to.remove);
++	mutex_unlock(&fm->lock);
++	KUNIT_EXPECT_EQ(test, fm->cmd_seq, fm->ans_seq);
++	KUNIT_EXPECT_FALSE(test, f->open);
++}
++
+ /* B3.2: replies are never dropped for RDS: a full ring sheds RDS frames. */
+ static void fm_test_ring_sheds_rds(struct kunit *test)
+ {
+@@ -1702,6 +1719,7 @@ static struct kunit_case fm_test_cases[] = {
+ 	KUNIT_CASE(fm_test_station_off_band),
+ 	KUNIT_CASE(fm_test_rds_failed_on),
+ 	KUNIT_CASE(fm_test_remove_in_flight),
++	KUNIT_CASE(fm_test_remove_disable_reply),
+ 	KUNIT_CASE(fm_test_ring_sheds_rds),
+ 	KUNIT_CASE(fm_test_lazy_power),
+ 	KUNIT_CASE(fm_test_rds_want),
+diff --git a/drivers/media/radio/wcnss-fm-core.c b/drivers/media/radio/wcnss-fm-core.c
+index b5c661dd757d..c771650bef9a 100644
+--- a/drivers/media/radio/wcnss-fm-core.c
++++ b/drivers/media/radio/wcnss-fm-core.c
+@@ -689,18 +689,21 @@ static int fm_cmd_locked(struct wcnss_fm *fm, u16 opcode, const void *params,
+ {
+ 	u8 buf[3 + FM_MAX_PARAMS];
+ 	unsigned int n;
+-	bool got;
++	bool got, removing = READ_ONCE(fm->gone);
+ 	long left;
+ 	int status;
+ 	int ret;
+ 	u32 seq;
+ 
+ 	*answered = false;
+-	/* after remove started, only its DISABLE_RECV goes out, unanswered */
+-	if (READ_ONCE(fm->gone)) {
++	/*
++	 * Removal aborts existing requests. Its own disable gets a short
++	 * reply wait before close resets the SMD transmit FIFO.
++	 */
++	if (removing) {
+ 		if (opcode != FM_DISABLE_RECV)
+ 			return -ENODEV;
+-		timeout = 0;
++		timeout = min(timeout, fm->to.remove);
+ 	}
+ 	seq = ++fm->cmd_seq;
+ 	spin_lock_irq(&fm->rx_lock);
+@@ -727,7 +730,7 @@ static int fm_cmd_locked(struct wcnss_fm *fm, u16 opcode, const void *params,
+ 	}
+ 
+ 	if (!timeout) {
+-		/* send only: the chip is going away, nobody waits for it */
++		/* Send only when the caller requests no reply wait. */
+ 		spin_lock_irq(&fm->rx_lock);
+ 		fm->pend_active = false;
+ 		spin_unlock_irq(&fm->rx_lock);
+@@ -735,7 +738,8 @@ static int fm_cmd_locked(struct wcnss_fm *fm, u16 opcode, const void *params,
+ 	}
+ 	left = wait_event_killable_timeout(fm->cmd_wq,
+ 					   READ_ONCE(fm->ans_seq) == seq ||
+-					   READ_ONCE(fm->gone), timeout);
++					   (!removing && READ_ONCE(fm->gone)),
++					   timeout);
+ 
+ 	spin_lock_irq(&fm->rx_lock);
+ 	got = fm->ans_seq == seq;
+@@ -748,7 +752,7 @@ static int fm_cmd_locked(struct wcnss_fm *fm, u16 opcode, const void *params,
+ 	spin_unlock_irq(&fm->rx_lock);
+ 
+ 	if (!got) {
+-		if (READ_ONCE(fm->gone) && opcode != FM_DISABLE_RECV)
++		if (!removing && READ_ONCE(fm->gone))
+ 			return -ENODEV;		/* woken by remove */
+ 		fm_lost(fm, opcode);		/* the reply may still come */
+ 		if (left < 0)
+@@ -1147,9 +1151,6 @@ static void fm_power_off(struct wcnss_fm *fm, unsigned long timeout)
+ 	spin_lock_irq(&fm->rx_lock);
+ 	fm->pend_active = false;
+ 	spin_unlock_irq(&fm->rx_lock);
+-	if (READ_ONCE(fm->gone))
+-		timeout = 0;	/* the chip may be gone: send, do not wait */
+-
+ 	ret = fm_cmd_timeout(fm, FM_DISABLE_RECV, NULL, 0, NULL, 0, timeout);
+ 	if (ret < 0 && ret != -ENODEV)
+ 		dev_warn(fm_dev(fm), "disable receiver failed: %d\n", ret);

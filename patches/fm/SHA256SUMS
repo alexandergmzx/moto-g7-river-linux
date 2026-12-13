@@ -1,2 +1,3 @@
 d0a9cb704d05aa8ff4f2668c9cf34e338216e756e8c464e0922da9b463a2f2bb  receiver/0001-wcnss.patch
+54c5937a4e4f1ca2a1d4b9ecd891da270c7d984c042e70be3b1f0713eb193e66  receiver/0002-wait-for-disable-on-remove.patch
 39d994568d6df5548249151c6e3060ef25370307a6a7fde2dd9219b7f24d61ad  river-audio/0001-capture.patch

@@ -32,6 +32,22 @@ This checks the objects. A loadable module requires a matching full kernel build
 For a River image use the [test kernel guide](../../docs/guides/custom-kernel.md).
 Do not install this on the daily kernel.
 
+## Waiting for shutdown on disconnect
+
+The [X04 disconnect run](../../devices/river/logs/2026-12-13-riverX04-unbind.txt)
+woke a blocked reader and re-registered the radio. The first tune after
+rebind timed out waiting for the firmware to enable the receiver. X04
+closed the SMD endpoint immediately after sending the disable command.
+SMD close resets the outgoing queue, so firmware may have missed that
+command.
+
+Apply [the follow-up patch](receiver/0002-wait-for-disable-on-remove.patch)
+after the receiver patch. It lets the driver's teardown command wait up
+to one second for the disable reply before closing the endpoint. In-flight
+requests and blocked readers still wake as soon as removal starts.
+The same deadline bounds an unresponsive firmware. Confirm the hypothesis
+with a fresh X05 unbind/rebind run.
+
 ## Adding a receiver
 
 The WCNSS core owns protocol state, command serialization, RDS and power.

@@ -1,4 +1,4 @@
-# River X04 silent FM disconnect test — pending approval
+# River X04 silent FM disconnect test
 
 Independent follow-up to the [X04 sleep check](riverX04.md). Reuse the verified
 image and installed modules. No system file replacement, firmware restart,
@@ -10,7 +10,12 @@ speaker, audio routing, recording, suspend or flash.
 | RAM boot SHA-256 | `d60164cf45b022065460c85859d4352ae33df79f51c9bbc906e1f191d04250a1` |
 | Module archive SHA-256 | `c8a6530df0d0adc3de41d5e2269035c0aeef1056972083ac1ea666769045346a` |
 
-## Proposed actions
+## Approval
+
+On 2026-12-13 Alexander replied “Keep working then” to the request for the
+silent hardware disconnect test. This run is limited to the FM driver.
+
+## Actions
 
 1. Verify the backup, X04 files, installed receiver module, USB path and
    power. Require USB, estimated voltage at least 3.80 V and temperature
@@ -38,9 +43,16 @@ speaker, audio routing, recording, suspend or flash.
 
 ## Test source
 
-[Disconnect test](../../../tests/river-fm-driver/disconnect.py), SHA-256
+The X04 run used the original revision of the [disconnect test](../../../tests/river-fm-driver/disconnect.py), SHA-256
 `71daec7b700381cb147cd8bdb9bee47c72cb9cfc86f3465df9adcf906c04dbb0`.
 The only sysfs writes are to `/sys/bus/rpmsg/drivers/radio-wcnss-fm/unbind`
 and `/sys/bus/rpmsg/drivers/radio-wcnss-fm/bind`. Require a single matching
 APPS_FM channel. Run under an outer timeout of 60 seconds. Do not assume
 the old device number will be reused.
+
+## Outcome
+
+The blocked read and old-handle disconnect passed in 19 ms. The node
+returned after rebind, but the next firmware enable timed out. The run
+stopped before compliance and River returned to river29. This run is
+closed. See the [disconnect log](../logs/2026-12-13-riverX04-unbind.txt).

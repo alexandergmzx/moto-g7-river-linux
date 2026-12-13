@@ -1,0 +1,20 @@
+River X04 silent disconnect check, 2026-12-13.
+Booted 7.1.3-riverX04-g6a644246c355 from RAM with installed modules.
+Verified the installed FM module, backup and image. Zero failed services.
+Initial receiver off, zero users and zero frames. Tuned 97.7 MHz.
+
+An RDS read blocked on /dev/radio0. Unbind woke it with ENODEV.
+The old descriptor reported HUP and ERR and rejected a tuner query.
+The node disappeared. Those checks and unbind completed in 0.019 s.
+
+After the old handle closed and the channel was rebound, the driver
+registered radio0 again. The fresh handle could open the node, but tuning
+failed at ENABLE_RECV (0x4c01), with no reply within the command timeout.
+Final debugfs stats showed receiver off, users zero, three frames, and no
+drops. No rebound compliance run. Stopped and returned to river29,
+zero failed services, estimated 3.973 V and 25.1 C, USB connected.
+
+The close path resets the SMD transmit queue. X04 queued DISABLE_RECV
+during removal and closed immediately, without waiting for the reply.
+This could explain the failed enable on the next open. The run did not
+capture whether firmware consumed DISABLE_RECV.
