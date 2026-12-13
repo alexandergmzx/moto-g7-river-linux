@@ -1,4 +1,6 @@
-# River X05 silent WCNSS restart — pending approval
+# River X05 silent WCNSS restart
+
+Alexander approved the silent USB restart with “Ok, keep working on it” on 2026-12-13.
 
 Use the same image and modules verified in the [X05 rebind run](riverX05-unbind.md).
 Boot from RAM on USB. Restarting WCNSS can interrupt Wi-Fi and Bluetooth.
@@ -33,3 +35,12 @@ Keep SSH on the USB link. This is an RF control test with no audio routing.
 | --- | --- |
 | restart-wcnss.py | `4afd664ec91b3e2ea994027956923e5353bacbc5ba53cc49f0d352a26ab2c23c` |
 | disconnect.py | `69f087ef31b77eb5a814c136c4d1abdd0057c10d3a9824b857f37f0256f60156` |
+
+## Outcome
+
+[The hardware log](../logs/2026-12-13-riverX05-wcnss.txt) records a stop
+blocked in Wi-Fi removal and successive SMD command timeouts. This run was
+stopped. A repeat needs a separately approved procedure that brings the
+Wi-Fi interface down while WCNSS is still responsive, checks USB control,
+and then stops the remoteproc. Such a repeat would cover FM restart with
+Wi-Fi quiesced. Recovery with Wi-Fi active remains unverified.
