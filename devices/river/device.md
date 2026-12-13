@@ -163,7 +163,7 @@ are floor values, not the phone's limits.
 | 2026-12-12 | riverX02 desk run ([sheet](approvals/riverX02.md)): lazy power-on, compliance 48/48, settle 0 works, injected RDS decodes; stopped at the concurrency step when the firmware stalled under rapid power cycling; four driver fixes found for riverX03; no RDS indoors. Back on river29 |
 | 2026-12-13 | [riverX03 desk test](logs/2026-12-13-riverX03-desk.txt) from RAM. New module directory installed, 48/48 compliance, tune, seek and injected RDS passed. Single-loss recovery and active suspend refusal passed on repeat. Idle suspend warned in irq_madera. 97.7 MHz audible on the loudspeaker. |
 | 2026-12-13 | [riverX04 suspend test](logs/2026-12-13-riverX04-suspend.txt) from RAM with new modules. Two idle RTC wakes without the Madera warning, 48/48 compliance, active FM refused suspend, 97.7 MHz audible on the speaker after wake. Back on river29. |
-| 2026-12-13 | [X04 FM disconnect](logs/2026-12-13-riverX04-unbind.txt) released the reader, but re-enable timed out. [X05](logs/2026-12-13-riverX05-unbind.txt) installed its test modules and tuned. RDS arrived before unbind, so the rebind retest is pending. Back on river29. |
+| 2026-12-13 | [X04 FM disconnect](logs/2026-12-13-riverX04-unbind.txt) released the reader, but re-enable timed out. [X05](logs/2026-12-13-riverX05-unbind.txt) installed its test modules and tuned. A repeat at 87.5 MHz passed unbind, rebind, retune at 97.7 MHz and 48/48 compliance. |
 | 2026-12-09 | Decision: the POCO F5 (marble) leaves the lab; the G7 is the development phone |
 
 ## Backups

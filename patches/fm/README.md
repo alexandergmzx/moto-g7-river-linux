@@ -45,8 +45,9 @@ Apply [the follow-up patch](receiver/0002-wait-for-disable-on-remove.patch)
 after the receiver patch. It lets the driver's teardown command wait up
 to one second for the disable reply before closing the endpoint. In-flight
 requests and blocked readers still wake as soon as removal starts.
-The same deadline bounds an unresponsive firmware. Confirm the hypothesis
-with a fresh X05 unbind/rebind run.
+The same deadline bounds an unresponsive firmware. The [X05 unbind/rebind run](../../devices/river/logs/2026-12-13-riverX05-unbind.txt)
+passed disconnect, retune and V4L2 compliance with this patch. The earlier
+run did not capture whether its disable reached firmware.
 
 ## Adding a receiver
 

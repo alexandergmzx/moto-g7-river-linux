@@ -64,3 +64,11 @@ The revised source SHA-256 is
 ```sh
 --unbind --release 7.1.3-riverX05-gad7c829c7ae1 --block-khz 87500
 ```
+
+Alexander approved the 87.5 MHz retry with “Yes” on 2026-12-13.
+
+## Retry outcome
+
+The run passed read cancellation, old descriptor disconnect, rebind,
+retune, delayed shutdown, 48/48 V4L2 compliance and module unload.
+See the [X05 log](../logs/2026-12-13-riverX05-unbind.txt).
