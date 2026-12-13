@@ -25,3 +25,41 @@ run before proceeding. The capture reads RDS metadata and uses no audio playback
 4. Wait for receiver shutdown and return to river29. Apply the ordinary
    X05 stop conditions. Review any station text before adding it to
    the public candidate.
+
+## Wi-Fi alternative — pending approval
+
+The USB cable cannot reach outdoors. Stage the test on USB first. Verify
+the Wi-Fi SSH connection against River's known host key using
+`HostKeyAlias=172.16.42.1`. Verify the same X05 release and reachability
+on Wi-Fi while USB is still connected. Network addresses and credentials
+stay out of tracked files and logs.
+
+On USB, copy the FM client and `scripts/river-batt-guard.sh` to a fresh
+phone /tmp directory. Load the FM module. Verify there are no existing
+test or watchdog units, then start the previously used battery watchdog.
+
+```sh
+sudo systemd-run --unit=river-battguard -p RuntimeMaxSec=5min \
+  sh /tmp/<test-dir>/river-batt-guard.sh -u river-x05-rds.service
+scripts/river-battery-check.sh start
+```
+
+Wait for Alexander to confirm that the phone is outdoors with the wired
+earphones attached, after telling him that the watchdog is active and he
+can unplug. Recheck voltage and watchdog status over verified Wi-Fi SSH.
+Require an estimated voltage of at least 3.85 V for capture start and no
+battery stop event. Via Wi-Fi, run one supervised capture unit.
+
+```sh
+sudo systemd-run --unit=river-x05-rds -p RuntimeMaxSec=60s -p User=user \
+  -p Requires=river-battguard.service -p After=river-battguard.service \
+  sh /tmp/<test-dir>/capture.sh
+```
+
+The wrapper runs the same 45-second 97.7 MHz query and writes temporary
+block output and the exit code. The host collects the files and checks
+that the receiver powered down. If Wi-Fi drops, the capture unit remains
+bounded and the watchdog can stop it. Ask Alexander to reconnect USB
+as soon as the capture ends or if the link drops. Verify USB, stop the
+watchdog and return to river29. The watchdog retains its normal low
+battery shutdown policy.
