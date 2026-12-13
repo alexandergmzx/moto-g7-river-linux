@@ -1,0 +1,25 @@
+River X03 desk test, 2026-12-13. USB connected.
+Kernel 7.1.3-riverX03-gdc87d4d1b934. Receiver hook build, loaded by hand.
+Module SHA-256 matched the build. A fresh module directory remains installed.
+The first reboot returned to river29. The explicit systemctl reboot argument
+reached Motorola fastboot. RAM boot through lk2nd 23.1-forcefastboot.
+Zero failed units. Estimated battery 4.034 V, temperature 25.6 C.
+
+Idle status: receiver off, zero frames.
+V4L2 compliance: 48 passed, zero failures, zero warnings.
+107.3 MHz tune passed. Seek up 88.3 MHz, down 106.3 MHz. Mono, weak signal.
+No over-air blocks during the short indoor check.
+The first test reader used a file object instead of an integer descriptor.
+After fixing the reader, both injected layouts yielded the expected four
+blocks, including C-prime. One malformed event counted, no dropped frames.
+
+Dropped station reply: the test script left drop_reply_opcode set for the
+second request. Driver log in relative time:
+t+0.000 s  test hook dropped 0x4c0a
+t+10.033 s no reply to 0x4c0a
+t+10.034 s 0x4c03 barrier before retry
+t+10.052 s test hook dropped 0x4c0a again
+t+20.277 s no reply to 0x4c0a
+Stop. Two hook hits. Recovery with a single loss remains unverified.
+Receiver off, users 0, zero drops and overruns. Unloaded the driver.
+Rebooted to river29. Zero failed units, estimated 3.967 V at 26.2 C.

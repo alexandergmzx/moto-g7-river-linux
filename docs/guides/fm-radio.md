@@ -42,8 +42,9 @@ Both routes use signed 16-bit little-endian PCM. Select 32000, 44100 or
 48000 Hz and one or two channels. They leave mixer routing to the user.
 Set a comfortable output level before listening.
 
-On River use only `scripts/fm-radio listen 107.3 --profile river` under an
-approved sheet. This uses the guarded Headphones route, the adjacent
+On River use `scripts/fm-radio listen 107.3 --profile river` for headphones or
+`--profile river-speaker` for the capped loudspeaker under an approved sheet.
+Both routes use the adjacent
 river-radio-audio.sh helper and the same RIVER_PIN environment setup as the
 legacy tool. Keep the earphones inserted. Do not run the legacy receiver
 daemon alongside the kernel driver. Live playback through this new client

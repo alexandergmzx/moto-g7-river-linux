@@ -96,6 +96,16 @@ class Receiver(unittest.TestCase):
             self.assertIn('hw:1,0', source)
             self.assertIn('sink', sink)
 
+    def test_river_output(self):
+        for name, output in [('river', 'headphones'), ('river-speaker', 'speaker')]:
+            child = Mock()
+            child.poll.return_value = 1
+            with patch('subprocess.Popen', return_value=child) as launch:
+                with self.assertRaises(OSError):
+                    fm['listen'](self.radio(), fm['profile'](name), 1)
+            self.assertEqual(launch.call_args.kwargs['env']['FM_OUT'], output)
+            child.wait.assert_called_once()
+
     def test_partial_start(self):
         source = Mock()
         source.poll.return_value = None

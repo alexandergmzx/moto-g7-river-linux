@@ -14,7 +14,7 @@ Dec 9, 2026 · @Alexander Gomez
 
 ## FM update
 
-The [shared radio tools](guides/fm-radio.md) and [kernel patches](../patches/fm/README.md) are ready for local review. The [X03 desk run](../devices/river/approvals/riverX03.md) still needs a build and approval.
+The [shared radio tools](guides/fm-radio.md) and [kernel patches](../patches/fm/README.md) are ready for local review. The [X03 desk run](../devices/river/approvals/riverX03.md) proved tuning, seeking and injected RDS. The recovery test needs a repeat.
 
 ## Goal and starting point
 

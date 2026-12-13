@@ -6,7 +6,7 @@ Replace this file's contents each time.
 
 ## FM follow-up
 
-Review [riverX03](approvals/riverX03.md) after building the RAM image. The receiver and audio objects compile. Hardware results end with [X02](logs/2026-12-12-riverX02-desk.txt).
+Reuse the [X03 image](approvals/riverX03.md) and its installed modules after approval. [First run](logs/2026-12-13-riverX03-desk.txt) stopped on a test harness error. Clear the fault hook before retrying the station command.
 
 ## State of the phone
 

@@ -72,14 +72,16 @@ cleanup() {
 	stop_audio
 	[ -z "$routed" ] || amixer -q -c0 cset name='MultiMedia2 Mixer INTERNAL_FM_TX' 0
 	[ -n "$saved" ] && amixer -q -c0 cset name='MultiMedia2 Mixer SLIMBUS_0_TX' "$saved"
+	if [ -n "$owner" ] && [ -n "$previous_volume" ]; then
+		# Restore the original per-channel volume before changing profiles.
+		pactl set-sink-volume "$SINK" $previous_volume
+	fi
 	[ -n "$resumed" ] && pactl suspend-source "$SRC" 0 2>/dev/null
 	[ $OUT = speaker ] && pactl set-card-profile alsa_card.platform-sound "$PROF0" 2>/dev/null
 	rm -f "$FIFO"
 	[ "$(g 'MultiMedia2 Mixer INTERNAL_FM_TX')" = off ] || say "WARNING: INTERNAL_FM_TX not off"
 	say "cleanup: INTERNAL_FM_TX=$(g 'MultiMedia2 Mixer INTERNAL_FM_TX') SLIMBUS_0_TX=$(g 'MultiMedia2 Mixer SLIMBUS_0_TX') overruns $(grep -c -i overrun $O/arecord.err 2>/dev/null)"
 	if [ -n "$owner" ]; then
-		# One integer per channel from pactl.
-		[ -z "$previous_volume" ] || pactl set-sink-volume "$SINK" $previous_volume
 		return
 	fi
 	# no audio, no receiver: stop the daemon too (its SIGTERM path disables the receiver)
