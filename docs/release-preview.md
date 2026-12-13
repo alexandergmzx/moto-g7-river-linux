@@ -1,7 +1,8 @@
 # Phone Lab 0.1 source preview
 
 This preview shares the Moto G7 River porting work as source, test
-tools, and hardware results. Start with the [device status](../devices/river/device.md)
+tools, and hardware results. The [changelog](../CHANGELOG.md) shows what improved
+since the first Nura boot. Start with the [device status](../devices/river/device.md)
 and [FM patch guide](../patches/fm/README.md). For an offline check, run
 `tests/run.sh` from a Git checkout. It needs Bash, Python 3 and standard
 Linux tools. A C compiler and Linux headers enable the V4L2 ABI check.

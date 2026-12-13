@@ -5,7 +5,8 @@ safely, backing up what cannot be replaced, and preparing fixes for upstream pro
 The main device is a Motorola Moto G7 (`river`) running [Nura](https://nura.eco) (the
 renamed postmarketOS) on the generic MSM8953 port.
 
-[Release preview](docs/release-preview.md) describes the source package, prerequisites and hardware limits.
+[Release preview](docs/release-preview.md) describes the source package and prerequisites.
+The [changelog](CHANGELOG.md) follows River from the first Nura boot through X06.
 
 ## What river runs now (2026-12-12)
 
@@ -24,7 +25,7 @@ Details: [device.md](devices/river/device.md), [custom kernel guide](docs/guides
 | Sensors | Accelerometer and gyroscope ([log](devices/river/logs/2026-12-11-river18-imu.txt)), compass, light sensor, five board thermistors ([log](devices/river/logs/2026-12-12-river29.txt)). |
 | Vibration | The AW8691 motor buzzes on request ([log](devices/river/logs/2026-12-12-river27.txt)). |
 | Torch | Works, including the Phosh button. |
-| FM radio | [V4L2 driver and optional audio](patches/fm/README.md), [listening tools](docs/guides/fm-radio.md). [X03 on hardware](devices/river/logs/2026-12-13-riverX03-desk.txt) passed 48/48 compliance checks, tuning, seeking and injected RDS. Single-loss recovery passed on repeat. The listener confirmed 97.7 MHz on the loudspeaker. The [X04 sleep checks](devices/river/logs/2026-12-13-riverX04-suspend.txt) passed without the earlier interrupt warning. River29 has no FM support. |
+| FM radio | X06 RAM-boot testing passed 48/48 V4L2 checks, verified the packed RDS payload on two stations, and confirmed recovery after a WCNSS restart with Wi-Fi down. [V4L2 driver and optional audio](patches/fm/README.md), [listening tools](docs/guides/fm-radio.md). [X03 on hardware](devices/river/logs/2026-12-13-riverX03-desk.txt) passed 48/48 compliance checks, tuning, seeking and injected RDS. Single-loss recovery passed on repeat. The listener confirmed 97.7 MHz on the loudspeaker. The [X04 sleep checks](devices/river/logs/2026-12-13-riverX04-suspend.txt) passed without the earlier interrupt warning. River29 has no FM support. |
 | Not yet | Charging under Linux, call audio, jack detection, GPS, a camera app, Phosh rotation. |
 
 The full table, with stock Android for comparison, is in [device.md](devices/river/device.md#what-works).
