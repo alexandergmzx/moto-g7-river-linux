@@ -8,7 +8,7 @@ Replace this file's contents each time.
 
 The [X04 sleep checks](logs/2026-12-13-riverX04-suspend.txt) passed with and without the FM module loaded. [Reply recovery passed](logs/2026-12-13-riverX03-desk.txt) with corrected fault control. Codec IRQ delivery still needs a known interrupt source. Wait for Alexander to confirm he is ready before playing any speaker sample. The [X04 disconnect test](logs/2026-12-13-riverX04-unbind.txt) released the reader, but re-enable timed out. [X05 passed](logs/2026-12-13-riverX05-unbind.txt) unbind and rebind with a bounded disable wait and a blocked read on 87.5 MHz. The firmware delivered RDS groups, but all their blocks were flagged as erroneous. 97.7 MHz confirmed by ear on the speaker. Prefer it for reception tests and skip 95.9 MHz.
 
-The [WCNSS restart](logs/2026-12-13-riverX05-wcnss.txt) stopped in Wi-Fi teardown. River29 recovered. A new test with Wi-Fi quiesced needs separate approval. For [outdoor RDS](approvals/riverX05-rds.md), wait for Alexander to confirm the location and antenna before capture.
+The [WCNSS restart](logs/2026-12-13-riverX05-wcnss.txt) stopped in Wi-Fi teardown. River29 recovered. A new test with Wi-Fi quiesced needs separate approval. The [outdoor RDS capture](logs/2026-12-13-riverX05-outdoor-rds.txt) yielded 592 blocks, with 591 marked erroneous. Investigate the firmware status encoding and saved data before asking Alexander to move the phone again.
 
 ## State of the phone
 

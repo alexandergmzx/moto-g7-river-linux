@@ -26,7 +26,8 @@ run before proceeding. The capture reads RDS metadata and uses no audio playback
    X05 stop conditions. Review any station text before adding it to
    the public candidate.
 
-## Wi-Fi alternative — pending approval
+## Wi-Fi alternative
+Alexander authorized preparation for the unplugged test on 2026-12-13 and asked for a signal before unplugging.
 
 The USB cable cannot reach outdoors. Stage the test on USB first. Verify
 the Wi-Fi SSH connection against River's known host key using
@@ -63,3 +64,11 @@ bounded and the watchdog can stop it. Ask Alexander to reconnect USB
 as soon as the capture ends or if the link drops. Verify USB, stop the
 watchdog and return to river29. The watchdog retains its normal low
 battery shutdown policy.
+
+## Outcome
+
+Alexander confirmed he was outdoors and the wired earphones were connected.
+The watchdog had enough time for a shorter 13-second capture. The receiver
+then powered down. The [capture log](../logs/2026-12-13-riverX05-outdoor-rds.txt)
+records 592 blocks with 591 error flags. Examine the saved data and the
+firmware block-status encoding before requesting another outdoor run.
