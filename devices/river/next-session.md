@@ -6,7 +6,7 @@ Replace this file's contents each time.
 
 ## FM follow-up
 
-The [X04 sleep checks](logs/2026-12-13-riverX04-suspend.txt) passed with and without the FM module loaded. [Reply recovery passed](logs/2026-12-13-riverX03-desk.txt) with corrected fault control. Codec IRQ delivery still needs a known interrupt source. Wait for Alexander to confirm he is ready before playing any speaker sample. The [X04 disconnect test](logs/2026-12-13-riverX04-unbind.txt) released the reader, but re-enable timed out. X05 adds a bounded disable wait for a hardware retest. Real RDS groups remain unverified. 97.7 MHz confirmed by ear on the speaker. Prefer it for reception tests and skip 95.9 MHz.
+The [X04 sleep checks](logs/2026-12-13-riverX04-suspend.txt) passed with and without the FM module loaded. [Reply recovery passed](logs/2026-12-13-riverX03-desk.txt) with corrected fault control. Codec IRQ delivery still needs a known interrupt source. Wait for Alexander to confirm he is ready before playing any speaker sample. The [X04 disconnect test](logs/2026-12-13-riverX04-unbind.txt) released the reader, but re-enable timed out. X05 added a bounded disable wait, but the first [X05 attempt](logs/2026-12-13-riverX05-unbind.txt) stopped before unbind. Retry with a quiet frequency. The firmware delivered RDS groups, but all their blocks were flagged as erroneous. 97.7 MHz confirmed by ear on the speaker. Prefer it for reception tests and skip 95.9 MHz.
 
 ## State of the phone
 

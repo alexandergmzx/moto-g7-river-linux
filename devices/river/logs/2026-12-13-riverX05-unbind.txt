@@ -1,0 +1,13 @@
+River X05 silent unbind retest, 2026-12-13.
+Verified backup, image, archive and installed target modules. Booted
+7.1.3-riverX05-gad7c829c7ae1 from RAM with zero failed services. The newly
+installed X05 module directory is retained. No changes to the boot entry.
+
+The FM device started idle. Tuning 97.7 MHz and reading station data worked.
+The RDS read completed before the required blocked-reader check. Neither
+unbind nor bind ran. The status snapshot showed 60 frames, zero drops,
+97.7 MHz at -77 dBm in stereo, 37 UAPI-layout RDS groups, 148 error blocks,
+zero overruns and zero fault injection hits. Groups arrived from firmware,
+but this run did not establish readable station text or verify the rebind fix.
+No FM timeout or kernel WARN. Receiver powered off with zero users.
+Returned to river29 with zero failed services, 4.015 V estimated and 24.2 C.

@@ -64,13 +64,13 @@ def wait_for(predicate, seconds, reason):
     raise TimeoutError(reason)
 
 
-def tune(fd):
+def tune(fd, khz=97700):
     # WCNSS uses V4L2_TUNER_CAP_LOW (16 units per kHz).
     freq = bytearray(44)
-    struct.pack_into('=III', freq, 0, 0, 1, 97700 * 16)
+    struct.pack_into('=III', freq, 0, 0, 1, khz * 16)
     fcntl.ioctl(fd, 0x402c5639, freq)  # VIDIOC_S_FREQUENCY
     fcntl.ioctl(fd, 0xc02c5638, freq)  # VIDIOC_G_FREQUENCY
-    require(struct.unpack_from('=I', freq, 8)[0] == 97700 * 16, 'wrong station')
+    require(struct.unpack_from('=I', freq, 8)[0] == khz * 16, 'wrong station')
     fcntl.ioctl(fd, 0xc054561d, bytearray(84))  # VIDIOC_G_TUNER
 
 
@@ -97,7 +97,7 @@ def check_old_fd(fd):
         raise RuntimeError('old descriptor still connected')
 
 
-def run(release):
+def run(release, block_khz):
     require(os.uname().release == release and os.geteuid() == 0,
             'requires root on the selected River test kernel')
     check()
@@ -111,7 +111,7 @@ def run(release):
     old = wait_for(lambda: discover(channel), 4, 'missing radio')
     with old.open('r+b', buffering=0) as radio:
         fd = radio.fileno()
-        tune(fd)
+        tune(fd, block_khz)
         result = queue.Queue()
         reader = threading.Thread(target=read_once, args=(fd, result), daemon=True)
         reader.start()
@@ -120,8 +120,11 @@ def run(release):
         require('receiver on, users 1' in stats.read_text(), 'unexpected active handles')
         require(channel.resolve(strict=True) == identity and binding.resolve() == DRIVER.resolve(),
                 'binding changed')
-        require(reader.is_alive(), 'RDS read finished before disconnect')
-        print('Blocked reader on', old, flush=True)
+        if not reader.is_alive():
+            read_errno = result.get_nowait()
+            detail = f'errno {read_errno}' if read_errno else 'data or EOF'
+            raise RuntimeError(f'RDS read finished before disconnect ({detail})')
+        print(f'Blocked reader on {old} at {block_khz} kHz', flush=True)
         start = time.monotonic()
         (DRIVER / 'unbind').write_text(channel.name)
         reader.join(4)
@@ -151,5 +154,9 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--unbind', action='store_true', required=True)
     parser.add_argument('--release', choices=RELEASES, default=RELEASES[0])
+    parser.add_argument('--block-khz', type=int, default=97700,
+                        help='frequency for the blocked read, in kHz')
     args = parser.parse_args()
-    run(args.release)
+    if not 87500 <= args.block_khz <= 107900 or (args.block_khz - 87500) % 200:
+        parser.error('--block-khz must be on the 87.5–107.9 MHz tuning grid')
+    run(args.release, args.block_khz)

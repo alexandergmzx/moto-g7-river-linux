@@ -1,6 +1,6 @@
 # River X05 silent FM disconnect retest
 
-Pending approval for a separate RAM boot on the Moto G7. The [X04 run](../logs/2026-12-13-riverX04-unbind.txt)
+Alexander approved this separate Moto G7 RAM boot with “Yes” on 2026-12-13. The [X04 run](../logs/2026-12-13-riverX04-unbind.txt)
 released the reader and restored the node, then timed out on firmware enable.
 X05 retains the [Madera fix](../../../patches/madera/README.md) and adds
 a bounded wait for the firmware disable reply before closing SMD.
@@ -44,3 +44,23 @@ ERR. Verify the receiver disappears, then rebind once and require correct
 tuning and shutdown on a new descriptor. Run V4L2 compliance and require
 48 passes and zero warnings. Use the same power limits, stop conditions
 and recovery as X04. Return to river29 and check services.
+
+## Outcome
+
+The [X05 attempt](../logs/2026-12-13-riverX05-unbind.txt) ended before
+unbind because the RDS read returned spontaneously on 97.7 MHz. The
+firmware reported 37 received groups with errors on all 148 blocks.
+Rebind recovery is still pending. The approved run is closed.
+
+## Proposed retry
+
+Reuse the installed X05 modules and the same verified RAM image. Start
+the blocking read at 87.5 MHz, then check 97.7 MHz on the fresh handle
+after rebind. The runner still requires a blocked read before unbind.
+If the lower frequency also returns data early, preserve that result.
+The revised source SHA-256 is
+`69f087ef31b77eb5a814c136c4d1abdd0057c10d3a9824b857f37f0256f60156`.
+
+```sh
+--unbind --release 7.1.3-riverX05-gad7c829c7ae1 --block-khz 87500
+```
