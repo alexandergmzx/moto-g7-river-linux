@@ -5,6 +5,8 @@ safely, backing up what cannot be replaced, and preparing fixes for upstream pro
 The main device is a Motorola Moto G7 (`river`) running [Nura](https://nura.eco) (the
 renamed postmarketOS) on the generic MSM8953 port.
 
+[Release preview](docs/release-preview.md) describes the source package, prerequisites and hardware limits.
+
 ## What river runs now (2026-12-12)
 
 River boots **river29** by default: a local test kernel built from msm8953-mainline 7.1.3 with
