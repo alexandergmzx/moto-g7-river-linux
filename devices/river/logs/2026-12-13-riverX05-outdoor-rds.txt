@@ -20,3 +20,7 @@ one station-name segment, with the other three segments absent. This
 is evidence of recurring payload, but does not establish a valid station
 name or the firmware's block-status encoding. Keep flags conservative
 until the raw firmware status bytes can be compared.
+
+Alexander reconnected USB after capture. Verified receiver off and
+zero users, stopped the watchdog and returned to river29. Zero failed
+services. Estimated voltage 4.009 V, temperature 25.7 C and USB present.
