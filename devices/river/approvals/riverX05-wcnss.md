@@ -115,3 +115,12 @@ revised script recognizes the pair only in that phase, and still
 rejects a failed enable reply or any new fault after start. Add
 `--allow-stop-disable-timeout` to the X06 command.
 Updated restart script SHA-256 `e353a08b30d7ff258319babb88ad5bd255f710827f7001ae944706fdce82654b`.
+
+Alexander approved the silent stop/start retry with “Ok, continue then” on 2026-12-13.
+
+### Final X06 result
+
+Stop and start completed with Wi-Fi down. The old read disconnected,
+a new handle tuned 97.7 MHz and compliance passed 48/48. The stop-phase
+disable timeout matched the approved exception. See the
+[hardware log](../logs/2026-12-13-riverX06-wcnss.txt).

@@ -1,0 +1,19 @@
+River X06 silent WCNSS restart, 2026-12-13.
+Verified backup, USB path, installed module and X06 RAM image.
+Booted 7.1.3-riverX06-g530c641776f4 with zero failed services.
+
+Waited for NetworkManager first. Wi-Fi was disconnected and wlan0
+was administratively down before the stop request. USB stayed up.
+A blocked RDS read at 87.5 MHz returned ENODEV. The old descriptor
+reported HUP and ERR, and the old APPS_FM endpoint disappeared.
+WCNSS reached offline and the handle disconnected in 1.740 seconds.
+
+Observed the bounded 0x4c02 disable acknowledgment timeout during
+the verified stop, as allowed by the retry sheet. Started WCNSS once.
+A new APPS_FM endpoint and V4L2 node appeared. A fresh handle tuned
+97.7 MHz and returned station information. The receiver powered off
+with zero users after close. Rebound compliance 48/48, zero failures
+or warnings. The Wi-Fi PHY count was one both before and after.
+This validates FM recovery with Wi-Fi down before restart. Recovery
+during active Wi-Fi teardown remains unverified.
+Returned to river29 with zero failed services and Wi-Fi connected.
