@@ -96,3 +96,22 @@ For a fresh retry, accept only these pre-existing boot warnings after
 checking the clock name and call trace. Continue to stop on new warnings
 during the test. Wait for NetworkManager to report connected or
 disconnected before running the applicable teardown steps.
+
+Alexander approved the retry after confirming the known display warning and allowing Wi-Fi to settle. The revised restart script digest is `6fe024a97ebd7d42b4f016431b323b7343f0cc2f3fb74afeb3a8cae8706cd2bf`. The `--boot-warnings` argument carries only the verified count from the boot log.
+
+### X06 Wi-Fi-down retry outcome
+
+After Wi-Fi disconnected and wlan0 was down, the stop reached WCNSS
+offline and disconnected the old FM descriptor in 1.793 seconds.
+The trace showed the shutdown-service timeout and one FM
+ /  pair. The
+script stopped before start. River29 recovered with zero failed services
+and Wi-Fi reconnected. No second stop or start was attempted.
+
+For a further separately approved retry, allow only that exact pair
+between the stop request and verified offline state. Require endpoint
+removal and a disconnected old handle before allowing start. The
+revised script recognizes the pair only in that phase, and still
+rejects a failed enable reply or any new fault after start. Add
+ to the X06 command.
+Updated restart script SHA-256 .

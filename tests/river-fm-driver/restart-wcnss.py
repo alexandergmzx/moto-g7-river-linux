@@ -6,6 +6,8 @@ import errno
 import os
 from pathlib import Path
 import queue
+import re
+import subprocess
 import runpy
 import threading
 import time
@@ -22,8 +24,41 @@ def channel_for(remote):
     return matches[0] if matches else None
 
 
-def run(release):
-    require, check, wait_for = (fm[name] for name in ('require', 'check', 'wait_for'))
+def shutdown_timeouts(lines, channel):
+    prefix = re.compile(r'^\[ *[0-9]+\.[0-9]+\] radio-wcnss-fm '
+                        + re.escape(channel) + ': ')
+    pending = []
+    for line in lines:
+        match = prefix.match(line)
+        if match and line[match.end():] in (
+            'no reply to 0x4c02', 'disable receiver failed: -110',
+        ):
+            pending.append(line)
+    if not pending:
+        return set()
+    if (len(pending) != 2 or not pending[0].endswith('no reply to 0x4c02')
+            or not pending[1].endswith('disable receiver failed: -110')):
+        raise RuntimeError('unexpected FM disable error sequence')
+    return set(pending)
+
+
+def run(release, boot_warnings, allow_disable_timeout):
+    require, wait_for = (fm[name] for name in ('require', 'wait_for'))
+
+    shutdown_messages = set()
+
+    def check():
+        fm['power']()
+        log = subprocess.check_output(['dmesg'], text=True, timeout=4)
+        before, *warnings = log.split('WARNING:')
+        require(len(warnings) == boot_warnings
+                and log.count("pclk0_clk_src: rcg didn't update its configuration.") == boot_warnings
+                and all(w.startswith(' drivers/clk/qcom/clk-rcg2.c:136 at update_config+')
+                        and 'msm_dsi_host_power_on' in w[:6000] for w in warnings),
+                'unexpected kernel warning')
+        errors = [line for line in (before + ''.join(warnings)).splitlines()
+                  if fm['FAULT'].search(line) and line not in shutdown_messages]
+        require(not errors, 'kernel fault: ' + '\n'.join(errors[:3]))
     require(os.uname().release == release and os.geteuid() == 0, 'requires root on the selected River test kernel')
     check()
     remote, = [p.resolve() for p in Path('/sys/class/remoteproc').glob('remoteproc*')
@@ -50,6 +85,7 @@ def run(release):
         require(state.read_text().strip() == 'running' and channel_for(remote) == channel
                 and (channel / 'driver').resolve(strict=True) == driver, 'binding changed')
         print('Stopping WCNSS with a blocked FM reader', flush=True)
+        checkpoint = subprocess.check_output(['dmesg'], text=True, timeout=4).splitlines()[-1]
         start = time.monotonic()
         state.write_text('stop\n')
         wait_for(lambda: state.read_text().strip() == 'offline', 4, 'WCNSS did not stop')
@@ -60,6 +96,12 @@ def run(release):
         fm['check_old_fd'](fd)
         print(f'WCNSS offline and old handle disconnected in {time.monotonic() - start:.3f} s',
               flush=True)
+    if allow_disable_timeout:
+        lines = subprocess.check_output(['dmesg'], text=True, timeout=4).splitlines()
+        require(checkpoint in lines, 'kernel trace wrapped during stop')
+        shutdown_messages.update(shutdown_timeouts(lines[lines.index(checkpoint) + 1:], channel.name))
+        if shutdown_messages:
+            print('Observed bounded FM disable timeout during verified WCNSS stop', flush=True)
     check()
     require(state.read_text().strip() == 'offline', 'WCNSS state changed before start')
     state.write_text('start\n')
@@ -80,4 +122,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--restart', action='store_true', required=True)
     parser.add_argument('--release', choices=RELEASES, default=RELEASES[0])
-    run(parser.parse_args().release)
+    parser.add_argument('--boot-warnings', type=int, choices=range(5), default=0)
+    parser.add_argument('--allow-stop-disable-timeout', action='store_true')
+    args = parser.parse_args()
+    run(args.release, args.boot_warnings, args.allow_stop_disable_timeout)
