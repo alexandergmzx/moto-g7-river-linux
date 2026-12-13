@@ -4,6 +4,7 @@
 import contextlib
 import errno
 import io
+import os
 from pathlib import Path
 import runpy
 import shutil
@@ -82,6 +83,37 @@ class Receiver(unittest.TestCase):
             poll.return_value.poll.return_value = []
             with self.assertRaises(TimeoutError):
                 self.radio().rds(1)
+
+    def disconnected(self):
+        fd, writer = os.pipe()
+        self.addCleanup(os.close, fd)
+        os.close(writer)
+        return fm['Radio'](fd)
+
+    def test_rds_hangup(self):
+        with self.assertRaisesRegex(OSError, 'RDS receiver stopped'):
+            self.disconnected().rds(1)
+
+    def test_listen_disconnect_stops_audio(self):
+        def gone(fd, op, *args):
+            if op == fm['SET_CTRL'] and args[-1] == 1:
+                raise OSError(errno.ENODEV, 'gone during mute restore')
+            return self.call(fd, op, *args)
+
+        player = Mock()
+        player.poll.return_value = None
+        with patch.dict(ns, call=gone), patch('subprocess.Popen', return_value=player):
+            with self.assertRaisesRegex(OSError, 'receiver disconnected'):
+                fm['listen'](self.disconnected(), fm['profile']('river'), 1)
+        player.terminate.assert_called_once()
+        player.wait.assert_called_once()
+
+    def test_restore_error_after_clean_exit(self):
+        with patch.dict(ns, call=Mock(side_effect=[[0, 1], None,
+                                                   OSError(errno.ENODEV, 'gone')])):
+            with self.assertRaisesRegex(OSError, 'gone'):
+                with fm['unmuted'](17):
+                    pass
 
     def test_restore_mute(self):
         with self.assertRaises(OSError), fm['unmuted'](17):

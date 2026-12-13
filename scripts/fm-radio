@@ -162,11 +162,19 @@ def unmuted(fd):
         muted = False
     if muted:
         call(fd, SET_CTRL, MUTE, 0)
+    completed = False
     try:
         yield
+        completed = True
     finally:
         if muted:
-            call(fd, SET_CTRL, MUTE, 1)
+            try:
+                call(fd, SET_CTRL, MUTE, 1)
+            except OSError as exc:
+                # A removed receiver cannot restore mute. Keep the original
+                # disconnect error, but report failures on a normal exit.
+                if completed or exc.errno != errno.ENODEV:
+                    raise
 
 
 def listen(radio, cfg, minutes):

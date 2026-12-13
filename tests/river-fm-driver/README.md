@@ -27,3 +27,21 @@ the test that failed before it. Frames used as fixtures are copied from the rive
 
 The test hooks (`CONFIG_RADIO_WCNSS_FM_TEST_HOOKS`, debugfs) inject frames on the phone
 and drop or delay one reply; they are for the riverX02 desk run only.
+
+## Separate X04 disconnect test
+
+[disconnect.py](disconnect.py) is a hardware test restricted to River X04.
+It requires root and an explicit `--unbind` argument. It is never run by
+the repository suite. Use it only in the [test procedure](../../devices/river/approvals/riverX04-unbind.md)
+after the owner approves that specific run. No audio playback is involved.
+
+The test locates the V4L2 device by its APPS_FM parent and checks the
+character device number. A blocked RDS read must return ENODEV during
+unbind. The old descriptor must report both HUP and ERR and reject a
+tuner query. After closing it, the test waits before rebinding and then
+discovers the device again. The node number may change. A new descriptor
+must tune 97.7 MHz, report the station and release the receiver on close.
+
+If a real RDS group arrives before unbind, the read can finish normally.
+That is an inconclusive run. Stop and preserve the result. This test does
+not restart the wireless chip or exercise a firmware crash.

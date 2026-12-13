@@ -6,7 +6,7 @@ Replace this file's contents each time.
 
 ## FM follow-up
 
-The [X04 sleep checks](logs/2026-12-13-riverX04-suspend.txt) passed with and without the FM module loaded. [Reply recovery passed](logs/2026-12-13-riverX03-desk.txt) with corrected fault control. Codec IRQ delivery still needs a known interrupt source. Wait for Alexander to confirm he is ready before playing any speaker sample. Unbind/rebind and real RDS groups remain unverified. 97.7 MHz confirmed by ear on the speaker. Prefer it for reception tests and skip 95.9 MHz.
+The [X04 sleep checks](logs/2026-12-13-riverX04-suspend.txt) passed with and without the FM module loaded. [Reply recovery passed](logs/2026-12-13-riverX03-desk.txt) with corrected fault control. Codec IRQ delivery still needs a known interrupt source. Wait for Alexander to confirm he is ready before playing any speaker sample. The [silent disconnect test](approvals/riverX04-unbind.md) is ready for a separate run. Real RDS groups remain unverified. 97.7 MHz confirmed by ear on the speaker. Prefer it for reception tests and skip 95.9 MHz.
 
 ## State of the phone
 
