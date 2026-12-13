@@ -104,7 +104,7 @@ Alexander approved the retry after confirming the known display warning and allo
 After Wi-Fi disconnected and wlan0 was down, the stop reached WCNSS
 offline and disconnected the old FM descriptor in 1.793 seconds.
 The trace showed the shutdown-service timeout and one FM
- /  pair. The
+`no reply to 0x4c02` / `disable receiver failed: -110` pair. The
 script stopped before start. River29 recovered with zero failed services
 and Wi-Fi reconnected. No second stop or start was attempted.
 
@@ -113,5 +113,5 @@ between the stop request and verified offline state. Require endpoint
 removal and a disconnected old handle before allowing start. The
 revised script recognizes the pair only in that phase, and still
 rejects a failed enable reply or any new fault after start. Add
- to the X06 command.
-Updated restart script SHA-256 .
+`--allow-stop-disable-timeout` to the X06 command.
+Updated restart script SHA-256 `e353a08b30d7ff258319babb88ad5bd255f710827f7001ae944706fdce82654b`.
