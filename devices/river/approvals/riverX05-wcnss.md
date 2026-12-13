@@ -75,3 +75,24 @@ The disconnect script digest above is unchanged.
 ```sh
 sudo timeout 90 python3 -I -u /tmp/<test-dir>/restart-wcnss.py --restart --release 7.1.3-riverX06-g530c641776f4
 ```
+
+Alexander approved the X06 repeat with Wi-Fi down with “Yes” on 2026-12-13.
+
+### X06 outcome
+
+X06 booted with zero failed services. NetworkManager reported that wlan0
+was not active when the disconnect command ran. It was connected by the
+time the read-only follow-up checked. Neither remoteproc write was issued.
+The follow-up kernel log also contained two clock update warnings from
+`drivers/clk/qcom/clk-rcg2.c` in the boot sequence. The test stopped.
+For any future retry, check the boot log first and let NetworkManager
+settle before deciding whether a disconnect is needed.
+
+River29 recovered with zero failed services and Wi-Fi connected.
+The previous boot journal identified both warnings as
+`pclk0_clk_src` from `msm_dsi_host_power_on`, the same display warning
+documented in the [River17c log](../logs/2026-12-11-river17c-main-camera.txt).
+For a fresh retry, accept only these pre-existing boot warnings after
+checking the clock name and call trace. Continue to stop on new warnings
+during the test. Wait for NetworkManager to report connected or
+disconnected before running the applicable teardown steps.
