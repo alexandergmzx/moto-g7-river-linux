@@ -1,8 +1,8 @@
-# River X04 Madera suspend check — draft, unapproved
+# River X04 Madera suspend check — approved
 
-No device changes authorized by this sheet. The X03 run ended on river29.
+On 2026-12-13 Alexander approved this X04 RAM test with “ok, do it”. The X03 run ended on river29.
 Keep the existing boot entry and X03 modules untouched. Follow the
-[lab rules](README.md). Only a fresh approval covers this image.
+[lab rules](README.md). Approval covers this image and run only.
 
 ## Build and scope
 
@@ -81,3 +81,21 @@ rebind, rediscover the node and retune. A WCNSS restart can interrupt Wi-Fi
 and Bluetooth. Test it last, over USB, with separate explicit permission.
 Verify old handles disconnect, a new APPS_FM endpoint appears, and a fresh
 open can tune. Never treat an old descriptor as the restarted receiver.
+
+## Desk results
+
+[Hardware log](../logs/2026-12-13-riverX04-suspend.txt). The unloaded and
+bound idle checks passed. Active FM refused sleep and remained usable.
+The X03 interrupt warning did not recur. The Madera line was wake-enabled,
+but a new interrupt from the codec was not independently demonstrated.
+
+## Post-wake listening check
+
+After the silent checks Alexander confirmed “I’m here. Use 100% software
+volume again with the same amplifier limits.” One temporary 97.7 MHz sample
+on the loudspeaker for about 40 seconds. Analog gain at most 8, digital
+at most 817. Restore the previous volume and route. No microphone.
+
+The listener confirmed 97.7 MHz after wake. Cleanup passed. River29 was
+restored with zero failed units. This run is closed. For future listening
+tests, notify Alexander and wait for him to confirm he is ready before playback.

@@ -6,7 +6,7 @@ Replace this file's contents each time.
 
 ## FM follow-up
 
-Review the [X04 suspend check](approvals/riverX04.md) before testing. [Reply recovery passed](logs/2026-12-13-riverX03-desk.txt) with corrected fault control. The [Madera fix](../../patches/madera/README.md) needs a clean idle wake and a post-wake audio check. Unbind/rebind and real RDS groups remain unverified. 97.7 MHz confirmed by ear on the speaker. Prefer it for reception tests and skip 95.9 MHz.
+The [X04 sleep checks](logs/2026-12-13-riverX04-suspend.txt) passed with and without the FM module loaded. [Reply recovery passed](logs/2026-12-13-riverX03-desk.txt) with corrected fault control. Codec IRQ delivery still needs a known interrupt source. Wait for Alexander to confirm he is ready before playing any speaker sample. Unbind/rebind and real RDS groups remain unverified. 97.7 MHz confirmed by ear on the speaker. Prefer it for reception tests and skip 95.9 MHz.
 
 ## State of the phone
 

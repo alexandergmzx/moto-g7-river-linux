@@ -1,7 +1,8 @@
 # River suspend warning in the Madera interrupt driver
 
-**Status on 2026-12-13.** Local test patch, compiled for ARM64. Hardware validation
-is pending. This change is independent of the FM receiver patches.
+**Status on 2026-12-13.** The [River X04 hardware check](../../devices/river/logs/2026-12-13-riverX04-suspend.txt)
+passed two idle sleep cycles without the X03 warning. FM refused sleep while active
+and played 97.7 MHz through the loudspeaker after wake. The test did not establish codec-triggered wake. This change is independent of the FM receiver patches.
 
 ## Evidence
 

@@ -162,6 +162,7 @@ are floor values, not the phone's limits.
 | 2026-12-12 | `river-radio` tune/seek tool tested on river31 at the desk ([sheet](approvals/river31-radio.md)): start, tune, seek up and down, status, stop with full cleanup; heard on the loudspeaker. FM marked done; next for FM is a kernel radio driver ([worklist](worklist.md)) |
 | 2026-12-12 | riverX02 desk run ([sheet](approvals/riverX02.md)): lazy power-on, compliance 48/48, settle 0 works, injected RDS decodes; stopped at the concurrency step when the firmware stalled under rapid power cycling; four driver fixes found for riverX03; no RDS indoors. Back on river29 |
 | 2026-12-13 | [riverX03 desk test](logs/2026-12-13-riverX03-desk.txt) from RAM. New module directory installed, 48/48 compliance, tune, seek and injected RDS passed. Single-loss recovery and active suspend refusal passed on repeat. Idle suspend warned in irq_madera. 97.7 MHz audible on the loudspeaker. |
+| 2026-12-13 | [riverX04 suspend test](logs/2026-12-13-riverX04-suspend.txt) from RAM with new modules. Two idle RTC wakes without the Madera warning, 48/48 compliance, active FM refused suspend, 97.7 MHz audible on the speaker after wake. Back on river29. |
 | 2026-12-09 | Decision: the POCO F5 (marble) leaves the lab; the G7 is the development phone |
 
 ## Backups
