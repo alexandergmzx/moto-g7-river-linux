@@ -42,13 +42,17 @@ Both routes use signed 16-bit little-endian PCM. Select 32000, 44100 or
 48000 Hz and one or two channels. They leave mixer routing to the user.
 Set a comfortable output level before listening.
 
-On River use `scripts/fm-radio listen 107.3 --profile river` for headphones or
+On River use `scripts/fm-radio listen 97.7 --profile river` for headphones or
 `--profile river-speaker` for the capped loudspeaker under an approved sheet.
 Both routes use the adjacent
 river-radio-audio.sh helper and the same RIVER_PIN environment setup as the
 legacy tool. Keep the earphones inserted. Do not run the legacy receiver
-daemon alongside the kernel driver. Live playback through this new client
-and support on other radios still need hardware checks.
+daemon alongside the kernel driver. The [X03 tests](../../devices/river/logs/2026-12-13-riverX03-desk.txt)
+confirmed audible speaker reception at **97.7 MHz** in mono and verified
+cleanup. Use that station first on River. The listener heard mostly static
+on 107.3 MHz. Skip 95.9 even if its signal reading is higher. The confirmed
+sample used a temporary 100% sink setting with the existing hardware caps. The normal volume
+remains 60% with a 70% ceiling. Other receivers still need hardware tests.
 
 ## Legacy River userspace receiver
 

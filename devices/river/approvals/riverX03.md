@@ -82,3 +82,40 @@ and keep the same image and module folder. The old combined helper is retired.
 Use the explicit systemd reboot argument and verify the USB path and product.
 For listening, the speaker limits are analog 8 and digital 817. Use the
 earphones as the antenna and restore the previous profile after playback.
+
+## Repeat approval
+
+On 2026-12-13 Alexander answered “yes” to repeating the corrected test and
+playing FM through the capped loudspeaker. Reuse the verified RAM image and
+the installed module directory. Clear each fault selector before checking
+recovery. Keep the earphones connected as the antenna. Use the guarded
+river-speaker profile for a short sample on 107.3 MHz, then verify cleanup.
+
+## Longer listening sample
+
+On 2026-12-13 Alexander requested “Yes, play it now for about 40 seconds.”
+Use a fresh RAM boot with the same checks and hashes, limited to the
+loudspeaker check. Measure only the active speaker monitor stream in memory
+for three seconds. Keep peak and RMS values only. No microphone or recordings.
+Skip suspend and unbind. Return to river29.
+
+Alexander requested a repeat of the same sample on 2026-12-13 because he
+missed it. Repeat only the listening check with the same limits and cleanup.
+
+## One speaker-only volume check
+
+After hearing mostly static, Alexander asked “use the 100% of the loudspeaker”
+and “continue” on 2026-12-13. One temporary speaker-only check at 100% software
+volume after comparing local FM signals. No other streams, no microphone,
+no increase to the hardware limits (8 and 817), no change to normal defaults.
+Restore the previous sink volume and profile immediately after the sample.
+
+Alexander requested “try 977 again” on 2026-12-13. Use the same RAM boot,
+temporary 100% speaker-only limit and gain checks for 97.7 MHz alone.
+
+## Final status
+
+[Repeat log](../logs/2026-12-13-riverX03-desk.txt). Reply recovery and
+active suspend refusal passed. Stop on the idle suspend warning in
+madera_suspend_noirq. The separately requested listening checks confirmed
+audible reception at 97.7 MHz. Back on river29. No pending device actions.

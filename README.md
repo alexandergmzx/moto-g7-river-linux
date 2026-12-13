@@ -22,7 +22,7 @@ Details: [device.md](devices/river/device.md), [custom kernel guide](docs/guides
 | Sensors | Accelerometer and gyroscope ([log](devices/river/logs/2026-12-11-river18-imu.txt)), compass, light sensor, five board thermistors ([log](devices/river/logs/2026-12-12-river29.txt)). |
 | Vibration | The AW8691 motor buzzes on request ([log](devices/river/logs/2026-12-12-river27.txt)). |
 | Torch | Works, including the Phosh button. |
-| FM radio | [V4L2 driver and optional audio](patches/fm/README.md), [listening tools](docs/guides/fm-radio.md). [X03 on hardware](devices/river/logs/2026-12-13-riverX03-desk.txt) passed 48/48 compliance checks, tuning, seeking and injected RDS. Reply recovery needs a corrected test. River29 has no FM support. |
+| FM radio | [V4L2 driver and optional audio](patches/fm/README.md), [listening tools](docs/guides/fm-radio.md). [X03 on hardware](devices/river/logs/2026-12-13-riverX03-desk.txt) passed 48/48 compliance checks, tuning, seeking and injected RDS. Single-loss recovery passed on repeat. The listener confirmed 97.7 MHz on the loudspeaker. Idle suspend triggered a Madera interrupt warning. River29 has no FM support. |
 | Not yet | Charging under Linux, call audio, jack detection, GPS, a camera app, Phosh rotation. |
 
 The full table, with stock Android for comparison, is in [device.md](devices/river/device.md#what-works).

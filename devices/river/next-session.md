@@ -6,7 +6,7 @@ Replace this file's contents each time.
 
 ## FM follow-up
 
-Reuse the [X03 image](approvals/riverX03.md) and its installed modules after approval. [First run](logs/2026-12-13-riverX03-desk.txt) stopped on a test harness error. Clear the fault hook before retrying the station command.
+Reuse the [X03 image](approvals/riverX03.md) and its installed modules after approval. [Reply recovery passed](logs/2026-12-13-riverX03-desk.txt) with corrected fault control. Review the Madera IRQ 100 warning before another idle suspend. Unbind/rebind and real RDS groups remain unverified. 97.7 MHz confirmed by ear on the speaker. Prefer it for reception tests and skip 95.9 MHz.
 
 ## State of the phone
 
