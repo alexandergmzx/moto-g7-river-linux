@@ -1,6 +1,6 @@
 # River X05 indoor RDS status check
 
-Pending separate approval. Use the [existing X05 RAM image and modules](riverX05-unbind.md)
+Alexander approved the silent indoor trace with “Yes” on 2026-12-13. Use the [existing X05 RAM image and modules](riverX05-unbind.md)
 over USB. The [outdoor capture](../logs/2026-12-13-riverX05-outdoor-rds.txt)
 showed repeating RDS payloads but 591 of 592 blocks flagged as erroneous.
 This check captures the original status bytes that were lost when those
@@ -34,3 +34,24 @@ another outdoor run.
 The LineageOS [UAPI header](https://github.com/LineageOS/android_kernel_motorola_sdm632/blob/lineage-20/include/uapi/media/radio-iris.h)
 names a status byte without specifying its values. Its [handler](https://github.com/LineageOS/android_kernel_motorola_sdm632/blob/lineage-20/drivers/media/radio/radio-iris.c)
 uses a different two-byte block layout and does not decode this status byte.
+
+## Outcome
+
+[The indoor trace](../logs/2026-12-13-riverX05-indoor-rds.txt) preserved
+121 complete raw events. A packed little-endian interpretation is more
+consistent with station-name segments and RadioText fragments than the
+current interleaved interpretation. This is a diagnostic result. Neither
+integrity flags nor sustained RDS reception have been validated. The
+phone is back on river29.
+
+## Proposed longer indoor capture
+
+Pending separate approval. Repeat the same verified X05 RAM boot, USB and
+dynamic-debug checks. Allow a bounded two-minute capture on 97.7 MHz and
+one minute on 107.3 MHz. Keep the wired antenna and phone position fixed.
+Capture each frequency to its own files. Preserve firmware event bytes,
+V4L2 block output, frame/drop counts, tuning signal and sync. Check for
+PS or RadioText events and compare them with the payload assembled from
+each layout. Count repeated complete names, contradictory segments,
+sync and the trailing bytes by block position. Report absent or weak
+RDS on either station separately. Disable tracing and restore river29.

@@ -1,17 +1,14 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
 """Report original WCNSS RDS status bytes from an X05 dynamic-debug trace."""
-from collections import Counter
+from collections import Counter, defaultdict
 import re
 import sys
 
 RX = re.compile(r'\bradio-wcnss-fm\b[^\n]*?: rx ([0-9a-f]{2}(?: [0-9a-f]{2})*)\s*$', re.I)
 
 
-def inspect(lines):
-    counters = Counter()
-    statuses = [Counter() for _ in range(4)]
-    pi_counts = Counter()
+def groups(lines, counters):
     for line in lines:
         hit = RX.search(line)
         if not hit:
@@ -37,21 +34,70 @@ def inspect(lines):
         counters['unlogged_groups'] += declared - complete
         for n in range(complete):
             offset = 3 + 12 * n
-            for block, frequency in enumerate(statuses):
-                frequency[frame[offset + 3 * block + 2]] += 1
-            pi_counts[int.from_bytes(frame[offset:offset + 2], 'big')] += 1
+            yield frame[offset:offset + 12]
+
+
+def inspect(lines):
+    counters = Counter()
+    statuses = [Counter() for _ in range(4)]
+    pi_counts = Counter()
+    for group in groups(lines, counters):
+        for block, frequency in enumerate(statuses):
+            frequency[group[3 * block + 2]] += 1
+        pi_counts[int.from_bytes(group[:2], 'big')] += 1
     return counters, statuses, pi_counts
 
 
+def compare_layouts(lines):
+    rows = list(groups(lines, Counter()))
+    layouts = (
+        ('interleaved big-endian', (0, 3, 6, 9), 'big'),
+        ('packed little-endian', (0, 2, 4, 6), 'little'),
+        ('packed big-endian', (0, 2, 4, 6), 'big'),
+    )
+    for label, offsets, byteorder in layouts:
+        words = [tuple(int.from_bytes(row[i:i + 2], byteorder) for i in offsets)
+                 for row in rows]
+        if not words:
+            continue
+        pi, count = Counter(a for a, _, _, _ in words).most_common(1)[0]
+        segments = defaultdict(Counter)
+        group_types = Counter()
+        for a, b, c, d in words:
+            if a != pi:
+                continue
+            group_type = b >> 11
+            group_types[group_type] += 1
+            if group_type in (0, 1) and (group_type == 0 or c == pi):
+                token = d.to_bytes(2, 'big')
+                if all(32 <= letter <= 126 for letter in token):
+                    segments[b & 3][token] += 1
+        evidence = []
+        for i in range(4):
+            pair = segments[i].most_common(2)
+            if not pair or pair[0][1] < 2 or (len(pair) == 2 and pair[1][1] == pair[0][1]):
+                break
+            evidence.append(pair[0][0])
+        name = b''.join(evidence).decode('ascii').rstrip() if len(evidence) == 4 else None
+        yield label, count, len(rows), group_types, len(segments), name
+
+
 def main():
-    counters, statuses, pis = inspect(sys.stdin)
+    lines = list(sys.stdin)
+    counters, statuses, pis = inspect(lines)
     for key in ('frames', 'groups', 'unlogged_groups', 'other_layout', 'overlength', 'short'):
         print(f'{key} {counters[key]}')
+    print('Candidate interleaved status offsets')
     for block, status in zip('ABCD', statuses):
         values = ' '.join(f'0x{k:02x}={n}' for k, n in sorted(status.items()))
         print(f'{block} {values or "no data"}')
     if pis:
         print(f'PI candidates {len(pis)}, leading count {max(pis.values())}/{counters["groups"]}')
+    print('Payload comparison, without assessing block integrity')
+    for label, count, total, types, coverage, name in compare_layouts(lines):
+        print(f'{label}: leading PI {count}/{total}, types {dict(sorted(types.items()))}, printable PS segments {coverage}/4')
+        if name:
+            print(f'{label}: tentative station name {name!r}')
     return 0 if counters['groups'] else 2
 
 
