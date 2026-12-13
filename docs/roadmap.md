@@ -12,6 +12,10 @@
 
 Dec 9, 2026 · @Alexander Gomez
 
+## FM update
+
+The [shared radio tools](guides/fm-radio.md) and [kernel patches](../patches/fm/README.md) are ready for local review. The [X03 desk run](../devices/river/approvals/riverX03.md) still needs a build and approval.
+
 ## Goal and starting point
 
 The goal is a Moto G7 (codename `motorola-river`, XT1962-4, 4/64 GB) on Nura with a working IMU, upstreamed so the device can move from testing to the community category. The G7 already runs the generic MSM8953 mainline port, so the contribution is what is missing: the accelerometer and other sensors, which stock Android runs through Qualcomm's ADSP sensor core, not a Motorola sensor hub (see Phase 2). The POCO F5 Pro (`mondrian`) runs LineageOS with ROS 2 for heavier computer vision, and the POCO F5 leaves the lab: the G7 passed its own tests on December 9.

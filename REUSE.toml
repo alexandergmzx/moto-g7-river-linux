@@ -48,3 +48,15 @@ path = ["devices/river/fixes/ucm/**", "devices/river/fixes/ucm-drafts/**"]
 precedence = "override"
 SPDX-FileCopyrightText = "2026 Alexander Gomez"
 SPDX-License-Identifier = "BSD-3-Clause"
+
+[[annotations]]
+path = ["patches/fm/receiver/*.patch"]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Alexander Gomez"
+SPDX-License-Identifier = "GPL-2.0-only"
+
+[[annotations]]
+path = ["patches/fm/river-audio/*.patch"]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Alexander Gomez"
+SPDX-License-Identifier = "GPL-2.0-only AND BSD-3-Clause"

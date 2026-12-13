@@ -1,15 +1,65 @@
-# FM radio on river: tune and seek (local test tool)
+# Linux FM radio
+
+## Shared V4L2 client
+
+Run the Python 3 client on a system with an accessible radio receiver.
+The current River daily kernel has no FM receiver. See the
+[driver patches](../../patches/fm/README.md) and [draft test](../../devices/river/approvals/riverX03.md).
+
+```sh
+scripts/fm-radio list
+scripts/fm-radio --device /dev/radio0 status
+scripts/fm-radio tune 107.3
+scripts/fm-radio seek up
+scripts/fm-radio rds --mhz 107.3 --seconds 30
+scripts/fm-radio listen 107.3 --profile external
+scripts/fm-radio listen 107.3 --profile route.json --minutes 10
+```
+
+The default node is /dev/radio0. Frequencies are MHz. The client uses tuner
+zero, checks advertised bands, reads back the actual frequency and reports
+unsupported hardware seek or RDS block capture. RDS output contains block
+number, hexadecimal data and flags. A timeout means no blocks arrived.
+Standalone commands close their handle. Use listen to hold a station open,
+then Ctrl+C to stop. A second client may tune the same active receiver.
+
+For a radio with its own audio output choose `external`. For a receiver with
+a separate ALSA capture device, save a JSON profile with the actual PCM and
+output names. Use only a capture input known to carry FM.
+
+```json
+{"route":"pulse","capture":"hw:1,0","playback":"my_sink","rate":48000,"channels":2}
+```
+
+The pulse route uses arecord and paplay with PulseAudio or PipeWire-Pulse.
+For direct ALSA use arecord and aplay with a playback PCM instead.
+
+```json
+{"route":"alsa","capture":"hw:1,0","playback":"plughw:0,0","rate":48000,"channels":2}
+```
+
+Both routes use signed 16-bit little-endian PCM. Select 32000, 44100 or
+48000 Hz and one or two channels. They leave mixer routing to the user.
+Set a comfortable output level before listening.
+
+On River use only `scripts/fm-radio listen 107.3 --profile river` under an
+approved sheet. This uses the guarded Headphones route, the adjacent
+river-radio-audio.sh helper and the same RIVER_PIN environment setup as the
+legacy tool. Keep the earphones inserted. Do not run the legacy receiver
+daemon alongside the kernel driver. Live playback through this new client
+and support on other radios still need hardware checks.
+
+## Legacy River userspace receiver
 
 `scripts/river-radio.py` turns river's FM receiver on, plays it to the earphones or the
 loudspeaker, and takes `tune`, `seek` and `status` commands while it plays. It is a local test
 tool for the lab, built on the probe and the live-listening scripts of 2026-12-12
 ([research](../research/river-fm-2026-12-12.md), [live log](../../devices/river/logs/2026-12-12-river31-fm-live.txt)).
-It is not meant for submission anywhere. **Not yet run on the phone**; the first run goes
-through an approval sheet like `river31-live`.
+It is not meant for submission anywhere. The [river31 run](../../devices/river/logs/2026-12-12-river31-radio-tool.txt) tested the original tool.
 
 ## What it needs
 
-- The **river31** kernel booted from RAM: FM audio (`INT_FM_TX`, `hw:0,1`) exists only there.
+- The **river31** kernel booted from RAM: FM audio (`INT_FM_TX`, `hw:0,1`) is required.
   `rpmsg_ctrl` and `rpmsg_char` loaded, as for `river-fm.py`.
 - **Earphones in the jack.** They are the antenna, also when playing to the loudspeaker.
 - On the phone, in one folder (for example `/tmp`): `river-fm.py`, `river-radio.py`,

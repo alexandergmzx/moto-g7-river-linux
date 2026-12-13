@@ -1,0 +1,4241 @@
+diff --git a/drivers/media/radio/Kconfig b/drivers/media/radio/Kconfig
+index bbbdd054ba64..54efdcd35917 100644
+--- a/drivers/media/radio/Kconfig
++++ b/drivers/media/radio/Kconfig
+@@ -141,6 +141,38 @@ config RADIO_TIMBERDALE
+ 	  found behind the Timberdale FPGA on the Russellville board.
+ 	  Enabling this driver will automatically select the DSP and tuner.
+ 
++config RADIO_WCNSS_FM
++	tristate "Qualcomm WCNSS FM receiver"
++	depends on RPMSG && VIDEO_DEV
++	depends on ARCH_QCOM || COMPILE_TEST
++	help
++	  Say Y here to use the FM receiver of the Qualcomm WCN36xx
++	  connectivity chip through the WCNSS SMD channel "APPS_FM".
++	  Receive only, 87.5-108 MHz, with hardware seek, RDS blocks on
++	  read() and the RDS PTY/PS/RT controls.
++
++	  To compile this driver as a module, choose M here: the
++	  module will be called radio-wcnss-fm.
++
++config RADIO_WCNSS_FM_TEST_HOOKS
++	bool "Test hooks for the WCNSS FM receiver (debugfs)"
++	depends on RADIO_WCNSS_FM && DEBUG_FS
++	help
++	  Adds debugfs files to inject firmware frames through the normal
++	  receive path, drop or delay the reply to one command, change the
++	  settle time and timeouts, and read counters. For testing on the
++	  device only. Say N.
++
++config RADIO_WCNSS_FM_KUNIT_TEST
++	bool "KUnit tests for the WCNSS FM receiver" if !KUNIT_ALL_TESTS
++	depends on RADIO_WCNSS_FM && (KUNIT=y || KUNIT=RADIO_WCNSS_FM)
++	default KUNIT_ALL_TESTS
++	help
++	  Unit tests of the frame parsing, RDS decoding and command checks of
++	  radio-wcnss-fm. These use a scripted transport in place of a real
++	  device and are built into the driver. They do not test RF reception
++	  or audio routing. Say N for normal builds.
++
+ config USB_DSBR
+ 	tristate "D-Link/GemTek USB FM radio support"
+ 	depends on USB
+diff --git a/drivers/media/radio/Makefile b/drivers/media/radio/Makefile
+index f54693ebdb30..f43e0babe7e0 100644
+--- a/drivers/media/radio/Makefile
++++ b/drivers/media/radio/Makefile
+@@ -30,6 +30,8 @@ obj-$(CONFIG_RADIO_TERRATEC) += radio-terratec.o
+ obj-$(CONFIG_RADIO_TIMBERDALE) += radio-timb.o
+ obj-$(CONFIG_RADIO_TRUST) += radio-trust.o
+ obj-$(CONFIG_RADIO_TYPHOON) += radio-typhoon.o
++obj-$(CONFIG_RADIO_WCNSS_FM) += radio-wcnss-fm.o
++radio-wcnss-fm-y := wcnss-fm-core.o wcnss-fm-rpmsg.o
+ obj-$(CONFIG_RADIO_ZOLTRIX) += radio-zoltrix.o
+ 
+ obj-$(CONFIG_USB_DSBR) += dsbr100.o
+diff --git a/drivers/media/radio/radio-wcnss-fm-test.c b/drivers/media/radio/radio-wcnss-fm-test.c
+new file mode 100644
+index 000000000000..3ed17dc9d242
+--- /dev/null
++++ b/drivers/media/radio/radio-wcnss-fm-test.c
+@@ -0,0 +1,1736 @@
++// SPDX-License-Identifier: GPL-2.0-only
++/*
++ * KUnit tests for radio-wcnss-fm: everything that does not need the chip.
++ * Included at the end of radio-wcnss-fm.c, so the static functions are in
++ * reach. Frames marked "river" are copied from the riverX01 test logs.
++ *
++ * LOCAL TEST ONLY.
++ */
++#include <kunit/test.h>
++#include <kunit/device.h>
++#include <linux/kthread.h>
++#include <linux/prandom.h>
++
++static void fm_test_nop(struct work_struct *work)
++{
++}
++
++static void fm_test_exit_fm(void *data)
++{
++	struct wcnss_fm *fm = data;
++
++	cancel_work_sync(&fm->rx_work);
++	cancel_work_sync(&fm->rds_work);
++}
++
++/* A driver state without device, channel or controls. */
++static struct wcnss_fm *fm_test_alloc(struct kunit *test)
++{
++	struct wcnss_fm *fm = kunit_kzalloc(test, sizeof(*fm), GFP_KERNEL);
++
++	KUNIT_ASSERT_NOT_NULL(test, fm);
++	fm->profile = &fm_wcn3660b;
++	mutex_init(&fm->lock);
++	mutex_init(&fm->cmd_lock);
++	spin_lock_init(&fm->rx_lock);
++	INIT_KFIFO(fm->rds_fifo);
++	init_waitqueue_head(&fm->rds_wait);
++	init_waitqueue_head(&fm->cmd_wq);
++	init_completion(&fm->tune_done);
++	init_completion(&fm->seek_done);
++	init_completion(&fm->seek_tuned);
++	INIT_WORK(&fm->rx_work, fm_rx_work);
++	INIT_WORK(&fm->rds_work, fm_test_nop);
++	fm->rds_pi = -1;
++	fm->rds_raw_pi = -1;
++	KUNIT_ASSERT_EQ(test, 0, kunit_add_action_or_reset(test, fm_test_exit_fm, fm));
++	return fm;
++}
++
++static void fm_test_frame(struct wcnss_fm *fm, const u8 *b, unsigned int len)
++{
++	fm_handle_frame(fm, b, len);
++}
++
++/* --- command whitelist ------------------------------------------------- */
++
++static void fm_test_opcode_allowed(struct kunit *test)
++{
++	static const u16 ok[] = {
++		FM_ENABLE_RECV, FM_DISABLE_RECV, FM_GET_RECV_CONF, FM_SET_RECV_CONF,
++		FM_SET_MUTE_MODE, FM_SET_STEREO_MODE, FM_GET_STATION_PARAM,
++		FM_SEARCH_STATIONS, FM_CANCEL_SEARCH, FM_RDS_GRP, FM_SET_EVENT_MASK,
++		FM_TUNE_STATION,
++	};
++	/* SET_ANTENNA, transmit, calibration, peek/poke and made-up opcodes */
++	static const u16 never[] = {
++		0x4c07, 0x4c08, 0x4c09, 0x4c0b, 0x4c0f, 0x4c10, 0x4c14, 0x4c15,
++		0x5000, 0x5402, 0x5403, 0x5404, 0x5405, 0x5406, 0x5407, 0x5408,
++		0x0000, 0x0c03, 0xfc00, 0xffff,
++	};
++	u8 proc[4];
++	unsigned int i;
++
++	for (i = 0; i < ARRAY_SIZE(ok); i++)
++		KUNIT_EXPECT_TRUE_MSG(test, fm_opcode_allowed(ok[i], NULL, 0),
++				      "%#06x", ok[i]);
++	for (i = 0; i < ARRAY_SIZE(never); i++)
++		KUNIT_EXPECT_FALSE_MSG(test, fm_opcode_allowed(never[i], NULL, 0),
++				       "%#06x", never[i]);
++
++	put_unaligned_le32(FM_RDS_PROC_RT | FM_RDS_PROC_PS, proc);
++	KUNIT_EXPECT_TRUE(test, fm_opcode_allowed(FM_RDS_GRP_PROCESS, proc, 4));
++	put_unaligned_le32(0, proc);
++	KUNIT_EXPECT_TRUE(test, fm_opcode_allowed(FM_RDS_GRP_PROCESS, proc, 4));
++	put_unaligned_le32(FM_RDS_PROC_PS | FM_RDS_PROC_AF_JUMP, proc);
++	KUNIT_EXPECT_FALSE(test, fm_opcode_allowed(FM_RDS_GRP_PROCESS, proc, 4));
++	put_unaligned_le32(FM_RDS_PROC_PS, proc);
++	KUNIT_EXPECT_FALSE(test, fm_opcode_allowed(FM_RDS_GRP_PROCESS, proc, 3));
++	KUNIT_EXPECT_FALSE(test, fm_opcode_allowed(FM_RDS_GRP_PROCESS, NULL, 0));
++}
++
++/* The whitelist holds at the send path too, before anything is queued. */
++static void fm_test_cmd_refuses(struct kunit *test)
++{
++	struct wcnss_fm *fm = fm_test_alloc(test);
++	u8 big[FM_MAX_PARAMS + 1] = { 0 };
++
++	KUNIT_EXPECT_EQ(test, -EPERM, fm_cmd(fm, 0x4c07, big, 1));
++	KUNIT_EXPECT_EQ(test, -EINVAL, fm_cmd(fm, FM_SET_RECV_CONF, big, sizeof(big)));
++	/* no channel: nothing sent, nothing reserved */
++	KUNIT_EXPECT_EQ(test, -ENODEV, fm_cmd(fm, FM_GET_STATION_PARAM, NULL, 0));
++	KUNIT_EXPECT_FALSE(test, fm->pend_active);
++}
++
++/* --- small conversions --------------------------------------------------- */
++
++static void fm_test_status_to_errno(struct kunit *test)
++{
++	KUNIT_EXPECT_EQ(test, -EOPNOTSUPP, fm_status_to_errno(0x01));
++	KUNIT_EXPECT_EQ(test, -ENOTCONN, fm_status_to_errno(0x02));
++	KUNIT_EXPECT_EQ(test, -ENOMEM, fm_status_to_errno(0x07));
++	KUNIT_EXPECT_EQ(test, -EIO, fm_status_to_errno(0x0c));
++	KUNIT_EXPECT_EQ(test, -EOPNOTSUPP, fm_status_to_errno(0x11));
++	KUNIT_EXPECT_EQ(test, -EINVAL, fm_status_to_errno(0x12));
++	KUNIT_EXPECT_EQ(test, -EIO, fm_status_to_errno(0x03));
++	KUNIT_EXPECT_EQ(test, -EIO, fm_status_to_errno(0xff));
++	KUNIT_EXPECT_EQ(test, -EIO, fm_status_to_errno(-1));
++}
++
++static void fm_test_snap(struct kunit *test)
++{
++	KUNIT_EXPECT_EQ(test, 87500U, fm_snap(&fm_wcn3660b, 0));
++	KUNIT_EXPECT_EQ(test, 87500U, fm_snap(&fm_wcn3660b, 87499));
++	KUNIT_EXPECT_EQ(test, 87500U, fm_snap(&fm_wcn3660b, 87599));
++	KUNIT_EXPECT_EQ(test, 87700U, fm_snap(&fm_wcn3660b, 87600));
++	KUNIT_EXPECT_EQ(test, 107300U, fm_snap(&fm_wcn3660b, 107300));	/* La Z */
++	KUNIT_EXPECT_EQ(test, 97700U, fm_snap(&fm_wcn3660b, 97700));
++	KUNIT_EXPECT_EQ(test, 91300U, fm_snap(&fm_wcn3660b, 91300));
++	KUNIT_EXPECT_EQ(test, 107300U, fm_snap(&fm_wcn3660b, 107350));
++	KUNIT_EXPECT_EQ(test, 107500U, fm_snap(&fm_wcn3660b, 107400));
++	KUNIT_EXPECT_EQ(test, 107900U, fm_snap(&fm_wcn3660b, 108000));
++	KUNIT_EXPECT_EQ(test, 107900U, fm_snap(&fm_wcn3660b, U32_MAX));
++}
++
++static void fm_test_signal(struct kunit *test)
++{
++	KUNIT_EXPECT_EQ(test, 0, fm_signal(-128));
++	KUNIT_EXPECT_EQ(test, 0, fm_signal(-120));
++	KUNIT_EXPECT_EQ(test, 32767, fm_signal(-80));
++	KUNIT_EXPECT_EQ(test, 65535, fm_signal(-40));
++	KUNIT_EXPECT_EQ(test, 65535, fm_signal(0));
++	KUNIT_EXPECT_EQ(test, 65535, fm_signal(127));
++	/* river: La Z indoors at -87 dBm */
++	KUNIT_EXPECT_EQ(test, 27033, fm_signal(-87));
++}
++
++/* --- replies ------------------------------------------------------------- */
++
++/* river: GET_STATION_PARAM reply, La Z 107.3 MHz, -87 dBm, SINR 2 */
++static const u8 fm_test_station_reply[] = {
++	0x0f, 0x0f, 0x01, 0x0a, 0x4c, 0x00,
++	0x24, 0xa3, 0x01, 0x00, 0x00, 0xa9, 0x00, 0x00, 0x00, 0x02, 0x6d,
++};
++
++static bool fm_test_answered(struct wcnss_fm *fm)
++{
++	return fm->ans_seq == fm->pend_seq;
++}
++
++static void fm_test_pend(struct wcnss_fm *fm, u16 opcode)
++{
++	fm->pend_seq = ++fm->cmd_seq;
++	fm->pend_opcode = opcode;
++	fm->pend_status = -1;
++	fm->reply_len = 0;
++	fm->pend_active = true;
++}
++
++static void fm_test_reply_complete(struct kunit *test)
++{
++	struct wcnss_fm *fm = fm_test_alloc(test);
++
++	fm_test_pend(fm, FM_GET_STATION_PARAM);
++	fm_test_frame(fm, fm_test_station_reply, sizeof(fm_test_station_reply));
++	KUNIT_EXPECT_TRUE(test, fm_test_answered(fm));
++	KUNIT_EXPECT_FALSE(test, fm->pend_active);
++	KUNIT_EXPECT_EQ(test, 0, fm->pend_status);
++	KUNIT_ASSERT_EQ(test, (unsigned int)FM_STATION_LEN, fm->reply_len);
++
++	fm_parse_station(fm, fm->reply);
++	KUNIT_EXPECT_EQ(test, 107300U, fm->freq_khz);
++	KUNIT_EXPECT_EQ(test, -87, fm->rssi);
++	KUNIT_EXPECT_FALSE(test, fm->stereo);
++	KUNIT_EXPECT_FALSE(test, fm->rds);
++	KUNIT_EXPECT_FALSE(test, fm->service);
++}
++
++static void fm_test_reply_other_opcode(struct kunit *test)
++{
++	struct wcnss_fm *fm = fm_test_alloc(test);
++
++	/* a late reply to another command must not complete this one */
++	fm_test_pend(fm, FM_SET_MUTE_MODE);
++	fm_test_frame(fm, fm_test_station_reply, sizeof(fm_test_station_reply));
++	KUNIT_EXPECT_FALSE(test, fm_test_answered(fm));
++	KUNIT_EXPECT_TRUE(test, fm->pend_active);
++
++	/* and nothing completes when nothing is pending */
++	fm->pend_active = false;
++	fm_test_frame(fm, fm_test_station_reply, sizeof(fm_test_station_reply));
++	KUNIT_EXPECT_FALSE(test, fm_test_answered(fm));
++}
++
++static void fm_test_reply_status(struct kunit *test)
++{
++	/* river: Command Status for TUNE_STATION (status 0, ncmd 1) */
++	static const u8 cs_tune[] = { 0x10, 0x04, 0x00, 0x01, 0x01, 0x54 };
++	static const u8 cs_busy[] = { 0x10, 0x04, 0x0c, 0x01, 0x0e, 0x4c };
++	/* Command Complete without a status byte */
++	static const u8 cc_short[] = { 0x0f, 0x03, 0x01, 0x05, 0x4c };
++	struct wcnss_fm *fm = fm_test_alloc(test);
++
++	fm_test_pend(fm, FM_TUNE_STATION);
++	fm_test_frame(fm, cs_tune, sizeof(cs_tune));
++	KUNIT_EXPECT_TRUE(test, fm_test_answered(fm));
++	KUNIT_EXPECT_EQ(test, 0, fm->pend_status);
++	KUNIT_EXPECT_EQ(test, 0U, fm->reply_len);
++
++	fm_test_pend(fm, FM_SEARCH_STATIONS);
++	fm_test_frame(fm, cs_busy, sizeof(cs_busy));
++	KUNIT_EXPECT_EQ(test, 0x0c, fm->pend_status);
++
++	fm_test_pend(fm, FM_SET_MUTE_MODE);
++	fm_test_frame(fm, cc_short, sizeof(cc_short));
++	KUNIT_EXPECT_TRUE(test, fm_test_answered(fm));
++	KUNIT_EXPECT_EQ(test, -1, fm->pend_status);	/* mapped to -EIO */
++
++	/* too short to carry an opcode: ignored */
++	fm_test_pend(fm, FM_SET_MUTE_MODE);
++	fm_test_frame(fm, cc_short, 4);
++	fm_test_frame(fm, cs_busy, 5);
++	KUNIT_EXPECT_FALSE(test, fm_test_answered(fm));
++	KUNIT_EXPECT_TRUE(test, fm->pend_active);
++}
++
++/* --- asynchronous events --------------------------------------------------- */
++
++/* river: tune status after a tune to La Z, and after a seek to 92.1 */
++static const u8 fm_test_tuned[] = {
++	0x01, 0x0c, 0x00, 0x24, 0xa3, 0x01, 0x00, 0x00, 0xa9, 0x00, 0x00, 0x00,
++	0x06, 0x6f,
++};
++
++static const u8 fm_test_seeked[] = {
++	0x01, 0x0c, 0x02, 0xa4, 0x64, 0x01, 0x00, 0x00, 0xa8, 0x00, 0x00, 0x00,
++	0x04, 0x6f,
++};
++
++static void fm_test_tune_events(struct kunit *test)
++{
++	static const u8 search_done[] = { 0x12, 0x01, 0x00 };
++	struct wcnss_fm *fm = fm_test_alloc(test);
++
++	fm_test_frame(fm, fm_test_tuned, sizeof(fm_test_tuned));
++	KUNIT_EXPECT_TRUE(test, completion_done(&fm->tune_done));
++	KUNIT_EXPECT_FALSE(test, completion_done(&fm->seek_tuned));
++	KUNIT_EXPECT_EQ(test, 107300U, fm->freq_khz);
++
++	/* a seek's events count only while seeking */
++	fm_test_frame(fm, fm_test_seeked, sizeof(fm_test_seeked));
++	KUNIT_EXPECT_FALSE(test, completion_done(&fm->seek_tuned));
++	KUNIT_EXPECT_EQ(test, 107300U, fm->freq_khz);
++	fm->op = FM_OP_SEEKING;
++	fm_test_frame(fm, fm_test_seeked, sizeof(fm_test_seeked));
++	KUNIT_EXPECT_TRUE(test, completion_done(&fm->seek_tuned));
++	KUNIT_EXPECT_EQ(test, 91300U, fm->freq_khz);
++	KUNIT_EXPECT_EQ(test, -88, fm->rssi);
++
++	fm_test_frame(fm, search_done, sizeof(search_done));
++	KUNIT_EXPECT_TRUE(test, completion_done(&fm->seek_done));
++
++	/* a tune status one byte short changes nothing */
++	reinit_completion(&fm->tune_done);
++	fm->freq_khz = 0;
++	fm_test_frame(fm, fm_test_tuned, sizeof(fm_test_tuned) - 1);
++	KUNIT_EXPECT_FALSE(test, completion_done(&fm->tune_done));
++	KUNIT_EXPECT_EQ(test, 0U, fm->freq_khz);
++}
++
++/* RDS is held until the tune status of the new station, not a stale one. */
++static void fm_test_rds_hold(struct kunit *test)
++{
++	struct wcnss_fm *fm = fm_test_alloc(test);
++	u8 stale[sizeof(fm_test_tuned)];
++
++	fm->rds_rx = true;
++	fm_rds_reset_hold(fm, true, FM_TUNE_SUB_TUNE, 107300);
++	KUNIT_EXPECT_TRUE(test, fm_rds_drop(fm));
++
++	memcpy(stale, fm_test_tuned, sizeof(stale));
++	put_unaligned_le32(97700, stale + 3);
++	fm_test_frame(fm, stale, sizeof(stale));
++	KUNIT_EXPECT_TRUE(test, fm->rds_hold);		/* other frequency */
++	fm_test_frame(fm, fm_test_seeked, sizeof(fm_test_seeked));
++	KUNIT_EXPECT_TRUE(test, fm->rds_hold);		/* other sub_event */
++	fm_test_frame(fm, fm_test_tuned, sizeof(fm_test_tuned));
++	KUNIT_EXPECT_FALSE(test, fm->rds_hold);
++	KUNIT_EXPECT_FALSE(test, fm_rds_drop(fm));
++
++	/* a seek hold ends on any frequency's sub_event 2 */
++	fm_rds_reset_hold(fm, true, FM_TUNE_SUB_SEEK, 0);
++	fm->op = FM_OP_SEEKING;
++	fm_test_frame(fm, fm_test_tuned, sizeof(fm_test_tuned));
++	KUNIT_EXPECT_TRUE(test, fm->rds_hold);
++	fm_test_frame(fm, fm_test_seeked, sizeof(fm_test_seeked));
++	KUNIT_EXPECT_FALSE(test, fm->rds_hold);
++
++	/* RDS off drops even without a hold */
++	fm->rds_rx = false;
++	KUNIT_EXPECT_TRUE(test, fm_rds_drop(fm));
++}
++
++static void fm_test_rds_lock(struct kunit *test)
++{
++	/* river: RDS lock event */
++	static const u8 lock[] = { 0x02, 0x01, 0x01 };
++	static const u8 unlock[] = { 0x02, 0x01, 0x00 };
++	struct wcnss_fm *fm = fm_test_alloc(test);
++
++	fm_test_frame(fm, lock, sizeof(lock));
++	KUNIT_EXPECT_FALSE(test, fm->rds_sync);		/* RDS off: dropped */
++	fm->rds_rx = true;
++	fm_test_frame(fm, lock, sizeof(lock));
++	KUNIT_EXPECT_TRUE(test, fm->rds_sync);
++	fm_test_frame(fm, unlock, 2);			/* truncated */
++	KUNIT_EXPECT_TRUE(test, fm->rds_sync);
++	fm_test_frame(fm, unlock, sizeof(unlock));
++	KUNIT_EXPECT_FALSE(test, fm->rds_sync);
++}
++
++/* --- raw RDS groups ---------------------------------------------------------- */
++
++static void fm_test_rds_layout(struct kunit *test)
++{
++	u8 p[1 + 12 * FM_RDS_MAX_GROUPS] = { 0 };
++	unsigned int n = 0;
++
++	p[0] = 1;
++	KUNIT_EXPECT_EQ(test, FM_RDS_LAYOUT_UAPI, fm_rds_layout(p, 13, &n));
++	KUNIT_EXPECT_EQ(test, 1U, n);
++	p[0] = 21;
++	KUNIT_EXPECT_EQ(test, FM_RDS_LAYOUT_UAPI, fm_rds_layout(p, 253, &n));
++	KUNIT_EXPECT_EQ(test, 21U, n);
++	p[0] = 3;	/* the whole struct with 3 groups used */
++	KUNIT_EXPECT_EQ(test, FM_RDS_LAYOUT_UAPI, fm_rds_layout(p, 253, &n));
++	KUNIT_EXPECT_EQ(test, 3U, n);
++	p[0] = 2;
++	KUNIT_EXPECT_EQ(test, FM_RDS_LAYOUT_DRIVER, fm_rds_layout(p, 17, &n));
++	KUNIT_EXPECT_EQ(test, 2U, n);
++	p[0] = 0xff;	/* 9 bytes: one group whatever byte 0 is */
++	KUNIT_EXPECT_EQ(test, FM_RDS_LAYOUT_DRIVER, fm_rds_layout(p, 9, &n));
++	KUNIT_EXPECT_EQ(test, 1U, n);
++
++	p[0] = 0;
++	KUNIT_EXPECT_EQ(test, FM_RDS_LAYOUT_NONE, fm_rds_layout(p, 13, &n));
++	p[0] = 22;
++	KUNIT_EXPECT_EQ(test, FM_RDS_LAYOUT_NONE, fm_rds_layout(p, 1 + 12 * 22, &n));
++	p[0] = 1;
++	KUNIT_EXPECT_EQ(test, FM_RDS_LAYOUT_NONE, fm_rds_layout(p, 14, &n));
++	KUNIT_EXPECT_EQ(test, FM_RDS_LAYOUT_NONE, fm_rds_layout(p, 1, &n));
++	KUNIT_EXPECT_EQ(test, FM_RDS_LAYOUT_NONE, fm_rds_layout(p, 0, &n));
++}
++
++static void fm_test_rds_group_uapi(struct kunit *test)
++{
++	/* one group 0B: A 0x1234, B 0x0808 (bit 11 set), C' 0x1234, D "LA" */
++	static const u8 p[] = {
++		1,
++		0x12, 0x34, 0x00, 0x08, 0x08, 0x00, 0x12, 0x34, 0x00, 'L', 'A', 0x00,
++	};
++	struct v4l2_rds_data blk[4];
++	u8 st = 0;
++
++	KUNIT_EXPECT_EQ(test, 0U, fm_rds_group(FM_RDS_LAYOUT_UAPI, p, 0, blk, &st));
++	KUNIT_EXPECT_EQ(test, 0x12, blk[0].msb);
++	KUNIT_EXPECT_EQ(test, 0x34, blk[0].lsb);
++	KUNIT_EXPECT_EQ(test, V4L2_RDS_BLOCK_A | V4L2_RDS_BLOCK_A << 3, blk[0].block);
++	KUNIT_EXPECT_EQ(test, V4L2_RDS_BLOCK_B | V4L2_RDS_BLOCK_B << 3, blk[1].block);
++	KUNIT_EXPECT_EQ(test, V4L2_RDS_BLOCK_C_ALT | V4L2_RDS_BLOCK_C_ALT << 3, blk[2].block);
++	KUNIT_EXPECT_EQ(test, V4L2_RDS_BLOCK_D | V4L2_RDS_BLOCK_D << 3, blk[3].block);
++	KUNIT_EXPECT_EQ(test, 'L', blk[3].msb);
++	KUNIT_EXPECT_EQ(test, 'A', blk[3].lsb);
++}
++
++static void fm_test_rds_group_errors(struct kunit *test)
++{
++	/* block B uncorrectable: its bit 11 is not trusted, C stays C */
++	static const u8 p[] = {
++		1,
++		0x12, 0x34, 0x00, 0x08, 0x08, 0x05, 0x56, 0x78, 0x00, 0x9a, 0xbc, 0x02,
++	};
++	struct v4l2_rds_data blk[4];
++	u8 st = 0;
++
++	KUNIT_EXPECT_EQ(test, 2U, fm_rds_group(FM_RDS_LAYOUT_UAPI, p, 0, blk, &st));
++	KUNIT_EXPECT_TRUE(test, blk[1].block & V4L2_RDS_BLOCK_ERROR);
++	KUNIT_EXPECT_TRUE(test, blk[3].block & V4L2_RDS_BLOCK_ERROR);
++	KUNIT_EXPECT_FALSE(test, blk[0].block & V4L2_RDS_BLOCK_ERROR);
++	KUNIT_EXPECT_EQ(test, V4L2_RDS_BLOCK_C | V4L2_RDS_BLOCK_C << 3, blk[2].block);
++	KUNIT_EXPECT_EQ(test, 0x02, st);
++}
++
++static void fm_test_rds_group_driver(struct kunit *test)
++{
++	/* two groups, {lsb, msb} pairs, no status; group 1 is version B */
++	static const u8 p[] = {
++		2,
++		0x34, 0x12, 0x00, 0x20, 0x11, 0x22, 0x33, 0x44,
++		0x34, 0x12, 0x00, 0x28, 0x34, 0x12, 0x55, 0x66,
++	};
++	struct v4l2_rds_data blk[4];
++	u8 st = 0;
++
++	KUNIT_EXPECT_EQ(test, 0U, fm_rds_group(FM_RDS_LAYOUT_DRIVER, p, 0, blk, &st));
++	KUNIT_EXPECT_EQ(test, 0x12, blk[0].msb);
++	KUNIT_EXPECT_EQ(test, 0x34, blk[0].lsb);
++	KUNIT_EXPECT_EQ(test, V4L2_RDS_BLOCK_C | V4L2_RDS_BLOCK_C << 3, blk[2].block);
++	KUNIT_EXPECT_EQ(test, 0x44, blk[3].msb);
++	KUNIT_EXPECT_EQ(test, 0U, fm_rds_group(FM_RDS_LAYOUT_DRIVER, p, 1, blk, &st));
++	KUNIT_EXPECT_EQ(test, V4L2_RDS_BLOCK_C_ALT | V4L2_RDS_BLOCK_C_ALT << 3, blk[2].block);
++	KUNIT_EXPECT_EQ(test, 0x66, blk[3].msb);
++	KUNIT_EXPECT_EQ(test, 0x55, blk[3].lsb);
++}
++
++/* event 0x08 frame with n UAPI groups, A = 0x1000 + g, no errors */
++static unsigned int fm_test_raw_frame(u8 *b, unsigned int n)
++{
++	unsigned int g, i;
++
++	b[0] = FM_EV_RDS_RAW;
++	b[1] = 1 + 12 * n;
++	b[2] = n;
++	for (g = 0; g < n; g++)
++		for (i = 0; i < 4; i++) {
++			b[3 + 12 * g + 3 * i] = 0x10 + i;
++			b[4 + 12 * g + 3 * i] = g;
++			b[5 + 12 * g + 3 * i] = 0;
++		}
++	return 2 + b[1];
++}
++
++static void fm_test_rds_raw_fifo(struct kunit *test)
++{
++	struct wcnss_fm *fm = fm_test_alloc(test);
++	struct v4l2_rds_data blk;
++	u8 b[FM_FRAME_MAX];
++	unsigned int len;
++
++	len = fm_test_raw_frame(b, 2);
++	fm_test_frame(fm, b, len);
++	KUNIT_EXPECT_EQ(test, 0U, kfifo_len(&fm->rds_fifo));	/* RDS off */
++
++	fm->rds_rx = true;
++	fm_test_frame(fm, b, len);
++	KUNIT_EXPECT_EQ(test, 8U, kfifo_len(&fm->rds_fifo));
++	KUNIT_EXPECT_EQ(test, 2U, fm->rds_groups[FM_RDS_LAYOUT_UAPI]);
++	KUNIT_EXPECT_EQ(test, 0x1001, fm->rds_raw_pi);
++	KUNIT_ASSERT_EQ(test, 1U, kfifo_out(&fm->rds_fifo, &blk, 1));
++	KUNIT_EXPECT_EQ(test, 0x10, blk.msb);
++	KUNIT_EXPECT_EQ(test, 0, blk.block & 7);
++
++	/* a payload shorter than plen says is dropped, not parsed */
++	fm_test_frame(fm, b, len - 1);
++	KUNIT_EXPECT_EQ(test, 7U, kfifo_len(&fm->rds_fifo));
++	KUNIT_EXPECT_EQ(test, 1U, fm->rds_bad_events);
++
++	/* held: dropped */
++	fm_rds_reset_hold(fm, true, FM_TUNE_SUB_TUNE, 0);
++	fm_test_frame(fm, b, len);
++	KUNIT_EXPECT_EQ(test, 0U, kfifo_len(&fm->rds_fifo));
++}
++
++/* A full fifo drops whole groups at the head, so reads stay group aligned. */
++static void fm_test_rds_overrun(struct kunit *test)
++{
++	struct wcnss_fm *fm = fm_test_alloc(test);
++	struct v4l2_rds_data blk;
++	u8 b[FM_FRAME_MAX];
++	unsigned int i, len;
++
++	fm->rds_rx = true;
++	len = fm_test_raw_frame(b, 16);
++	for (i = 0; i < FM_RDS_FIFO_BLOCKS / 64; i++)
++		fm_test_frame(fm, b, len);
++	KUNIT_EXPECT_EQ(test, (unsigned int)FM_RDS_FIFO_BLOCKS, kfifo_len(&fm->rds_fifo));
++	KUNIT_EXPECT_EQ(test, 0U, fm->rds_overruns);
++
++	/* read one block: the head is now inside a group */
++	KUNIT_ASSERT_EQ(test, 1U, kfifo_out(&fm->rds_fifo, &blk, 1));
++	len = fm_test_raw_frame(b, 1);
++	fm_test_frame(fm, b, len);
++	KUNIT_EXPECT_EQ(test, 1U, fm->rds_overruns);
++	KUNIT_ASSERT_EQ(test, 1U, kfifo_out_peek(&fm->rds_fifo, &blk, 1));
++	KUNIT_EXPECT_EQ(test, 0, blk.block & 7);		/* block A */
++	KUNIT_EXPECT_EQ(test, 0U, kfifo_len(&fm->rds_fifo) % 4);
++
++	fm_test_frame(fm, b, len);
++	KUNIT_EXPECT_EQ(test, 2U, fm->rds_overruns);
++	KUNIT_EXPECT_EQ(test, (unsigned int)FM_RDS_FIFO_BLOCKS, kfifo_len(&fm->rds_fifo));
++}
++
++/* --- decoded PS and RT --------------------------------------------------------- */
++
++static void fm_test_rds_ps(struct kunit *test)
++{
++	/* PI 0x4a5b, PTY 10, TP, TA, M/S, DI, ps_num 1, "LA Z", 0x01 */
++	static const u8 ev[] = {
++		FM_EV_RDS_PS, 16, 0x4a, 0x5b, 10, 0, 0, 0, 0, 1,
++		'L', 'A', ' ', 'Z', 0x01, 0x0d, 'x', 'x',
++	};
++	struct wcnss_fm *fm = fm_test_alloc(test);
++
++	fm->rds_rx = true;
++	fm_test_frame(fm, ev, sizeof(ev));
++	KUNIT_EXPECT_STREQ(test, "LA Z    ", fm->rds_ps_text);	/* 0x01: space; 0x0d ends */
++	KUNIT_EXPECT_EQ(test, 10, fm->rds_pty_val);
++	KUNIT_EXPECT_EQ(test, 0x4a5b, fm->rds_pi);
++	KUNIT_EXPECT_TRUE(test, fm->rds_dirty);
++
++	/* ps_num 0, or shorter than one name: ignored */
++	fm_rds_reset(fm);
++	fm_rds_ps(fm, ev + 2, 15);
++	KUNIT_EXPECT_STREQ(test, "", fm->rds_ps_text);
++	{
++		u8 none[sizeof(ev)];
++
++		memcpy(none, ev, sizeof(ev));
++		none[9] = 0;
++		fm_test_frame(fm, none, sizeof(none));
++		KUNIT_EXPECT_STREQ(test, "", fm->rds_ps_text);
++	}
++}
++
++static void fm_test_rds_rt(struct kunit *test)
++{
++	struct wcnss_fm *fm = fm_test_alloc(test);
++	u8 ev[2 + FM_RT_TEXT + 80];
++	char want[FM_RT_LEN + 1];
++
++	memset(ev, 0, sizeof(ev));
++	ev[0] = FM_EV_RDS_RT;
++	ev[1] = FM_RT_TEXT + 12;
++	ev[2] = 0x4a;
++	ev[3] = 0x5b;
++	ev[4] = 0x1f | 0x20;		/* PTY 31 plus a stray bit */
++	memcpy(ev + 2 + FM_RT_TEXT, "Hola  \x0dJUNK", 12);
++	fm->rds_rx = true;
++	fm_test_frame(fm, ev, 2 + ev[1]);
++	KUNIT_EXPECT_STREQ(test, "Hola", fm->rds_rt_text);
++	KUNIT_EXPECT_EQ(test, 31, fm->rds_pty_val);
++
++	/* 80 characters: cut at 64 */
++	memset(ev + 2 + FM_RT_TEXT, 'a', 80);
++	ev[1] = FM_RT_TEXT + 80;
++	fm_test_frame(fm, ev, 2 + ev[1]);
++	memset(want, 'a', FM_RT_LEN);
++	want[FM_RT_LEN] = '\0';
++	KUNIT_EXPECT_STREQ(test, want, fm->rds_rt_text);
++
++	/* plen larger than the frame: cut to what arrived */
++	ev[1] = 200;
++	memcpy(ev + 2 + FM_RT_TEXT, "Corto", 5);
++	fm_test_frame(fm, ev, 2 + FM_RT_TEXT + 5);
++	KUNIT_EXPECT_STREQ(test, "Corto", fm->rds_rt_text);
++
++	/* shorter than the header: ignored */
++	fm_test_frame(fm, ev, 2 + FM_RT_TEXT - 1);
++	KUNIT_EXPECT_STREQ(test, "Corto", fm->rds_rt_text);
++}
++
++/* --- receive path ------------------------------------------------------------------ */
++
++static void fm_test_rx_ring(struct kunit *test)
++{
++	struct wcnss_fm *fm = fm_test_alloc(test);
++	u8 big[FM_FRAME_MAX + 1] = { 0 };
++	unsigned int i;
++
++	fm_rx_frame(fm, big, 0);
++	fm_rx_frame(fm, big, -1);
++	fm_rx_frame(fm, big, sizeof(big));
++	flush_work(&fm->rx_work);
++	KUNIT_EXPECT_EQ(test, 0U, fm->rx_count);
++
++	/* fill the ring while rx_work cannot run: the 17th frame is dropped */
++	spin_lock_irq(&fm->rx_lock);
++	fm->rx_dropped = 0;
++	spin_unlock_irq(&fm->rx_lock);
++	disable_work_sync(&fm->rx_work);
++	for (i = 0; i < FM_RX_SLOTS + 1; i++)
++		fm_rx_frame(fm, fm_test_tuned, sizeof(fm_test_tuned));
++	KUNIT_EXPECT_EQ(test, (unsigned int)FM_RX_SLOTS, fm->rx_count);
++	KUNIT_EXPECT_EQ(test, 1U, fm->rx_dropped);
++	KUNIT_EXPECT_EQ(test, 0U, fm->rx_shed);		/* nothing to shed */
++	enable_work(&fm->rx_work);
++	schedule_work(&fm->rx_work);
++	flush_work(&fm->rx_work);
++	KUNIT_EXPECT_EQ(test, 0U, fm->rx_count);
++	KUNIT_EXPECT_EQ(test, 107300U, fm->freq_khz);
++
++	/* the real callback copies and defers */
++	fm->freq_khz = 0;
++	fm->op = FM_OP_SEEKING;
++	fm_rx_frame(fm, fm_test_seeked, sizeof(fm_test_seeked));
++	flush_work(&fm->rx_work);
++	KUNIT_EXPECT_EQ(test, 91300U, fm->freq_khz);
++}
++
++/* Every prefix of every known frame, and random frames: no crash, no OOB. */
++static void fm_test_frames_fuzz(struct kunit *test)
++{
++	static const u8 *const frames[] = {
++		fm_test_station_reply, fm_test_tuned, fm_test_seeked,
++	};
++	static const unsigned int lens[] = {
++		sizeof(fm_test_station_reply), sizeof(fm_test_tuned), sizeof(fm_test_seeked),
++	};
++	struct wcnss_fm *fm = fm_test_alloc(test);
++	static const u16 pend_ops[] = {
++		FM_GET_STATION_PARAM, FM_ENABLE_RECV, FM_TUNE_STATION,
++	};
++	struct rnd_state rnd;
++	unsigned int i, n, len;
++	u8 *b;
++
++	b = kunit_kmalloc(test, FM_FRAME_MAX, GFP_KERNEL);
++	KUNIT_ASSERT_NOT_NULL(test, b);
++	fm->rds_rx = true;
++	for (i = 0; i < ARRAY_SIZE(frames); i++)
++		for (len = 0; len <= lens[i]; len++) {
++			/* exact-size heap copy, so KASAN sees any over-read */
++			u8 *c = kmemdup(frames[i], len ?: 1, GFP_KERNEL);
++
++			KUNIT_ASSERT_NOT_NULL(test, c);
++			fm_test_pend(fm, FM_GET_STATION_PARAM);
++			fm_handle_frame(fm, c, len);
++			kfree(c);
++		}
++
++	prandom_seed_state(&rnd, 0x46d2a7ULL);
++	for (n = 0; n < 20000; n++) {
++		u8 *c;
++
++		len = prandom_u32_state(&rnd) % FM_FRAME_MAX + 1;
++		prandom_bytes_state(&rnd, b, len);
++		/* bias toward the events the driver parses */
++		b[0] = (const u8[]){ 0x01, 0x02, 0x08, 0x09, 0x0a, 0x0f, 0x10, 0x12 }
++			[prandom_u32_state(&rnd) % 8];
++		if (n & 1)
++			b[1] = len - 2;
++		c = kmemdup(b, len, GFP_KERNEL);
++		KUNIT_ASSERT_NOT_NULL(test, c);
++		if (n % 7 == 0)		/* sometimes a matching command is waiting */
++			fm_test_pend(fm, pend_ops[n % 3]);
++		fm_handle_frame(fm, c, len);
++		kfree(c);
++		if (kfifo_len(&fm->rds_fifo) > FM_RDS_FIFO_BLOCKS - 100)
++			kfifo_reset(&fm->rds_fifo);
++	}
++	KUNIT_EXPECT_LE(test, kfifo_len(&fm->rds_fifo), (unsigned int)FM_RDS_FIFO_BLOCKS);
++	KUNIT_EXPECT_LE(test, strlen(fm->rds_ps_text), (size_t)FM_PS_LEN);
++	KUNIT_EXPECT_LE(test, strlen(fm->rds_rt_text), (size_t)FM_RT_LEN);
++}
++
++/* --- a scripted fake firmware behind the transport -------------------------- */
++
++#define FAKE_LOG	64
++
++struct fm_fake {
++	struct wcnss_fm *fm;
++	spinlock_t lock;		/* the log */
++	u8 log[FAKE_LOG][3 + FM_MAX_PARAMS];
++	unsigned int log_len[FAKE_LOG];
++	unsigned int nlog;
++	bool open;
++	int open_ret;			/* -EBUSY: channel held elsewhere */
++	int send_ret;
++	u16 drop_opcode;		/* never answered */
++	u16 fail_opcode;		/* send() fails */
++	u16 late_opcode;		/* answered after late_ms */
++	unsigned int late_ms;
++	u16 status_opcode;		/* answered with status */
++	u8 status;
++	bool no_search_events;		/* SEARCH: CS only */
++	bool cancel_found;		/* CANCEL: a station and RDS first */
++	u32 freq;			/* current station, kHz */
++	u32 seek_to;			/* where a search stops */
++	struct delayed_work late;
++	u8 late_frame[FM_FRAME_MAX];
++	unsigned int late_len;
++	bool fifo;			/* replies queue behind a late one */
++	bool late_pending;
++	u8 held[8][FM_FRAME_MAX];
++	unsigned int held_len[8];
++	unsigned int nheld;
++};
++
++static void fake_deliver(struct fm_fake *f, const u8 *b, unsigned int len)
++{
++	spin_lock(&f->lock);
++	if (f->fifo && f->late_pending && f->nheld < ARRAY_SIZE(f->held)) {
++		memcpy(f->held[f->nheld], b, len);
++		f->held_len[f->nheld++] = len;
++		spin_unlock(&f->lock);
++		return;
++	}
++	spin_unlock(&f->lock);
++	fm_rx_frame(f->fm, b, len);
++}
++
++static void fake_station(struct fm_fake *f, u8 *p, u32 khz)
++{
++	memset(p, 0, FM_STATION_LEN);
++	put_unaligned_le32(khz, p);
++	p[FM_ST_RSSI] = (u8)-80;
++	p[FM_ST_SINR] = 10;
++}
++
++static void fake_tune_status(struct fm_fake *f, u8 sub, u32 khz)
++{
++	u8 b[3 + FM_STATION_LEN] = { FM_EV_TUNE_STATUS, 1 + FM_STATION_LEN, sub };
++
++	fake_station(f, b + 3, khz);
++	fake_deliver(f, b, sizeof(b));
++}
++
++static void fake_late_work(struct work_struct *w)
++{
++	struct fm_fake *f = container_of(to_delayed_work(w), struct fm_fake, late);
++	unsigned int i;
++
++	/* in order: the late reply, then what queued behind it */
++	spin_lock(&f->lock);
++	fm_rx_frame(f->fm, f->late_frame, f->late_len);
++	for (i = 0; i < f->nheld; i++)
++		fm_rx_frame(f->fm, f->held[i], f->held_len[i]);
++	f->nheld = 0;
++	f->late_pending = false;
++	spin_unlock(&f->lock);
++}
++
++static int fake_open(struct wcnss_fm *fm)
++{
++	struct fm_fake *f = fm->tp_priv;
++
++	if (f->open_ret)
++		return f->open_ret;
++	f->open = true;
++	return 0;
++}
++
++static void fake_close(struct wcnss_fm *fm)
++{
++	struct fm_fake *f = fm->tp_priv;
++
++	f->open = false;
++}
++
++static int fake_send(struct wcnss_fm *fm, const void *buf, size_t len)
++{
++	struct fm_fake *f = fm->tp_priv;
++	const u8 *c = buf;
++	u16 op = get_unaligned_le16(c);
++	u8 r[6 + FM_MAX_PARAMS] = { FM_EV_CMD_COMPLETE, 4, 1, c[0], c[1], 0 };
++	unsigned int rlen = 6;
++	bool cs = op == FM_TUNE_STATION || op == FM_SEARCH_STATIONS;
++
++	if (!f->open)
++		return -EPIPE;
++	spin_lock(&f->lock);
++	if (f->nlog < FAKE_LOG) {
++		memcpy(f->log[f->nlog], c, min_t(size_t, len, sizeof(f->log[0])));
++		f->log_len[f->nlog++] = len;
++	}
++	spin_unlock(&f->lock);
++	if (f->send_ret)
++		return f->send_ret;
++	if (op == f->fail_opcode)
++		return -EAGAIN;
++	if (op == f->drop_opcode)
++		return 0;
++
++	if (cs) {
++		r[0] = FM_EV_CMD_STATUS;
++		r[2] = op == f->status_opcode ? f->status : 0;
++		r[3] = 1;
++		r[4] = c[0];
++		r[5] = c[1];
++	} else {
++		r[5] = op == f->status_opcode ? f->status : 0;
++		if (op == FM_GET_STATION_PARAM) {
++			fake_station(f, r + 6, f->freq);
++			rlen += FM_STATION_LEN;
++		} else if (op == FM_ENABLE_RECV || op == FM_GET_RECV_CONF) {
++			rlen += 8;
++		}
++		r[1] = rlen - 2;
++	}
++	if (op == f->late_opcode) {
++		memcpy(f->late_frame, r, rlen);
++		f->late_len = rlen;
++		spin_lock(&f->lock);
++		f->late_pending = true;
++		spin_unlock(&f->lock);
++		schedule_delayed_work(&f->late, msecs_to_jiffies(f->late_ms));
++		return 0;
++	}
++	fake_deliver(f, r, rlen);
++	if (cs && r[2])
++		return 0;
++
++	if (op == FM_TUNE_STATION) {
++		f->freq = get_unaligned_le32(c + 3);
++		fake_tune_status(f, FM_TUNE_SUB_TUNE, f->freq);
++	} else if (op == FM_SEARCH_STATIONS && !f->no_search_events) {
++		static const u8 done[] = { FM_EV_SEARCH_DONE, 1, 0 };
++
++		f->freq = f->seek_to;
++		fake_deliver(f, done, sizeof(done));
++		fake_tune_status(f, FM_TUNE_SUB_SEEK, f->freq);
++	} else if (op == FM_CANCEL_SEARCH) {
++		static const u8 done[] = { FM_EV_SEARCH_DONE, 1, 0 };
++		static const u8 rds[2 + 13] = { FM_EV_RDS_RAW, 13, 1 };
++
++		if (f->cancel_found) {	/* the search found 91.3 as it was cancelled */
++			fake_tune_status(f, FM_TUNE_SUB_SEEK, 91300);
++			fake_deliver(f, rds, sizeof(rds));
++		}
++		fake_deliver(f, done, sizeof(done));
++	}
++	return 0;
++}
++
++static const struct fm_transport fm_fake_transport = {
++	.open = fake_open,
++	.close = fake_close,
++	.send = fake_send,
++};
++
++static void fm_test_exit_full(void *data)
++{
++	struct fm_fake *f = data;
++
++	cancel_delayed_work_sync(&f->late);
++	cancel_delayed_work_sync(&f->fm->off_work);
++	cancel_work_sync(&f->fm->start_work);
++	if (f->fm->chan_open) {
++		mutex_lock(&f->fm->lock);
++		fm_power_off(f->fm, msecs_to_jiffies(100));
++		mutex_unlock(&f->fm->lock);
++	}
++	cancel_work_sync(&f->fm->rx_work);
++	cancel_work_sync(&f->fm->rds_work);
++	v4l2_ctrl_handler_free(&f->fm->hdl);
++	wakeup_source_unregister(f->fm->ws);
++}
++
++/* The driver with controls and the fake firmware; short timeouts. */
++static struct fm_fake *fm_test_full(struct kunit *test)
++{
++	struct fm_fake *f = kunit_kzalloc(test, sizeof(*f), GFP_KERNEL);
++	struct wcnss_fm *fm = kunit_kzalloc(test, sizeof(*fm), GFP_KERNEL);
++	struct device *dev = kunit_device_register(test, "wcnss-fm-test");
++
++	KUNIT_ASSERT_NOT_NULL(test, f);
++	KUNIT_ASSERT_NOT_NULL(test, fm);
++	KUNIT_ASSERT_NOT_ERR_OR_NULL(test, dev);
++	f->fm = fm;
++	spin_lock_init(&f->lock);
++	INIT_DELAYED_WORK(&f->late, fake_late_work);
++	f->freq = 107300;
++	f->seek_to = 97700;
++	fm_init_state(fm, dev, &fm_fake_transport, &fm_wcn3660b);
++	fm->tp_priv = f;
++	fm->settle_ms = 0;
++	fm->off_delay_ms = 0;		/* tests that want the delay set it */
++	fm->min_off_ms = 0;
++	fm->to.cmd = msecs_to_jiffies(200);
++	fm->to.tune = msecs_to_jiffies(200);
++	fm->to.seek = msecs_to_jiffies(300);
++	fm->to.cancel = msecs_to_jiffies(200);
++	fm->to.seek_tune = msecs_to_jiffies(200);
++	fm->to.remove = msecs_to_jiffies(200);
++	KUNIT_ASSERT_EQ(test, 0, fm_init_ctrls(fm));
++	fm->ws = wakeup_source_register(NULL, "wcnss-fm-test");
++	KUNIT_ASSERT_NOT_NULL(test, fm->ws);
++	KUNIT_ASSERT_EQ(test, 0, kunit_add_action_or_reset(test, fm_test_exit_full, f));
++	return f;
++}
++
++static void fm_test_add_fh(struct wcnss_fm *fm, struct fm_fh *h)
++{
++	mutex_lock(&fm->lock);
++	list_add(&h->node, &fm->fhs);
++	mutex_unlock(&fm->lock);
++}
++
++static void fm_test_del_fh(struct wcnss_fm *fm, struct fm_fh *h)
++{
++	cancel_work_sync(&fm->start_work);
++	mutex_lock(&fm->lock);
++	list_del(&h->node);
++	fm_unuse(fm, h);
++	mutex_unlock(&fm->lock);
++}
++
++static int fm_test_power_on(struct wcnss_fm *fm)
++{
++	int ret;
++
++	mutex_lock(&fm->lock);
++	ret = fm_power_on(fm);
++	mutex_unlock(&fm->lock);
++	return ret;
++}
++
++/* B4: the exact command sequence of a power on, byte for byte. */
++static void fm_test_power_on_bytes(struct kunit *test)
++{
++	static const u8 want[][3 + FM_MAX_PARAMS] = {
++		{ 0x01, 0x4c, 0 },				/* ENABLE_RECV */
++		{ 0x05, 0x4c, 2, 0, 1 },			/* MUTE off, soft on */
++		{ 0x06, 0x4c, 4, 0, 1, 1, 1 },			/* STEREO auto */
++		{ 0x16, 0x4c, 1, FM_EVENT_MASK },		/* EVENT_MASK */
++		{ 0x03, 0x4c, 0 },				/* GET_RECV_CONF */
++		{ 0x04, 0x4c, 12, 0, 0, 0, 0, 0xcc, 0x55, 0x01, 0x00,
++		  0xe0, 0xa5, 0x01, 0x00 },			/* SET_RECV_CONF */
++		{ 0x01, 0x54, 4, 0xcc, 0x55, 0x01, 0x00 },	/* TUNE 87.5 */
++		{ 0x12, 0x4c, 9, 0x33, 0, 0, 0, 1, 0, 0, 0, 0 },	/* RDS_GRP 0A 0B 2A 2B */
++		{ 0x13, 0x4c, 4, 0x03, 0, 0, 0 },		/* RDS_GRP_PROCESS */
++	};
++	struct fm_fake *f = fm_test_full(test);
++	unsigned int i;
++
++	KUNIT_ASSERT_EQ(test, 0, fm_test_power_on(f->fm));
++	KUNIT_ASSERT_EQ(test, (unsigned int)ARRAY_SIZE(want), f->nlog);
++	for (i = 0; i < ARRAY_SIZE(want); i++) {
++		KUNIT_EXPECT_EQ_MSG(test, 3U + want[i][2], f->log_len[i], "command %u", i);
++		KUNIT_EXPECT_MEMEQ_MSG(test, want[i], f->log[i], 3 + want[i][2], "command %u", i);
++	}
++	KUNIT_EXPECT_EQ(test, 87500U, f->fm->freq_khz);
++}
++
++/* A command after a timeout works; the late reply that lands later is
++ * dropped (not competing: see fm_test_late_reply_barrier for that).
++ */
++static void fm_test_cmd_timeout_late(struct kunit *test)
++{
++	struct fm_fake *f = fm_test_full(test);
++	struct wcnss_fm *fm = f->fm;
++	u8 st[FM_STATION_LEN];
++
++	KUNIT_ASSERT_EQ(test, 0, fm_test_power_on(fm));
++	/* the reply (87.5 MHz) comes 300 ms late, after the 200 ms timeout */
++	f->late_opcode = FM_GET_STATION_PARAM;
++	f->late_ms = 300;
++	KUNIT_EXPECT_EQ(test, -ETIMEDOUT,
++			fm_cmd_timeout(fm, FM_GET_STATION_PARAM, NULL, 0, st,
++				       sizeof(st), fm->to.cmd));
++	/* the next same command, sent before the late reply lands, must get
++	 * the fresh answer (97.7 MHz), not the late one
++	 */
++	f->late_opcode = 0;
++	f->freq = 97700;
++	KUNIT_EXPECT_EQ(test, 0, fm_read_station(fm));
++	KUNIT_EXPECT_EQ(test, 97700U, fm->freq_khz);
++	/* and another command is not disturbed */
++	KUNIT_EXPECT_EQ(test, 0, fm_set_mute(fm, true));
++}
++
++static void fm_test_cmd_status_errno(struct kunit *test)
++{
++	struct fm_fake *f = fm_test_full(test);
++	struct wcnss_fm *fm = f->fm;
++
++	KUNIT_ASSERT_EQ(test, 0, fm_test_power_on(fm));
++	f->status_opcode = FM_SET_MUTE_MODE;
++	f->status = 0x12;
++	KUNIT_EXPECT_EQ(test, -EINVAL, fm_set_mute(fm, true));
++	f->status = 0x01;	/* unknown command */
++	KUNIT_EXPECT_EQ(test, -EOPNOTSUPP, fm_set_mute(fm, true));
++	f->status = 0x0c;	/* disallowed: not "busy" */
++	KUNIT_EXPECT_EQ(test, -EIO, fm_set_mute(fm, true));
++	f->status_opcode = 0;
++	f->send_ret = -EPIPE;
++	KUNIT_EXPECT_EQ(test, -EPIPE, fm_set_mute(fm, true));
++	KUNIT_EXPECT_FALSE(test, fm->pend_active);
++}
++
++static void fm_test_open_busy(struct kunit *test)
++{
++	struct fm_fake *f = fm_test_full(test);
++
++	f->open_ret = -EBUSY;	/* the channel is held by another user */
++	KUNIT_EXPECT_EQ(test, -EBUSY, fm_test_power_on(f->fm));
++	KUNIT_EXPECT_EQ(test, 0U, f->nlog);
++	KUNIT_EXPECT_FALSE(test, f->fm->chan_open);
++}
++
++static void fm_test_tune_and_seek(struct kunit *test)
++{
++	struct fm_fake *f = fm_test_full(test);
++	struct wcnss_fm *fm = f->fm;
++
++	KUNIT_ASSERT_EQ(test, 0, fm_test_power_on(fm));
++	KUNIT_EXPECT_EQ(test, 0, fm_tune(fm, 107300));
++	KUNIT_EXPECT_EQ(test, 107300U, fm->freq_khz);
++	KUNIT_EXPECT_EQ(test, 0, fm_seek(fm, false));
++	KUNIT_EXPECT_EQ(test, 97700U, fm->freq_khz);
++	/* back where it started: nothing else found */
++	f->seek_to = 97700;
++	KUNIT_EXPECT_EQ(test, -ENODATA, fm_seek(fm, true));
++}
++
++/* B3.5: a seek that times out is cancelled; its late events are ignored. */
++static void fm_test_seek_late_events(struct kunit *test)
++{
++	struct fm_fake *f = fm_test_full(test);
++	struct wcnss_fm *fm = f->fm;
++
++	KUNIT_ASSERT_EQ(test, 0, fm_test_power_on(fm));
++	KUNIT_ASSERT_EQ(test, 0, fm_tune(fm, 107300));
++	f->no_search_events = true;
++	f->nlog = 0;
++	KUNIT_EXPECT_EQ(test, -ENODATA, fm_seek(fm, true));
++	KUNIT_EXPECT_EQ(test, 107300U, fm->freq_khz);
++	/* search, cancel, then a tune back to 107.3 MHz */
++	KUNIT_ASSERT_EQ(test, 3U, f->nlog);
++	KUNIT_EXPECT_EQ(test, (u16)FM_SEARCH_STATIONS, get_unaligned_le16(f->log[0]));
++	KUNIT_EXPECT_EQ(test, (u16)FM_CANCEL_SEARCH, get_unaligned_le16(f->log[1]));
++	KUNIT_EXPECT_EQ(test, (u16)FM_TUNE_STATION, get_unaligned_le16(f->log[2]));
++	KUNIT_EXPECT_EQ(test, 107300U, get_unaligned_le32(f->log[2] + 3));
++	/* the cancelled search reports a station after all */
++	fake_tune_status(f, FM_TUNE_SUB_SEEK, 91300);
++	flush_work(&fm->rx_work);
++	KUNIT_EXPECT_EQ(test, 107300U, fm->freq_khz);
++}
++
++/* B3.12: a station reply outside the band does not move the frequency. */
++static void fm_test_station_off_band(struct kunit *test)
++{
++	struct fm_fake *f = fm_test_full(test);
++	struct wcnss_fm *fm = f->fm;
++
++	KUNIT_ASSERT_EQ(test, 0, fm_test_power_on(fm));
++	KUNIT_ASSERT_EQ(test, 0, fm_tune(fm, 107300));
++	f->freq = 0;
++	fm_read_station(fm);
++	KUNIT_EXPECT_EQ(test, 107300U, fm->freq_khz);
++	f->freq = 150000;
++	fm_read_station(fm);
++	KUNIT_EXPECT_EQ(test, 107300U, fm->freq_khz);
++	fake_tune_status(f, FM_TUNE_SUB_TUNE, 12345);
++	flush_work(&fm->rx_work);
++	KUNIT_EXPECT_EQ(test, 107300U, fm->freq_khz);
++}
++
++/* B3.8: RDS that failed to start is not left marked on. */
++static void fm_test_rds_failed_on(struct kunit *test)
++{
++	struct fm_fake *f = fm_test_full(test);
++	struct wcnss_fm *fm = f->fm;
++
++	f->status_opcode = FM_RDS_GRP;
++	f->status = 0x12;
++	KUNIT_ASSERT_EQ(test, 0, fm_test_power_on(fm));	/* RDS failing: radio ok */
++	KUNIT_EXPECT_FALSE(test, fm->rds_rx);
++}
++
++struct fm_cmd_thread {
++	struct wcnss_fm *fm;
++	int ret;
++	struct completion done;
++};
++
++static int fm_test_cmd_fn(void *data)
++{
++	struct fm_cmd_thread *t = data;
++
++	t->ret = fm_read_station(t->fm);
++	complete(&t->done);
++	return 0;
++}
++
++/* B3.3/B3.4: remove during a command: the command ends at once, no wait. */
++static void fm_test_remove_in_flight(struct kunit *test)
++{
++	struct fm_fake *f = fm_test_full(test);
++	struct wcnss_fm *fm = f->fm;
++	struct fm_cmd_thread t = { .fm = fm };
++	struct task_struct *k;
++	unsigned long t0;
++
++	KUNIT_ASSERT_EQ(test, 0, fm_test_power_on(fm));
++	fm->to.cmd = msecs_to_jiffies(5000);
++	fm->to.remove = msecs_to_jiffies(5000);
++	f->drop_opcode = FM_GET_STATION_PARAM;
++	init_completion(&t.done);
++	k = kthread_run(fm_test_cmd_fn, &t, "fm-test-cmd");
++	KUNIT_ASSERT_FALSE(test, IS_ERR(k));
++	msleep(50);
++	/* the chip is gone: DISABLE_RECV is not answered either */
++	f->drop_opcode = FM_DISABLE_RECV;
++	t0 = jiffies;
++	fm_mark_gone(fm);
++	KUNIT_EXPECT_TRUE(test, wait_for_completion_timeout(&t.done, HZ));
++	KUNIT_EXPECT_EQ(test, -ENODEV, t.ret);
++	mutex_lock(&fm->lock);
++	if (fm->chan_open)
++		fm_power_off(fm, fm->to.remove);
++	mutex_unlock(&fm->lock);
++	KUNIT_EXPECT_LT(test, jiffies_to_msecs(jiffies - t0), 500U);
++	KUNIT_EXPECT_FALSE(test, f->open);
++}
++
++/* B3.2: replies are never dropped for RDS: a full ring sheds RDS frames. */
++static void fm_test_ring_sheds_rds(struct kunit *test)
++{
++	struct wcnss_fm *fm = fm_test_alloc(test);
++	u8 rds[2 + 13] = { FM_EV_RDS_RAW, 13, 1 };
++	unsigned int i;
++
++	cancel_work_sync(&fm->rx_work);
++	disable_work_sync(&fm->rx_work);
++	for (i = 0; i < FM_RX_SLOTS; i++)
++		fm_rx_frame(fm, rds, sizeof(rds));
++	fm_test_pend(fm, FM_GET_STATION_PARAM);
++	fm_rx_frame(fm, fm_test_station_reply, sizeof(fm_test_station_reply));
++	KUNIT_EXPECT_EQ(test, (unsigned int)FM_RX_SLOTS, fm->rx_count);
++	enable_work(&fm->rx_work);
++	schedule_work(&fm->rx_work);
++	flush_work(&fm->rx_work);
++	KUNIT_EXPECT_TRUE(test, fm_test_answered(fm));
++}
++
++/* B3.1: power on at the first use of any handle, off after the last one. */
++static void fm_test_lazy_power(struct kunit *test)
++{
++	struct fm_fake *f = fm_test_full(test);
++	struct wcnss_fm *fm = f->fm;
++	struct fm_fh a = {}, b = {};
++
++	KUNIT_EXPECT_EQ(test, 0U, f->nlog);		/* nothing at open */
++	mutex_lock(&fm->lock);
++	KUNIT_EXPECT_EQ(test, 0, fm_use(fm, &a));
++	KUNIT_EXPECT_TRUE(test, fm->chan_open);
++	KUNIT_EXPECT_TRUE(test, fm->ws->active);	/* B3.2: no suspend */
++	f->nlog = 0;
++	KUNIT_EXPECT_EQ(test, 0, fm_use(fm, &b));
++	KUNIT_EXPECT_EQ(test, 0, fm_use(fm, &a));
++	KUNIT_EXPECT_EQ(test, 0U, f->nlog);		/* already on */
++	fm_unuse(fm, &a);
++	KUNIT_EXPECT_TRUE(test, fm->chan_open);
++	fm_unuse(fm, &a);				/* twice: no effect */
++	KUNIT_EXPECT_EQ(test, 1U, fm->users);
++	fm_unuse(fm, &b);
++	KUNIT_EXPECT_FALSE(test, fm->chan_open);
++	KUNIT_EXPECT_FALSE(test, fm->ws->active);
++	KUNIT_EXPECT_EQ(test, (u16)FM_DISABLE_RECV, get_unaligned_le16(f->log[f->nlog - 1]));
++
++	/* a failed power on leaves nothing on and nobody counted */
++	f->status_opcode = FM_ENABLE_RECV;
++	f->status = 0x0c;
++	KUNIT_EXPECT_EQ(test, -EIO, fm_use(fm, &a));
++	KUNIT_EXPECT_FALSE(test, a.active);
++	KUNIT_EXPECT_EQ(test, 0U, fm->users);
++	KUNIT_EXPECT_FALSE(test, fm->chan_open);
++	KUNIT_EXPECT_FALSE(test, fm->ws->active);
++	mutex_unlock(&fm->lock);
++}
++
++/* B3.9: reading RDS switches RDS reception on. */
++static void fm_test_rds_want(struct kunit *test)
++{
++	struct fm_fake *f = fm_test_full(test);
++	struct wcnss_fm *fm = f->fm;
++	struct fm_fh a = {};
++
++	KUNIT_ASSERT_EQ(test, 0, v4l2_ctrl_s_ctrl(fm->rds_reception, 0));
++	mutex_lock(&fm->lock);
++	KUNIT_EXPECT_EQ(test, 0, fm_use(fm, &a));
++	KUNIT_EXPECT_FALSE(test, fm->rds_rx);
++	KUNIT_EXPECT_EQ(test, 0, fm_rds_want(fm, &a));
++	mutex_unlock(&fm->lock);
++	KUNIT_EXPECT_TRUE(test, fm->rds_rx);
++	KUNIT_EXPECT_EQ(test, 1, v4l2_ctrl_g_ctrl(fm->rds_reception));
++	KUNIT_EXPECT_EQ(test, (u16)FM_RDS_GRP_PROCESS, get_unaligned_le16(f->log[f->nlog - 1]));
++	mutex_lock(&fm->lock);
++	fm_unuse(fm, &a);
++	mutex_unlock(&fm->lock);
++}
++
++/* B3.13: de-emphasis control: byte 0 of SET_RECV_CONF, now and at power on. */
++static void fm_test_deemphasis(struct kunit *test)
++{
++	struct fm_fake *f = fm_test_full(test);
++	struct wcnss_fm *fm = f->fm;
++
++	KUNIT_ASSERT_EQ(test, 0, v4l2_ctrl_s_ctrl(fm->deemph_ctrl, V4L2_DEEMPHASIS_50_uS));
++	KUNIT_EXPECT_EQ(test, 0U, f->nlog);		/* off: kept for later */
++	KUNIT_ASSERT_EQ(test, 0, fm_test_power_on(fm));
++	KUNIT_EXPECT_EQ(test, 1, f->log[5][3]);
++	f->nlog = 0;
++	KUNIT_ASSERT_EQ(test, 0, v4l2_ctrl_s_ctrl(fm->deemph_ctrl, V4L2_DEEMPHASIS_75_uS));
++	KUNIT_ASSERT_EQ(test, 1U, f->nlog);
++	KUNIT_EXPECT_EQ(test, (u16)FM_SET_RECV_CONF, get_unaligned_le16(f->log[0]));
++	KUNIT_EXPECT_EQ(test, 0, f->log[0][3]);
++	KUNIT_EXPECT_NE(test, 0, v4l2_ctrl_s_ctrl(fm->deemph_ctrl, V4L2_DEEMPHASIS_DISABLED));
++}
++
++static void fm_test_parse_hex(struct kunit *test)
++{
++	u8 b[4];
++
++	KUNIT_EXPECT_EQ(test, 3, fm_parse_hex("0f 04 01", b, sizeof(b)));
++	KUNIT_EXPECT_EQ(test, 0x0f, b[0]);
++	KUNIT_EXPECT_EQ(test, 0x01, b[2]);
++	KUNIT_EXPECT_EQ(test, 4, fm_parse_hex("0F04:01,ff\n", b, sizeof(b)));
++	KUNIT_EXPECT_EQ(test, 0xff, b[3]);
++	KUNIT_EXPECT_EQ(test, -EINVAL, fm_parse_hex("0f 0", b, sizeof(b)));
++	KUNIT_EXPECT_EQ(test, -EINVAL, fm_parse_hex("zz", b, sizeof(b)));
++	KUNIT_EXPECT_EQ(test, -EINVAL, fm_parse_hex("", b, sizeof(b)));
++	KUNIT_EXPECT_EQ(test, -EINVAL, fm_parse_hex("01 02 03 04 05", b, sizeof(b)));
++}
++
++/* The test hooks: a dropped reply times out, a delayed one arrives late. */
++static void fm_test_fault_hooks(struct kunit *test)
++{
++	struct fm_fake *f = fm_test_full(test);
++	struct wcnss_fm *fm = f->fm;
++
++	if (!IS_ENABLED(CONFIG_RADIO_WCNSS_FM_TEST_HOOKS))
++		kunit_skip(test, "CONFIG_RADIO_WCNSS_FM_TEST_HOOKS off");
++	KUNIT_ASSERT_EQ(test, 0, fm_test_power_on(fm));
++	fm->fault_drop_op = FM_SET_MUTE_MODE;
++	KUNIT_EXPECT_EQ(test, -ETIMEDOUT, fm_set_mute(fm, true));
++	fm->fault_drop_op = 0;
++	KUNIT_EXPECT_EQ(test, 0, fm_set_stereo(fm, false));	/* recovered */
++
++	fm->fault_delay_op = FM_GET_STATION_PARAM;
++	fm->fault_delay_ms = 50;			/* within the 200 ms */
++	KUNIT_EXPECT_EQ(test, 0, fm_read_station(fm));
++	fm->fault_delay_ms = 300;			/* after the timeout */
++	KUNIT_EXPECT_EQ(test, -ETIMEDOUT, fm_read_station(fm));
++	fm->fault_delay_op = 0;
++	f->freq = 91300;				/* the late one says 87.5 */
++	KUNIT_EXPECT_EQ(test, 0, fm_read_station(fm));
++	KUNIT_EXPECT_EQ(test, 91300U, fm->freq_khz);
++	KUNIT_EXPECT_EQ(test, 3U, fm->fault_hits);
++}
++
++/* RDS that failed to start is started again by the next RDS read. */
++static void fm_test_rds_want_retry(struct kunit *test)
++{
++	struct fm_fake *f = fm_test_full(test);
++	struct wcnss_fm *fm = f->fm;
++	struct fm_fh a = {};
++
++	f->status_opcode = FM_RDS_GRP;
++	f->status = 0x12;
++	mutex_lock(&fm->lock);
++	KUNIT_EXPECT_EQ(test, 0, fm_use(fm, &a));
++	KUNIT_EXPECT_FALSE(test, fm->rds_rx);
++	KUNIT_EXPECT_EQ(test, 1, v4l2_ctrl_g_ctrl(fm->rds_reception));
++	KUNIT_EXPECT_EQ(test, -EINVAL, fm_rds_want(fm, &a));
++	f->status_opcode = 0;
++	KUNIT_EXPECT_EQ(test, 0, fm_rds_want(fm, &a));
++	KUNIT_EXPECT_TRUE(test, fm->rds_rx);
++	fm_unuse(fm, &a);
++	mutex_unlock(&fm->lock);
++}
++
++/* X03.2: a reply lost for good does not block that command forever. */
++static void fm_test_lost_reply_recovers(struct kunit *test)
++{
++	struct fm_fake *f = fm_test_full(test);
++	struct wcnss_fm *fm = f->fm;
++
++	KUNIT_ASSERT_EQ(test, 0, fm_test_power_on(fm));
++	f->drop_opcode = FM_GET_STATION_PARAM;
++	KUNIT_EXPECT_EQ(test, -ETIMEDOUT, fm_read_station(fm));
++	f->drop_opcode = 0;
++	f->freq = 97700;
++	/* a barrier first, then the command goes out */
++	KUNIT_EXPECT_EQ(test, 0, fm_read_station(fm));
++	KUNIT_EXPECT_EQ(test, 97700U, fm->freq_khz);
++	KUNIT_EXPECT_EQ(test, 0, fm_read_station(fm));
++}
++
++/* X03.3: suspend is refused while the receiver is on. */
++static void fm_test_suspend_refused(struct kunit *test)
++{
++	struct fm_fake *f = fm_test_full(test);
++	struct wcnss_fm *fm = f->fm;
++
++	struct fm_fh a = {};
++
++	KUNIT_EXPECT_EQ(test, 0, fm_suspend_prepare(fm));
++	mutex_lock(&fm->lock);
++	KUNIT_EXPECT_EQ(test, 0, fm_use(fm, &a));
++	mutex_unlock(&fm->lock);
++	KUNIT_EXPECT_EQ(test, -EBUSY, fm_suspend_prepare(fm));
++	KUNIT_EXPECT_TRUE(test, fm->chan_open);
++	mutex_lock(&fm->lock);
++	fm_unuse(fm, &a);
++	mutex_unlock(&fm->lock);
++}
++
++/* X03.4: the last close powers off later; a quick reopen reuses the receiver. */
++static void fm_test_delayed_off(struct kunit *test)
++{
++	struct fm_fake *f = fm_test_full(test);
++	struct wcnss_fm *fm = f->fm;
++	struct fm_fh a = {}, b = {};
++	unsigned int n;
++
++	fm->off_delay_ms = 300;
++	mutex_lock(&fm->lock);
++	KUNIT_EXPECT_EQ(test, 0, fm_use(fm, &a));
++	fm_unuse(fm, &a);
++	KUNIT_EXPECT_TRUE(test, fm->chan_open);		/* not yet */
++	n = f->nlog;
++	KUNIT_EXPECT_EQ(test, 0, fm_use(fm, &b));
++	KUNIT_EXPECT_EQ(test, n, f->nlog);		/* no new ENABLE */
++	fm_unuse(fm, &b);
++	mutex_unlock(&fm->lock);
++	flush_delayed_work(&fm->off_work);		/* no timing margin */
++	KUNIT_EXPECT_FALSE(test, fm->chan_open);
++	KUNIT_EXPECT_EQ(test, (u16)FM_DISABLE_RECV, get_unaligned_le16(f->log[f->nlog - 1]));
++}
++
++/* X03.4: ENABLE never follows DISABLE closer than min_off_ms. */
++static void fm_test_min_off_gap(struct kunit *test)
++{
++	struct fm_fake *f = fm_test_full(test);
++	struct wcnss_fm *fm = f->fm;
++	unsigned long t0;
++
++	fm->min_off_ms = 300;
++	KUNIT_ASSERT_EQ(test, 0, fm_test_power_on(fm));
++	mutex_lock(&fm->lock);
++	fm_power_off(fm, fm->to.cmd);
++	mutex_unlock(&fm->lock);
++	t0 = jiffies;
++	KUNIT_ASSERT_EQ(test, 0, fm_test_power_on(fm));
++	KUNIT_EXPECT_GE(test, jiffies_to_msecs(jiffies - t0), 280U);
++}
++
++/* X03.1: poll queues the start (never sleeps) and is readable only with blocks. */
++static void fm_test_poll_start(struct kunit *test)
++{
++	struct fm_fake *f = fm_test_full(test);
++	struct wcnss_fm *fm = f->fm;
++	struct fm_fh a = {};
++	u8 b[2 + 13] = { FM_EV_RDS_RAW, 13, 1 };
++	unsigned long t0;
++
++	KUNIT_ASSERT_EQ(test, 0, v4l2_ctrl_s_ctrl(fm->rds_reception, 0));
++	fm->settle_ms = 300;			/* a slow start must not block poll */
++	fm_test_add_fh(fm, &a);
++	t0 = jiffies;
++	KUNIT_EXPECT_EQ(test, (__poll_t)0, fm_rds_poll(fm, &a));
++	KUNIT_EXPECT_LT(test, jiffies_to_msecs(jiffies - t0), 100U);
++	flush_work(&fm->start_work);
++	KUNIT_EXPECT_TRUE(test, a.active);
++	KUNIT_EXPECT_TRUE(test, fm->rds_rx);
++	KUNIT_EXPECT_EQ(test, (__poll_t)0, fm_rds_poll(fm, &a));	/* no data yet */
++	fm_rx_frame(fm, b, sizeof(b));
++	flush_work(&fm->rx_work);
++	KUNIT_EXPECT_EQ(test, EPOLLIN | EPOLLRDNORM, fm_rds_poll(fm, &a));
++	mutex_lock(&fm->lock);
++	fm_unuse(fm, &a);
++	mutex_unlock(&fm->lock);
++
++	/* a failed start is reported as an error and not retried by poll */
++	f->status_opcode = FM_ENABLE_RECV;
++	f->status = 0x0c;
++	fm->settle_ms = 0;
++	KUNIT_EXPECT_EQ(test, (__poll_t)0, fm_rds_poll(fm, &a));
++	flush_work(&fm->start_work);
++	KUNIT_EXPECT_EQ(test, EPOLLERR, fm_rds_poll(fm, &a));
++	f->nlog = 0;
++	KUNIT_EXPECT_EQ(test, EPOLLERR, fm_rds_poll(fm, &a));
++	flush_work(&fm->start_work);
++	KUNIT_EXPECT_EQ(test, 0U, f->nlog);
++	fm_test_del_fh(fm, &a);
++}
++
++/* X03.2b: a late reply, held in order before the barrier's, is not taken
++ * for the resent command: the resend gets fresh data.
++ */
++static void fm_test_late_reply_barrier(struct kunit *test)
++{
++	struct fm_fake *f = fm_test_full(test);
++	struct wcnss_fm *fm = f->fm;
++
++	KUNIT_ASSERT_EQ(test, 0, fm_test_power_on(fm));
++	fm->to.cmd = msecs_to_jiffies(400);
++	f->fifo = true;
++	f->late_opcode = FM_GET_STATION_PARAM;
++	/* after the 400 ms timeout, and inside the barrier's 400 ms wait */
++	f->late_ms = 600;
++	KUNIT_EXPECT_EQ(test, -ETIMEDOUT, fm_read_station(fm));	/* says 87.5 */
++	f->late_opcode = 0;
++	f->freq = 97700;
++	KUNIT_EXPECT_EQ(test, 0, fm_read_station(fm));
++	KUNIT_EXPECT_EQ(test, 97700U, fm->freq_khz);
++	KUNIT_EXPECT_EQ(test, 0, fm_read_station(fm));
++	KUNIT_EXPECT_EQ(test, 97700U, fm->freq_khz);
++}
++
++/* X03.3b: the delayed power off runs before suspend; then suspend goes on. */
++static void fm_test_suspend_after_close(struct kunit *test)
++{
++	struct fm_fake *f = fm_test_full(test);
++	struct wcnss_fm *fm = f->fm;
++	struct fm_fh a = {};
++
++	fm->off_delay_ms = 5000;
++	mutex_lock(&fm->lock);
++	KUNIT_EXPECT_EQ(test, 0, fm_use(fm, &a));
++	mutex_unlock(&fm->lock);
++	KUNIT_EXPECT_EQ(test, -EBUSY, fm_suspend_prepare(fm));	/* in use */
++	mutex_lock(&fm->lock);
++	fm_unuse(fm, &a);
++	mutex_unlock(&fm->lock);
++	KUNIT_EXPECT_TRUE(test, fm->chan_open);			/* delayed */
++	KUNIT_EXPECT_EQ(test, 0, fm_suspend_prepare(fm));
++	KUNIT_EXPECT_FALSE(test, fm->chan_open);
++}
++
++/* X03.4b: the gap is the rest of min_off, never more, 0 once past. */
++static void fm_test_gap_ms(struct kunit *test)
++{
++	unsigned long t = 1000000;
++
++	KUNIT_EXPECT_EQ(test, 500U, fm_gap_ms(t, 500, t));
++	KUNIT_EXPECT_LE(test, fm_gap_ms(t, 500, t + msecs_to_jiffies(200)), 300U);
++	KUNIT_EXPECT_GE(test, fm_gap_ms(t, 500, t + msecs_to_jiffies(200)), 290U);
++	KUNIT_EXPECT_EQ(test, 0U, fm_gap_ms(t, 500, t + msecs_to_jiffies(500)));
++	/* the old bug: "now" a little past the deadline wrapped to 49 days */
++	KUNIT_EXPECT_EQ(test, 0U, fm_gap_ms(t, 500, t + msecs_to_jiffies(500) + 2));
++	KUNIT_EXPECT_EQ(test, 0U, fm_gap_ms(t, 500, t + 100000));
++	/* across a jiffies wrap */
++	KUNIT_EXPECT_EQ(test, 0U, fm_gap_ms(ULONG_MAX - 5, 10, 100000));
++	KUNIT_EXPECT_LE(test, fm_gap_ms(ULONG_MAX - 1, 500, 0), 500U);
++	KUNIT_EXPECT_GT(test, fm_gap_ms(ULONG_MAX - 1, 500, 0), 0U);
++}
++
++static bool fake_sent_before(struct fm_fake *f, u16 first, u16 then)
++{
++	unsigned int i;
++	int a = -1, b = -1;
++
++	for (i = 0; i < f->nlog; i++) {
++		u16 op = get_unaligned_le16(f->log[i]);
++
++		if (op == first && a < 0)
++			a = i;
++		if (op == then)
++			b = i;
++	}
++	return a >= 0 && b > a;
++}
++
++/* Lost replies: a barrier only for a lost opcode, any answer clears. */
++static void fm_test_lost_twice(struct kunit *test)
++{
++	struct fm_fake *f = fm_test_full(test);
++	struct wcnss_fm *fm = f->fm;
++
++	KUNIT_ASSERT_EQ(test, 0, fm_test_power_on(fm));
++	f->drop_opcode = FM_GET_STATION_PARAM;
++	KUNIT_EXPECT_EQ(test, -ETIMEDOUT, fm_read_station(fm));
++	f->drop_opcode = FM_SET_MUTE_MODE;
++	f->nlog = 0;
++	KUNIT_EXPECT_EQ(test, -ETIMEDOUT, fm_set_mute(fm, true));
++	KUNIT_EXPECT_EQ(test, 1U, f->nlog);		/* MUTE: no barrier */
++	KUNIT_EXPECT_EQ(test, 2U, fm->nlost);
++	/* station read: GET_RECV_CONF first, then the read itself */
++	f->drop_opcode = 0;
++	f->freq = 97700;
++	f->nlog = 0;
++	KUNIT_EXPECT_EQ(test, 0, fm_read_station(fm));
++	KUNIT_EXPECT_TRUE(test, fake_sent_before(f, FM_GET_RECV_CONF, FM_GET_STATION_PARAM));
++	KUNIT_EXPECT_EQ(test, 97700U, fm->freq_khz);
++	KUNIT_EXPECT_EQ(test, 0U, fm->nlost);
++
++	/* a lost barrier: -EIO, then the next barrier candidate works */
++	f->drop_opcode = FM_GET_STATION_PARAM;
++	KUNIT_EXPECT_EQ(test, -ETIMEDOUT, fm_read_station(fm));
++	f->drop_opcode = FM_GET_RECV_CONF;
++	KUNIT_EXPECT_EQ(test, -EIO, fm_read_station(fm));
++	f->drop_opcode = 0;
++	f->freq = 91300;
++	f->nlog = 0;
++	KUNIT_EXPECT_EQ(test, 0, fm_read_station(fm));
++	KUNIT_EXPECT_TRUE(test, fake_sent_before(f, FM_SET_EVENT_MASK, FM_GET_STATION_PARAM));
++	KUNIT_EXPECT_EQ(test, 91300U, fm->freq_khz);
++}
++
++/* Power off always sends DISABLE_RECV, whatever replies were lost. */
++static void fm_test_disable_always_sent(struct kunit *test)
++{
++	struct fm_fake *f = fm_test_full(test);
++	struct wcnss_fm *fm = f->fm;
++
++	KUNIT_ASSERT_EQ(test, 0, fm_test_power_on(fm));
++	f->drop_opcode = FM_GET_STATION_PARAM;
++	fm_read_station(fm);				/* STATION lost */
++	f->drop_opcode = FM_GET_RECV_CONF;
++	fm_read_station(fm);				/* a barrier lost */
++	mutex_lock(&fm->cmd_lock);			/* and all the others */
++	fm_lost(fm, FM_SET_EVENT_MASK);
++	fm_lost(fm, FM_SET_MUTE_MODE);
++	fm_lost(fm, FM_SET_STEREO_MODE);
++	mutex_unlock(&fm->cmd_lock);
++	KUNIT_EXPECT_EQ(test, 5U, fm->nlost);
++	KUNIT_EXPECT_EQ(test, -EIO, fm_read_station(fm));	/* none left */
++	/* power off in that state */
++	f->drop_opcode = 0;
++	f->nlog = 0;
++	mutex_lock(&fm->lock);
++	fm_power_off(fm, fm->to.cmd);
++	mutex_unlock(&fm->lock);
++	KUNIT_ASSERT_GE(test, f->nlog, 1U);
++	KUNIT_EXPECT_EQ(test, (u16)FM_DISABLE_RECV, get_unaligned_le16(f->log[f->nlog - 1]));
++	KUNIT_EXPECT_FALSE(test, f->open);
++}
++
++/* The DISABLE_RECV exemption itself: sent even with it and every barrier lost. */
++static void fm_test_disable_exempt(struct kunit *test)
++{
++	struct fm_fake *f = fm_test_full(test);
++	struct wcnss_fm *fm = f->fm;
++
++	KUNIT_ASSERT_EQ(test, 0, fm_test_power_on(fm));
++	mutex_lock(&fm->cmd_lock);
++	fm_lost(fm, FM_DISABLE_RECV);
++	fm_lost(fm, FM_GET_RECV_CONF);
++	fm_lost(fm, FM_GET_STATION_PARAM);
++	fm_lost(fm, FM_SET_EVENT_MASK);
++	mutex_unlock(&fm->cmd_lock);
++	f->nlog = 0;
++	KUNIT_EXPECT_EQ(test, 0, fm_cmd(fm, FM_DISABLE_RECV, NULL, 0));
++	KUNIT_ASSERT_EQ(test, 1U, f->nlog);
++	KUNIT_EXPECT_EQ(test, (u16)FM_DISABLE_RECV, get_unaligned_le16(f->log[0]));
++}
++
++/* Cancelling a seek holds RDS again until the restore's tune status. */
++static void fm_test_seek_cancel_holds_rds(struct kunit *test)
++{
++	struct fm_fake *f = fm_test_full(test);
++	struct wcnss_fm *fm = f->fm;
++	u8 rds[2 + 13] = { FM_EV_RDS_RAW, 13, 1 };
++
++	KUNIT_ASSERT_EQ(test, 0, fm_test_power_on(fm));
++	KUNIT_ASSERT_EQ(test, 0, fm_tune(fm, 107300));
++	fm->rds_rx = true;
++	f->no_search_events = true;
++	f->cancel_found = true;
++	KUNIT_EXPECT_EQ(test, -ENODATA, fm_seek(fm, true));
++	flush_work(&fm->rx_work);
++	/* back on 107.3, and nothing from 91.3 is left in the fifo */
++	KUNIT_EXPECT_EQ(test, 107300U, fm->freq_khz);
++	KUNIT_EXPECT_EQ(test, 0U, kfifo_len(&fm->rds_fifo));
++	/* and the cleared cache reached the controls */
++	flush_work(&fm->rds_work);
++	KUNIT_EXPECT_FALSE(test, fm->rds_dirty);
++	fm_rx_frame(fm, rds, sizeof(rds));
++	flush_work(&fm->rx_work);
++	KUNIT_EXPECT_EQ(test, 4U, kfifo_len(&fm->rds_fifo));	/* after: taken */
++}
++
++/* Lost replies older than three command timeouts expire. */
++static void fm_test_lost_expires(struct kunit *test)
++{
++	struct fm_fake *f = fm_test_full(test);
++	struct wcnss_fm *fm = f->fm;
++
++	KUNIT_ASSERT_EQ(test, 0, fm_test_power_on(fm));
++	f->drop_opcode = FM_GET_STATION_PARAM;
++	fm_read_station(fm);
++	f->drop_opcode = 0;
++	fm->lost_at = jiffies - 4 * fm->to.cmd;
++	f->nlog = 0;
++	KUNIT_EXPECT_EQ(test, 0, fm_read_station(fm));
++	KUNIT_EXPECT_EQ(test, 1U, f->nlog);		/* no barrier needed */
++}
++
++/* A stray wake-up of the command queue does not answer a command. */
++static int fm_test_stray_wake_fn(void *data)
++{
++	struct fm_cmd_thread *t = data;
++
++	t->ret = fm_read_station(t->fm);
++	complete(&t->done);
++	return 0;
++}
++
++static void fm_test_stray_wake(struct kunit *test)
++{
++	struct fm_fake *f = fm_test_full(test);
++	struct wcnss_fm *fm = f->fm;
++	struct fm_cmd_thread t = { .fm = fm };
++	struct task_struct *k;
++
++	KUNIT_ASSERT_EQ(test, 0, fm_test_power_on(fm));
++	f->drop_opcode = FM_GET_STATION_PARAM;
++	init_completion(&t.done);
++	k = kthread_run(fm_test_stray_wake_fn, &t, "fm-test-wake");
++	KUNIT_ASSERT_FALSE(test, IS_ERR(k));
++	msleep(50);
++	/* as if an earlier command's reply had been claimed just now */
++	wake_up(&fm->cmd_wq);
++	msleep(20);
++	KUNIT_EXPECT_FALSE(test, completion_done(&t.done));	/* still waiting */
++	KUNIT_EXPECT_TRUE(test, wait_for_completion_timeout(&t.done, HZ));
++	KUNIT_EXPECT_EQ(test, -ETIMEDOUT, t.ret);
++	KUNIT_EXPECT_EQ(test, 1U, fm->nlost);
++}
++
++/* A barrier that could not be sent is no answer: the lost opcode waits. */
++static void fm_test_barrier_send_fails(struct kunit *test)
++{
++	struct fm_fake *f = fm_test_full(test);
++	struct wcnss_fm *fm = f->fm;
++
++	KUNIT_ASSERT_EQ(test, 0, fm_test_power_on(fm));
++	f->drop_opcode = FM_GET_STATION_PARAM;
++	fm_read_station(fm);
++	f->drop_opcode = 0;
++	f->fail_opcode = FM_GET_RECV_CONF;
++	f->nlog = 0;
++	KUNIT_EXPECT_EQ(test, -EIO, fm_read_station(fm));
++	KUNIT_EXPECT_EQ(test, 1U, f->nlog);	/* only the failed barrier */
++	KUNIT_EXPECT_EQ(test, 1U, fm->nlost);
++	f->fail_opcode = 0;
++	KUNIT_EXPECT_EQ(test, 0, fm_read_station(fm));
++}
++
++/* A poller asleep on rds_wait is woken when start_work is done. */
++static void fm_test_poll_wakes(struct kunit *test)
++{
++	struct fm_fake *f = fm_test_full(test);
++	struct wcnss_fm *fm = f->fm;
++	struct fm_fh a = {};
++	unsigned long t0;
++	long left;
++
++	fm_test_add_fh(fm, &a);
++	fm->settle_ms = 100;
++	t0 = jiffies;
++	fm_rds_poll(fm, &a);
++	left = wait_event_interruptible_timeout(fm->rds_wait,
++						READ_ONCE(a.active), 2 * HZ);
++	KUNIT_EXPECT_GT(test, left, 0L);
++	KUNIT_EXPECT_LT(test, jiffies_to_msecs(jiffies - t0), 1000U);
++	fm_test_del_fh(fm, &a);
++
++	f->status_opcode = FM_ENABLE_RECV;	/* a failed start wakes too */
++	f->status = 0x0c;
++	a = (struct fm_fh){};
++	fm_test_add_fh(fm, &a);
++	t0 = jiffies;
++	fm_rds_poll(fm, &a);
++	left = wait_event_interruptible_timeout(fm->rds_wait,
++						READ_ONCE(a.start_err), 2 * HZ);
++	KUNIT_EXPECT_GT(test, left, 0L);
++	KUNIT_EXPECT_LT(test, jiffies_to_msecs(jiffies - t0), 1000U);
++	fm_test_del_fh(fm, &a);
++}
++
++static struct kunit_case fm_test_cases[] = {
++	KUNIT_CASE(fm_test_opcode_allowed),
++	KUNIT_CASE(fm_test_cmd_refuses),
++	KUNIT_CASE(fm_test_status_to_errno),
++	KUNIT_CASE(fm_test_snap),
++	KUNIT_CASE(fm_test_signal),
++	KUNIT_CASE(fm_test_reply_complete),
++	KUNIT_CASE(fm_test_reply_other_opcode),
++	KUNIT_CASE(fm_test_reply_status),
++	KUNIT_CASE(fm_test_tune_events),
++	KUNIT_CASE(fm_test_rds_hold),
++	KUNIT_CASE(fm_test_rds_lock),
++	KUNIT_CASE(fm_test_rds_layout),
++	KUNIT_CASE(fm_test_rds_group_uapi),
++	KUNIT_CASE(fm_test_rds_group_errors),
++	KUNIT_CASE(fm_test_rds_group_driver),
++	KUNIT_CASE(fm_test_rds_raw_fifo),
++	KUNIT_CASE(fm_test_rds_overrun),
++	KUNIT_CASE(fm_test_rds_ps),
++	KUNIT_CASE(fm_test_rds_rt),
++	KUNIT_CASE(fm_test_rx_ring),
++	KUNIT_CASE(fm_test_frames_fuzz),
++	KUNIT_CASE(fm_test_power_on_bytes),
++	KUNIT_CASE(fm_test_cmd_timeout_late),
++	KUNIT_CASE(fm_test_cmd_status_errno),
++	KUNIT_CASE(fm_test_open_busy),
++	KUNIT_CASE(fm_test_tune_and_seek),
++	KUNIT_CASE(fm_test_seek_late_events),
++	KUNIT_CASE(fm_test_station_off_band),
++	KUNIT_CASE(fm_test_rds_failed_on),
++	KUNIT_CASE(fm_test_remove_in_flight),
++	KUNIT_CASE(fm_test_ring_sheds_rds),
++	KUNIT_CASE(fm_test_lazy_power),
++	KUNIT_CASE(fm_test_rds_want),
++	KUNIT_CASE(fm_test_deemphasis),
++	KUNIT_CASE(fm_test_parse_hex),
++	KUNIT_CASE(fm_test_fault_hooks),
++	KUNIT_CASE(fm_test_rds_want_retry),
++	KUNIT_CASE(fm_test_lost_reply_recovers),
++	KUNIT_CASE(fm_test_suspend_refused),
++	KUNIT_CASE(fm_test_delayed_off),
++	KUNIT_CASE(fm_test_min_off_gap),
++	KUNIT_CASE(fm_test_poll_start),
++	KUNIT_CASE(fm_test_late_reply_barrier),
++	KUNIT_CASE(fm_test_suspend_after_close),
++	KUNIT_CASE(fm_test_gap_ms),
++	KUNIT_CASE(fm_test_lost_twice),
++	KUNIT_CASE(fm_test_disable_always_sent),
++	KUNIT_CASE(fm_test_stray_wake),
++	KUNIT_CASE(fm_test_disable_exempt),
++	KUNIT_CASE(fm_test_lost_expires),
++	KUNIT_CASE(fm_test_seek_cancel_holds_rds),
++	KUNIT_CASE(fm_test_barrier_send_fails),
++	KUNIT_CASE(fm_test_poll_wakes),
++	{}
++};
++
++static struct kunit_suite fm_test_suite = {
++	.name = "radio-wcnss-fm",
++	.test_cases = fm_test_cases,
++};
++
++kunit_test_suite(fm_test_suite);
+diff --git a/drivers/media/radio/wcnss-fm-core.c b/drivers/media/radio/wcnss-fm-core.c
+new file mode 100644
+index 000000000000..b5c661dd757d
+--- /dev/null
++++ b/drivers/media/radio/wcnss-fm-core.c
+@@ -0,0 +1,1668 @@
++// SPDX-License-Identifier: GPL-2.0-only
++/*
++ * FM receiver of the Qualcomm WCN36xx (WCNSS) as a V4L2 radio device
++ *
++ * LOCAL TEST ONLY. Receive only, one band (87.5-108 MHz); RDS not yet seen
++ * working on hardware.
++ *
++ * The FM core is driven over the SMD channel "APPS_FM" with HCI-like frames:
++ * commands are [opcode LE16][plen][params], replies and events are
++ * [event][plen][payload], one per SMD packet. Each command is answered by a
++ * Command Complete (0x0f: ncmd, opcode LE16, status, return params) or a
++ * Command Status (0x10: status, ncmd, opcode LE16). Tune and seek finish
++ * later with asynchronous events (0x01 tune status, 0x12 search complete).
++ *
++ * The rpmsg core opens a channel at probe only for drivers with a default
++ * callback. This driver has none, so binding to "APPS_FM" sends nothing and
++ * leaves the channel closed. The endpoint is created on the first use and
++ * destroyed after delayed shutdown, so other users of the channel
++ * (rpmsg_char) work while the node is idle.
++ *
++ * Only the opcodes below can be sent (fm_opcode_allowed()). Transmit,
++ * calibration, default-data, spur-table, peek/poke and antenna commands are
++ * not in that list; in particular SET_ANTENNA (0x4c07) is never sent, as its
++ * value outlives the receiver until the WCNSS restarts. RDS processing
++ * (0x4c13) is refused with the AF-jump bit, which lets the firmware retune.
++ *
++ * RDS: after start-up the receiver is asked for raw groups 0A, 0B, 2A and 2B
++ * (0x4c12) and for firmware-decoded PS and RT (0x4c13). Raw groups (event
++ * 0x08) become struct v4l2_rds_data blocks for read(); decoded PS (0x09) and
++ * RT (0x0a) feed the read-only RDS controls. The raw layout has not been
++ * seen on river yet: fm_rds_layout() accepts both downstream candidates.
++ */
++
++#include "wcnss-fm.h"
++
++/*
++ * 87.5 to 107.9 MHz on the 200 kHz grid. Spacing 0 selects that grid.
++ * The off delay and minimum gap avoid rapid power cycles seen on riverX02.
++ */
++const struct fm_profile fm_wcn3660b = {
++	.low = 87500, .high = 108000, .step = 200,
++	.spacing = 0, .standard = 0, .emphasis = V4L2_DEEMPHASIS_75_uS,
++	.settle_ms = 1000, .delay_ms = 3000, .gap_ms = 500,
++};
++
++static const struct v4l2_frequency_band fm_band = {
++	.type = V4L2_TUNER_RADIO,
++	.index = 0,
++	.capability = V4L2_TUNER_CAP_LOW | V4L2_TUNER_CAP_STEREO |
++		      V4L2_TUNER_CAP_FREQ_BANDS | V4L2_TUNER_CAP_HWSEEK_WRAP |
++		      V4L2_TUNER_CAP_RDS | V4L2_TUNER_CAP_RDS_BLOCK_IO |
++		      V4L2_TUNER_CAP_RDS_CONTROLS,
++	.modulation = V4L2_BAND_MODULATION_FM,
++};
++
++static struct device *fm_dev(struct wcnss_fm *fm)
++{
++	return fm->dev;
++}
++
++/*
++ * The only opcodes this driver can send. Everything else is refused, and so
++ * is RDS processing with the AF-jump bit (the firmware would retune itself).
++ */
++static bool fm_opcode_allowed(u16 opcode, const void *params, u8 plen)
++{
++	switch (opcode) {
++	case FM_RDS_GRP_PROCESS:
++		return plen >= 4 &&
++		       !(get_unaligned_le32(params) & FM_RDS_PROC_AF_JUMP);
++	case FM_ENABLE_RECV:
++	case FM_DISABLE_RECV:
++	case FM_GET_RECV_CONF:
++	case FM_SET_RECV_CONF:
++	case FM_SET_MUTE_MODE:
++	case FM_SET_STEREO_MODE:
++	case FM_GET_STATION_PARAM:
++	case FM_SEARCH_STATIONS:
++	case FM_CANCEL_SEARCH:
++	case FM_RDS_GRP:
++	case FM_SET_EVENT_MASK:
++	case FM_TUNE_STATION:
++		return true;
++	default:
++		return false;
++	}
++}
++
++static int fm_status_to_errno(int status)
++{
++	switch (status) {
++	case 0x01:		/* unknown command */
++		return -EOPNOTSUPP;
++	case 0x02:
++		return -ENOTCONN;
++	case 0x07:
++		return -ENOMEM;
++	case 0x0c:		/* command disallowed: not a busy channel */
++		return -EIO;
++	case 0x11:
++		return -EOPNOTSUPP;
++	case 0x12:
++		return -EINVAL;
++	default:
++		return -EIO;
++	}
++}
++
++/*
++ * Station parameters at p (FM_STATION_LEN bytes); call with rx_lock held.
++ * A frequency outside the configured band is not taken: false.
++ */
++static bool fm_parse_station(struct wcnss_fm *fm, const u8 *p)
++{
++	u32 khz = get_unaligned_le32(p + FM_ST_FREQ);
++
++	if (khz < fm->profile->low || khz > fm->profile->high)
++		return false;
++	fm->freq_khz = khz;
++	fm->service = p[FM_ST_SERVICE];
++	fm->rssi = (s8)p[FM_ST_RSSI];
++	fm->stereo = p[FM_ST_STEREO];
++	fm->rds = p[FM_ST_RDS];
++	return true;
++}
++
++static void fm_cmd_reply(struct wcnss_fm *fm, u16 opcode, bool complete_ev,
++			 const u8 *b, unsigned int len)
++{
++	bool match;
++
++	spin_lock_irq(&fm->rx_lock);
++	match = fm->pend_active && fm->pend_opcode == opcode;
++	if (match) {
++		if (complete_ev) {
++			/* 0f plen ncmd op_lo op_hi status params... */
++			fm->pend_status = len > 5 ? b[5] : -1;
++			fm->reply_len = len > 6 ? len - 6 : 0;
++			memcpy(fm->reply, b + 6, fm->reply_len);
++		} else {
++			/* 10 plen status ncmd op_lo op_hi */
++			fm->pend_status = b[2];
++			fm->reply_len = 0;
++		}
++		fm->pend_active = false;
++		fm->ans_seq = fm->pend_seq;
++	}
++	spin_unlock_irq(&fm->rx_lock);
++
++	if (match)
++		wake_up(&fm->cmd_wq);
++	else
++		dev_dbg(fm_dev(fm), "reply for %#06x not waited for\n", opcode);
++}
++
++/*
++ * Forget all RDS data; with hold, drop RDS events until a 0x01 with sub_event
++ * sub on khz (0: any frequency), so a stale one does not end the hold.
++ */
++static void fm_rds_reset_hold(struct wcnss_fm *fm, bool hold, u8 sub, u32 khz)
++{
++	spin_lock_irq(&fm->rx_lock);
++	kfifo_reset(&fm->rds_fifo);
++	fm->rds_hold = hold;
++	fm->rds_hold_sub = sub;
++	fm->rds_hold_khz = khz;
++	fm->rds_sync = false;
++	fm->rds_pty_val = 0;
++	fm->rds_ps_text[0] = '\0';
++	fm->rds_rt_text[0] = '\0';
++	fm->rds_pi = -1;
++	fm->rds_raw_pi = -1;
++	fm->rds_dirty = true;
++	spin_unlock_irq(&fm->rx_lock);
++}
++
++static void fm_rds_reset(struct wcnss_fm *fm)
++{
++	fm_rds_reset_hold(fm, false, 0, 0);
++}
++
++/* RDS events are dropped while held or with RDS off; call with rx_lock held */
++static bool fm_rds_drop(struct wcnss_fm *fm)
++{
++	return fm->rds_hold || !fm->rds_rx;
++}
++
++static void fm_rds_unhold(struct wcnss_fm *fm)
++{
++	spin_lock_irq(&fm->rx_lock);
++	fm->rds_hold = false;
++	spin_unlock_irq(&fm->rx_lock);
++}
++
++static bool fm_rds_avail(struct wcnss_fm *fm)
++{
++	bool avail;
++
++	spin_lock_irq(&fm->rx_lock);
++	avail = !kfifo_is_empty(&fm->rds_fifo);
++	spin_unlock_irq(&fm->rx_lock);
++	return avail;
++}
++
++/* Copy the cached PTY, PS and RT to the controls (takes the handler lock). */
++static void fm_rds_update_ctrls(struct wcnss_fm *fm)
++{
++	char ps[FM_PS_LEN + 1];
++	char rt[FM_RT_LEN + 1];
++	bool dirty;
++	u8 pty;
++
++	spin_lock_irq(&fm->rx_lock);
++	dirty = fm->rds_dirty;
++	fm->rds_dirty = false;
++	pty = fm->rds_pty_val;
++	memcpy(ps, fm->rds_ps_text, sizeof(ps));
++	memcpy(rt, fm->rds_rt_text, sizeof(rt));
++	spin_unlock_irq(&fm->rx_lock);
++
++	if (!dirty)
++		return;
++	v4l2_ctrl_s_ctrl(fm->rds_pty, pty);
++	v4l2_ctrl_s_ctrl_string(fm->rds_ps, ps);
++	v4l2_ctrl_s_ctrl_string(fm->rds_rt, rt);
++}
++
++/*
++ * A work item of its own: the control handler lock can be held by an S_CTRL
++ * that waits for a command reply, which rx_work must still be free to handle.
++ */
++static void fm_rds_work(struct work_struct *work)
++{
++	fm_rds_update_ctrls(container_of(work, struct wcnss_fm, rds_work));
++}
++
++/* RDS text to printable ASCII, up to n bytes or 0x0d; the rest is cut. */
++static unsigned int fm_rds_text(char *dst, const u8 *src, unsigned int n)
++{
++	unsigned int i;
++
++	for (i = 0; i < n && src[i] != FM_RT_END; i++)
++		dst[i] = src[i] >= 0x20 && src[i] < 0x7f ? src[i] : ' ';
++	dst[i] = '\0';
++	return i;
++}
++
++/* Event 0x09 (layout above FM_RDS_PI): PTY and the first PS name. */
++static void fm_rds_ps(struct wcnss_fm *fm, const u8 *p, unsigned int len)
++{
++	char ps[FM_PS_LEN + 1];
++	unsigned int n;
++
++	if (len < FM_PS_NAME + FM_PS_LEN || !p[FM_PS_NUM]) {
++		dev_dbg(fm_dev(fm), "short PS event (%u bytes)\n", len);
++		return;
++	}
++	/* the control takes exactly 8 characters (or none): pad with spaces */
++	n = fm_rds_text(ps, p + FM_PS_NAME, FM_PS_LEN);
++	memset(ps + n, ' ', FM_PS_LEN - n);
++	ps[FM_PS_LEN] = '\0';
++
++	spin_lock_irq(&fm->rx_lock);
++	if (!fm_rds_drop(fm)) {
++		fm->rds_pi = get_unaligned_be16(p + FM_RDS_PI);
++		fm->rds_pty_val = p[FM_RDS_PTY] & 0x1f;
++		memcpy(fm->rds_ps_text, ps, sizeof(ps));
++		fm->rds_dirty = true;
++	}
++	spin_unlock_irq(&fm->rx_lock);
++	schedule_work(&fm->rds_work);
++}
++
++/* Event 0x0a (layout above FM_RDS_PI): PTY and RT, trailing spaces cut. */
++static void fm_rds_rt(struct wcnss_fm *fm, const u8 *p, unsigned int len)
++{
++	char rt[FM_RT_LEN + 1];
++	unsigned int n;
++
++	if (len < FM_RT_TEXT) {
++		dev_dbg(fm_dev(fm), "short RT event (%u bytes)\n", len);
++		return;
++	}
++	n = fm_rds_text(rt, p + FM_RT_TEXT, min(len - FM_RT_TEXT, FM_RT_LEN));
++	while (n && rt[n - 1] == ' ')
++		rt[--n] = '\0';
++
++	spin_lock_irq(&fm->rx_lock);
++	if (!fm_rds_drop(fm)) {
++		fm->rds_pi = get_unaligned_be16(p + FM_RDS_PI);
++		fm->rds_pty_val = p[FM_RDS_PTY] & 0x1f;
++		memcpy(fm->rds_rt_text, rt, sizeof(rt));
++		fm->rds_dirty = true;
++	}
++	spin_unlock_irq(&fm->rx_lock);
++	schedule_work(&fm->rds_work);
++}
++
++/*
++ * The layout of a raw group event (0x08) payload, decided in this one place.
++ * Downstream has two candidates and river has not shown either yet:
++ *
++ * FM_RDS_LAYOUT_UAPI: struct hci_ev_rds_rx_data (downstream uapi
++ *   radio-iris.h): num_rds_grps, then per group 4 x {msb, lsb, blockStatus};
++ *   accepted when the length is exactly 1 + 12 n, 1 <= n <= 21, or the
++ *   whole struct, 1 + 12 * 21 = 253 bytes, with 1 <= n <= 21 used.
++ * FM_RDS_LAYOUT_DRIVER: what hci_ev_raw_rds_group_data (radio-iris.c)
++ *   parses: 4 x {lsb, msb} from offset 1 (RDSGRP_DATA_OFFSET), no status;
++ *   byte 0 is taken as a group count when the length is exactly 1 + 8 n,
++ *   1 <= n <= 21, and a 9-byte payload is one group whatever byte 0 is.
++ *
++ * Both cannot match one payload (12 n != 8 n for n > 0 with the same byte 0,
++ * 9 is not 1 + 12 n, and 253 = 1 + 8 * 31 needs n = 31 > 21). Anything else
++ * is dropped and counted.
++ */
++static enum fm_rds_layout fm_rds_layout(const u8 *p, unsigned int len,
++					unsigned int *groups)
++{
++	unsigned int n = len ? p[0] : 0;
++
++	if (n && n <= FM_RDS_MAX_GROUPS &&
++	    (len == 1 + 12 * n || len == 1 + 12 * FM_RDS_MAX_GROUPS)) {
++		*groups = n;
++		return FM_RDS_LAYOUT_UAPI;
++	}
++	if (n && n <= FM_RDS_MAX_GROUPS && len == 1 + 8 * n) {
++		*groups = n;
++		return FM_RDS_LAYOUT_DRIVER;
++	}
++	if (len == 1 + 8) {
++		*groups = 1;
++		return FM_RDS_LAYOUT_DRIVER;
++	}
++	return FM_RDS_LAYOUT_NONE;
++}
++
++/*
++ * One group g of payload p in the given layout to 4 blocks A, B, C (C' for a
++ * version B group: bit 11 of block B), D. Returns the number of blocks with
++ * a nonzero status; the meaning of the status byte is not known, so any
++ * nonzero value marks the block as uncorrectable.
++ */
++static unsigned int fm_rds_group(enum fm_rds_layout layout, const u8 *p,
++				 unsigned int g, struct v4l2_rds_data *blk,
++				 u8 *last_status)
++{
++	unsigned int i, errors = 0;
++	const u8 *q;
++	u8 status;
++
++	for (i = 0; i < 4; i++) {
++		if (layout == FM_RDS_LAYOUT_UAPI) {
++			q = p + 1 + 12 * g + 3 * i;
++			blk[i].msb = q[0];
++			blk[i].lsb = q[1];
++			status = q[2];
++		} else {
++			q = p + 1 + 8 * g + 2 * i;
++			blk[i].lsb = q[0];
++			blk[i].msb = q[1];
++			status = 0;
++		}
++		blk[i].block = i | i << 3;	/* bits 3-5: same as 0-2 */
++		if (status) {
++			blk[i].block |= V4L2_RDS_BLOCK_ERROR;
++			*last_status = status;
++			errors++;
++		}
++	}
++	/* B0: bit 11 of block B, trusted only from an error-free block B */
++	if (!(blk[1].block & V4L2_RDS_BLOCK_ERROR) && (blk[1].msb & BIT(3)))
++		blk[2].block = (blk[2].block & ~0x3f) |
++			       V4L2_RDS_BLOCK_C_ALT | V4L2_RDS_BLOCK_C_ALT << 3;
++	return errors;
++}
++
++/*
++ * Event 0x08: whole groups into the fifo. If full, the oldest blocks are
++ * dropped up to the next block A (read() takes single blocks, so the head
++ * may be inside a group): the rest of a partly read group, else one group.
++ */
++static void fm_rds_raw(struct wcnss_fm *fm, const u8 *p, unsigned int len)
++{
++	struct v4l2_rds_data blk[4];
++	enum fm_rds_layout layout;
++	unsigned int g, groups = 0, errors;
++	u8 status = 0;
++
++	layout = fm_rds_layout(p, len, &groups);
++	if (layout == FM_RDS_LAYOUT_NONE) {
++		spin_lock_irq(&fm->rx_lock);
++		fm->rds_bad_events++;
++		spin_unlock_irq(&fm->rx_lock);
++		dev_dbg_ratelimited(fm_dev(fm), "raw RDS of unknown layout: %*ph\n",
++				    min(len, 32U), p);
++		return;
++	}
++
++	for (g = 0; g < groups; g++) {
++		errors = fm_rds_group(layout, p, g, blk, &status);
++
++		spin_lock_irq(&fm->rx_lock);
++		if (fm_rds_drop(fm)) {
++			spin_unlock_irq(&fm->rx_lock);
++			return;
++		}
++		fm->rds_groups[layout]++;
++		fm->rds_err_blocks += errors;
++		if (errors)
++			fm->rds_last_status = status;
++		if (!(blk[0].block & V4L2_RDS_BLOCK_ERROR))
++			fm->rds_raw_pi = blk[0].msb << 8 | blk[0].lsb;
++		if (kfifo_avail(&fm->rds_fifo) < ARRAY_SIZE(blk)) {
++			kfifo_skip_count(&fm->rds_fifo,
++					 kfifo_len(&fm->rds_fifo) %
++					 ARRAY_SIZE(blk) ?: ARRAY_SIZE(blk));
++			fm->rds_overruns++;
++		}
++		kfifo_in(&fm->rds_fifo, blk, ARRAY_SIZE(blk));
++		spin_unlock_irq(&fm->rx_lock);
++	}
++	wake_up_interruptible(&fm->rds_wait);
++}
++
++/*
++ * Test hooks: drop or delay the reply to one opcode, to try timeouts, late
++ * replies and their recovery on the phone. Returns true if the frame was
++ * taken. Without CONFIG_RADIO_WCNSS_FM_TEST_HOOKS this is always false.
++ * A delayed reply arrives out of order on purpose, which the lost-reply
++ * barrier (it relies on in-order replies) does not cover: test use only.
++ */
++static bool fm_fault(struct wcnss_fm *fm, const u8 *b, unsigned int len)
++{
++	u16 op;
++
++	if (!IS_ENABLED(CONFIG_RADIO_WCNSS_FM_TEST_HOOKS))
++		return false;
++	if (b[0] == FM_EV_CMD_COMPLETE && len >= 5)
++		op = get_unaligned_le16(b + 3);
++	else if (b[0] == FM_EV_CMD_STATUS && len >= 6)
++		op = get_unaligned_le16(b + 4);
++	else
++		return false;
++	if (op && op == READ_ONCE(fm->fault_drop_op)) {
++		fm->fault_hits++;
++		dev_info(fm_dev(fm), "test hook: reply to %#06x dropped\n", op);
++		return true;
++	}
++	if (op && op == READ_ONCE(fm->fault_delay_op)) {
++		spin_lock_irq(&fm->rx_lock);
++		/* one at a time, and only with the receiver on */
++		if (fm->fault_busy || READ_ONCE(fm->gone) ||
++		    !READ_ONCE(fm->chan_open)) {
++			spin_unlock_irq(&fm->rx_lock);
++			return false;
++		}
++		fm->fault_busy = true;
++		fm->fault_hits++;
++		memcpy(fm->fault_frame.data, b, len);
++		fm->fault_frame.len = len;
++		spin_unlock_irq(&fm->rx_lock);
++		schedule_delayed_work(&fm->fault_work,
++				      msecs_to_jiffies(fm->fault_delay_ms));
++		dev_info(fm_dev(fm), "test hook: reply to %#06x delayed %u ms\n",
++			 op, fm->fault_delay_ms);
++		return true;
++	}
++	return false;
++}
++
++static void fm_dispatch(struct wcnss_fm *fm, const u8 *b, unsigned int len);
++
++static void fm_fault_work(struct work_struct *work)
++{
++	struct wcnss_fm *fm = container_of(to_delayed_work(work),
++					   struct wcnss_fm, fault_work);
++	struct fm_frame f;
++
++	spin_lock_irq(&fm->rx_lock);
++	f = fm->fault_frame;
++	fm->fault_busy = false;
++	spin_unlock_irq(&fm->rx_lock);
++	/* handled as if it arrived now, past the hook */
++	fm_dispatch(fm, f.data, f.len);
++}
++
++static void fm_handle_frame(struct wcnss_fm *fm, const u8 *b, unsigned int len)
++{
++	if (!fm_fault(fm, b, len))
++		fm_dispatch(fm, b, len);
++}
++
++static void fm_dispatch(struct wcnss_fm *fm, const u8 *b, unsigned int len)
++{
++	unsigned int plen;
++
++	dev_dbg(fm_dev(fm), "rx %*ph\n", min(len, 64U), b);
++
++	if (len < 2)
++		return;
++
++	switch (b[0]) {
++	case FM_EV_CMD_COMPLETE:
++		if (len >= 5)
++			fm_cmd_reply(fm, get_unaligned_le16(b + 3), true, b, len);
++		return;
++	case FM_EV_CMD_STATUS:
++		if (len >= 6)
++			fm_cmd_reply(fm, get_unaligned_le16(b + 4), false, b, len);
++		return;
++	case FM_EV_TUNE_STATUS:
++		/* 01 plen sub_event station[11] */
++		if (len < 3 + FM_STATION_LEN)
++			return;
++		spin_lock_irq(&fm->rx_lock);
++		/*
++		 * A seek's tune status only while seeking: a cancelled search
++		 * may still report a station, after the old one was restored.
++		 */
++		if (b[2] == FM_TUNE_SUB_SEEK && fm->op != FM_OP_SEEKING) {
++			spin_unlock_irq(&fm->rx_lock);
++			dev_dbg(fm_dev(fm), "seek tune status while not seeking\n");
++			return;
++		}
++		/* RDS from here is the new station's, unless this one is stale */
++		if (fm_parse_station(fm, b + 3) && b[2] == fm->rds_hold_sub &&
++		    (!fm->rds_hold_khz || fm->freq_khz == fm->rds_hold_khz))
++			fm->rds_hold = false;
++		spin_unlock_irq(&fm->rx_lock);
++		if (b[2] == FM_TUNE_SUB_TUNE)
++			complete(&fm->tune_done);
++		else if (b[2] == FM_TUNE_SUB_SEEK)
++			complete(&fm->seek_tuned);
++		return;
++	case FM_EV_SEARCH_DONE:
++		if (READ_ONCE(fm->op) == FM_OP_SEEKING)
++			complete(&fm->seek_done);
++		return;
++	case FM_EV_RDS_LOCK:
++		/* 02 plen status */
++		if (len < 3)
++			return;
++		spin_lock_irq(&fm->rx_lock);
++		if (!fm_rds_drop(fm))
++			fm->rds_sync = b[2];
++		spin_unlock_irq(&fm->rx_lock);
++		return;
++	default:
++		break;
++	}
++
++	/* the RDS events: a payload shorter than plen says is cut to fit */
++	plen = min_t(unsigned int, b[1], len - 2);
++	if (plen != b[1])
++		dev_dbg(fm_dev(fm), "event %#04x: plen %u, %u bytes\n",
++			b[0], b[1], len - 2);
++	switch (b[0]) {
++	case FM_EV_RDS_RAW:
++		/* raw groups only from a whole payload; padding is ignored */
++		fm_rds_raw(fm, b + 2, len - 2 >= b[1] ? plen : 0);
++		return;
++	case FM_EV_RDS_PS:
++		fm_rds_ps(fm, b + 2, plen);
++		return;
++	case FM_EV_RDS_RT:
++		fm_rds_rt(fm, b + 2, plen);
++		return;
++	default:
++		/*
++		 * Stereo (0x03), service (0x04) and the rest: only logged;
++		 * G_TUNER reads the flags with GET_STATION_PARAM.
++		 */
++		return;
++	}
++}
++
++static void fm_rx_work(struct work_struct *work)
++{
++	struct wcnss_fm *fm = container_of(work, struct wcnss_fm, rx_work);
++	struct fm_frame *f = &fm->work_frame;
++	unsigned int dropped;
++	bool have;
++
++	do {
++		spin_lock_irq(&fm->rx_lock);
++		dropped = fm->rx_dropped;
++		fm->rx_dropped = 0;
++		have = fm->rx_count;
++		if (have) {
++			*f = fm->rx[fm->rx_head];
++			fm->rx_head = (fm->rx_head + 1) % FM_RX_SLOTS;
++			fm->rx_count--;
++		}
++		spin_unlock_irq(&fm->rx_lock);
++
++		if (dropped)
++			dev_warn_ratelimited(fm_dev(fm), "%u frames dropped\n",
++					     dropped);
++		if (have)
++			fm_handle_frame(fm, f->data, f->len);
++	} while (have);
++}
++
++static bool fm_is_rds_event(const u8 *b)
++{
++	return b[0] == FM_EV_RDS_RAW || b[0] == FM_EV_RDS_PS ||
++	       b[0] == FM_EV_RDS_RT || b[0] == FM_EV_RDS_LOCK;
++}
++
++/*
++ * The ring is full and a reply or tune event arrives: drop the oldest RDS
++ * frame instead, so a burst of RDS never costs a command its reply. Call
++ * with rx_lock held.
++ */
++static void fm_shed_rds(struct wcnss_fm *fm)
++{
++	unsigned int i, from, to;
++
++	for (i = 0; i < fm->rx_count; i++) {
++		from = (fm->rx_head + i) % FM_RX_SLOTS;
++		if (!fm_is_rds_event(fm->rx[from].data))
++			continue;
++		for (; i + 1 < fm->rx_count; i++) {
++			to = (fm->rx_head + i) % FM_RX_SLOTS;
++			from = (fm->rx_head + i + 1) % FM_RX_SLOTS;
++			fm->rx[to] = fm->rx[from];
++		}
++		fm->rx_count--;
++		fm->rx_shed++;
++		return;
++	}
++}
++
++/* A frame from the transport, any context: copy it and defer it. */
++void fm_rx_frame(struct wcnss_fm *fm, const void *data, int len)
++{
++	unsigned long flags;
++	struct fm_frame *f;
++
++	spin_lock_irqsave(&fm->rx_lock, flags);
++	if (len > 0 && len <= FM_FRAME_MAX && fm->rx_count == FM_RX_SLOTS &&
++	    !fm_is_rds_event(data))
++		fm_shed_rds(fm);
++	if (len <= 0 || len > FM_FRAME_MAX || fm->rx_count == FM_RX_SLOTS) {
++		fm->rx_dropped++;
++	} else {
++		f = &fm->rx[(fm->rx_head + fm->rx_count) % FM_RX_SLOTS];
++		memcpy(f->data, data, len);
++		f->len = len;
++		fm->rx_count++;
++		fm->rx_frames++;
++	}
++	spin_unlock_irqrestore(&fm->rx_lock, flags);
++
++	schedule_work(&fm->rx_work);
++}
++
++/*
++ * Send one command and wait for its reply; call with cmd_lock held and the
++ * channel open. Returns the return-parameter bytes copied to reply, or a
++ * negative errno. A lost reply is recorded (see fm_cmd_timeout()).
++ */
++/* An unanswered opcode; call with cmd_lock held. */
++static void fm_lost(struct wcnss_fm *fm, u16 opcode)
++{
++	unsigned int i;
++
++	fm->lost_at = jiffies;
++	for (i = 0; i < fm->nlost; i++)
++		if (fm->lost[i] == opcode)
++			return;
++	if (fm->nlost < ARRAY_SIZE(fm->lost))
++		fm->lost[fm->nlost++] = opcode;
++}
++
++static bool fm_is_lost(struct wcnss_fm *fm, u16 opcode)
++{
++	unsigned int i;
++
++	for (i = 0; i < fm->nlost; i++)
++		if (fm->lost[i] == opcode)
++			return true;
++	return false;
++}
++
++static int fm_cmd_locked(struct wcnss_fm *fm, u16 opcode, const void *params,
++			 u8 plen, void *reply, size_t size,
++			 unsigned long timeout, bool *answered)
++{
++	u8 buf[3 + FM_MAX_PARAMS];
++	unsigned int n;
++	bool got;
++	long left;
++	int status;
++	int ret;
++	u32 seq;
++
++	*answered = false;
++	/* after remove started, only its DISABLE_RECV goes out, unanswered */
++	if (READ_ONCE(fm->gone)) {
++		if (opcode != FM_DISABLE_RECV)
++			return -ENODEV;
++		timeout = 0;
++	}
++	seq = ++fm->cmd_seq;
++	spin_lock_irq(&fm->rx_lock);
++	fm->pend_opcode = opcode;
++	fm->pend_seq = seq;
++	fm->pend_status = -1;
++	fm->reply_len = 0;
++	fm->pend_active = true;
++	spin_unlock_irq(&fm->rx_lock);
++
++	put_unaligned_le16(opcode, buf);
++	buf[2] = plen;
++	if (plen)
++		memcpy(buf + 3, params, plen);
++	dev_dbg(fm_dev(fm), "tx %*ph\n", 3 + plen, buf);
++
++	ret = fm->tp->send(fm, buf, 3 + plen);
++	if (ret) {		/* not sent: nothing owed */
++		spin_lock_irq(&fm->rx_lock);
++		fm->pend_active = false;
++		spin_unlock_irq(&fm->rx_lock);
++		dev_err(fm_dev(fm), "send %#06x failed: %d\n", opcode, ret);
++		return ret;
++	}
++
++	if (!timeout) {
++		/* send only: the chip is going away, nobody waits for it */
++		spin_lock_irq(&fm->rx_lock);
++		fm->pend_active = false;
++		spin_unlock_irq(&fm->rx_lock);
++		return 0;
++	}
++	left = wait_event_killable_timeout(fm->cmd_wq,
++					   READ_ONCE(fm->ans_seq) == seq ||
++					   READ_ONCE(fm->gone), timeout);
++
++	spin_lock_irq(&fm->rx_lock);
++	got = fm->ans_seq == seq;
++	if (!got)
++		fm->pend_active = false;	/* stop matching it */
++	status = fm->pend_status;
++	n = min_t(size_t, fm->reply_len, size);
++	if (got && n)
++		memcpy(reply, fm->reply, n);
++	spin_unlock_irq(&fm->rx_lock);
++
++	if (!got) {
++		if (READ_ONCE(fm->gone) && opcode != FM_DISABLE_RECV)
++			return -ENODEV;		/* woken by remove */
++		fm_lost(fm, opcode);		/* the reply may still come */
++		if (left < 0)
++			return -EINTR;
++		dev_err(fm_dev(fm), "no reply to %#06x\n", opcode);
++		return -ETIMEDOUT;
++	}
++
++	/* answered in order: every older reply is in, lost or not */
++	*answered = true;
++	fm->nlost = 0;
++	if (status) {
++		dev_err(fm_dev(fm), "%#06x: status %d\n", opcode, status);
++		return fm_status_to_errno(status);
++	}
++	return n;
++}
++
++/*
++ * One command, under cmd_lock. Replies are matched by opcode only, so a reply
++ * that timed out may still arrive and be taken for a new command of the same
++ * opcode, and only of that opcode. Such a command first sends a barrier: a
++ * harmless command of another opcode that is not lost itself. The firmware
++ * answers in order, so once the barrier is answered (whatever its status),
++ * no older reply can follow. Any answered command has the same effect, so
++ * the list empties as soon as anything gets through. DISABLE_RECV and sends
++ * without a wait never wait for a barrier: power off must always go out.
++ */
++static int fm_cmd_timeout(struct wcnss_fm *fm, u16 opcode, const void *params,
++			  u8 plen, void *reply, size_t size,
++			  unsigned long timeout)
++{
++	static const u8 mask = FM_EVENT_MASK;
++	struct {
++		u16 op;
++		const void *params;
++		u8 plen;
++	} barriers[] = {	/* read-only, or the current setting again */
++		{ FM_GET_RECV_CONF, NULL, 0 },
++		{ FM_GET_STATION_PARAM, NULL, 0 },
++		{ FM_SET_EVENT_MASK, &mask, 1 },
++		{ FM_SET_MUTE_MODE, NULL, 2 },
++		{ FM_SET_STEREO_MODE, NULL, 4 },
++	};
++	u8 mute[2], stereo[4];
++	u8 conf[FM_FRAME_MAX];
++	bool answered;
++	unsigned int i;
++	int ret;
++
++	if (WARN_ONCE(!fm_opcode_allowed(opcode, params, plen),
++		      "opcode %#06x refused\n", opcode))
++		return -EPERM;
++	if (plen > FM_MAX_PARAMS)
++		return -EINVAL;
++
++	mutex_lock(&fm->cmd_lock);
++	if (!fm->chan_open) {
++		ret = -ENODEV;
++		goto out;
++	}
++
++	/*
++	 * A reply missing for more than three command timeouts is not coming
++	 * (a stalled firmware recovers or is restarted): the list expires, so
++	 * a radio that lost every barrier during a long stall is not stuck.
++	 */
++	if (fm->nlost && time_after(jiffies, fm->lost_at + 3 * timeout))
++		fm->nlost = 0;
++	if (fm_is_lost(fm, opcode) && opcode != FM_DISABLE_RECV && timeout &&
++	    !READ_ONCE(fm->gone)) {
++		for (i = 0; i < ARRAY_SIZE(barriers); i++)
++			if (barriers[i].op != opcode && !fm_is_lost(fm, barriers[i].op))
++				break;
++		if (i == ARRAY_SIZE(barriers)) {
++			ret = -EIO;	/* every barrier lost; the list expires */
++			goto out;
++		}
++		/*
++		 * The current settings. Not from the controls: their lock is
++		 * taken before cmd_lock in S_CTRL, so not after it here.
++		 */
++		mute[0] = fm->muted ? 3 : 0;
++		mute[1] = 1;
++		stereo[0] = fm->audmode == V4L2_TUNER_MODE_MONO;
++		stereo[1] = 1;
++		stereo[2] = 1;
++		stereo[3] = 1;
++		barriers[3].params = mute;
++		barriers[4].params = stereo;
++		dev_warn(fm_dev(fm), "reply to %#06x lost: %#06x first\n",
++			 opcode, barriers[i].op);
++		ret = fm_cmd_locked(fm, barriers[i].op, barriers[i].params,
++				    barriers[i].plen, conf, sizeof(conf), timeout,
++				    &answered);
++		/* any status is an answer; no answer (or no send) is not */
++		if (!answered) {
++			ret = ret == -ENODEV || ret == -EINTR ? ret : -EIO;
++			goto out;
++		}
++	}
++	ret = fm_cmd_locked(fm, opcode, params, plen, reply, size, timeout,
++			    &answered);
++out:
++	mutex_unlock(&fm->cmd_lock);
++	return ret;
++}
++
++static int fm_cmd(struct wcnss_fm *fm, u16 opcode, const void *params, u8 plen)
++{
++	int ret = fm_cmd_timeout(fm, opcode, params, plen, NULL, 0,
++				 fm->to.cmd);
++
++	return ret < 0 ? ret : 0;
++}
++
++static int fm_read_station(struct wcnss_fm *fm)
++{
++	u8 p[FM_STATION_LEN];
++	int ret;
++
++	ret = fm_cmd_timeout(fm, FM_GET_STATION_PARAM, NULL, 0, p, sizeof(p),
++			     fm->to.cmd);
++	if (ret < 0)
++		return ret;
++	if (ret < FM_STATION_LEN)
++		return -EIO;
++
++	spin_lock_irq(&fm->rx_lock);
++	fm_parse_station(fm, p);
++	spin_unlock_irq(&fm->rx_lock);
++	return 0;
++}
++
++static u32 fm_freq(struct wcnss_fm *fm)
++{
++	u32 khz;
++
++	spin_lock_irq(&fm->rx_lock);
++	khz = fm->freq_khz;
++	spin_unlock_irq(&fm->rx_lock);
++	return khz;
++}
++
++static int fm_set_mute(struct wcnss_fm *fm, bool mute)
++{
++	/* hard mute 3 (both channels) or 0, soft mute on */
++	u8 p[2] = { mute ? 3 : 0, 1 };
++	int ret = fm_cmd(fm, FM_SET_MUTE_MODE, p, sizeof(p));
++
++	if (!ret)
++		fm->muted = mute;	/* for a barrier, without the control lock */
++	return ret;
++}
++
++static int fm_set_stereo(struct wcnss_fm *fm, bool mono)
++{
++	/* stereo mode (0 auto, 1 mono), signal blend, intf blend, most switch */
++	u8 p[4] = { mono, 1, 1, 1 };
++
++	return fm_cmd(fm, FM_SET_STEREO_MODE, p, sizeof(p));
++}
++
++/* Clamp to the band and round to the 200 kHz grid (87.5 + 0.2 n MHz). */
++static u32 fm_snap(const struct fm_profile *p, u32 khz)
++{
++	u32 top = p->low + (p->high - p->low) / p->step * p->step;
++
++	khz = clamp(khz, p->low, top);
++	return p->low +
++	       DIV_ROUND_CLOSEST(khz - p->low, p->step) * p->step;
++}
++
++static int fm_tune_wait(struct wcnss_fm *fm, u32 khz)
++{
++	u8 p[4];
++	int ret;
++
++	khz = fm_snap(fm->profile, khz);	/* the cached value comes from the firmware */
++	put_unaligned_le32(khz, p);
++	reinit_completion(&fm->tune_done);
++	ret = fm_cmd(fm, FM_TUNE_STATION, p, sizeof(p));
++	if (ret)
++		return ret;
++
++	if (wait_for_completion_killable_timeout(&fm->tune_done, fm->to.tune) <= 0) {
++		dev_warn(fm_dev(fm), "no tune status for %u kHz\n", khz);
++		return fm_read_station(fm);
++	}
++	if (READ_ONCE(fm->gone))
++		return -ENODEV;
++	/* a stale tune status from an earlier operation: read back */
++	if (fm_freq(fm) != khz)
++		return fm_read_station(fm);
++	return 0;
++}
++
++/* Tune; RDS of the old station is dropped until the new tune status. */
++static int fm_tune(struct wcnss_fm *fm, u32 khz)
++{
++	int ret;
++
++	fm_rds_reset_hold(fm, true, FM_TUNE_SUB_TUNE, fm_snap(fm->profile, khz));
++	schedule_work(&fm->rds_work);
++	WRITE_ONCE(fm->op, FM_OP_TUNING);
++	ret = fm_tune_wait(fm, khz);
++	WRITE_ONCE(fm->op, FM_OP_IDLE);
++	fm_rds_unhold(fm);
++	return ret;
++}
++
++/*
++ * RDS on: raw groups 0A, 0B, 2A, 2B (PS and RT) and firmware PS/RT decoding,
++ * as river-fm.py's rds mode but with fewer groups. RDS off: processing 0,
++ * then groups 0, as river-fm.py does before DISABLE_RECV; best effort, with
++ * the given timeout per command.
++ */
++static int fm_rds_set(struct wcnss_fm *fm, bool on, unsigned long timeout)
++{
++	u8 grp[FM_RDS_GRP_LEN];
++	u8 proc[4];
++	int ret, ret2;
++
++	put_unaligned_le32(on ? FM_RDS_GROUPS : 0, grp);
++	put_unaligned_le32(FM_RDS_BUF_SIZE, grp + 4);
++	grp[8] = 0;	/* change filter off */
++	put_unaligned_le32(on ? FM_RDS_PROC_RT | FM_RDS_PROC_PS : 0, proc);
++
++	/* events still in flight after RDS off are dropped */
++	spin_lock_irq(&fm->rx_lock);
++	fm->rds_rx = on;
++	spin_unlock_irq(&fm->rx_lock);
++
++	if (on) {
++		fm->rds_on = true;	/* from here power off turns it off */
++		ret = fm_cmd(fm, FM_RDS_GRP, grp, sizeof(grp));
++		if (!ret)
++			ret = fm_cmd(fm, FM_RDS_GRP_PROCESS, proc, sizeof(proc));
++		if (ret) {	/* not running: drop whatever still arrives */
++			spin_lock_irq(&fm->rx_lock);
++			fm->rds_rx = false;
++			spin_unlock_irq(&fm->rx_lock);
++		}
++		return ret;
++	}
++
++	ret = fm_cmd_timeout(fm, FM_RDS_GRP_PROCESS, proc, sizeof(proc), NULL,
++			     0, timeout);
++	ret2 = fm_cmd_timeout(fm, FM_RDS_GRP, grp, sizeof(grp), NULL, 0,
++			      timeout);
++	if (ret >= 0 && ret2 >= 0) {
++		fm->rds_on = false;	/* else power off tries again */
++	} else if (!READ_ONCE(fm->gone)) {
++		/* still on as far as anyone knows: keep taking its events */
++		spin_lock_irq(&fm->rx_lock);
++		fm->rds_rx = true;
++		spin_unlock_irq(&fm->rx_lock);
++	}
++	if (ret >= 0)
++		ret = ret2;
++	return ret < 0 ? ret : 0;
++}
++
++/*
++ * struct hci_fm_recv_conf_req (downstream uapi radio-iris.h): emphasis
++ * (0 75 us, 1 50 us: downstream values, not yet checked on river), channel
++ * spacing (0: 200 kHz), RDS standard (0: RBDS), hlsi, band low/high LE32 kHz.
++ */
++static int fm_set_recv_conf(struct wcnss_fm *fm, u32 deemph)
++{
++	u8 conf[FM_MAX_PARAMS] = { 0 };
++
++	conf[0] = deemph == V4L2_DEEMPHASIS_50_uS ? 1 : 0;
++	conf[1] = fm->profile->spacing;
++	conf[2] = fm->profile->standard;
++	put_unaligned_le32(fm->profile->low, conf + 4);
++	put_unaligned_le32(fm->profile->high, conf + 8);
++	return fm_cmd(fm, FM_SET_RECV_CONF, conf, sizeof(conf));
++}
++
++/*
++ * How long to wait before an ENABLE after the DISABLE at off_at (jiffies):
++ * the rest of min_ms, never more, 0 once past (also across a jiffies wrap).
++ */
++static unsigned int fm_gap_ms(unsigned long off_at, unsigned int min_ms,
++			      unsigned long now)
++{
++	long left = (long)(off_at + msecs_to_jiffies(min_ms) - now);
++
++	return left > 0 ? min(jiffies_to_msecs(left), min_ms) : 0;
++}
++
++/* Same order as scripts/river-fm.py, then tune the last frequency. */
++static int fm_power_on(struct wcnss_fm *fm)
++{
++	u8 conf[FM_MAX_PARAMS];
++	u8 mask = FM_EVENT_MASK;
++	int ret;
++
++	spin_lock_irq(&fm->rx_lock);
++	fm->rx_head = 0;
++	fm->rx_count = 0;
++	fm->rx_dropped = 0;
++	fm->pend_active = false;
++	memset(fm->rds_groups, 0, sizeof(fm->rds_groups));
++	fm->rds_bad_events = 0;
++	fm->rds_err_blocks = 0;
++	fm->rds_last_status = 0;
++	fm->rds_overruns = 0;
++	fm->rds_rx = false;
++	spin_unlock_irq(&fm->rx_lock);
++	fm_rds_reset(fm);
++	fm->rds_on = false;
++
++	if (fm->off_seen && fm->min_off_ms) {
++		unsigned int ms = fm_gap_ms(fm->off_at, fm->min_off_ms, jiffies);
++
++		if (ms)
++			msleep(ms);
++	}
++	ret = fm->tp->open(fm);
++	if (ret)
++		return ret;
++	mutex_lock(&fm->cmd_lock);
++	fm->chan_open = true;
++	fm->nlost = 0;
++	mutex_unlock(&fm->cmd_lock);
++	/* no suspend while the receiver runs: it plays without the CPU */
++	__pm_stay_awake(fm->ws);
++
++	ret = fm_cmd_timeout(fm, FM_ENABLE_RECV, NULL, 0, conf, sizeof(conf),
++			     fm->to.cmd);
++	if (ret < 0)
++		goto err;
++	dev_dbg(fm_dev(fm), "receiver on, recv conf %*ph\n", ret, conf);
++	if (fm->settle_ms)
++		msleep(fm->settle_ms);
++
++	ret = fm_set_mute(fm, v4l2_ctrl_g_ctrl(fm->mute));
++	if (ret)
++		goto err;
++	ret = fm_set_stereo(fm, fm->audmode == V4L2_TUNER_MODE_MONO);
++	if (ret)
++		goto err;
++	ret = fm_cmd(fm, FM_SET_EVENT_MASK, &mask, 1);
++	if (ret)
++		goto err;
++	ret = fm_cmd_timeout(fm, FM_GET_RECV_CONF, NULL, 0, conf, sizeof(conf),
++			     fm->to.cmd);
++	if (ret < 0)
++		goto err;
++	dev_dbg(fm_dev(fm), "recv conf %*ph\n", ret, conf);
++
++	ret = fm_set_recv_conf(fm, fm->deemph);
++	if (ret)
++		goto err;
++
++	ret = fm_tune(fm, fm_freq(fm));
++	if (ret)
++		goto err;
++
++	/* RDS failing leaves the radio usable */
++	if (v4l2_ctrl_g_ctrl(fm->rds_reception)) {
++		ret = fm_rds_set(fm, true, fm->to.cmd);
++		if (ret)
++			dev_warn(fm_dev(fm), "RDS on failed: %d\n", ret);
++	}
++	return 0;
++
++err:
++	dev_err(fm_dev(fm), "receiver start failed: %d\n", ret);
++	return ret;	/* the caller powers off */
++}
++
++/* Disable the receiver (best effort) and close the channel. */
++static void fm_power_off(struct wcnss_fm *fm, unsigned long timeout)
++{
++	bool was_open;
++	int ret;
++
++	/* RDS off first, if it was asked for; a failure only logs */
++	spin_lock_irq(&fm->rx_lock);
++	fm->pend_active = false;
++	spin_unlock_irq(&fm->rx_lock);
++	mutex_lock(&fm->cmd_lock);
++	fm->nlost = 0;		/* the replies of power off are not used */
++	mutex_unlock(&fm->cmd_lock);
++	if (fm->rds_on && !READ_ONCE(fm->gone)) {
++		ret = fm_rds_set(fm, false, FM_RDS_OFF_TIMEOUT);
++		if (ret && ret != -ENODEV)
++			dev_warn(fm_dev(fm), "RDS off failed: %d\n", ret);
++	}
++	fm->rds_on = false;
++
++	/* a stale reservation must not keep DISABLE_RECV from being sent */
++	spin_lock_irq(&fm->rx_lock);
++	fm->pend_active = false;
++	spin_unlock_irq(&fm->rx_lock);
++	if (READ_ONCE(fm->gone))
++		timeout = 0;	/* the chip may be gone: send, do not wait */
++
++	ret = fm_cmd_timeout(fm, FM_DISABLE_RECV, NULL, 0, NULL, 0, timeout);
++	if (ret < 0 && ret != -ENODEV)
++		dev_warn(fm_dev(fm), "disable receiver failed: %d\n", ret);
++
++	mutex_lock(&fm->cmd_lock);
++	was_open = fm->chan_open;
++	fm->chan_open = false;
++	fm->nlost = 0;
++	mutex_unlock(&fm->cmd_lock);
++
++	if (was_open)
++		fm->tp->close(fm);
++	cancel_work_sync(&fm->rx_work);
++	cancel_delayed_work_sync(&fm->fault_work);
++	spin_lock_irq(&fm->rx_lock);
++	fm->fault_busy = false;
++	spin_unlock_irq(&fm->rx_lock);
++	__pm_relax(fm->ws);
++	fm->off_at = jiffies;
++	fm->off_seen = true;
++	cancel_work_sync(&fm->rds_work);
++
++	spin_lock_irq(&fm->rx_lock);
++	fm->rx_count = 0;
++	fm->pend_active = false;
++	spin_unlock_irq(&fm->rx_lock);
++
++	fm_rds_reset(fm);
++	fm_rds_update_ctrls(fm);
++	wake_up_interruptible(&fm->rds_wait);
++}
++
++static int fm_seek_wait(struct wcnss_fm *fm, bool up)
++{
++	u8 p[3] = { 0, FM_SEEK_DWELL, up ? 0 : 1 };	/* seek, dwell, dir */
++	u32 old = fm_freq(fm);
++	long left;
++	int ret;
++
++	reinit_completion(&fm->seek_done);
++	reinit_completion(&fm->seek_tuned);
++	ret = fm_cmd(fm, FM_SEARCH_STATIONS, p, sizeof(p));
++	if (ret)
++		return ret;
++
++	left = wait_for_completion_interruptible_timeout(&fm->seek_done,
++							 fm->to.seek);
++	if (READ_ONCE(fm->gone))
++		return -ENODEV;	/* woken by remove; nothing more to send */
++	if (left <= 0) {
++		dev_dbg(fm_dev(fm), "seek %s, cancelling\n",
++			left ? "interrupted" : "timed out");
++		fm_cmd(fm, FM_CANCEL_SEARCH, NULL, 0);
++		/*
++		 * Known limit: the firmware's search-complete event carries no
++		 * id, so one that arrives after this wait times out could be
++		 * taken by the next seek.
++		 */
++		wait_for_completion_timeout(&fm->seek_done, fm->to.cancel);
++		/*
++		 * Restore the original frequency. A seek tune status that came
++		 * during the cancel may have ended the hold: hold RDS again until
++		 * the restore's own tune status.
++		 */
++		WRITE_ONCE(fm->op, FM_OP_TUNING);
++		fm_rds_reset_hold(fm, true, FM_TUNE_SUB_TUNE, fm_snap(fm->profile, old));
++		schedule_work(&fm->rds_work);	/* the cleared cache to the controls */
++		fm_tune_wait(fm, old);
++		return left ? -ERESTARTSYS : -ENODATA;
++	}
++
++	/* the final tune status (sub_event 2) follows the search complete */
++	if (!wait_for_completion_timeout(&fm->seek_tuned, fm->to.seek_tune)) {
++		ret = fm_read_station(fm);
++		if (ret)
++			return ret;
++	}
++	if (READ_ONCE(fm->gone))
++		return -ENODEV;
++
++	/* the search wraps: back where it started means nothing else found */
++	return fm_freq(fm) == old ? -ENODATA : 0;
++}
++
++/* Seek; RDS of the old station is dropped until the final tune status. */
++static int fm_seek(struct wcnss_fm *fm, bool up)
++{
++	int ret;
++
++	fm_rds_reset_hold(fm, true, FM_TUNE_SUB_SEEK, 0);
++	schedule_work(&fm->rds_work);
++	WRITE_ONCE(fm->op, FM_OP_SEEKING);
++	ret = fm_seek_wait(fm, up);
++	WRITE_ONCE(fm->op, FM_OP_IDLE);
++	fm_rds_unhold(fm);
++	return ret;
++}
++
++/*
++ * The receiver is powered while at least one file handle uses it: the first
++ * tune, seek or RDS read of a handle powers it on, the last such handle's
++ * close powers it off. Opening the node (udev, v4l2-compliance, a mixer
++ * probing devices) sends nothing. Call with fm->lock held.
++ */
++static int fm_use(struct wcnss_fm *fm, struct fm_fh *h)
++{
++	int ret;
++
++	if (READ_ONCE(fm->gone))
++		return -ENODEV;
++	if (h->active)
++		return 0;
++	/* a pending delayed power off finds users again and does nothing */
++	cancel_delayed_work(&fm->off_work);
++	if (!fm->users && !fm->chan_open) {
++		ret = fm_power_on(fm);
++		if (ret) {
++			fm_power_off(fm, fm->to.cmd);
++			return ret;
++		}
++	}
++	h->active = true;
++	fm->users++;
++	return 0;
++}
++
++static void fm_unuse(struct wcnss_fm *fm, struct fm_fh *h)
++{
++	if (!h->active)
++		return;
++	h->active = false;
++	if (--fm->users || !fm->chan_open)
++		return;
++	if (fm->off_delay_ms && !READ_ONCE(fm->gone))
++		queue_delayed_work(system_freezable_wq, &fm->off_work,
++				   msecs_to_jiffies(fm->off_delay_ms));
++	else
++		fm_power_off(fm, fm->to.cmd);
++}
++
++static void fm_off_work(struct work_struct *work)
++{
++	struct wcnss_fm *fm = container_of(to_delayed_work(work),
++					   struct wcnss_fm, off_work);
++
++	mutex_lock(&fm->lock);
++	if (!fm->users && fm->chan_open && !READ_ONCE(fm->gone))
++		fm_power_off(fm, fm->to.cmd);
++	mutex_unlock(&fm->lock);
++}
++
++static struct fm_fh *fm_fh(struct file *file)
++{
++	return container_of(file_to_v4l2_fh(file), struct fm_fh, fh);
++}
++
++/* RDS read or poll: the receiver on, and RDS reception on (as si470x). */
++static int fm_rds_want(struct wcnss_fm *fm, struct fm_fh *h)
++{
++	int ret = fm_use(fm, h);
++
++	if (ret || READ_ONCE(fm->rds_rx))
++		return ret;
++	if (!v4l2_ctrl_g_ctrl(fm->rds_reception))
++		return v4l2_ctrl_s_ctrl(fm->rds_reception, 1);
++	/* the control says on but starting failed: try again */
++	return fm_rds_set(fm, true, fm->to.cmd);
++}
++
++/*
++ * A wakeup source does not stop a suspend written to /sys/power/state
++ * (riverX02 desk run: the phone froze for 15 s with the radio on), so the
++ * driver refuses suspend while the receiver is in use. A receiver that only
++ * waits for its delayed power off is powered off first.
++ */
++static int fm_suspend_prepare(struct wcnss_fm *fm)
++{
++	int ret = 0;
++
++	/*
++	 * Called after the freezer: start_work and off_work run on a freezable
++	 * workqueue, so neither is running now; a queued power off is done
++	 * here instead.
++	 */
++	mutex_lock(&fm->lock);
++	if (!fm->users && fm->chan_open) {
++		cancel_delayed_work(&fm->off_work);
++		fm_power_off(fm, fm->to.cmd);
++	}
++	if (fm->chan_open) {
++		dev_info(fm_dev(fm), "receiver in use: suspend refused\n");
++		ret = -EBUSY;
++	}
++	mutex_unlock(&fm->lock);
++	return ret;
++}
++
++/* Starts RDS for each handle whose poll() asked for it; then wakes them. */
++static void fm_start_work(struct work_struct *work)
++{
++	struct wcnss_fm *fm = container_of(work, struct wcnss_fm, start_work);
++	struct fm_fh *h;
++	int ret;
++
++	mutex_lock(&fm->lock);
++	list_for_each_entry(h, &fm->fhs, node) {
++		if (!h->poll_wants)
++			continue;
++		h->poll_wants = false;
++		ret = fm_rds_want(fm, h);
++		if (ret)
++			h->start_err = ret;
++	}
++	mutex_unlock(&fm->lock);
++	wake_up_interruptible(&fm->rds_wait);
++}
++
++/*
++ * poll() for RDS never sleeps: a handle that has not started RDS asks
++ * start_work to do it (seconds of commands) and is readable only once
++ * blocks are queued. A failed start is EPOLLERR until read() tries again.
++ * riverX02 reported readable before RDS ran and rds-ctl quit on -EAGAIN.
++ */
++static __poll_t fm_rds_poll(struct wcnss_fm *fm, struct fm_fh *h)
++{
++	if (READ_ONCE(h->start_err))
++		return EPOLLERR;
++	if (!READ_ONCE(h->active) || !READ_ONCE(fm->rds_rx)) {
++		WRITE_ONCE(h->poll_wants, true);
++		/* freezable: no power on behind the suspend check's back */
++		queue_work(system_freezable_wq, &fm->start_work);
++	}
++	return fm_rds_avail(fm) ? EPOLLIN | EPOLLRDNORM : 0;
++}
++
++#include "wcnss-fm-v4l2.h"
++
++/*
++ * Wake a seek, tune or command that holds fm->lock so remove (on the SMD
++ * state worker or a WCNSS stop) is not held up for its timeouts.
++ */
++static struct wcnss_fm *fm_mark_gone(struct wcnss_fm *fm)
++{
++	WRITE_ONCE(fm->gone, true);
++	wake_up_all(&fm->cmd_wq);
++	complete_all(&fm->tune_done);
++	complete_all(&fm->seek_done);
++	complete_all(&fm->seek_tuned);
++	wake_up_interruptible(&fm->rds_wait);
++	return fm;
++}
++
++/* Everything but the V4L2 registration; shared with the KUnit tests. */
++static void fm_init_state(struct wcnss_fm *fm, struct device *dev,
++			  const struct fm_transport *tp, const struct fm_profile *p)
++{
++	fm->dev = dev;
++	fm->tp = tp;
++	fm->profile = p;
++	fm->band = fm_band;
++	fm->band.rangelow = p->low * FREQ_MUL;
++	fm->band.rangehigh = fm_snap(p, p->high) * FREQ_MUL;
++	fm->settle_ms = p->settle_ms;
++	fm->off_delay_ms = p->delay_ms;
++	fm->min_off_ms = p->gap_ms;
++	fm->to.cmd = FM_CMD_TIMEOUT;
++	fm->to.tune = FM_TUNE_TIMEOUT;
++	fm->to.seek = FM_SEEK_TIMEOUT;
++	fm->to.cancel = FM_CANCEL_TIMEOUT;
++	fm->to.seek_tune = FM_SEEK_TUNE_TIMEOUT;
++	fm->to.remove = FM_REMOVE_TIMEOUT;
++	fm->freq_khz = fm->profile->low;
++	fm->audmode = V4L2_TUNER_MODE_STEREO;
++	mutex_init(&fm->lock);
++	mutex_init(&fm->cmd_lock);
++	spin_lock_init(&fm->rx_lock);
++	INIT_WORK(&fm->rx_work, fm_rx_work);
++	INIT_WORK(&fm->rds_work, fm_rds_work);
++	INIT_DELAYED_WORK(&fm->fault_work, fm_fault_work);
++	INIT_DELAYED_WORK(&fm->off_work, fm_off_work);
++	INIT_WORK(&fm->start_work, fm_start_work);
++	INIT_LIST_HEAD(&fm->fhs);
++	init_waitqueue_head(&fm->rds_wait);
++	INIT_KFIFO(fm->rds_fifo);
++	fm->rds_pi = -1;
++	fm->rds_raw_pi = -1;
++	init_waitqueue_head(&fm->cmd_wq);
++	init_completion(&fm->tune_done);
++	init_completion(&fm->seek_done);
++	init_completion(&fm->seek_tuned);
++}
++
++static int fm_init_ctrls(struct wcnss_fm *fm)
++{
++	v4l2_ctrl_handler_init(&fm->hdl, 6);
++	/* Americas: 75 us; 50 us elsewhere */
++	fm->deemph = fm->profile->emphasis;
++	fm->deemph_ctrl = v4l2_ctrl_new_std_menu(&fm->hdl, &fm_ctrl_ops,
++						 V4L2_CID_TUNE_DEEMPHASIS,
++						 V4L2_DEEMPHASIS_75_uS,
++						 BIT(V4L2_DEEMPHASIS_DISABLED),
++						 fm->deemph);
++	fm->mute = v4l2_ctrl_new_std(&fm->hdl, &fm_ctrl_ops,
++				     V4L2_CID_AUDIO_MUTE, 0, 1, 1, 0);
++	fm->rds_reception = v4l2_ctrl_new_std(&fm->hdl, &fm_ctrl_ops,
++					      V4L2_CID_RDS_RECEPTION,
++					      0, 1, 1, 1);
++	/* read-only (set by the core), filled from events 0x09 and 0x0a */
++	fm->rds_pty = v4l2_ctrl_new_std(&fm->hdl, NULL, V4L2_CID_RDS_RX_PTY,
++					0, 0x1f, 1, 0);
++	fm->rds_ps = v4l2_ctrl_new_std(&fm->hdl, NULL, V4L2_CID_RDS_RX_PS_NAME,
++				       0, FM_PS_LEN, FM_PS_LEN, 0);
++	fm->rds_rt = v4l2_ctrl_new_std(&fm->hdl, NULL,
++				       V4L2_CID_RDS_RX_RADIO_TEXT,
++				       0, FM_RT_LEN, 1, 0);
++	return fm->hdl.error;
++}
++
++/* --- test hooks in debugfs (CONFIG_RADIO_WCNSS_FM_TEST_HOOKS) ---------- */
++
++/* "0f 04 01 05 4c 00" or "0f04..." to bytes; returns the count or -EINVAL */
++static int fm_parse_hex(const char *s, u8 *out, unsigned int max)
++{
++	unsigned int n = 0;
++	int hi, lo;
++
++	while (*s) {
++		if (isspace(*s) || *s == ':' || *s == ',') {
++			s++;
++			continue;
++		}
++		hi = hex_to_bin(s[0]);
++		lo = s[1] ? hex_to_bin(s[1]) : -1;
++		if (hi < 0 || lo < 0 || n == max)
++			return -EINVAL;
++		out[n++] = hi << 4 | lo;
++		s += 2;
++	}
++	return n ? n : -EINVAL;
++}
++
++/* A frame through the normal receive path, as if the firmware sent it. */
++static ssize_t fm_dbg_inject(struct file *file, const char __user *ubuf,
++			     size_t count, loff_t *ppos)
++{
++	struct wcnss_fm *fm = file->private_data;
++	u8 frame[FM_FRAME_MAX];
++	char *text;
++	int n;
++
++	if (count > 3 * FM_FRAME_MAX + 2)
++		return -EINVAL;
++	text = memdup_user_nul(ubuf, count);
++	if (IS_ERR(text))
++		return PTR_ERR(text);
++	n = fm_parse_hex(text, frame, sizeof(frame));
++	kfree(text);
++	if (n < 0)
++		return n;
++	fm_rx_frame(fm, frame, n);
++	return count;
++}
++
++static const struct file_operations fm_dbg_inject_fops = {
++	.owner = THIS_MODULE,
++	.open = simple_open,
++	.write = fm_dbg_inject,
++	.llseek = noop_llseek,
++};
++
++static int fm_dbg_stats_show(struct seq_file *m, void *v)
++{
++	struct wcnss_fm *fm = m->private;
++
++	spin_lock_irq(&fm->rx_lock);
++	seq_printf(m, "receiver %s, users %u, op %d\n",
++		   fm->chan_open ? "on" : "off", fm->users, fm->op);
++	seq_printf(m, "frames %u, dropped %u, shed %u, in ring %u\n",
++		   fm->rx_frames, fm->rx_dropped, fm->rx_shed, fm->rx_count);
++	seq_printf(m, "freq %u kHz, rssi %d, stereo %d, rds flag %d, sync %d\n",
++		   fm->freq_khz, fm->rssi, fm->stereo, fm->rds, fm->rds_sync);
++	seq_printf(m, "rds groups uapi %u driver %u, bad %u, error blocks %u, overruns %u, queued %u\n",
++		   fm->rds_groups[FM_RDS_LAYOUT_UAPI],
++		   fm->rds_groups[FM_RDS_LAYOUT_DRIVER], fm->rds_bad_events,
++		   fm->rds_err_blocks, fm->rds_overruns, kfifo_len(&fm->rds_fifo));
++	seq_printf(m, "fault hits %u\n", fm->fault_hits);
++	spin_unlock_irq(&fm->rx_lock);
++	return 0;
++}
++DEFINE_SHOW_ATTRIBUTE(fm_dbg_stats);
++
++static void fm_dbg_init(struct wcnss_fm *fm)
++{
++	if (!IS_ENABLED(CONFIG_RADIO_WCNSS_FM_TEST_HOOKS))
++		return;
++	fm->dbg = debugfs_create_dir(dev_name(fm->dev), NULL);
++	debugfs_create_file("inject", 0200, fm->dbg, fm, &fm_dbg_inject_fops);
++	debugfs_create_file("stats", 0400, fm->dbg, fm, &fm_dbg_stats_fops);
++	debugfs_create_u16("drop_reply_opcode", 0600, fm->dbg, &fm->fault_drop_op);
++	debugfs_create_u16("delay_reply_opcode", 0600, fm->dbg, &fm->fault_delay_op);
++	debugfs_create_u32("delay_reply_ms", 0600, fm->dbg, &fm->fault_delay_ms);
++	debugfs_create_u32("settle_ms", 0600, fm->dbg, &fm->settle_ms);
++	debugfs_create_u32("off_delay_ms", 0600, fm->dbg, &fm->off_delay_ms);
++	debugfs_create_u32("min_off_ms", 0600, fm->dbg, &fm->min_off_ms);
++	debugfs_create_ulong("cmd_timeout_jiffies", 0600, fm->dbg, &fm->to.cmd);
++	debugfs_create_ulong("tune_timeout_jiffies", 0600, fm->dbg, &fm->to.tune);
++	debugfs_create_ulong("seek_timeout_jiffies", 0600, fm->dbg, &fm->to.seek);
++}
++
++static void fm_v4l2_release(struct v4l2_device *v4l2_dev)
++{
++	struct wcnss_fm *fm = container_of(v4l2_dev, struct wcnss_fm, v4l2_dev);
++
++	cancel_delayed_work_sync(&fm->off_work);
++	cancel_work_sync(&fm->start_work);
++	v4l2_ctrl_handler_free(&fm->hdl);
++	v4l2_device_unregister(&fm->v4l2_dev);
++	kfree(fm);
++}
++
++/* Registers the radio node only; nothing is sent to the firmware here. */
++int fm_register(struct device *dev, const struct fm_transport *tp, void *priv,
++		const struct fm_profile *profile)
++{
++	struct wcnss_fm *fm;
++	int ret;
++
++	fm = kzalloc_obj(*fm);
++	if (!fm)
++		return -ENOMEM;
++
++	fm->tp_priv = priv;
++	fm_init_state(fm, dev, tp, profile);
++
++	ret = v4l2_device_register(dev, &fm->v4l2_dev);
++	if (ret)
++		goto err_free;
++
++	ret = fm_init_ctrls(fm);
++	if (ret)
++		goto err_hdl;
++	fm->v4l2_dev.ctrl_handler = &fm->hdl;
++	fm->ws = wakeup_source_register(dev, DRIVER_NAME);
++	if (IS_ENABLED(CONFIG_PM_SLEEP) && !fm->ws) {
++		ret = -ENOMEM;
++		goto err_hdl;
++	}
++	fm_dbg_init(fm);
++
++	strscpy(fm->vdev.name, DRIVER_NAME, sizeof(fm->vdev.name));
++	fm->vdev.v4l2_dev = &fm->v4l2_dev;
++	fm->vdev.fops = &fm_fops;
++	fm->vdev.ioctl_ops = &fm_ioctl_ops;
++	fm->vdev.release = video_device_release_empty;
++	fm->vdev.lock = &fm->lock;
++	fm->vdev.device_caps = V4L2_CAP_TUNER | V4L2_CAP_RADIO |
++			       V4L2_CAP_HW_FREQ_SEEK | V4L2_CAP_RDS_CAPTURE |
++			       V4L2_CAP_READWRITE;
++	video_set_drvdata(&fm->vdev, fm);
++
++	ret = video_register_device(&fm->vdev, VFL_TYPE_RADIO, -1);
++	if (ret)
++		goto err_hdl;
++
++	fm->v4l2_dev.release = fm_v4l2_release;
++	dev_set_drvdata(dev, fm);
++	dev_info(dev, "registered %s\n", video_device_node_name(&fm->vdev));
++	return 0;
++
++err_hdl:
++	debugfs_remove_recursive(fm->dbg);
++	wakeup_source_unregister(fm->ws);
++	v4l2_ctrl_handler_free(&fm->hdl);
++	v4l2_device_unregister(&fm->v4l2_dev);
++err_free:
++	kfree(fm);
++	return ret;
++}
++
++void fm_unregister(struct device *dev)
++{
++	struct wcnss_fm *fm = dev_get_drvdata(dev);
++
++	fm_mark_gone(fm);
++	debugfs_remove_recursive(fm->dbg);
++	cancel_delayed_work_sync(&fm->off_work);	/* both take fm->lock */
++	cancel_work_sync(&fm->start_work);
++	mutex_lock(&fm->lock);
++	if (fm->chan_open)
++		fm_power_off(fm, fm->to.remove);
++	/* injected frames run without the receiver: rx before what it queues */
++	cancel_work_sync(&fm->rx_work);
++	cancel_delayed_work_sync(&fm->fault_work);
++	wakeup_source_unregister(fm->ws);
++	fm->ws = NULL;
++	video_unregister_device(&fm->vdev);
++	v4l2_device_disconnect(&fm->v4l2_dev);
++	mutex_unlock(&fm->lock);
++	cancel_work_sync(&fm->rds_work);
++
++	v4l2_device_put(&fm->v4l2_dev);
++}
++
++int fm_pm_suspend(struct device *dev)
++{
++	struct wcnss_fm *fm = dev_get_drvdata(dev);
++
++	return fm ? fm_suspend_prepare(fm) : 0;
++}
++
++#if IS_ENABLED(CONFIG_RADIO_WCNSS_FM_KUNIT_TEST)
++#include "radio-wcnss-fm-test.c"
++#endif
++
++MODULE_DESCRIPTION("Qualcomm WCNSS FM receiver (local test)");
++MODULE_LICENSE("GPL");
+diff --git a/drivers/media/radio/wcnss-fm-rpmsg.c b/drivers/media/radio/wcnss-fm-rpmsg.c
+new file mode 100644
+index 000000000000..f650bb667dd8
+--- /dev/null
++++ b/drivers/media/radio/wcnss-fm-rpmsg.c
+@@ -0,0 +1,95 @@
++// SPDX-License-Identifier: GPL-2.0-only
++#include <linux/rpmsg.h>
++#include "wcnss-fm.h"
++
++struct fm_smd {
++	struct rpmsg_device *rpdev;
++	struct rpmsg_endpoint *ept;
++};
++
++/* --- rpmsg (SMD) backend ---------------------------------------------- */
++
++static int fm_rpmsg_cb(struct rpmsg_device *rpdev, void *data, int len,
++		       void *priv, u32 addr)
++{
++	fm_rx_frame(priv, data, len);
++	return 0;	/* always consume the packet */
++}
++
++static int fm_rpmsg_open(struct wcnss_fm *fm)
++{
++	struct fm_smd *smd = fm->tp_priv;
++	struct rpmsg_channel_info chinfo = {
++		.src = RPMSG_ADDR_ANY,
++		.dst = RPMSG_ADDR_ANY,
++	};
++
++	strscpy(chinfo.name, smd->rpdev->id.name, sizeof(chinfo.name));
++	smd->ept = rpmsg_create_ept(smd->rpdev, fm_rpmsg_cb, fm, chinfo);
++	return smd->ept ? 0 : -EBUSY;	/* NULL also when another user holds it */
++}
++
++static void fm_rpmsg_close(struct wcnss_fm *fm)
++{
++	struct fm_smd *smd = fm->tp_priv;
++
++	rpmsg_destroy_ept(smd->ept);
++	smd->ept = NULL;
++}
++
++static int fm_rpmsg_send(struct wcnss_fm *fm, const void *buf, size_t len)
++{
++	struct fm_smd *smd = fm->tp_priv;
++	int ret, retries = 10;
++
++	/*
++	 * SMD blocking sends can outlive the command timeout. Retry only
++	 * unsent frames on a full FIFO, and never wait during teardown.
++	 */
++	for (;;) {
++		ret = rpmsg_trysend(smd->ept, (void *)buf, len);
++		if (ret != -EAGAIN || READ_ONCE(fm->gone) || !retries--)
++			return ret;
++		usleep_range(1000, 2000);
++	}
++}
++
++static const struct fm_transport fm_rpmsg_transport = {
++	.open = fm_rpmsg_open,
++	.close = fm_rpmsg_close,
++	.send = fm_rpmsg_send,
++};
++
++static int fm_probe(struct rpmsg_device *rpdev)
++{
++	struct fm_smd *smd;
++
++	smd = devm_kzalloc(&rpdev->dev, sizeof(*smd), GFP_KERNEL);
++	if (!smd)
++		return -ENOMEM;
++	smd->rpdev = rpdev;
++	return fm_register(&rpdev->dev, &fm_rpmsg_transport, smd, &fm_wcn3660b);
++}
++
++static void fm_remove(struct rpmsg_device *rpdev)
++{
++	fm_unregister(&rpdev->dev);
++}
++
++static const struct rpmsg_device_id fm_id_table[] = {
++	{ .name = "APPS_FM" },
++	{ }
++};
++MODULE_DEVICE_TABLE(rpmsg, fm_id_table);
++
++static DEFINE_SIMPLE_DEV_PM_OPS(fm_pm_ops, fm_pm_suspend, NULL);
++
++static struct rpmsg_driver fm_driver = {
++	.drv.name = DRIVER_NAME,
++	.drv.pm = pm_sleep_ptr(&fm_pm_ops),
++	.id_table = fm_id_table,
++	.probe = fm_probe,
++	.remove = fm_remove,
++	/* no .callback: the channel is opened on the first use */
++};
++module_rpmsg_driver(fm_driver);
+diff --git a/drivers/media/radio/wcnss-fm-v4l2.h b/drivers/media/radio/wcnss-fm-v4l2.h
+new file mode 100644
+index 000000000000..f924e77f0251
+--- /dev/null
++++ b/drivers/media/radio/wcnss-fm-v4l2.h
+@@ -0,0 +1,325 @@
++/* SPDX-License-Identifier: GPL-2.0-only */
++static int fm_s_ctrl(struct v4l2_ctrl *ctrl)
++{
++	struct wcnss_fm *fm = container_of(ctrl->handler, struct wcnss_fm, hdl);
++
++	switch (ctrl->id) {
++	case V4L2_CID_AUDIO_MUTE:
++		/* applied at the next power on if the receiver is off */
++		if (!fm->chan_open)
++			return 0;
++		return fm_set_mute(fm, ctrl->val);
++	case V4L2_CID_RDS_RECEPTION:
++		/* applied at the next power on if the receiver is off */
++		if (!fm->chan_open)
++			return 0;
++		fm_rds_reset(fm);
++		schedule_work(&fm->rds_work);
++		return fm_rds_set(fm, ctrl->val, fm->to.cmd);
++	case V4L2_CID_TUNE_DEEMPHASIS: {
++		/* applied at the next power on if the receiver is off */
++		int ret = fm->chan_open ? fm_set_recv_conf(fm, ctrl->val) : 0;
++
++		if (!ret)
++			fm->deemph = ctrl->val;
++		return ret;
++	}
++	default:
++		return -EINVAL;
++	}
++}
++
++static const struct v4l2_ctrl_ops fm_ctrl_ops = {
++	.s_ctrl = fm_s_ctrl,
++};
++
++static int fm_querycap(struct file *file, void *priv,
++		       struct v4l2_capability *cap)
++{
++	strscpy(cap->driver, DRIVER_NAME, sizeof(cap->driver));
++	strscpy(cap->card, "Qualcomm WCNSS FM receiver", sizeof(cap->card));
++	/* the core fills bus_info for platform and PCI parents only */
++	snprintf(cap->bus_info, sizeof(cap->bus_info), "platform:%s",
++		 DRIVER_NAME);
++	return 0;
++}
++
++/* RSSI in dBm to the V4L2 signal: linear from -120 dBm (0) to -40 dBm (65535) */
++static u16 fm_signal(int rssi)
++{
++	rssi = clamp(rssi, FM_RSSI_MIN, FM_RSSI_MAX);
++	return (rssi - FM_RSSI_MIN) * 65535 / (FM_RSSI_MAX - FM_RSSI_MIN);
++}
++
++static int fm_g_tuner(struct file *file, void *priv, struct v4l2_tuner *t)
++{
++	struct wcnss_fm *fm = video_drvdata(file);
++	int rssi;
++	bool stereo, rds;
++	int ret;
++
++	if (t->index != 0)
++		return -EINVAL;
++
++	/* receiver off: the last known values, signal 0 */
++	ret = fm->chan_open ? fm_read_station(fm) : 0;
++	if (ret)
++		return ret;
++
++	spin_lock_irq(&fm->rx_lock);
++	rssi = fm->rssi;
++	stereo = fm->chan_open && fm->stereo;
++	/* event 0x02 or station params */
++	rds = fm->chan_open && (fm->rds_sync || fm->rds);
++	spin_unlock_irq(&fm->rx_lock);
++
++	strscpy(t->name, "FM", sizeof(t->name));
++	t->type = V4L2_TUNER_RADIO;
++	t->capability = fm->band.capability;
++	t->rangelow = fm->band.rangelow;
++	t->rangehigh = fm->band.rangehigh;
++	t->rxsubchans = stereo ? V4L2_TUNER_SUB_STEREO : V4L2_TUNER_SUB_MONO;
++	if (rds)
++		t->rxsubchans |= V4L2_TUNER_SUB_RDS;
++	t->audmode = fm->audmode;
++	t->signal = fm->chan_open ? fm_signal(rssi) : 0;
++	t->afc = 0;
++	return 0;
++}
++
++static int fm_s_tuner(struct file *file, void *priv, const struct v4l2_tuner *t)
++{
++	struct wcnss_fm *fm = video_drvdata(file);
++	u32 audmode;
++	int ret;
++
++	if (t->index != 0)
++		return -EINVAL;
++
++	audmode = t->audmode == V4L2_TUNER_MODE_MONO ?
++		  V4L2_TUNER_MODE_MONO : V4L2_TUNER_MODE_STEREO;
++	if (audmode == fm->audmode)
++		return 0;
++	if (!fm->chan_open) {		/* applied at the next power on */
++		fm->audmode = audmode;
++		return 0;
++	}
++
++	ret = fm_set_stereo(fm, audmode == V4L2_TUNER_MODE_MONO);
++	if (ret)
++		return ret;
++	fm->audmode = audmode;
++	return 0;
++}
++
++static int fm_g_frequency(struct file *file, void *priv,
++			  struct v4l2_frequency *f)
++{
++	struct wcnss_fm *fm = video_drvdata(file);
++
++	if (f->tuner != 0)
++		return -EINVAL;
++
++	f->type = V4L2_TUNER_RADIO;
++	f->frequency = fm_freq(fm) * FREQ_MUL;
++	return 0;
++}
++
++static int fm_s_frequency(struct file *file, void *priv,
++			  const struct v4l2_frequency *f)
++{
++	struct wcnss_fm *fm = video_drvdata(file);
++	u32 freq;
++	int ret;
++
++	if (f->tuner != 0 || f->type != V4L2_TUNER_RADIO)
++		return -EINVAL;
++
++	/* fm_tune clamps to the band and rounds to the 200 kHz grid */
++	freq = clamp(f->frequency, fm->band.rangelow, fm->band.rangehigh);
++	ret = fm_use(fm, fm_fh(file));
++	return ret ?: fm_tune(fm, DIV_ROUND_CLOSEST(freq, FREQ_MUL));
++}
++
++static int fm_s_hw_freq_seek(struct file *file, void *priv,
++			     const struct v4l2_hw_freq_seek *s)
++{
++	struct wcnss_fm *fm = video_drvdata(file);
++	int ret;
++
++	if (s->tuner != 0 || s->type != V4L2_TUNER_RADIO)
++		return -EINVAL;
++	/* the firmware search always wraps at the band edges */
++	if (!s->wrap_around)
++		return -EINVAL;
++	if ((s->rangelow || s->rangehigh) &&
++	    (s->rangelow != fm->band.rangelow ||
++	     s->rangehigh != fm->band.rangehigh))
++		return -EINVAL;
++	if (file->f_flags & O_NONBLOCK)
++		return -EWOULDBLOCK;
++
++	ret = fm_use(fm, fm_fh(file));
++	return ret ?: fm_seek(fm, s->seek_upward);
++}
++
++static int fm_enum_freq_bands(struct file *file, void *priv,
++			      struct v4l2_frequency_band *band)
++{
++	struct wcnss_fm *fm = video_drvdata(file);
++
++	if (band->tuner != 0 || band->index != 0)
++		return -EINVAL;
++
++	*band = fm->band;
++	return 0;
++}
++
++/* RDS log and counters, then the controls */
++static int fm_log_status(struct file *file, void *priv)
++{
++	struct wcnss_fm *fm = video_drvdata(file);
++	unsigned int groups[3], bad, err, status, over, len;
++	char pi_s[8] = "none", raw_s[8] = "none";
++	int pi, raw_pi;
++	bool sync;
++
++	spin_lock_irq(&fm->rx_lock);
++	memcpy(groups, fm->rds_groups, sizeof(groups));
++	bad = fm->rds_bad_events;
++	err = fm->rds_err_blocks;
++	status = fm->rds_last_status;
++	over = fm->rds_overruns;
++	len = kfifo_len(&fm->rds_fifo);
++	pi = fm->rds_pi;
++	raw_pi = fm->rds_raw_pi;
++	sync = fm->rds_sync;
++	spin_unlock_irq(&fm->rx_lock);
++
++	if (pi >= 0)
++		snprintf(pi_s, sizeof(pi_s), "%04x", pi);
++	if (raw_pi >= 0)
++		snprintf(raw_s, sizeof(raw_s), "%04x", raw_pi);
++	v4l2_info(&fm->v4l2_dev, "RDS %s, sync %d, PI %s (event), %s (raw)\n",
++		  fm->rds_on ? "on" : "off", sync, pi_s, raw_s);
++	v4l2_info(&fm->v4l2_dev,
++		  "RDS groups uapi %u driver %u, bad events %u, error blocks %u (last status %#04x), overruns %u, queued blocks %u\n",
++		  groups[FM_RDS_LAYOUT_UAPI], groups[FM_RDS_LAYOUT_DRIVER],
++		  bad, err, status, over, len);
++	return v4l2_ctrl_log_status(file, priv);
++}
++
++/* RDS blocks, 3 bytes each (struct v4l2_rds_data), whole blocks only. */
++static ssize_t fm_read(struct file *file, char __user *buf, size_t count,
++		       loff_t *ppos)
++{
++	struct wcnss_fm *fm = video_drvdata(file);
++	struct v4l2_rds_data blk[FM_RDS_READ_BLOCKS];
++	unsigned int n;
++	int ret;
++
++	count = min_t(size_t, count / sizeof(blk[0]), ARRAY_SIZE(blk));
++	if (!count)
++		return 0;
++
++	if (mutex_lock_interruptible(&fm->lock))
++		return -ERESTARTSYS;
++	fm_fh(file)->start_err = 0;
++	ret = fm_rds_want(fm, fm_fh(file));
++	mutex_unlock(&fm->lock);
++	if (ret)
++		return ret;
++
++	for (;;) {
++		spin_lock_irq(&fm->rx_lock);
++		n = kfifo_out(&fm->rds_fifo, blk, count);
++		spin_unlock_irq(&fm->rx_lock);
++		if (n)
++			break;
++		if (READ_ONCE(fm->gone))
++			return -ENODEV;
++		if (file->f_flags & O_NONBLOCK)
++			return -EWOULDBLOCK;
++		ret = wait_event_interruptible(fm->rds_wait,
++					       fm_rds_avail(fm) ||
++					       READ_ONCE(fm->gone));
++		if (ret)
++			return ret;
++	}
++
++	if (copy_to_user(buf, blk, n * sizeof(blk[0])))
++		return -EFAULT;
++	return n * sizeof(blk[0]);
++}
++
++static __poll_t fm_poll(struct file *file, struct poll_table_struct *pts)
++{
++	struct wcnss_fm *fm = video_drvdata(file);
++	__poll_t req = poll_requested_events(pts);
++	__poll_t res = v4l2_ctrl_poll(file, pts);
++
++	if (req & (EPOLLIN | EPOLLRDNORM)) {
++		poll_wait(file, &fm->rds_wait, pts);
++		res |= fm_rds_poll(fm, fm_fh(file));
++	}
++	if (READ_ONCE(fm->gone))
++		res |= EPOLLHUP | EPOLLERR;
++	return res;
++}
++
++/* Opening sends nothing: see fm_use(). */
++static int fm_open(struct file *file)
++{
++	struct wcnss_fm *fm = video_drvdata(file);
++	struct fm_fh *h;
++
++	if (READ_ONCE(fm->gone))
++		return -ENODEV;
++	h = kzalloc_obj(*h);
++	if (!h)
++		return -ENOMEM;
++	v4l2_fh_init(&h->fh, video_devdata(file));
++	v4l2_fh_add(&h->fh, file);
++	mutex_lock(&fm->lock);
++	list_add(&h->node, &fm->fhs);
++	mutex_unlock(&fm->lock);
++	return 0;
++}
++
++static int fm_release(struct file *file)
++{
++	struct wcnss_fm *fm = video_drvdata(file);
++	struct fm_fh *h = fm_fh(file);
++
++	mutex_lock(&fm->lock);
++	list_del(&h->node);		/* start_work no longer sees it */
++	fm_unuse(fm, h);
++	mutex_unlock(&fm->lock);
++
++	v4l2_fh_del(&h->fh, file);
++	v4l2_fh_exit(&h->fh);
++	kfree(h);
++	return 0;
++}
++
++static const struct v4l2_file_operations fm_fops = {
++	.owner = THIS_MODULE,
++	.open = fm_open,
++	.release = fm_release,
++	.read = fm_read,
++	.poll = fm_poll,
++	.unlocked_ioctl = video_ioctl2,
++};
++
++static const struct v4l2_ioctl_ops fm_ioctl_ops = {
++	.vidioc_querycap = fm_querycap,
++	.vidioc_g_tuner = fm_g_tuner,
++	.vidioc_s_tuner = fm_s_tuner,
++	.vidioc_g_frequency = fm_g_frequency,
++	.vidioc_s_frequency = fm_s_frequency,
++	.vidioc_s_hw_freq_seek = fm_s_hw_freq_seek,
++	.vidioc_enum_freq_bands = fm_enum_freq_bands,
++	.vidioc_log_status = fm_log_status,
++	.vidioc_subscribe_event = v4l2_ctrl_subscribe_event,
++	.vidioc_unsubscribe_event = v4l2_event_unsubscribe,
++};
+diff --git a/drivers/media/radio/wcnss-fm.h b/drivers/media/radio/wcnss-fm.h
+new file mode 100644
+index 000000000000..64211c74a6a2
+--- /dev/null
++++ b/drivers/media/radio/wcnss-fm.h
+@@ -0,0 +1,305 @@
++/* SPDX-License-Identifier: GPL-2.0-only */
++#ifndef WCNSS_FM_H
++#define WCNSS_FM_H
++
++#include <linux/completion.h>
++#include <linux/ctype.h>
++#include <linux/hex.h>
++#include <linux/debugfs.h>
++#include <linux/delay.h>
++#include <linux/errno.h>
++#include <linux/jiffies.h>
++#include <linux/kfifo.h>
++#include <linux/math.h>
++#include <linux/minmax.h>
++#include <linux/mod_devicetable.h>
++#include <linux/module.h>
++#include <linux/mutex.h>
++#include <linux/device.h>
++#include <linux/pm.h>
++#include <linux/poll.h>
++#include <linux/seq_file.h>
++#include <linux/slab.h>
++#include <linux/spinlock.h>
++#include <linux/string.h>
++#include <linux/uaccess.h>
++#include <linux/unaligned.h>
++#include <linux/wait.h>
++#include <linux/workqueue.h>
++#include <media/v4l2-ctrls.h>
++#include <media/v4l2-dev.h>
++#include <media/v4l2-device.h>
++#include <media/v4l2-event.h>
++#include <media/v4l2-fh.h>
++#include <media/v4l2-ioctl.h>
++
++#define DRIVER_NAME		"radio-wcnss-fm"
++
++struct fm_profile {
++	u32 low, high, step;
++	u32 settle_ms, delay_ms, gap_ms;
++	u8 spacing, standard, emphasis;
++};
++
++extern const struct fm_profile fm_wcn3660b;
++
++/* Commands: opcode = (OGF << 10) | OCF; 0x4cxx receive, 0x54xx common */
++#define FM_ENABLE_RECV		0x4c01
++#define FM_DISABLE_RECV		0x4c02
++#define FM_GET_RECV_CONF	0x4c03
++#define FM_SET_RECV_CONF	0x4c04
++#define FM_SET_MUTE_MODE	0x4c05
++#define FM_SET_STEREO_MODE	0x4c06
++#define FM_GET_STATION_PARAM	0x4c0a
++#define FM_SEARCH_STATIONS	0x4c0e
++#define FM_CANCEL_SEARCH	0x4c11
++#define FM_RDS_GRP		0x4c12
++#define FM_RDS_GRP_PROCESS	0x4c13
++#define FM_SET_EVENT_MASK	0x4c16
++#define FM_TUNE_STATION		0x5401
++
++/* Events */
++#define FM_EV_TUNE_STATUS	0x01
++#define FM_EV_RDS_LOCK		0x02
++#define FM_EV_STEREO		0x03
++#define FM_EV_SERVICE		0x04
++#define FM_EV_RDS_RAW		0x08
++#define FM_EV_RDS_PS		0x09
++#define FM_EV_RDS_RT		0x0a
++#define FM_EV_CMD_COMPLETE	0x0f
++#define FM_EV_CMD_STATUS	0x10
++#define FM_EV_SEARCH_DONE	0x12
++
++/* 0x01 sub_event (first payload byte), as seen in the river logs */
++#define FM_TUNE_SUB_TUNE	0x00
++#define FM_TUNE_SUB_SEEK	0x02
++
++/* Station parameters (GET_STATION_PARAM return params, 0x01 payload + 1) */
++#define FM_STATION_LEN		11
++#define FM_ST_FREQ		0	/* LE32, kHz */
++#define FM_ST_SERVICE		4
++#define FM_ST_RSSI		5	/* s8, dBm (assumed) */
++#define FM_ST_STEREO		6
++#define FM_ST_RDS		7
++#define FM_ST_MUTE		8
++#define FM_ST_SINR		9
++
++#define FM_SEEK_DWELL		7	/* as river-fm.py; 0..15 */
++
++/*
++ * 0x4c12 params, struct hci_fm_rds_grp_req in the downstream uapi
++ * radio-iris.h: group mask LE32, buffer size LE32, change filter u8. Mask
++ * bit 2n is group nA, bit 2n + 1 group nB (radio-iris.c, comment in
++ * hci_ev_raw_rds_group_data). Buffer size 1 and filter 0 are what downstream
++ * always sends.
++ */
++#define FM_RDS_GRP_LEN		9
++#define FM_RDS_GRP_A(n)		BIT(2 * (n))
++#define FM_RDS_GRP_B(n)		BIT(2 * (n) + 1)
++#define FM_RDS_GROUPS		(FM_RDS_GRP_A(0) | FM_RDS_GRP_B(0) | \
++				 FM_RDS_GRP_A(2) | FM_RDS_GRP_B(2))
++#define FM_RDS_BUF_SIZE		1
++/* 0x4c13 param: LE32 bitmask (FM_RX_RDS_GRP_RT_EBL, _PS_EBL; AF jump bit 4) */
++#define FM_RDS_PROC_RT		BIT(0)
++#define FM_RDS_PROC_PS		BIT(1)
++#define FM_RDS_PROC_AF_JUMP	BIT(4)	/* never sent */
++#define FM_RDS_OFF_TIMEOUT	msecs_to_jiffies(1000)
++
++/*
++ * Event 0x09, firmware-decoded PS: struct hci_ev_prg_service (downstream
++ * uapi radio-iris.h), read by hci_ev_program_service (radio-iris.c):
++ * PI 2 bytes, PTY, TP, TA, M/S, DI, ps_num, then ps_num names of 8 bytes.
++ * Event 0x0a, decoded RT: struct hci_ev_radio_text, read by hci_ev_radio_text:
++ * PI 2 bytes, PTY, TP, A/B flag, then up to 64 characters ended by 0x0d.
++ * The PI byte order disagrees downstream: the uapi struct says __le16, the
++ * driver reads byte 0 as the high byte (RDS_PID_HIGHER 0). The driver is
++ * followed here; PI is only logged.
++ */
++#define FM_RDS_PI		0
++#define FM_RDS_PTY		2
++#define FM_PS_NUM		7
++#define FM_PS_NAME		8
++#define FM_PS_LEN		8
++#define FM_RT_TEXT		5
++#define FM_RT_LEN		64
++#define FM_RT_END		0x0d
++
++#define FM_RDS_MAX_GROUPS	21	/* MAX_RAW_RDS_GRPS downstream */
++#define FM_RDS_FIFO_BLOCKS	512	/* 128 groups; a power of two */
++#define FM_RDS_READ_BLOCKS	64	/* per read() call */
++#define FM_EVENT_MASK		0x07	/* signal, RDS sync, audio control */
++
++#define FM_RSSI_MIN		-120
++#define FM_RSSI_MAX		-40
++
++#define FM_CMD_TIMEOUT		msecs_to_jiffies(10000)
++#define FM_REMOVE_TIMEOUT	msecs_to_jiffies(1000)
++#define FM_TUNE_TIMEOUT		msecs_to_jiffies(2000)
++#define FM_SEEK_TIMEOUT		msecs_to_jiffies(20000)
++#define FM_CANCEL_TIMEOUT	msecs_to_jiffies(2000)
++#define FM_SEEK_TUNE_TIMEOUT	msecs_to_jiffies(1000)
++
++#define FM_MAX_PARAMS		12
++#define FM_FRAME_MAX		260	/* event, plen and up to 255 bytes */
++#define FM_RX_SLOTS		16
++
++#define FREQ_MUL		16	/* V4L2_TUNER_CAP_LOW: 62.5 Hz units */
++
++struct fm_frame {
++	unsigned int len;
++	u8 data[FM_FRAME_MAX];
++};
++
++struct wcnss_fm;
++
++/*
++ * How the protocol core reaches the FM firmware. open() makes the channel
++ * deliver frames to fm_rx_frame() (any context), close() stops that and returns
++ * only once no callback runs; send() writes one command frame. The rpmsg/SMD
++ * backend is below; the KUnit tests have a scripted fake.
++ */
++struct fm_transport {
++	int (*open)(struct wcnss_fm *fm);
++	void (*close)(struct wcnss_fm *fm);
++	int (*send)(struct wcnss_fm *fm, const void *buf, size_t len);
++};
++
++struct wcnss_fm {
++	const struct fm_profile *profile;
++	struct v4l2_frequency_band band;
++	struct device *dev;		/* for messages */
++	const struct fm_transport *tp;
++	void *tp_priv;			/* the backend's */
++	struct rpmsg_device *rpdev;	/* rpmsg backend; not used after remove */
++	struct v4l2_device v4l2_dev;
++	struct video_device vdev;
++	struct v4l2_ctrl_handler hdl;
++	struct v4l2_ctrl *mute;
++	struct v4l2_ctrl *rds_reception;
++	struct v4l2_ctrl *rds_pty;
++	struct v4l2_ctrl *rds_ps;
++	struct v4l2_ctrl *rds_rt;
++
++	struct mutex lock;		/* vdev lock; open, release, remove */
++	unsigned int users;		/* file handles using the receiver */
++	bool gone;			/* removed; set before taking lock */
++	u32 audmode;
++	bool rds_on;			/* RDS commands sent since power on */
++	u32 deemph;			/* V4L2_DEEMPHASIS_50_uS or _75_uS */
++	bool muted;			/* last mute the firmware accepted */
++	struct v4l2_ctrl *deemph_ctrl;
++	struct wakeup_source *ws;	/* held while the receiver is on */
++
++	struct mutex cmd_lock;		/* one command in flight; guards chan_open */
++	bool chan_open;			/* transport open (receiver powered) */
++	unsigned int settle_ms;		/* after ENABLE_RECV */
++	unsigned int off_delay_ms;	/* power off this long after the last user */
++	unsigned int min_off_ms;	/* least time from DISABLE to the next ENABLE */
++	unsigned long off_at;		/* jiffies at the last power off */
++	bool off_seen;
++	struct delayed_work off_work;	/* the delayed power off */
++	struct list_head fhs;		/* open handles, under lock */
++	struct work_struct start_work;	/* starts RDS for polling handles */
++	struct {			/* jiffies; defaults FM_*_TIMEOUT */
++		unsigned long cmd, tune, seek, cancel, seek_tune, remove;
++	} to;
++
++	struct work_struct rx_work;
++	struct fm_frame work_frame;	/* rx_work only */
++	struct work_struct rds_work;	/* pushes the RDS cache to controls */
++	wait_queue_head_t rds_wait;	/* read() and poll() */
++
++	spinlock_t rx_lock;		/* everything below */
++	struct fm_frame rx[FM_RX_SLOTS];
++	unsigned int rx_head;
++	unsigned int rx_count;
++	unsigned int rx_dropped;
++	unsigned int rx_shed;		/* RDS frames dropped for a reply */
++	unsigned int rx_frames;		/* since probe, for the test hooks */
++	/* test hooks (CONFIG_RADIO_WCNSS_FM_TEST_HOOKS): replies to this opcode */
++	u16 fault_drop_op;		/* ... are dropped */
++	u16 fault_delay_op;		/* ... are handled fault_delay_ms later */
++	u32 fault_delay_ms;
++	unsigned int fault_hits;
++	bool fault_busy;		/* a delayed reply is pending */
++	struct delayed_work fault_work;
++	struct fm_frame fault_frame;
++	struct dentry *dbg;
++	enum { FM_OP_IDLE, FM_OP_TUNING, FM_OP_SEEKING } op;
++
++	bool pend_active;		/* slot reserved until the reply */
++	u16 pend_opcode;
++	int pend_status;		/* firmware status, -1 if none */
++	unsigned int reply_len;
++	u8 reply[FM_FRAME_MAX];
++	/*
++	 * Opcodes whose reply has not come (under cmd_lock). Such a reply may
++	 * still arrive and would match a new command of the same opcode. The
++	 * firmware answers in order, so any answered command clears the list.
++	 */
++	u16 lost[16];			/* more than the opcodes allowed */
++	unsigned int nlost;
++	unsigned long lost_at;		/* jiffies of the last loss */
++	/*
++	 * A command counts as answered only when a reply carries its own
++	 * sequence number: a wake-up meant for an earlier command (a reply
++	 * claimed as it timed out) cannot complete the next one.
++	 */
++	wait_queue_head_t cmd_wq;
++	u32 pend_seq;			/* the command waiting (rx_lock) */
++	u32 ans_seq;			/* the last one answered (rx_lock) */
++	u32 cmd_seq;			/* the last one sent (cmd_lock) */
++	struct completion tune_done;	/* 0x01, sub_event 0: after a tune */
++	struct completion seek_done;	/* 0x12 */
++	struct completion seek_tuned;	/* 0x01, sub_event 2: after a seek */
++
++	u32 freq_khz;
++	s8 rssi;
++	bool stereo;
++	bool rds;
++	bool service;
++
++	/* RDS; cleared on power on, tune, seek and power off */
++	DECLARE_KFIFO(rds_fifo, struct v4l2_rds_data, FM_RDS_FIFO_BLOCKS);
++	bool rds_hold;			/* drop RDS until the next tune status */
++	u8 rds_hold_sub;		/* ... with this sub_event */
++	u32 rds_hold_khz;		/* ... on this frequency, 0 for any */
++	bool rds_rx;			/* RDS asked of the firmware; else drop */
++	bool rds_sync;			/* event 0x02 */
++	bool rds_dirty;			/* cache not yet in the controls */
++	u8 rds_pty_val;
++	char rds_ps_text[FM_PS_LEN + 1];
++	char rds_rt_text[FM_RT_LEN + 1];
++	int rds_pi;			/* from 0x09/0x0a, -1 if none */
++	int rds_raw_pi;			/* from block A of a raw group, or -1 */
++	/* counters since power on, shown by VIDIOC_LOG_STATUS */
++	unsigned int rds_groups[3];	/* per enum fm_rds_layout */
++	unsigned int rds_bad_events;	/* 0x08 of neither layout */
++	unsigned int rds_err_blocks;	/* blocks with a nonzero status */
++	unsigned int rds_last_status;
++	unsigned int rds_overruns;	/* groups dropped from a full fifo */
++};
++
++/* An open file; "active" once it used the receiver (tune, seek, RDS read). */
++struct fm_fh {
++	struct v4l2_fh fh;
++	struct list_head node;	/* in fm->fhs, under fm->lock */
++	bool active;
++	bool poll_wants;	/* poll() asked start_work to start RDS */
++	int start_err;		/* that start failed; read() tries again */
++};
++
++/* Raw group layouts of event 0x08, see fm_rds_layout() */
++enum fm_rds_layout {
++	FM_RDS_LAYOUT_NONE,
++	FM_RDS_LAYOUT_UAPI,
++	FM_RDS_LAYOUT_DRIVER,
++};
++
++void fm_rx_frame(struct wcnss_fm *fm, const void *data, int len);
++int fm_register(struct device *dev, const struct fm_transport *tp, void *priv,
++		const struct fm_profile *profile);
++void fm_unregister(struct device *dev);
++int fm_pm_suspend(struct device *dev);
++
++#endif
+diff --git a/drivers/media/radio/wcnss-fm.kunitconfig b/drivers/media/radio/wcnss-fm.kunitconfig
+new file mode 100644
+index 000000000000..6b677d14ab5b
+--- /dev/null
++++ b/drivers/media/radio/wcnss-fm.kunitconfig
+@@ -0,0 +1,20 @@
++CONFIG_KUNIT=y
++CONFIG_COMPILE_TEST=y
++CONFIG_PCI=y
++CONFIG_VIRTIO_MENU=y
++CONFIG_RPMSG_VIRTIO=y
++CONFIG_MEDIA_SUPPORT=y
++CONFIG_MEDIA_SUPPORT_FILTER=y
++CONFIG_MEDIA_RADIO_SUPPORT=y
++CONFIG_VIDEO_DEV=y
++CONFIG_RADIO_ADAPTERS=y
++CONFIG_RADIO_WCNSS_FM=y
++CONFIG_RADIO_WCNSS_FM_KUNIT_TEST=y
++CONFIG_KASAN=y
++CONFIG_KASAN_GENERIC=y
++CONFIG_PROVE_LOCKING=y
++CONFIG_DEBUG_ATOMIC_SLEEP=y
++CONFIG_UBSAN=y
++CONFIG_DEBUG_KERNEL=y
++CONFIG_DEBUG_FS=y
++CONFIG_RADIO_WCNSS_FM_TEST_HOOKS=y

@@ -1,5 +1,9 @@
 # Moto G7 (river): feature roadmap to "most of a working phone"
 
+## Radio progress
+
+[FM tools and routing](guides/fm-radio.md) now use Linux V4L2. The new receiver has passed local compile checks. See the [desk test draft](../devices/river/approvals/riverX03.md) for outstanding phone checks.
+
 ## Context
 
 After 2026-12-10 the G7 runs Nura v26.12 with Wi-Fi, LTE data, SMS, calls without sound and

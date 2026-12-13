@@ -1,0 +1,123 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+"""Deterministic UAPI and process tests. No radio devices or sound server."""
+import contextlib
+import errno
+import io
+from pathlib import Path
+import runpy
+import shutil
+import subprocess
+import tempfile
+import unittest
+from unittest.mock import Mock, patch
+
+fm = runpy.run_path(str(Path(__file__).resolve().parents[2] / 'scripts/fm-radio'))
+ns = fm['main'].__globals__
+
+
+class Receiver(unittest.TestCase):
+    def setUp(self):
+        self.cap = [0] * 26
+        self.cap[21:23] = [0x80000000, 0x50500]
+        self.tuner = [0] * 21
+        self.tuner[9:13] = [1, 0x109, 1400000, 1726400]
+        self.calls = []
+        self.patch = patch.dict(ns, call=self.call)
+        self.patch.start()
+        self.addCleanup(self.patch.stop)
+
+    def call(self, fd, op, *fields):
+        self.calls.append((op, fields))
+        if op == fm['BAND']:
+            if fields[-1]:
+                raise OSError(errno.EINVAL, 'end')
+            return [0, 1, 0, 1, 1400000, 1726400, 4]
+        return {0: self.cap, 29: self.tuner, 27: [0, 1], 56: [0, 1, 1716800]}.get(op)
+
+    def radio(self):
+        return fm['Radio'](17)
+
+    def test_units(self):
+        for flags, num in [(1, 1716800), (4096, 107300000), (0, 1717)]:
+            self.tuner[10:13] = [flags, 1, 200000000]
+            self.radio().tune('107.3')
+            self.assertEqual(self.calls[-1], (57, (0, 1, num)))
+
+    def test_bounds(self):
+        self.tuner[10] |= 0x400
+        r = self.radio()
+        for val in ['87.4', '108', 'NaN', 'Infinity']:
+            with self.assertRaises(ValueError):
+                r.tune(val)
+        self.assertFalse(any(n == 57 for n, _ in self.calls))
+
+    def test_capabilities(self):
+        self.cap[22] = 0x50000
+        r = self.radio()
+        self.assertFalse(r.has_rds())
+        with self.assertRaises(ValueError):
+            r.seek('up')
+        self.cap[22] = 0
+        with self.assertRaises(ValueError):
+            self.radio()
+
+    def test_seek(self):
+        for flags, wrap in [(8, True), (4, False)]:
+            self.tuner[10] = flags
+            self.radio().seek('down')
+            self.assertEqual(self.calls[-1], (82, (0, 1, False, wrap)))
+
+    def test_rds(self):
+        poll = Mock()
+        poll.poll.side_effect = [[(17, 1)], []]
+        with patch('select.poll', return_value=poll), patch('os.set_blocking'), \
+                patch('os.read', return_value=bytes([52, 18, 68])), \
+                contextlib.redirect_stdout(io.StringIO()) as output:
+            self.radio().rds(1)
+        self.assertIn('block=4 data=1234 flags=44', output.getvalue())
+
+    def test_no_signal(self):
+        with patch('select.poll') as poll, patch('os.set_blocking'):
+            poll.return_value.poll.return_value = []
+            with self.assertRaises(TimeoutError):
+                self.radio().rds(1)
+
+    def test_restore_mute(self):
+        with self.assertRaises(OSError), fm['unmuted'](17):
+            raise OSError('disconnect')
+        self.assertEqual([args[-1] for op, args in self.calls if op == 28], [0, 1])
+
+    def test_routes(self):
+        for mode, player in [('alsa', 'aplay'), ('pulse', 'paplay')]:
+            cfg = dict(route=mode, capture='hw:1,0', playback='sink')
+            source, sink = fm['audio_commands'](cfg)
+            self.assertEqual((source[0], sink[0]), ('arecord', player))
+            self.assertIn('hw:1,0', source)
+            self.assertIn('sink', sink)
+
+    def test_partial_start(self):
+        source = Mock()
+        source.poll.return_value = None
+        with patch('subprocess.Popen', side_effect=[source, OSError('missing player')]):
+            with self.assertRaises(OSError):
+                fm['listen'](self.radio(), dict(route='alsa', capture='in', playback='out'), 1)
+        source.stdout.close.assert_called_once()
+        source.terminate.assert_called_once()
+        source.wait.assert_called_once()
+
+    @unittest.skipUnless(shutil.which('cc') and Path('/usr/include/linux/videodev2.h').exists(),
+                         'needs a C compiler and Linux headers')
+    def test_linux_abi(self):
+        names = 'QUERYCAP G_CTRL S_CTRL G_TUNER G_FREQUENCY S_FREQUENCY S_HW_FREQ_SEEK ENUM_FREQ_BANDS'
+        src = '#include <stdio.h>\n#include <linux/videodev2.h>\nint main(void){\n'
+        src += ''.join('printf("%lu ", (unsigned long)VIDIOC_' + n + ');\n' for n in names.split())
+        with tempfile.TemporaryDirectory() as tmp:
+            exe = tmp + '/abi'
+            subprocess.run(['cc', '-x', 'c', '-', '-o', exe], input=src+'}', text=True, check=True)
+            actual = list(map(int, subprocess.check_output([exe]).split()))
+        self.assertEqual(actual, [fm['request'](op) for op in fm['SIZES']])
+
+
+if __name__ == '__main__':
+    unittest.main()

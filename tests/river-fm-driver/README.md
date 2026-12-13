@@ -1,10 +1,19 @@
-# radio-wcnss-fm tests on the PC
+# Archived WCNSS KUnit tests
 
-The FM driver (branch `river-testX02` of `src/linux-msm8953`) carries a KUnit suite in
-`drivers/media/radio/radio-wcnss-fm-test.c`, run by `run-kunit.sh` under QEMU on x86_64 and
-arm64 with KASAN, lockdep and UBSAN.
+[The receiver patch](../../patches/fm/README.md) carries the adapted source and configuration.
+The X03 baseline logs reported 53 passes on each architecture, including an
+intentional warning from the refused-command test. Those results predate
+the split. The current suite has only been compiled. The historical runner
+can hide a failed build or read a stale log. Keep it archived and out of
+routine tests. Full firmware simulation is a separate future project whose
+budget will be decided before it starts.
 
-What it covers (37 cases):
+Run `tests/fm-radio/test_cli.py` for portable offline checks and `tests/run.sh`
+for the repository suite. No QEMU, attached receiver or audio server required.
+
+## Historical X02 coverage
+
+The 37 original cases covered the following.
 - frame parsing, RDS in both raw layouts, PS/RT text, and the fifo and receive ring;
 - the command whitelist (never-send list, AF-jump refusal);
 - a random-frame fuzz loop;

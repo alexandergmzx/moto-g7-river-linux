@@ -1,8 +1,12 @@
-# River: next session with Alexander (written 2026-12-12, after the overnight run)
+# River next session (2026-12-13)
 
 Short list for the next time Alexander is at the desk or answering in chat; the plan behind it
 is the [feature roadmap](../../docs/feature-roadmap.md), the full list the [worklist](worklist.md).
 Replace this file's contents each time.
+
+## FM follow-up
+
+Review [riverX03](approvals/riverX03.md) after building the RAM image. The receiver and audio objects compile. Hardware results end with [X02](logs/2026-12-12-riverX02-desk.txt).
 
 ## State of the phone
 

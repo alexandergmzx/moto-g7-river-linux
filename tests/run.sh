@@ -391,7 +391,7 @@ echo "$pass passed, $fail failed ($( [[ $use_pty == 1 ]] && echo "codename typed
 
 # --- the publishing guards (scripts/publish-guard.py, redact.sh, hooks) --------------------
 suites=0
-for t in "$here/publish-guard/test_guard.py" "$here/redact/test_redact.py" "$here/links.sh"; do
+for t in "$here/fm-radio/test_cli.py" "$here/publish-guard/test_guard.py" "$here/redact/test_redact.py" "$here/links.sh"; do
   [[ -x $t ]] || continue
   if "$t"; then :; else suites=$((suites + 1)); fi
 done
