@@ -61,8 +61,8 @@ station-name and RadioText events still feed the existing controls.
 
 Two stations corroborated the new word offsets through independent
 firmware events. The [capture log](../../devices/river/logs/2026-12-13-riverX05-long-rds.txt)
-contains frame and sample counts. The new parser still needs a hardware
-run before inclusion in a daily kernel.
+contains frame and sample counts. The [X06 hardware test](../../devices/river/logs/2026-12-13-riverX06-rds.txt)
+validated payload conversion on both stations and passed 48/48 compliance.
 
 ## Adding a receiver
 

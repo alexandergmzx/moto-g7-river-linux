@@ -1,6 +1,6 @@
 # River X06 silent indoor RDS decoder test
 
-Pending approval for the verified X06 image and module archive.
+Alexander approved the silent X06 test with “Yes” on 2026-12-13.
 This test uses USB and the wired earphones as an antenna. It compares
 the patched decoder against the original firmware bytes, then returns
 the phone to river29.
@@ -42,3 +42,9 @@ configuration change is the release name.
 The ordinary River USB power, stop and recovery conditions apply.
 The two-station baseline is in the [X05 log](../logs/2026-12-13-riverX05-long-rds.txt).
 The capture does not use playback, unplugging or a wireless restart.
+
+## Outcome
+
+Both stations passed the payload check. V4L2 compliance passed 48/48.
+See the [hardware log](../logs/2026-12-13-riverX06-rds.txt) for exact counts.
+Trailer error and correction bits remain unverified.
