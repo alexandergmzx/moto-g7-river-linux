@@ -24,3 +24,9 @@ until the raw firmware status bytes can be compared.
 Alexander reconnected USB after capture. Verified receiver off and
 zero users, stopped the watchdog and returned to river29. Zero failed
 services. Estimated voltage 4.009 V, temperature 25.7 C and USB present.
+
+The Linux output preserves the translated V4L2 flags, not each incoming
+status byte. The downstream UAPI declares the per-block status byte but
+supplies no definition of its bits. X05 already has a scoped dynamic debug
+frame trace. The indoor trace procedure collects that byte before V4L2
+translation without needing a new kernel.
