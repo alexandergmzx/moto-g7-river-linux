@@ -1,0 +1,28 @@
+River X05 silent indoor RDS follow-up, 2026-12-13.
+One RAM boot over USB with wired antenna. 120 seconds on 97.7 MHz
+and 60 seconds on 107.3 MHz. Only the receiver trace was enabled.
+The receiver powered down after each capture. Zero kernel frame drops,
+RDS overruns or malformed group events. Tracing disabled at completion.
+Returned to river29 with zero failed services, estimated 4.017 V and
+23.8 C, USB present.
+
+97.7 MHz: client read 3788 blocks, all marked erroneous by the current
+interleaved decoder. Kernel counted 981 groups. The retained trace
+contains 954 complete 12-byte groups. The dominant programme ID
+repeats in 866. All four station-name positions matched independent
+firmware programme-service events with the same raw ID bytes. One
+firmware RadioText event agreed with packed words at 13 offsets.
+
+107.3 MHz: client read 2132 blocks, 2128 flagged. Kernel counted 559
+groups and the retained trace includes 539 complete groups. The
+dominant programme ID repeats in 502. All four station-name positions
+match independent firmware events with that raw ID. One firmware
+RadioText event agrees with packed words at four offsets.
+
+Each group contains four little-endian 16-bit words followed by four
+metadata bytes. Of 1493 complete groups, the trailer low bits were
+always 1, 2, 3 or 4, and 5 in order. Third byte tag 4 occurred four
+times, all in groups with a version B header. Two additional version B
+headers carried tag 3. Use tag 4 to identify C-prime. Do not infer the
+error or correction meaning of the upper bits from this trace alone.
+The trace covers most but not all groups counted by the receiver.

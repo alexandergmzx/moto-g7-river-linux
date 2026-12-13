@@ -3,17 +3,21 @@
 """Report original WCNSS RDS status bytes from an X05 dynamic-debug trace."""
 from collections import Counter, defaultdict
 import re
+import struct
 import sys
 
 RX = re.compile(r'\bradio-wcnss-fm\b[^\n]*?: rx ([0-9a-f]{2}(?: [0-9a-f]{2})*)\s*$', re.I)
 
 
-def groups(lines, counters):
+def frames(lines):
     for line in lines:
         hit = RX.search(line)
-        if not hit:
-            continue
-        frame = bytes.fromhex(hit[1])
+        if hit:
+            yield bytes.fromhex(hit[1])
+
+
+def groups(lines, counters):
+    for frame in frames(lines):
         if len(frame) < 3 or frame[0] != 0x08:
             continue
         plen, declared = frame[1:3]
@@ -82,6 +86,63 @@ def compare_layouts(lines):
         yield label, count, len(rows), group_types, len(segments), name
 
 
+def firmware_ps(lines):
+    names = defaultdict(Counter)
+    for frame in frames(lines):
+        if len(frame) < 18 or frame[0] != 9 or frame[1] < 16 or not frame[9]:
+            continue
+        name = frame[10:18]
+        if name.strip() and all(32 <= letter <= 126 for letter in name):
+            names[frame[2:4].hex()][name.decode('ascii').rstrip()] += 1
+    return names
+
+
+def packed_evidence(lines):
+    rows = list(groups(lines, Counter()))
+    positions = [Counter(row[8 + i] & 7 for row in rows) for i in range(4)]
+    # Report station-name slot agreement even if the programme service is
+    # dynamic or the decoder has conflicting votes for a full station name.
+    match_counts = defaultdict(Counter)
+    independent = firmware_ps(lines)
+    for row in rows:
+        pi_bytes = row[:2].hex()
+        info = int.from_bytes(row[2:4], 'little')
+        if info >> 11 != 0 or pi_bytes not in independent:
+            continue
+        slot = info & 3
+        text = row[6:8][::-1]
+        for name in independent[pi_bytes]:
+            expected = name.ljust(8).encode('ascii')[slot * 2:slot * 2 + 2]
+            if text == expected:
+                match_counts[(pi_bytes, name)][slot] += 1
+    return positions, independent, match_counts
+
+
+def radiotext_evidence(lines):
+    events = defaultdict(Counter)
+    for frame in frames(lines):
+        if len(frame) < 8 or frame[0] != 10 or frame[1] < 6:
+            continue
+        text = frame[7:min(len(frame), frame[1] + 2, 71)].split(b'\r', 1)[0]
+        if text.strip():
+            events[(frame[2:4].hex(), frame[6] & 1)][text] += 1
+    matched = defaultdict(set)
+    for row in groups(lines, Counter()):
+        _, info, third, fourth = (int.from_bytes(row[i:i + 2], 'little')
+                                  for i in range(0, 8, 2))
+        kind, slot = info >> 11, info & 15
+        if kind not in (4, 5):
+            continue
+        key = row[:2].hex(), (info >> 4) & 1
+        data = struct.pack('>HH', third, fourth) if kind == 4 else struct.pack('>H', fourth)
+        offset = slot * len(data)
+        for text in events.get(key, {}):
+            prefix = text[offset:offset + len(data)]
+            if len(prefix) == len(data) and prefix.strip() and prefix == data:
+                matched[key, text].add(offset)
+    return events, matched
+
+
 def main():
     lines = list(sys.stdin)
     counters, statuses, pis = inspect(lines)
@@ -98,6 +159,20 @@ def main():
         print(f'{label}: leading PI {count}/{total}, types {dict(sorted(types.items()))}, printable PS segments {coverage}/4')
         if name:
             print(f'{label}: tentative station name {name!r}')
+    positions, independent, matches = packed_evidence(lines)
+    for block, values in zip('ABCD', positions):
+        print(f'Packed trailer {block}, low three bits {dict(sorted(values.items()))}')
+    for pi, names in sorted(independent.items()):
+        for name, count in names.most_common():
+            slots = matches.get((pi, name), {})
+            print(f'Firmware PS raw PI bytes {pi}, count {count}, '
+                  f'raw matching slots {dict(sorted(slots.items()))}: {name!r}')
+    events, matched = radiotext_evidence(lines)
+    for (pi, ab), texts in sorted(events.items()):
+        for value, count in texts.most_common():
+            offsets = matched.get(((pi, ab), value), set())
+            print(f'Firmware RT raw PI bytes {pi}, A/B {ab}, count {count}, '
+                  f'packed matching offsets {sorted(offsets)}')
     return 0 if counters['groups'] else 2
 
 

@@ -49,6 +49,21 @@ The same deadline bounds an unresponsive firmware. The [X05 unbind/rebind run](.
 passed disconnect, retune and V4L2 compliance with this patch. The earlier
 run did not capture whether its disable reached firmware.
 
+## River raw RDS framing
+
+Apply [the River RDS patch](receiver/0003-decode-river-packed-rds.patch)
+after the shutdown patch. It selects the packed format on Motorola River
+and retains the existing formats for other devices. A packed group has
+four little-endian words and four trailer bytes. A tag of 4 for the
+third block indicates C-prime. The decoder keeps packed raw blocks
+flagged as erroneous until integrity bits can be verified. Firmware
+station-name and RadioText events still feed the existing controls.
+
+Two stations corroborated the new word offsets through independent
+firmware events. The [capture log](../../devices/river/logs/2026-12-13-riverX05-long-rds.txt)
+contains frame and sample counts. The new parser still needs a hardware
+run before inclusion in a daily kernel.
+
 ## Adding a receiver
 
 The WCNSS core owns protocol state, command serialization, RDS and power.

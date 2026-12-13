@@ -45,6 +45,7 @@ integrity flags nor sustained RDS reception have been validated. The
 phone is back on river29.
 
 ## Proposed longer indoor capture
+Alexander approved both silent USB captures with “Yes” on 2026-12-13.
 
 Pending separate approval. Repeat the same verified X05 RAM boot, USB and
 dynamic-debug checks. Allow a bounded two-minute capture on 97.7 MHz and
@@ -55,3 +56,10 @@ PS or RadioText events and compare them with the payload assembled from
 each layout. Count repeated complete names, contradictory segments,
 sync and the trailing bytes by block position. Report absent or weak
 RDS on either station separately. Disable tracing and restore river29.
+
+## Longer capture outcome
+
+Both approved captures completed. The [two-station comparison](../logs/2026-12-13-riverX05-long-rds.txt)
+corroborates little-endian words with independent firmware PS and RadioText
+events. The trailing bytes carry positional tags, but block integrity
+bits still need independent verification. River is back on river29.
