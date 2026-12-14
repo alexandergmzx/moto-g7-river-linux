@@ -1,0 +1,133 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
+set -euo pipefail
+cd "$(dirname "$0")/.."
+case "${1:-}" in
+  screens|sound|terminal|main|front|depth) mode=$1 ;;
+  *) echo "Usage: $0 screens|sound|terminal|main|front|depth" >&2; exit 2 ;;
+esac
+umask 077
+scripts/river-battery-check.sh write
+mkdir -p captures/river
+output=$(mktemp -d captures/river/session.XXXXXX)
+ssh_args=(-T -o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=yes
+          -o UpdateHostKeys=no -o UserKnownHostsFile=devices/river/.known_hosts)
+if ! ssh "${ssh_args[@]}" user@172.16.42.1 sh -s -- "$mode" >"$output/capture.tar" 2>"$output/phone.log" <<'PHONE'
+set -eu
+case "$(uname -r)" in *-river29-*) ;; *) echo "Expected river29" >&2; exit 1 ;; esac
+export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
+export WAYLAND_DISPLAY=wayland-0
+scratch=$(mktemp -d /tmp/river-showcase.XXXXXX)
+restore_portrait=false
+display_orientation() {
+  display_service=org.gnome.Mutter.DisplayConfig
+  display_path=/org/gnome/Mutter/DisplayConfig
+  state=$(busctl --user call "$display_service" "$display_path" "$display_service" GetCurrentState)
+  set -- "$1" $state
+  busctl --user call "$display_service" "$display_path" "$display_service" ApplyMonitorsConfig \
+    'uua(iiduba(ssa{sv}))a{sv}' "$3" 2 1 0 0 2.0 "$1" true 1 DSI-1 1080x2270@60 0 0
+}
+cleanup() {
+  if [ "$restore_portrait" = true ]; then
+    display_orientation 0 || echo "Could not restore portrait orientation" >&2
+  fi
+  rm -rf -- "$scratch"
+}
+trap cleanup EXIT
+trap 'exit 1' HUP INT TERM
+cd "$scratch"
+
+screen() {
+  if [ "$(busctl --user call org.gnome.ScreenSaver /org/gnome/ScreenSaver org.gnome.ScreenSaver GetActive)" != 'b false' ]; then
+    echo "Wake and unlock River before taking a screenshot" >&2
+    exit 1
+  fi
+  busctl --user call org.gnome.Shell.Screenshot /org/gnome/Shell/Screenshot \
+    org.gnome.Shell.Screenshot Screenshot bbs false false "$scratch/$1.png" >/dev/null
+  test -s "$1.png"
+}
+
+terminal_screen() {
+    cat >hardware.sh <<'TERMINAL'
+printf 'Nura v26.12 on Moto G7\n'
+uname -r
+printf '\nCameras detected by libcamera\n'
+cam -l 2>/dev/null | awk '/^[[:space:]]*[0-9]+:/ {
+  if (/camera@36|ov12a10/) print "Rear main     OV12A10"
+  if (/s5k4h7/) print "Front         S5K4H7"
+  if (/s5k5e9/) print "Rear depth    S5K5E9"
+}'
+printf '\nSensor proxy\n'
+for prop in HasAccelerometer HasAmbientLight HasProximity; do
+  value=$(busctl get-property net.hadess.SensorProxy /net/hadess/SensorProxy net.hadess.SensorProxy "$prop")
+  printf '%s %s\n' "$prop" "${value#b }"
+done
+sleep 12
+TERMINAL
+    restore_portrait=true
+    display_orientation 1
+    sleep 1
+    kgx --title 'Moto G7 hardware' -- sh "$scratch/hardware.sh" </dev/null >/dev/null 2>&1 &
+    sleep 4
+    screen hardware
+    display_orientation 0
+    restore_portrait=false
+}
+
+case "$1" in
+  terminal)
+    terminal_screen
+    tar -cf - hardware.png
+    ;;
+  sound)
+    XDG_CURRENT_DESKTOP=GNOME gnome-control-center sound </dev/null >/dev/null 2>&1 &
+    sleep 4
+    screen sound
+    tar -cf - sound.png
+    ;;
+  screens)
+    [ "$(busctl --user get-property org.gnome.Shell /org/gnome/Shell org.gnome.Shell OverviewActive)" = 'b true' ] ||
+      { echo "Open the Phosh app grid before capture" >&2; exit 1; }
+    screen phosh
+    XDG_CURRENT_DESKTOP=GNOME gnome-control-center sound </dev/null >/dev/null 2>&1 &
+    sleep 3
+    screen sound
+    terminal_screen
+    tar -cf - phosh.png sound.png hardware.png
+    ;;
+  *)
+    case "$1" in
+      main) sensor='ov12a10|camera@36'; geometry='width=1272,height=720' ;;
+      front) sensor='s5k4h7'; geometry='width=3256,height=2448' ;;
+      depth) sensor='s5k5e9'; geometry='width=2584,height=1944' ;;
+    esac
+    timeout 15 cam -l > cameras.txt
+    index=$(awk -v sensor="$sensor" '$1 ~ /^[0-9]+:$/ && $0 ~ sensor {
+      sub(/:$/, "", $1); print $1
+    }' cameras.txt)
+    case "$index" in 1|2|3) ;; *) echo "Camera identification failed" >&2; exit 1 ;; esac
+    timeout 60 cam -c "$index" -s "$geometry,pixelformat=RGB888" -C60 -Fsample.ppm > camera.txt
+    test -s sample.ppm
+    tar -cf - sample.ppm camera.txt
+    ;;
+esac
+PHONE
+then
+  if grep -qx "Wake and unlock River before taking a screenshot" "$output/phone.log"; then
+    echo "Wake and unlock River before taking a screenshot" >&2
+  fi
+  printf 'Capture failed. Private diagnostics are in %s/phone.log\n' "$output" >&2
+  exit 1
+fi
+if [ "$mode" = screens ]; then
+  tar -xf "$output/capture.tar" -C "$output" -- phosh.png sound.png hardware.png
+elif [ "$mode" = sound ]; then
+  tar -xf "$output/capture.tar" -C "$output" -- sound.png
+elif [ "$mode" = terminal ]; then
+  tar -xf "$output/capture.tar" -C "$output" -- hardware.png
+else
+  tar -xf "$output/capture.tar" -C "$output" -- sample.ppm camera.txt
+fi
+rm -- "$output/capture.tar"
+printf 'Private capture saved under %s\n' "$output"

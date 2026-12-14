@@ -56,6 +56,21 @@ on 107.3 MHz. Skip 95.9 even if its signal reading is higher. The confirmed
 sample used a temporary 100% sink setting with the existing hardware caps. The normal volume
 remains 60% with a 70% ceiling. Other receivers still need hardware tests.
 
+### Station name and RadioText
+
+On a driver that exposes decoded RDS controls, keep the receiver tuned
+while watching for firmware updates.
+
+```sh
+scripts/fm-radio --device /dev/radio0 rds-text 97.7 --seconds 60
+```
+
+River enables RDS on receiver startup. This command prints new station-name
+and RadioText values from the V4L2 controls, including on X06. It works
+independently of raw block capture and leaves firmware integrity flags
+unchanged. The raw `rds` command remains available for diagnostics. Weak
+reception or a station without RDS can leave the text controls empty.
+
 ## Legacy River userspace receiver
 
 `scripts/river-radio.py` turns river's FM receiver on, plays it to the earphones or the

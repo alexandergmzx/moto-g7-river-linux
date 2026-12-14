@@ -48,3 +48,15 @@ The capture does not use playback, unplugging or a wireless restart.
 Both stations passed the payload check. V4L2 compliance passed 48/48.
 See the [hardware log](../logs/2026-12-13-riverX06-rds.txt) for exact counts.
 Trailer error and correction bits remain unverified.
+
+## Firmware metadata client follow-up
+
+Alexander approved the silent indoor 97.7 MHz check with “Yes” on
+2026-12-14. Reuse the same X06 image and installed modules over USB.
+Load the receiver and run `fm-radio --device /dev/radio0 rds-text 97.7 --seconds 60`
+from a fresh temporary directory. Verify station metadata and receiver
+shutdown, then return to river29.
+
+[The metadata test](../logs/2026-12-14-riverX06-rds-text.txt) displayed
+programme-service and RadioText updates. The client now drains the raw
+block queue, which overran in this test when no raw reader was active.

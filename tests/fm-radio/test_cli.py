@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: MIT
 """Deterministic UAPI and process tests. No radio devices or sound server."""
 import contextlib
+import ctypes
 import errno
 import io
 import os
@@ -77,6 +78,32 @@ class Receiver(unittest.TestCase):
                 contextlib.redirect_stdout(io.StringIO()) as output:
             self.radio().rds(1)
         self.assertIn('block=4 data=1234 flags=44', output.getvalue())
+
+    def test_read_firmware_text_control(self):
+        def ioctl(fd, opcode, data):
+            self.assertEqual(opcode, fm['GET_EXT_CONTROLS'])
+            request = fm['ExtControls'].from_buffer(data)
+            control = request.controls.contents
+            self.assertEqual(request.count, 1)
+            self.assertEqual(control.id, fm['RDS_TEXT_CONTROLS']['PS'])
+            ctypes.memmove(control.value.string, b'TEST\x1bFM\x00', 8)
+
+        with patch('fcntl.ioctl', side_effect=ioctl):
+            self.assertEqual(fm['read_text_control'](17, fm['RDS_TEXT_CONTROLS']['PS']),
+                             'TEST FM')
+
+    def test_rds_text_deduplicates_firmware_output(self):
+        self.tuner[10] |= 0x200
+        radio = self.radio()
+        with patch.dict(ns, read_text_control=Mock(side_effect=['TEST FM', '', 'TEST FM', 'A song'])), \
+                patch('time.monotonic', side_effect=[0, 0, 0, 0.5, 0.5, 1]), \
+                patch('time.sleep'), patch('os.set_blocking') as blocking, \
+                patch('os.read', side_effect=[BlockingIOError(), bytes(12)]) as read, \
+                contextlib.redirect_stdout(io.StringIO()) as output:
+            fm['rds_text'](radio, 1)
+        self.assertEqual(output.getvalue().splitlines(), ['PS: TEST FM', 'RadioText: A song'])
+        blocking.assert_called_once_with(radio.fd, False)
+        self.assertEqual(read.call_count, 2)
 
     def test_no_signal(self):
         with patch('select.poll') as poll, patch('os.set_blocking'):
@@ -154,11 +181,12 @@ class Receiver(unittest.TestCase):
         names = 'QUERYCAP G_CTRL S_CTRL G_TUNER G_FREQUENCY S_FREQUENCY S_HW_FREQ_SEEK ENUM_FREQ_BANDS'
         src = '#include <stdio.h>\n#include <linux/videodev2.h>\nint main(void){\n'
         src += ''.join('printf("%lu ", (unsigned long)VIDIOC_' + n + ');\n' for n in names.split())
+        src += 'printf("%lu", (unsigned long)VIDIOC_G_EXT_CTRLS);\n'
         with tempfile.TemporaryDirectory() as tmp:
             exe = tmp + '/abi'
             subprocess.run(['cc', '-x', 'c', '-', '-o', exe], input=src+'}', text=True, check=True)
             actual = list(map(int, subprocess.check_output([exe]).split()))
-        self.assertEqual(actual, [fm['request'](op) for op in fm['SIZES']])
+        self.assertEqual(actual, [fm['request'](op) for op in fm['SIZES']] + [fm['GET_EXT_CONTROLS']])
 
 
 if __name__ == '__main__':

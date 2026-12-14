@@ -43,8 +43,11 @@ checks get a new rule and a test.
 
 **Secrets and private files**
 - Keys and tokens.
-- Media with metadata or room audio. Photos, recordings and captures stay out of git.
-- Binaries. Their sums are tracked instead, except for backups: those stay local.
+- Media with metadata or room audio. Original captures and recordings stay out of Git.
+  Reviewed Phosh screenshots and controlled camera samples may appear as PNGs in
+  `docs/media/river/`. Remove metadata and inspect the pixels before approval. The
+  guard requires an exact escaped path and anchored SHA-256 in `scripts/publish-allow.tsv`.
+- Other binaries. Their sums are tracked instead, except for backups: those stay local.
 - `private.md` and the local tool configuration.
 
 **Times of day**

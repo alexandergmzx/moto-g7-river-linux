@@ -35,6 +35,10 @@ adds the FM receiver and suspend fixes described below.
   passed V4L2 compliance 48/48. [RDS log](devices/river/logs/2026-12-13-riverX06-rds.txt),
   [restart log](devices/river/logs/2026-12-13-riverX06-wcnss.txt)
 
+- **December 14 client check** confirmed programme-service and RadioText
+  updates. The queue-draining fix passed a local regression test and
+  still needs a hardware retest. [Client log](devices/river/logs/2026-12-14-riverX06-rds-text.txt)
+
 ### What still needs work
 
 - **Daily use** — charging under Linux, call audio, headset mic and jack

@@ -3,6 +3,7 @@
 """Foreground Linux V4L2 FM receiver. Audio is independent of the tuner."""
 import argparse
 from contextlib import contextmanager
+import ctypes
 from decimal import Decimal, DecimalException
 import errno
 import fcntl
@@ -25,6 +26,77 @@ SIZES = {QUERY: 104, GET_CTRL: 8, SET_CTRL: 8, TUNER: 84,
 MUTE = 0x980909
 RADIO = 1
 LOW, BOUNDED, WRAP, BLOCK_IO, BANDS, HZ = 1, 4, 8, 0x100, 0x400, 0x1000
+
+
+RDS_TEXT_CONTROLS = {'PS': 0xa10904, 'RadioText': 0xa10905}
+
+
+class ExtValue(ctypes.Union):
+    _fields_ = [('wide', ctypes.c_int64), ('string', ctypes.c_void_p)]
+
+
+class ExtControl(ctypes.Structure):
+    _pack_ = 1
+    _fields_ = [('id', ctypes.c_uint32), ('size', ctypes.c_uint32),
+                ('reserved', ctypes.c_uint32), ('value', ExtValue)]
+
+
+class ExtControls(ctypes.Structure):
+    _fields_ = [('which', ctypes.c_uint32), ('count', ctypes.c_uint32),
+                ('error_idx', ctypes.c_uint32), ('request_fd', ctypes.c_int32),
+                ('reserved', ctypes.c_uint32), ('controls', ctypes.POINTER(ExtControl))]
+
+
+GET_EXT_CONTROLS = (3 << 30) | (ctypes.sizeof(ExtControls) << 16) | (ord('V') << 8) | 71
+
+
+def read_text_control(fd, control_id):
+    value = ctypes.create_string_buffer(256)
+    control = ExtControl(id=control_id, size=ctypes.sizeof(value),
+                         value=ExtValue(string=ctypes.addressof(value)))
+    request = ExtControls(count=1, controls=ctypes.pointer(control))
+    fcntl.ioctl(fd, GET_EXT_CONTROLS, bytearray(bytes(request)))
+    # Broadcast text is untrusted. Strip terminal control bytes.
+    return ''.join(chr(b) if 32 <= b < 127 else ' ' for b in value.value).strip()
+
+
+def rds_text(radio, seconds):
+    if not radio.flags & 0x200:
+        raise ValueError('receiver does not advertise RDS controls')
+    blocks = radio.has_rds()
+    if blocks:
+        os.set_blocking(radio.fd, False)
+    available = dict(RDS_TEXT_CONTROLS)
+    previous = {}
+    received = False
+    end = time.monotonic() + seconds
+    while available and time.monotonic() < end:
+        # Firmware still emits raw blocks while text controls are in use.
+        # Drain them to avoid filling the driver's receive queue.
+        if blocks:
+            try:
+                if not os.read(radio.fd, 192):
+                    raise OSError('RDS receiver stopped')
+            except BlockingIOError:
+                pass
+        for label, control_id in list(available.items()):
+            try:
+                text = read_text_control(radio.fd, control_id)
+            except OSError as exc:
+                if exc.errno not in (errno.EINVAL, errno.ENOTTY):
+                    raise
+                del available[label]
+                continue
+            if text != previous.get(label) and text:
+                print(f'{label}: {text}', flush=True)
+                received = True
+            previous[label] = text
+        if available:
+            time.sleep(min(0.5, max(0, end - time.monotonic())))
+    if not available:
+        raise ValueError('firmware-decoded RDS text controls unavailable')
+    if not received:
+        raise TimeoutError('no firmware-decoded RDS text before deadline')
 
 
 def request(op):
@@ -226,6 +298,9 @@ def main():
     rds = commands.add_parser('rds')
     rds.add_argument('--seconds', type=int, default=30)
     rds.add_argument('--mhz')
+    metadata = commands.add_parser('rds-text', help='read decoded station name and RadioText')
+    metadata.add_argument('mhz')
+    metadata.add_argument('--seconds', type=int, default=30)
     live = commands.add_parser('listen')
     live.add_argument('mhz')
     live.add_argument('--profile', required=True)
@@ -245,7 +320,7 @@ def main():
         cfg = profile(args.profile)
         if not 1 <= args.minutes <= 120:
             parser.error('minutes must be between 1 and 120')
-    if args.cmd == 'rds' and not 1 <= args.seconds <= 3600:
+    if args.cmd in ('rds', 'rds-text') and not 1 <= args.seconds <= 3600:
         parser.error('seconds must be between 1 and 3600')
     with open(args.device, 'rb' if args.cmd == 'status' else 'r+b', buffering=0) as node:
         radio = Radio(node.fileno())
@@ -258,6 +333,8 @@ def main():
         radio.status()
         if args.cmd == 'rds':
             radio.rds(args.seconds)
+        if args.cmd == 'rds-text':
+            rds_text(radio, args.seconds)
         if args.cmd == 'listen':
             listen(radio, cfg, args.minutes)
 

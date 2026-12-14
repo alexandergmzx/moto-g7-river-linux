@@ -25,6 +25,7 @@ Options (before the mode):
 
 Exit 0: clean. Exit 1: findings (printed without the private values). Exit 2: usage or setup.
 """
+import hashlib
 import os
 import re
 import subprocess
@@ -389,8 +390,25 @@ class Guard:
             self.report(f"file name {path}", 0, "identifier", "this file is never published", path,
                         show=True)
 
+    def showcase(self, path, data):
+        digest = hashlib.sha256(data).hexdigest()
+        if (not re.fullmatch(r"docs/media/river/[a-z-]+\.png", path)
+                or not data.startswith(b"\x89PNG\r\n\x1a\n")
+                or not any(rule == "binary" and pattern.pattern == re.escape(path)
+                           and match and match.pattern == f"^{digest}$"
+                           for rule, pattern, match in self.allow)):
+            self.report(path, 0, "binary", "showcase media requires a reviewed path and SHA-256",
+                        path, show=True)
+
+    def showcase_changes(self, args, revision):
+        names = git(*args, "--name-only", "-z", "--no-renames", "--diff-filter=AMT",
+                    "--", "docs/media/river/")
+        for raw in filter(None, names.split(b"\0")):
+            path = os.fsdecode(raw)
+            self.showcase(path, git("show", f"{revision}:{path}"))
+
     def binary(self, path):
-        if not self.allowed("binary", path, path):
+        if not path.startswith("docs/media/river/") and not self.allowed("binary", path, path):
             self.report(path, 0, "binary", "binary file (binaries stay out of git; track sums)",
                         path, show=True)
 
@@ -460,6 +478,8 @@ class Guard:
             self.scan_text(f"message of {c[:12]}", "", msg)
             self.scan_diff(git("show", "--format=", "-U0", "--no-color", "--no-ext-diff",
                                "--first-parent", "-m", c), f"{c[:12]}:")
+            self.showcase_changes(("diff-tree", "-r", "--no-commit-id", "--root",
+                                   "--first-parent", "-m", c), c)
             n += 1
         return n
 
@@ -481,6 +501,9 @@ class Guard:
                 continue
             done.add((sha, path))
             data = git("cat-file", "blob", sha)
+            if path.startswith("docs/media/river/"):
+                self.showcase(path, data)
+                continue
             if b"\0" in data[:8000]:
                 self.binary(path)
                 continue
@@ -601,6 +624,7 @@ def main(argv):
         sys.stdout.write(redact(g, sys.stdin.read()))
         return 0
     if mode == "staged":
+        g.showcase_changes(("diff", "--cached"), "")
         g.scan_diff(git("diff", "--cached", "-U0", "--no-color", "--no-ext-diff", "-M"))
     elif mode == "message":
         if len(args) != 1:
@@ -647,7 +671,9 @@ def main(argv):
                 data = open(p, "rb").read()
             except OSError:
                 continue
-            if b"\0" in data[:8000]:
+            if p.startswith("docs/media/river/"):
+                g.showcase(p, data)
+            elif b"\0" in data[:8000]:
                 g.binary(p)
             else:
                 g.scan_text(p, p, data.decode("utf-8", errors="replace"))

@@ -33,3 +33,6 @@ __pycache__/
 *.mp4
 *.ppm
 /devices/river/logs/img/
+
+# Personal phone lab operating notes
+/LOCAL-SAFETY.md

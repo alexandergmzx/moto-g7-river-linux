@@ -2,7 +2,7 @@
 
 ## Radio progress
 
-[FM tools and routing](guides/fm-radio.md) now use Linux V4L2. The receiver passed 48/48 compliance checks on River. See the [desk test](../devices/river/approvals/riverX03.md) for outstanding phone checks.
+[FM tools and routing](guides/fm-radio.md) now use Linux V4L2. The receiver passed 48/48 compliance checks on River. X06 verified packed RDS on two stations and recovery after restarting WCNSS with Wi-Fi down. Raw RDS integrity flags and recovery with active Wi-Fi remain open. [RDS results](../devices/river/logs/2026-12-13-riverX06-rds.txt) · [Restart results](../devices/river/logs/2026-12-13-riverX06-wcnss.txt)
 
 ## Context
 
@@ -206,7 +206,7 @@ ground-truth trip on 2026-12-11/12, and the daily kernels river26 and then river
 work:
 
 - Rotation in Phosh (D5).
-- Camera app, autofocus, 12 MP and flash strobe (B5-B7, unattended).
+- Camera app, autofocus and 12 MP capture remain open. Timed flash strobe passed on river29. [Strobe results](../devices/river/logs/2026-12-12-river29-strobe.txt)
 - Earpiece in the audio profile; jack detection (A9); suspend with the amp loaded (A5).
 - Feedbackd (E4); proximity in iio-sensor-proxy; compass calibration.
 - GPS outdoors (C2, needs the SIM back).

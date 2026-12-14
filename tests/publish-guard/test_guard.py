@@ -8,6 +8,8 @@ engine and requires that some blocking case then passes: a rule no test depends 
 
 Usage: tests/publish-guard/test_guard.py [-v]
 """
+import base64
+import hashlib
 import os
 import re
 import shutil
@@ -270,6 +272,31 @@ def main():
         r = sh("git add blob.dat && git commit -qm bin", repo, check=False)
         ok(r.returncode != 0 and ": binary:" in r.stderr, "commit refused: binary file", r.stderr)
         sh("git reset -q; rm -f blob.dat", repo)
+        image = base64.b64decode(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1sAAAAASUVORK5CYII=")
+        path = "docs/media/river/sound.png"
+        local_image = os.path.join(repo, path)
+        os.makedirs(os.path.dirname(local_image))
+        with open(local_image, "wb") as f:
+            f.write(image)
+        sh(f"git add {path}", repo)
+        rc, out = run(["staged"], repo)
+        ok(rc == 1 and ": binary:" in out, "unreviewed showcase image refused", out)
+        allow = os.path.join(repo, "scripts", "publish-allow.tsv")
+        with open(allow, "a") as f:
+            f.write(f"binary\t{re.escape(path)}\t^{hashlib.sha256(image).hexdigest()}$\treviewed fixture\n")
+        sh(f"git add {path} scripts/publish-allow.tsv", repo)
+        rc, out = run(["staged"], repo)
+        ok(rc == 0, "reviewed showcase image accepted", out)
+        sh("scripts/commit.sh -qm 'add reviewed image'", repo)
+        rc, out = run(["range", "HEAD^..HEAD"], repo)
+        ok(rc == 0, "reviewed showcase image passes commit scan", out)
+        with open(local_image, "ab") as f:
+            f.write(b"changed")
+        rc, out = run(["tree"], repo)
+        ok(rc == 1 and ": binary:" in out, "changed showcase image refused", out)
+        sh(f"git checkout -- {path}", repo)
+
         open(os.path.join(repo, "a.txt"), "w").write("ok\nlink 02:11:22:33:44:56\n")
         r = sh("git add a.txt && git commit -qm leak", repo, check=False)
         ok(r.returncode != 0 and "a.txt:2: mac" in r.stderr, "commit refused with file and line", r.stderr)
