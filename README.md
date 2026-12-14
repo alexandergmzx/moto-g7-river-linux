@@ -7,18 +7,21 @@ initial Nura boot with a dead touchscreen to touch, LTE, working audio, and
 three camera streams. It combines local kernel work, existing upstream
 patches, device configuration, and hardware testing.
 
-[Hardware status](#hardware-status) · [Photos and screenshots](#photos-and-screenshots) · [Engineering notes](#engineering-notes) · [Source preview](docs/release-preview.md)
+[Progress since first boot](#progress-since-first-boot) · [Photos and screenshots](#photos-and-screenshots) · [Engineering notes](#engineering-notes) · [Source preview](docs/release-preview.md)
 
-## Hardware status
+## Progress since first boot
 
-| Area | Status | Verified results |
+| Area | First Nura boot | Current results |
 | --- | --- | --- |
-| Touch and connectivity | Working on river29 | Touch, Wi-Fi, LTE data, two-way SMS, USB SSH |
-| Audio | Partial on river29 | Headphones, loudspeaker, and earpiece playback. Three internal microphones. Calls connect without audio. |
-| Cameras | Partial on river29 | Three streams through libcamera. Camera app integration is open. |
-| Sensors and controls | Partial on river29 | Motion, compass, light, proximity, five board thermistors, vibration, torch, and tested strobe. Automatic rotation and GPS validation are open. |
-| Battery | Partial on river29 | Voltage, current, and temperature. Battery percentage freezes after boot. Linux charging is open. |
-| FM radio | Experimental on X06 | 48/48 V4L2 compliance checks and packed RDS validated on two stations. Playback was tested on X03 and X04. |
+| Touch and connectivity | Display worked. Touch, Wi-Fi, and the modem needed fixes. | Working touch, Wi-Fi, LTE data, two-way SMS, and USB SSH. |
+| Audio | Codec unavailable. | Headphones, loudspeaker, earpiece, and three internal microphones. Calls connect without audio. |
+| Cameras | No streams. | Main, front, and rear depth sensors stream through libcamera. Camera app integration is open. |
+| Sensors and controls | Hardware bring-up pending. | Motion, compass, light, proximity, five board thermistors, vibration, torch, and tested strobe. Automatic rotation and GPS validation are open. |
+| Battery | No gauge. | Voltage, current, and temperature readings. Battery percentage freezes after boot. Charging under Linux is open. |
+| FM radio | No receiver support. | Experimental on the RAM-boot X06 kernel. V4L2 compliance passed 48/48 checks and packed RDS was verified on two stations. Playback was tested on X03 and X04. |
+
+The current results are from the daily river29 kernel, with the FM experiments
+shown separately in the table.
 
 [Device status and evidence](devices/river/device.md#what-works) · [Changelog](CHANGELOG.md)
 
