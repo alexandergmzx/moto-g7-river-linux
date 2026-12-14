@@ -1,0 +1,802 @@
+[    0.000000] Booting Linux on physical CPU 0x0000000000 [0x51af8014]
+[    0.000000] Linux version 7.1.3-msm8953 (pmos@build) (Alpine clang version 23.1.6, LLD 23.1.6) #3-postmarketos-qcom-msm8953 SMP PREEMPT Wed Dec  2 t+0m00s
+[    0.000000] KASLR enabled
+[    0.000000] random: crng init done
+[    0.000000] Machine model: Motorola Moto G7
+[    0.000000] efi: UEFI not found.
+[    0.000000] OF: reserved mem: 0x0000000086300000..0x00000000863fffff (1024 KiB) nomap non-reusable smem@86300000
+[    0.000000] OF: reserved mem: 0x0000000086400000..0x00000000867fffff (4096 KiB) nomap non-reusable reserved@86400000
+[    0.000000] OF: reserved mem: 0x0000000086c00000..0x000000008d5fffff (108544 KiB) nomap non-reusable mpss@86c00000
+[    0.000000] OF: reserved mem: 0x000000008d600000..0x000000008e6fffff (17408 KiB) nomap non-reusable adsp@8d600000
+[    0.000000] OF: reserved mem: 0x000000008e700000..0x000000008edfffff (7168 KiB) nomap non-reusable wcnss@8e700000
+[    0.000000] OF: reserved mem: 0x0000000090000000..0x0000000090000fff (4 KiB) nomap non-reusable dfps-data@90000000
+[    0.000000] OF: reserved mem: 0x0000000090001000..0x00000000907049af (7182 KiB) nomap non-reusable cont-splash@90001000
+[    0.000000] OF: reserved mem: 0x0000000091400000..0x0000000091afffff (7168 KiB) nomap non-reusable venus@91400000
+[    0.000000] OF: reserved mem: 0x0000000092000000..0x00000000920fffff (1024 KiB) nomap non-reusable mba@92000000
+[    0.000000] OF: reserved mem: 0x0000000093000000..0x00000000931fffff (2048 KiB) nomap non-reusable gps@93000000
+[    0.000000] Reserved memory: created DMA memory pool at 0x0000000095000000, size 0 MiB
+[    0.000000] OF: reserved mem: initialized node zap@95000000, compatible id shared-dma-pool
+[    0.000000] OF: reserved mem: 0x0000000095000000..0x0000000095001fff (8 KiB) nomap non-reusable zap@95000000
+[    0.000000] OF: reserved mem: 0x00000000f2d00000..0x00000000f2e7ffff (1536 KiB) nomap non-reusable rmtfs@f2d00000
+[    0.000000] OF: reserved mem: 0x0000000084300000..0x00000000862fffff (32768 KiB) nomap non-reusable qseecom@84300000
+[    0.000000] OF: reserved mem: 0x00000000eefa1800..0x00000000eeffffff (378 KiB) nomap non-reusable reserved@eefa1800
+[    0.000000] OF: reserved mem: 0x00000000ef000000..0x00000000ef0bf7ff (766 KiB) map non-reusable ramoops@ef000000
+[    0.000000] NUMA: Faking a node at [mem 0x0000000010000000-0x00000000ffffffff]
+[    0.000000] NODE_DATA(0) allocated [mem 0xff877180-0xff87997f]
+[    0.000000] cma: Reserved 32 MiB at 0x00000000fd800000
+[    0.000000] psci: probing for conduit method from DT.
+[    0.000000] psci: PSCIv1.0 detected in firmware.
+[    0.000000] psci: Using standard PSCI v0.2 function IDs
+[    0.000000] psci: MIGRATE_INFO_TYPE not supported.
+[    0.000000] psci: SMC Calling Convention v1.0
+[    0.000000] psci: OSI mode supported.
+[    0.000000] psci: [Firmware Bug]: failed to set PC mode: -1
+[    0.000000] Zone ranges:
+[    0.000000]   DMA      [mem 0x0000000010000000-0x00000000ffffffff]
+[    0.000000]   DMA32    empty
+[    0.000000]   Normal   empty
+[    0.000000] Movable zone start for each node
+[    0.000000] Early memory node ranges
+[    0.000000]   node   0: [mem 0x0000000010000000-0x00000000842fffff]
+[    0.000000]   node   0: [mem 0x0000000084300000-0x00000000867fffff]
+[    0.000000]   node   0: [mem 0x0000000086800000-0x0000000086bfffff]
+[    0.000000]   node   0: [mem 0x0000000086c00000-0x000000008edfffff]
+[    0.000000]   node   0: [mem 0x000000008ee00000-0x000000008fffffff]
+[    0.000000]   node   0: [mem 0x0000000090000000-0x0000000090703fff]
+[    0.000000]   node   0: [mem 0x0000000090705000-0x00000000913fffff]
+[    0.000000]   node   0: [mem 0x0000000091400000-0x0000000091afffff]
+[    0.000000]   node   0: [mem 0x0000000091b00000-0x0000000091ffffff]
+[    0.000000]   node   0: [mem 0x0000000092000000-0x00000000920fffff]
+[    0.000000]   node   0: [mem 0x0000000092100000-0x0000000092ffffff]
+[    0.000000]   node   0: [mem 0x0000000093000000-0x00000000931fffff]
+[    0.000000]   node   0: [mem 0x0000000093200000-0x0000000094ffffff]
+[    0.000000]   node   0: [mem 0x0000000095000000-0x0000000095001fff]
+[    0.000000]   node   0: [mem 0x0000000095002000-0x00000000eefa0fff]
+[    0.000000]   node   0: [mem 0x00000000eefa2000-0x00000000eeffffff]
+[    0.000000]   node   0: [mem 0x00000000ef000000-0x00000000f2cfffff]
+[    0.000000]   node   0: [mem 0x00000000f2d00000-0x00000000f2e7ffff]
+[    0.000000]   node   0: [mem 0x00000000f2e80000-0x00000000ffffffff]
+[    0.000000] Initmem setup node 0 [mem 0x0000000010000000-0x00000000ffffffff]
+[    0.000000] On node 0, zone DMA: 1 pages in unavailable ranges
+[    0.000000] On node 0, zone DMA: 1 pages in unavailable ranges
+[    0.000000] percpu: Embedded 35 pages/cpu s103704 r8192 d31464 u143360
+[    0.000000] pcpu-alloc: s103704 r8192 d31464 u143360 alloc=35*4096
+[    0.000000] pcpu-alloc: [0] 0 [0] 1 [0] 2 [0] 3 [0] 4 [0] 5 [0] 6 [0] 7 
+[    0.000000] Detected VIPT I-cache on CPU0
+[    0.000000] CPU features: detected: Spectre-v4
+[    0.000000] CPU features: kernel page table isolation forced ON by KASLR
+[    0.000000] CPU features: detected: Kernel page table isolation (KPTI)
+[    0.000000] CPU features: detected: ARM erratum 845719
+[    0.000000] alternatives: applying boot alternatives
+[    0.000000] Kernel command line: quiet splash plymouth.ignore-serial-consoles plymouth.prefer-fbcon loglevel=2 pmos_boot_uuid=REDACTED-UUID pmos_root_uuid=REDACTED-UUID pmos_rootfsopts=defaults
+[    0.000000] Unknown kernel command line parameters "splash pmos_boot_uuid=REDACTED-UUID pmos_root_uuid=REDACTED-UUID pmos_rootfsopts=defaults", will be passed to user space.
+[    0.000000] printk: log buffer data + meta data: 131072 + 458752 = 589824 bytes
+[    0.000000] Dentry cache hash table entries: 524288 (order: 10, 4194304 bytes, linear)
+[    0.000000] Inode-cache hash table entries: 262144 (order: 9, 2097152 bytes, linear)
+[    0.000000] software IO TLB: SWIOTLB bounce buffer size adjusted to 3MB
+[    0.000000] software IO TLB: area num 8.
+[    0.000000] software IO TLB: SWIOTLB bounce buffer size roundup to 4MB
+[    0.000000] software IO TLB: mapped [mem 0x00000000f90e8000-0x00000000f94e8000] (4MB)
+[    0.000000] Fallback order for Node 0: 0 
+[    0.000000] Built 1 zonelists, mobility grouping on.  Total pages: 983038
+[    0.000000] Policy zone: DMA
+[    0.000000] mem auto-init: stack:off, heap alloc:off, heap free:off
+[    0.000000] SLUB: HWalign=64, Order=0-3, MinObjects=0, CPUs=8, Nodes=1
+[    0.000000] ftrace: allocating 45440 entries in 178 pages
+[    0.000000] ftrace: allocated 178 pages with 4 groups
+[    0.000000] rcu: Preemptible hierarchical RCU implementation.
+[    0.000000] rcu: 	RCU event tracing is enabled.
+[    0.000000] 	Trampoline variant of Tasks RCU enabled.
+[    0.000000] 	Rude variant of Tasks RCU enabled.
+[    0.000000] 	Tracing variant of Tasks RCU enabled.
+[    0.000000] rcu: RCU calculated value of scheduler-enlistment delay is 25 jiffies.
+[    0.000000] RCU Tasks: Setting shift to 3 and lim to 1 rcu_task_cb_adjust=1 rcu_task_cpu_ids=8.
+[    0.000000] RCU Tasks Rude: Setting shift to 3 and lim to 1 rcu_task_cb_adjust=1 rcu_task_cpu_ids=8.
+[    0.000000] NR_IRQS: 64, nr_irqs: 64, preallocated irqs: 0
+[    0.000000] Root IRQ handler: gic_handle_irq
+[    0.000000] rcu: srcu_init: Setting srcu_struct sizes based on contention.
+[    0.000000] arch_timer: cp15 timer running at 19.20MHz (virt).
+[    0.000000] clocksource: arch_sys_counter: mask: 0xffffffffffffff max_cycles: 0x46d987e47, max_idle_ns: 440795202767 ns
+[    0.000001] sched_clock: 56 bits at 19MHz, resolution 52ns, wraps every 4398046511078ns
+[    0.000356] Console: colour dummy device 80x25
+[    0.000374] printk: legacy console [tty0] enabled
+[    0.000592] Calibrating delay loop (skipped), value calculated using timer frequency.. 38.40 BogoMIPS (lpj=76800)
+[    0.000613] pid_max: default: 32768 minimum: 301
+[    0.000899] Yama: becoming mindful.
+[    0.001771] LSM support for eBPF active
+[    0.001957] Mount-cache hash table entries: 8192 (order: 4, 65536 bytes, linear)
+[    0.001988] Mountpoint-cache hash table entries: 8192 (order: 4, 65536 bytes, linear)
+[    0.002417] VFS: Finished mounting rootfs on nullfs
+[    0.006056] rcu: Hierarchical SRCU implementation.
+[    0.006078] rcu: 	Max phase no-delay instances is 1000.
+[    0.006417] Timer migration: 1 hierarchy levels; 8 children per group; 1 crossnode level
+[    0.007502] EFI services will not be available.
+[    0.008116] smp: Bringing up secondary CPUs ...
+[    0.009218] Detected VIPT I-cache on CPU1
+[    0.009494] CPU1: Booted secondary processor 0x0000000001 [0x51af8014]
+[    0.010606] Detected VIPT I-cache on CPU2
+[    0.010839] CPU2: Booted secondary processor 0x0000000002 [0x51af8014]
+[    0.011906] Detected VIPT I-cache on CPU3
+[    0.012134] CPU3: Booted secondary processor 0x0000000003 [0x51af8014]
+[    0.013232] CPU features: detected: Spectre-v2
+[    0.013246] CPU features: detected: Spectre-BHB
+[    0.013260] Detected VIPT I-cache on CPU4
+[    0.013430] CPU4: Booted secondary processor 0x0000000100 [0x51af8002]
+[    0.014427] Detected VIPT I-cache on CPU5
+[    0.014572] CPU5: Booted secondary processor 0x0000000101 [0x51af8002]
+[    0.015520] Detected VIPT I-cache on CPU6
+[    0.015666] CPU6: Booted secondary processor 0x0000000102 [0x51af8002]
+[    0.016643] Detected VIPT I-cache on CPU7
+[    0.016790] CPU7: Booted secondary processor 0x0000000103 [0x51af8002]
+[    0.016914] smp: Brought up 1 node, 8 CPUs
+[    0.016950] SMP: Total of 8 processors activated.
+[    0.016958] CPU: All CPU(s) started at EL1
+[    0.016978] CPU features: detected: 32-bit EL0 Support
+[    0.016985] CPU features: detected: 32-bit EL1 Support
+[    0.016995] CPU features: detected: CRC32 instructions
+[    0.017015] CPU features: detected: PMUv3
+[    0.017118] alternatives: applying system-wide alternatives
+[    0.020948] Memory: 3572504K/3932152K available (15360K kernel code, 2102K rwdata, 10952K rodata, 1664K init, 729K bss, 317484K reserved, 32768K cma-reserved)
+[    0.022144] devtmpfs: initialized
+[    0.032195] clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 7645041785100000 ns
+[    0.032236] posixtimers hash table entries: 4096 (order: 4, 65536 bytes, linear)
+[    0.032343] futex hash table entries: 2048 (131072 bytes on 1 NUMA nodes, total 128 KiB, linear).
+[    0.032786] 2G module region forced by RANDOMIZE_MODULE_REGION_FULL
+[    0.032795] 0 pages in range for non-PLT usage
+[    0.032799] 516528 pages in range for PLT usage
+[    0.033700] DMI: not present or invalid.
+[    0.034319] NET: Registered PF_NETLINK/PF_ROUTE protocol family
+[    0.035763] DMA: preallocated 512 KiB GFP_KERNEL|GFP_DMA pool for atomic allocations
+[    0.035822] audit: initializing netlink subsys (disabled)
+[    0.036099] audit: type=2000 audit(0.000:1): state=initialized audit_enabled=0 res=1
+[    0.037339] thermal_sys: Registered thermal governor 'bang_bang'
+[    0.037346] thermal_sys: Registered thermal governor 'step_wise'
+[    0.037352] thermal_sys: Registered thermal governor 'user_space'
+[    0.037357] thermal_sys: Registered thermal governor 'power_allocator'
+[    0.037415] cpuidle: using governor menu
+[    0.037623] hw-breakpoint: found 6 breakpoint and 4 watchpoint registers.
+[    0.037863] ASID allocator initialised with 32768 entries
+[    0.038049] Serial: AMBA PL011 UART driver
+[    0.038849] pstore: Using crash dump compression: deflate
+[    0.038860] printk: legacy console [ramoops-1] enabled
+[    0.039143] pstore: Registered ramoops as persistent store backend
+[    0.039150] ramoops: using 0xbf800@0xef000000, ecc: 0
+[    0.047563] /soc@0/clock-controller@1800000: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/phy@1a94400
+[    0.047668] /soc@0/display-subsystem@1a00000/display-controller@1a01000: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/dsi@1a94000
+[    0.047746] /soc@0/display-subsystem@1a00000/dsi@1a94000: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/dsi@1a94000/panel@0
+[    0.047798] /soc@0/display-subsystem@1a00000/dsi@1a94000: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/display-controller@1a01000
+[    0.047938] /soc@0/display-subsystem@1a00000/dsi@1a94000/panel@0: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/dsi@1a94000
+[    0.047985] /soc@0/display-subsystem@1a00000/phy@1a94400: Fixed dependency cycle(s) with /soc@0/clock-controller@1800000
+[    0.048196] /soc@0/spmi@200f000/pmic@2/typec@1500/connector: Fixed dependency cycle(s) with /soc@0/usb@7000000
+[    0.048275] /soc@0/usb@7000000: Fixed dependency cycle(s) with /soc@0/spmi@200f000/pmic@2/typec@1500/connector
+[    0.048644] /soc@0/clock-controller@b011050: Fixed dependency cycle(s) with /soc@0/clock-controller@b011050
+[    0.052922] /soc@0/clock-controller@1800000: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/phy@1a94400
+[    0.053614] /soc@0/display-subsystem@1a00000: Fixed dependency cycle(s) with /soc@0/interconnect@500000
+[    0.053731] /soc@0/display-subsystem@1a00000: Fixed dependency cycle(s) with /soc@0/clock-controller@1800000
+[    0.053875] /soc@0/display-subsystem@1a00000/display-controller@1a01000: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/dsi@1a94000
+[    0.053950] /soc@0/display-subsystem@1a00000/dsi@1a94000: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/dsi@1a94000/panel@0
+[    0.054015] /soc@0/display-subsystem@1a00000/dsi@1a94000: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/display-controller@1a01000
+[    0.054192] /soc@0/display-subsystem@1a00000/dsi@1a94000/panel@0: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/dsi@1a94000
+[    0.054281] /soc@0/display-subsystem@1a00000/phy@1a94400: Fixed dependency cycle(s) with /soc@0/clock-controller@1800000
+[    0.055550] /soc@0/spmi@200f000/pmic@2/typec@1500/connector: Fixed dependency cycle(s) with /soc@0/usb@7000000
+[    0.055996] /soc@0/spmi@200f000/pmic@2/typec@1500/connector: Fixed dependency cycle(s) with /soc@0/usb@7000000
+[    0.056066] /soc@0/usb@7000000: Fixed dependency cycle(s) with /soc@0/spmi@200f000/pmic@2/typec@1500/connector
+[    0.058861] /soc@0/clock-controller@b011050: Fixed dependency cycle(s) with /soc@0/clock-controller@b011050
+[    0.061069] HugeTLB: registered 1.00 GiB page size, pre-allocated 0 pages
+[    0.061079] HugeTLB: 0 KiB vmemmap can be freed for a 1.00 GiB page
+[    0.061087] HugeTLB: registered 32.0 MiB page size, pre-allocated 0 pages
+[    0.061093] HugeTLB: 0 KiB vmemmap can be freed for a 32.0 MiB page
+[    0.061100] HugeTLB: registered 2.00 MiB page size, pre-allocated 0 pages
+[    0.061106] HugeTLB: 0 KiB vmemmap can be freed for a 2.00 MiB page
+[    0.061112] HugeTLB: registered 64.0 KiB page size, pre-allocated 0 pages
+[    0.061117] HugeTLB: 0 KiB vmemmap can be freed for a 64.0 KiB page
+[    0.063522] iommu: Default domain type: Translated
+[    0.063531] iommu: DMA domain TLB invalidation policy: strict mode
+[    0.068102] SCSI subsystem initialized
+[    0.068285] usbcore: registered new interface driver usbfs
+[    0.068321] usbcore: registered new interface driver hub
+[    0.068360] usbcore: registered new device driver usb
+[    0.069082] Advanced Linux Sound Architecture Driver Initialized.
+[    0.069937] clocksource: Switched to clocksource arch_sys_counter
+[    0.070331] VFS: Disk quotas dquot_6.6.0
+[    0.070356] VFS: Dquot-cache hash table entries: 512 (order 0, 4096 bytes)
+[    0.070629] netfs: FS-Cache loaded
+[    0.078751] NET: Registered PF_INET protocol family
+[    0.078943] IP idents hash table entries: 65536 (order: 7, 524288 bytes, linear)
+[    0.082161] tcp_listen_portaddr_hash hash table entries: 2048 (order: 3, 32768 bytes, linear)
+[    0.082206] Table-perturb hash table entries: 65536 (order: 6, 262144 bytes, linear)
+[    0.082223] TCP established hash table entries: 32768 (order: 6, 262144 bytes, linear)
+[    0.082408] TCP bind hash table entries: 32768 (order: 8, 1048576 bytes, linear)
+[    0.083166] TCP: Hash tables configured (established 32768 bind 32768)
+[    0.083298] UDP hash table entries: 2048 (order: 5, 131072 bytes, linear)
+[    0.083608] NET: Registered PF_UNIX/PF_LOCAL protocol family
+[    0.083932] Unpacking initramfs...
+[    0.090465] kvm [1]: HYP mode not available
+[    0.091721] Initialise system trusted keyrings
+[    0.092029] workingset: timestamp_bits=42 (anon: 38) max_order=20 bucket_order=0 (anon: 0)
+[    0.092617] 9p: Installing v9fs 9p2000 file system support
+[    0.137035] Key type asymmetric registered
+[    0.137044] Asymmetric key parser 'x509' registered
+[    0.137104] Block layer SCSI generic (bsg) driver version 0.4 loaded (major 248)
+[    0.137438] io scheduler mq-deadline registered
+[    0.137448] io scheduler kyber registered
+[    0.189050] ledtrig-cpu: registered to indicate activity on CPUs
+[    0.193272] Serial: 8250/16550 driver, 4 ports, IRQ sharing enabled
+[    0.195713] msm_serial: driver initialized
+[    0.202889] loop: module loaded
+[    0.203366] zram: Added device: zram0
+[    0.204447] spmi_pmic_arb 200f000.spmi: PMIC arbiter version v2 (0x20010000)
+[    0.208463] /soc@0/spmi@200f000/pmic@2/typec@1500/connector: Fixed dependency cycle(s) with /soc@0/usb@7000000
+[    0.209377] /soc@0/spmi@200f000/pmic@2/typec@1500/connector: Fixed dependency cycle(s) with /soc@0/usb@7000000
+[    0.215349] i2c_dev: i2c /dev entries driver
+[    0.220494] device-mapper: ioctl: 4.50.0-ioctl (2025-04-28) initialised: dm-devel@lists.linux.dev
+[    0.223318] clocksource: arch_mmio_counter: mask: 0xffffffffffffff max_cycles: 0x46d987e47, max_idle_ns: 440795202767 ns
+[    0.223344] arch-timer-mmio b120000.timer: mmio timer running at 19.20MHz (virt)
+[    0.223658] hid: raw HID events driver (C) Jiri Kosina
+[    0.223748] usbcore: registered new interface driver usbhid
+[    0.223756] usbhid: USB HID core driver
+[    0.225787] hw perfevents: enabled with armv8_cortex_a53 PMU driver, 7 (0,8000003f) counters available
+[    0.230239] NET: Registered PF_INET6 protocol family
+[    0.231916] Segment Routing with IPv6
+[    0.231955] In-situ OAM (IOAM) with IPv6
+[    0.232018] NET: Registered PF_PACKET protocol family
+[    0.232074] 9pnet: Installing 9P2000 support
+[    0.232154] Key type dns_resolver registered
+[    0.240543] Loading compiled-in X.509 certificates
+[    0.517457] Freeing initrd memory: 14600K
+[    0.534915] Loaded X.509 cert 'Build time autogenerated kernel key: 4cec7a6b598d0325eccb42b37bb2038586217488'
+[    0.543451] Demotion targets for Node 0: null
+[    0.544723] Key type .fscrypt registered
+[    0.544732] Key type fscrypt-provisioning registered
+[    0.551229] qcom-smsm smsm: mbox_request_channel: can't parse "mboxes" property
+[    0.551255] qcom-smsm smsm: mbox_request_channel: can't parse "mboxes" property
+[    0.551267] qcom-smsm smsm: mbox_request_channel: can't parse "mboxes" property
+[    0.552774] qcom-cpr4pd b018000.power-controller: boot time voltage: 870000 uV
+[    0.552890] qcom-cpr4pd b018000.power-controller: speed_bin=6 fusing_revision=2
+[    0.552910] genpd_provider cpr_pd_pwr: level= 6144 voltage=615000 uV step=15 uV
+[    0.552920] genpd_provider cpr_pd_pwr: level=10368 voltage=680000 uV step=22 uV
+[    0.552928] genpd_provider cpr_pd_pwr: level=13632 voltage=755000 uV step=33 uV
+[    0.552936] genpd_provider cpr_pd_pwr: level=18048 voltage=905000 uV
+[    0.553017] genpd_provider cpr_pd_perf: level= 6336 voltage=615000 uV step=18 uV
+[    0.553026] genpd_provider cpr_pd_perf: level=10944 voltage=700000 uV step=27 uV
+[    0.553034] genpd_provider cpr_pd_perf: level=14016 voltage=785000 uV step=30 uV
+[    0.553042] genpd_provider cpr_pd_perf: level=20160 voltage=975000 uV
+[    0.554875] cpu cpu0: Failed to set OPP config
+[    0.557686] cpu cpu0: Failed to set OPP config
+[    0.560240] input: gpio-keys as /devices/platform/gpio-keys/input/input0
+[    0.560900] clk: Disabling unused clocks
+[    0.560914] PM: genpd: Disabling unused power domains
+[    0.560949] ALSA device list:
+[    0.560957]   No soundcards found.
+[    0.561167] cpu cpu0: Failed to set OPP config
+[    0.566166] Freeing unused kernel memory: 1664K
+[    0.566315] Run /init as init process
+[    0.566323]   with arguments:
+[    0.566329]     /init
+[    0.566335]     splash
+[    0.566341]   with environment:
+[    0.566347]     HOME=/
+[    0.566352]     TERM=linux
+[    0.566357]     pmos_boot_uuid=REDACTED-UUID
+[    0.566362]     pmos_root_uuid=REDACTED-UUID
+[    0.566367]     pmos_rootfsopts=defaults
+[    0.569419] cpu cpu0: Failed to set OPP config
+[    0.572370] s3: Bringing 0uV into 984000-984000uV
+[    0.572681] s4: Bringing 0uV into 1036000-1036000uV
+[    0.573026] l1: Bringing 0uV into 975000-975000uV
+[    0.573434] l2: Bringing 0uV into 1200000-1200000uV
+[    0.573746] l3: Bringing 0uV into 925000-925000uV
+[    0.573949] l5: Bringing 0uV into 1800000-1800000uV
+[    0.574266] l6: Bringing 0uV into 1800000-1800000uV
+[    0.576645] l7: Bringing 0uV into 1800000-1800000uV
+[    0.576845] l8: Bringing 0uV into 2900000-2900000uV
+[    0.577122] l9: Bringing 0uV into 3000000-3000000uV
+[    0.577306] l10: Bringing 0uV into 2800000-2800000uV
+[    0.577474] l11: Bringing 0uV into 2950000-2950000uV
+[    0.577635] l12: Bringing 0uV into 1800000-1800000uV
+[    0.577813] l13: Bringing 0uV into 3125000-3125000uV
+[    0.578033] l16: Bringing 0uV into 1800000-1800000uV
+[    0.578239] l17: Bringing 0uV into 2850000-2850000uV
+[    0.578426] l18: Bringing 0uV into 1800000-1800000uV
+[    0.578591] l19: Bringing 0uV into 1200000-1200000uV
+[    0.578770] l22: Bringing 0uV into 2800000-2800000uV
+[    0.578959] l23: Bringing 0uV into 1200000-1200000uV
+[    0.598610] qcom_scm: convention: smc arm 64
+[    0.605487] qcom-iommu soc@0:iommu@1c48000: iommu sec: pgtable size: 135168
+[    0.612248] platform 1c00000.gpu: Adding to iommu group 0
+[    0.615295] platform 1d00000.venus: Adding to iommu group 1
+[    0.615468] platform 7900000.ipa: Adding to iommu group 2
+[    0.616555] i2c_qup 78b7000.i2c: using default clock-frequency 100000
+[    0.623384] genpd_provider cpr_pd_pwr: Freq=614400 Voltage=615000 uV
+[    0.623409] genpd_provider cpr_pd_pwr: Freq=844800 Voltage=650000 uV
+[    0.623420] genpd_provider cpr_pd_pwr: Freq=1036800 Voltage=680000 uV
+[    0.623430] genpd_provider cpr_pd_pwr: Freq=1228800 Voltage=725000 uV
+[    0.623439] genpd_provider cpr_pd_pwr: Freq=1420800 Voltage=775000 uV
+[    0.623448] genpd_provider cpr_pd_pwr: Freq=1612800 Voltage=840000 uV
+[    0.623457] genpd_provider cpr_pd_pwr: Freq=1804800 Voltage=905000 uV
+[    0.624143] cpufreq: cpufreq_policy_online: CPU0: Running at unlisted initial frequency: 748800 kHz, changing to: 844800 kHz
+[    0.624397] cpu cpu0: EM: created perf domain
+[    0.626889] genpd_provider cpr_pd_perf: Freq=633600 Voltage=615000 uV
+[    0.626907] genpd_provider cpr_pd_perf: Freq=844800 Voltage=655000 uV
+[    0.626917] genpd_provider cpr_pd_perf: Freq=1036800 Voltage=690000 uV
+[    0.626927] genpd_provider cpr_pd_perf: Freq=1228800 Voltage=740000 uV
+[    0.626936] genpd_provider cpr_pd_perf: Freq=1420800 Voltage=795000 uV
+[    0.626946] genpd_provider cpr_pd_perf: Freq=1612800 Voltage=850000 uV
+[    0.626955] genpd_provider cpr_pd_perf: Freq=1804800 Voltage=910000 uV
+[    0.628933] cpufreq: cpufreq_policy_online: CPU4: Running at unlisted initial frequency: 748800 kHz, changing to: 844800 kHz
+[    0.629151] cpu cpu4: EM: created perf domain
+[    0.648208] syslogd started: BusyBox v1.38.0
+[    0.651919] [pmOS-rd]:   ❬❬ PMOS STAGE 1 ❭❭
+[    0.651944] [pmOS-rd]: initramfs version: 3.12.8-r0
+[    0.651952] [pmOS-rd]:   ❬❬ PMOS STAGE 2 ❭❭
+[    0.674196] sdhci_msm 7864900.mmc: Got CD GPIO
+[    0.750729] mmc1: SDHCI controller on 7864900.mmc [7864900.mmc] using ADMA 64-bit
+[    0.769499] mmc0: SDHCI controller on 7824900.mmc [7824900.mmc] using ADMA 64-bit
+[    0.837032] mmc1: new UHS-I speed SDR104 SDXC card at address aaaa
+[    0.837763] mmcblk1: mmc1:aaaa WX128 119 GiB
+[    0.840866]  mmcblk1:
+[    0.888846] mmc0: new HS400 MMC card at address 0001
+[    0.890176] mmcblk0: mmc0:0001 RH64AB 58.2 GiB
+[    0.895445]  mmcblk0: p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21 p22 p23 p24 p25 p26 p27 p28 p29 p30 p31 p32 p33 p34 p35 p36 p37 p38 p39 p40 p41 p42 p43 p44 p45 p46 p47 p48 p49 p50 p51 p52 p53 p54 p55 p56 p57 p58 p59 p60 p61 p62 p63 p64
+[    0.908964] mmcblk0boot0: mmc0:0001 RH64AB 4.00 MiB
+[    0.913152] mmcblk0boot1: mmc0:0001 RH64AB 4.00 MiB
+[    0.916712] mmcblk0rpmb: mmc0:0001 RH64AB 4.00 MiB, chardev (244:0)
+[    1.274778] platform 1a01000.display-controller: Adding to iommu group 3
+[    1.274900] /soc@0/display-subsystem@1a00000/display-controller@1a01000: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/dsi@1a94000
+[    1.275309] /soc@0/display-subsystem@1a00000/display-controller@1a01000: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/dsi@1a94000
+[    1.276144] /soc@0/display-subsystem@1a00000/dsi@1a94000: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/dsi@1a94000/panel@0
+[    1.276169] /soc@0/display-subsystem@1a00000/dsi@1a94000: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/display-controller@1a01000
+[    1.276351] /soc@0/display-subsystem@1a00000/dsi@1a94000/panel@0: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/dsi@1a94000
+[    1.280565] /soc@0/display-subsystem@1a00000/dsi@1a94000: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/dsi@1a94000/panel@0
+[    1.280706] /soc@0/display-subsystem@1a00000/dsi@1a94000/panel@0: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/dsi@1a94000
+[    1.298618] panel-boe-624-v0 1a94000.dsi.0: supply vsn not found, using dummy regulator
+[    1.298803] panel-boe-624-v0 1a94000.dsi.0: supply vsp not found, using dummy regulator
+[    1.299075] msm_dpu 1a01000.display-controller: bound 1a94000.dsi (ops dsi_ops [msm])
+[    1.300812] adreno 1c00000.gpu: supply vdd not found, using dummy regulator
+[    1.300976] adreno 1c00000.gpu: supply vddcx not found, using dummy regulator
+[    1.304747] msm_dpu 1a01000.display-controller: bound 1c00000.gpu (ops a3xx_ops [msm])
+[    1.306104] [drm:dpu_kms_hw_init:1168] dpu hardware revision:0x10100000
+[    1.326063] [drm] Initialized msm 1.13.0 for 1a01000.display-controller on minor 0
+[    1.326273] msm_dpu 1a01000.display-controller: Direct firmware load for qcom/a530_pm4.fw failed with error -2
+[    1.326282] msm_dpu 1a01000.display-controller: [drm:adreno_request_fw [msm]] *ERROR* failed to load a530_pm4.fw
+[    1.548123] Console: switching to colour frame buffer device 135x141
+[    1.548158] fb0: sys_imageblit: framebuffer is not in virtual address space.
+[    1.581816] fb0: sys_fillrect: framebuffer is not in virtual address space.
+[    1.588936] msm_dpu 1a01000.display-controller: [drm] fb0: msmdrmfb frame buffer device
+[    1.589692] novatek-nvt-ts 0-0001: probing in follower mode
+[    1.589755] novatek-nvt-ts 0-0001: on_novatek_panel_prepared
+[    1.589760] novatek-nvt-ts 0-0001: doing initial power on
+[    1.612786] [pmOS-rd]:   Setting up USB gadget through configfs
+[    1.658219] configfs-gadget.g1 gadget.0: HOST MAC <MAC>
+[    1.658247] configfs-gadget.g1 gadget.0: MAC <MAC>
+[    1.711413] [pmOS-rd]: Trying to start server with parameters: Server IP addr: 172.16.42.1:67, client IP addr: 172.16.42.2, interface: usb0
+[    1.716304] [pmOS-rd]: Setting framebuffer mode to: U:1080x2270p-0
+[    1.794625] novatek-nvt-ts 0-0001: Error reading from 0x78: -6
+[    1.795708] panel-boe-624-v0 1a94000.dsi.0: on_novatek_panel_prepared [novatek_nvt_ts] failed: -6
+[    1.871291] msm_dpu 1a01000.display-controller: Direct firmware load for qcom/a530_pm4.fw failed with error -2
+[    1.871316] msm_dpu 1a01000.display-controller: [drm:adreno_request_fw [msm]] *ERROR* failed to load a530_pm4.fw
+[    3.202027] [pmOS-rd]: Trying to mount subpartitions for 10 seconds...
+[    4.280434] [pmOS-rd]: Mount subpartitions of /dev/mmcblk0p64
+[    4.281787] loop0: detected capacity change from 0 to 104939487
+[    4.285291]  loop0: p1 p2
+[    5.028982] [pmOS-rd]: Not resizing root partition (/dev/loop0p2): no free space left
+[    5.035190] [pmOS-rd]: Auto-repair and check 'ext' filesystem (/dev/loop0p2)
+[    5.044944] [pmOS-rd]: pmOS_root: clean, 33297/6326592 files, 949125/12992507 blocks
+[    5.173483] [pmOS-rd]: Resize 'ext4' root filesystem (/dev/loop0p2)
+[    5.184541] [pmOS-rd]: resize2fs 1.47.4 (6-Mar-2025)
+[    5.188992] [pmOS-rd]: The filesystem is already 12992507 (4k) blocks long.  Nothing to do!
+[    5.196195] [pmOS-rd]: Mount root partition (/dev/loop0p2) to /sysroot (read-write) with options defaults
+[    5.276377] EXT4-fs (loop0p2): mounted filesystem REDACTED-UUID r/w with ordered data mode. Quota mode: none.
+[    5.300729] [pmOS-rd]: Switching root
+[    5.409308] syslogd exiting
+[    5.545989] systemd[1]: System time advanced to timestamp on /var/lib/systemd/timesync/clock: Sun 2026-12-06 t-47m40s
+[    5.668255] systemd[1]: systemd 262.2 running in system mode (+PAM +AUDIT -SELINUX +APPARMOR +IMA +IPE +SMACK +SECCOMP +GNUTLS +OPENSSL +ACL +BLKID +CURL +ELFUTILS +FIDO2 +IDN2 +KMOD +LIBCRYPTSETUP +LIBCRYPTSETUP_PLUGINS +LIBFDISK +PCRE2 +PWQUALITY +P11KIT +QRENCODE +TPM2 +BZIP2 +LZ4 +XZ +ZLIB +ZSTD +BPF_FRAMEWORK +BTF +XKBCOMMON -UTMP +LIBARCHIVE)
+[    5.668337] systemd[1]: Detected architecture arm64.
+[    5.677073] systemd[1]: Hostname set to <qcom-msm8953>.
+[    5.925026] systemd[1]: bpf-restrict-fs: Failed to link 'restrict_filesystems' LSM BPF program: Not supported
+[    7.140911] systemd[1]: Queued start job for default target Graphical Interface.
+[    7.172160] systemd[1]: Created slice Slice /system/getty.
+[    7.174549] systemd[1]: Created slice Slice /system/modprobe.
+[    7.175837] systemd[1]: Created slice Slice /system/unudhcpd.
+[    7.176382] systemd[1]: Created slice User and Session Slice.
+[    7.176585] systemd[1]: Started Forward Password Requests to Wall Directory Watch.
+[    7.176959] systemd[1]: Set up automount Arbitrary Executable File Formats File System Automount Point.
+[    7.177027] systemd[1]: Expecting device /dev/disk/by-uuid/REDACTED-UUID...
+[    7.177071] systemd[1]: Reached target Local dm-clone Devices.
+[    7.177130] systemd[1]: Reached target Login Prompts.
+[    7.177178] systemd[1]: Reached target Image Downloads.
+[    7.177214] systemd[1]: Reached target Local Integrity Protected Volumes.
+[    7.177382] systemd[1]: Reached target Remote Encrypted Volumes.
+[    7.177423] systemd[1]: Reached target Remote File Systems.
+[    7.177464] systemd[1]: Reached target Remote Integrity Protected Volumes.
+[    7.177504] systemd[1]: Reached target Remote Verity Protected Volumes.
+[    7.177539] systemd[1]: Reached target Slice Units.
+[    7.177649] systemd[1]: Reached target Local Verity Protected Volumes.
+[    7.182762] systemd[1]: Listening on Query the User Interactively for a Password.
+[    7.189547] systemd[1]: Listening on Process Core Dump Socket.
+[    7.193687] systemd[1]: Listening on Credential Encryption/Decryption.
+[    7.198447] systemd[1]: Listening on Disk Encryption Enrollment Service Socket.
+[    7.203936] systemd[1]: Listening on Factory Reset Management.
+[    7.204412] systemd[1]: Listening on Hostname Service Socket.
+[    7.205010] systemd[1]: Listening on Journal Socket (/dev/log).
+[    7.205467] systemd[1]: Listening on Journal Sockets.
+[    7.206025] systemd[1]: Listening on DDI File System Mounter Socket.
+[    7.212263] systemd[1]: Listening on Console Output Muting Service Socket.
+[    7.212847] systemd[1]: Listening on Namespace Resource Manager Socket.
+[    7.213430] systemd[1]: Listening on Userspace Out-Of-Memory (OOM) Killer Socket.
+[    7.213658] systemd[1]: TPM PCR Measurements skipped, unmet condition check ConditionSecurity=measured-os
+[    7.213756] systemd[1]: Make TPM PCR Policy skipped, unmet condition check ConditionSecurity=measured-uki
+[    7.217769] systemd[1]: Listening on Disk Repartitioning Service Socket.
+[    7.223931] systemd[1]: Listening on Report System Basic Metrics Socket.
+[    7.230159] systemd[1]: Listening on CGroup Report Varlink Socket.
+[    7.234846] systemd[1]: Listening on Report Files Metrics Socket.
+[    7.242641] systemd[1]: Listening on Report Signing Socket (Local Software Key).
+[    7.242808] systemd[1]: Report Signing Socket (TPM2) skipped, unmet condition check ConditionSecurity=measured-uki
+[    7.242890] systemd[1]: Report Signing Socket (configfs-tsm) skipped, unmet condition check ConditionSecurity=cvm
+[    7.246778] systemd[1]: Listening on System Report Socket.
+[    7.247180] systemd[1]: Listening on Resolve Monitor Varlink Socket.
+[    7.247498] systemd[1]: Listening on Resolve Service Varlink Socket.
+[    7.253201] systemd[1]: Listening on Simple Block Device Backed Storage Provider.
+[    7.258286] systemd[1]: Listening on Simple File System Backed Storage Provider.
+[    7.262313] systemd[1]: Listening on System Install Tool.
+[    7.262484] systemd[1]: Recompute TPM PCR Policy on Completed System Update skipped, unmet condition check ConditionSecurity=measured-uki
+[    7.268180] systemd[1]: Listening on System Updates.
+[    7.268565] systemd[1]: Listening on udev Kernel Socket.
+[    7.268996] systemd[1]: Listening on udev Varlink Socket.
+[    7.290678] systemd[1]: Mounting Huge Pages File System...
+[    7.294852] systemd[1]: Mounting POSIX Message Queue File System...
+[    7.298535] systemd[1]: Mounting Kernel Debug File System...
+[    7.302525] systemd[1]: Mounting Kernel Trace File System...
+[    7.307531] systemd[1]: Starting Create List of Static Device Nodes...
+[    7.307691] systemd[1]: Load Kernel Module configfs skipped, unmet condition check ConditionKernelModuleLoaded=!configfs
+[    7.307827] systemd[1]: Load Kernel Module drm skipped, unmet condition check ConditionKernelModuleLoaded=!drm
+[    7.307932] systemd[1]: Load Kernel Module efi_pstore skipped, unmet condition check ConditionKernelModuleLoaded=!efi_pstore
+[    7.312136] systemd[1]: Starting Load Kernel Module fuse...
+[    7.318691] systemd[1]: Starting Load firmware that is located on dedicated partitions of qcom devices...
+[    7.322708] systemd[1]: Starting nftables static rule set...
+[    7.326557] systemd[1]: Starting Enable compressed swap in memory using zram...
+[    7.331035] systemd[1]: Starting Setting the system time according to an offset file...
+[    7.331187] systemd[1]: Clear SysFail Entry If The Boot Is Successful skipped, unmet condition check ConditionPathExists=/sys/firmware/efi/efivars/LoaderEntrySysFail-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f
+[    7.339681] systemd[1]: Starting Journal Service...
+[    7.348157] systemd[1]: Starting Load Kernel Modules...
+[    7.348283] systemd[1]: TPM PCR Machine ID Measurement skipped, unmet condition check ConditionSecurity=measured-os
+[    7.348387] systemd[1]: TPM PCR OS Separator skipped, unmet condition check ConditionSecurity=measured-os
+[    7.350994] fuse: init (API version 7.45)
+[    7.355138] systemd[1]: Starting Remount Root and Kernel File Systems...
+[    7.355369] systemd[1]: Early TPM SRK Setup skipped, unmet condition check ConditionSecurity=measured-os
+[    7.355465] systemd[1]: TPM PCR NvPCR Initialization Separator skipped, unmet condition check ConditionPathExists=/etc/initrd-release
+[    7.355527] systemd[1]: TPM NvPCR Product ID Measurement skipped, unmet condition check ConditionSecurity=measured-os
+[    7.359504] systemd[1]: Starting Load udev Rules from Credentials...
+[    7.364286] systemd[1]: Starting Coldplug All udev Devices...
+[    7.368623] systemd[1]: Starting Virtual Console Setup...
+[    7.396053] systemd[1]: Mounted Huge Pages File System.
+[    7.396724] systemd[1]: Mounted POSIX Message Queue File System.
+[    7.397372] systemd[1]: Mounted Kernel Debug File System.
+[    7.398084] systemd[1]: Mounted Kernel Trace File System.
+[    7.399465] systemd[1]: Finished Create List of Static Device Nodes.
+[    7.406191] systemd[1]: modprobe@fuse.service: Deactivated successfully.
+[    7.406795] systemd[1]: Finished Load Kernel Module fuse.
+[    7.410204] systemd[1]: swclock-offset-boot.service: Deactivated successfully.
+[    7.410905] systemd[1]: Finished Setting the system time according to an offset file.
+[    7.412296] systemd[1]: Finished Load Kernel Modules.
+[    7.414115] systemd[1]: Finished Load udev Rules from Credentials.
+[    7.417340] systemd[1]: Finished Virtual Console Setup.
+[    7.418750] EXT4-fs (loop0p2): re-mounted REDACTED-UUID.
+[    7.421829] systemd[1]: Finished Remount Root and Kernel File Systems.
+[    7.425859] systemd[1]: Mounting FUSE Control File System...
+[    7.426428] systemd[1]: Rebuild Hardware Database skipped, unmet condition check ConditionNeedsUpdate=/etc
+[    7.427589] systemd-journald[632]: Collecting audit messages is disabled.
+[    7.430191] systemd[1]: Starting Platform Persistent Storage Archival...
+[    7.435440] systemd[1]: Starting Load/Save OS Random Seed...
+[    7.446540] systemd[1]: Starting Apply Kernel Variables...
+[    7.456265] systemd[1]: Starting Create Static Device Nodes in /dev gracefully...
+[    7.456365] systemd[1]: TPM SRK Setup skipped, unmet condition check ConditionSecurity=measured-os
+[    7.460421] systemd[1]: Mounted FUSE Control File System.
+[    7.477713] systemd[1]: Finished Platform Persistent Storage Archival.
+[    7.494825] systemd[1]: Finished Load/Save OS Random Seed.
+[    7.495708] systemd[1]: Started Journal Service.
+[    7.506221] zram0: detected capacity change from 0 to 10893312
+[    7.524390] Adding 5446652k swap on /dev/zram0.  Priority:300 extents:1 across:5446652k SS
+[    7.543334] systemd-journald[632]: Received client request to flush runtime journal.
+[    7.571618] EXT4-fs (mmcblk0p19): mounted filesystem REDACTED-UUID ro without journal. Quota mode: none.
+[    7.640149] EXT4-fs (mmcblk0p23): mounted filesystem REDACTED-UUID ro with ordered data mode. Quota mode: none.
+[    7.736815] EXT4-fs (mmcblk0p32): mounted filesystem REDACTED-UUID ro with ordered data mode. Quota mode: none.
+[    7.964761] EXT4-fs (mmcblk0p57): VFS: Can't find ext4 filesystem
+[    7.965471] EXT4-fs (mmcblk0p57): VFS: Can't find ext4 filesystem
+[    7.965645] EXT2-fs (mmcblk0p57): error: can't find an ext2 filesystem on dev mmcblk0p57.
+[    7.965811] FAT-fs (mmcblk0p57): bogus number of reserved sectors
+[    7.965816] FAT-fs (mmcblk0p57): Can't find a valid FAT filesystem
+[    8.016909] EXT4-fs (mmcblk0p60): mounted filesystem REDACTED-UUID ro without journal. Quota mode: none.
+[   11.150269] mc: Linux media interface: v0.10
+[   11.195612] NET: Registered PF_QIPCRTR protocol family
+[   11.199411] videodev: Linux video capture interface: v2.00
+[   11.279675] remoteproc remoteproc1: 4080000.remoteproc is available
+[   11.309718] remoteproc remoteproc0: a204000.remoteproc is available
+[   11.310799] remoteproc remoteproc0: powering up a204000.remoteproc
+[   11.310837] remoteproc remoteproc0: Booting fw image wcnss.mdt, size 7324
+[   11.318540] rtc-pm8xxx 200f000.spmi:pmic@0:rtc@6000: registered as rtc0
+[   11.424829] input: pm8941_pwrkey as /devices/platform/soc@0/200f000.spmi/spmi-0/0-00/200f000.spmi:pmic@0:pon@800/200f000.spmi:pmic@0:pon@800:pwrkey/input/input1
+[   11.479004] input: pm8941_resin as /devices/platform/soc@0/200f000.spmi/spmi-0/0-00/200f000.spmi:pmic@0:pon@800/200f000.spmi:pmic@0:pon@800:resin/input/input2
+[   11.505262] remoteproc remoteproc2: adsp is available
+[   11.506173] remoteproc remoteproc2: powering up adsp
+[   11.506203] remoteproc remoteproc2: Booting fw image adsp.mdt, size 7516
+[   11.760942] remoteproc remoteproc2: remote processor adsp is now up
+[   11.825121] qcom_q6v5_pas c200000.remoteproc: Handover signaled, but it already happened
+[   11.849590] qcom,apr remoteproc2:smd-edge.apr_audio_svc.-1.-1: Adding APR/GPR dev: aprsvc:service:4:3
+[   11.849699] qcom,apr remoteproc2:smd-edge.apr_audio_svc.-1.-1: Adding APR/GPR dev: aprsvc:service:4:4
+[   11.849741] qcom,apr remoteproc2:smd-edge.apr_audio_svc.-1.-1: Adding APR/GPR dev: aprsvc:service:4:7
+[   11.849776] qcom,apr remoteproc2:smd-edge.apr_audio_svc.-1.-1: Adding APR/GPR dev: aprsvc:service:4:8
+[   11.849810] qcom,apr remoteproc2:smd-edge.apr_audio_svc.-1.-1: Adding APR/GPR dev: aprsvc:service:4:9
+[   11.849847] qcom,apr remoteproc2:smd-edge.apr_audio_svc.-1.-1: Adding APR/GPR dev: aprsvc:service:4:a
+[   11.849883] qcom,apr remoteproc2:smd-edge.apr_audio_svc.-1.-1: Adding APR/GPR dev: aprsvc:service:4:b
+[   11.983688] remoteproc remoteproc0: remote processor a204000.remoteproc is now up
+[   12.159629] qcom_wcnss_ctrl remoteproc0:smd-edge.WCNSS_CTRL.-1.-1: WCNSS Version 1.5 1.2
+[   13.264217] remoteproc remoteproc1: powering up 4080000.remoteproc
+[   13.266209] remoteproc remoteproc1: Booting fw image qcom/msm8953/motorola/river/mba.mbn, size 233808
+[   13.268561] qcom-wcnss-pil a204000.remoteproc: unexpected response to sysmon event
+[   13.410246] qcom-q6v5-mss 4080000.remoteproc: MBA booted without debug policy, loading mpss
+[   14.163135] qcom-q6v5-mss 4080000.remoteproc: Handover signaled, but it already happened
+[   14.163192] remoteproc remoteproc1: remote processor 4080000.remoteproc is now up
+[   17.374172] qcom_wcnss_ctrl remoteproc0:smd-edge.WCNSS_CTRL.-1.-1: expected cold boot completion
+[   17.489873] Bluetooth: Core ver 2.22
+[   17.490035] NET: Registered PF_BLUETOOTH protocol family
+[   17.490039] Bluetooth: HCI device and connection manager initialized
+[   17.490055] Bluetooth: HCI socket layer initialized
+[   17.490062] Bluetooth: L2CAP socket layer initialized
+[   17.490077] Bluetooth: SCO socket layer initialized
+[   17.491094] cfg80211: Loading compiled-in X.509 certificates for regulatory database
+[   17.507060] Loaded X.509 cert 'sforshee: 00b28ddf47aef9cea7'
+[   17.507497] Loaded X.509 cert 'wens: 61c038651aabdcf94bd0ac7ff06c7248db18c600'
+[   17.545346] msm_dpu 1a01000.display-controller: [drm:adreno_request_fw [msm]] loaded qcom/a530_pm4.fw from new location
+[   17.547641] msm_dpu 1a01000.display-controller: [drm:adreno_request_fw [msm]] loaded qcom/a530_pfp.fw from new location
+[   17.565650] debugfs: 'pfp' already exists in '1a01000.display-controller'
+[   17.565682] debugfs: 'me' already exists in '1a01000.display-controller'
+[   17.565689] debugfs: 'meq' already exists in '1a01000.display-controller'
+[   17.565695] debugfs: 'roq' already exists in '1a01000.display-controller'
+[   17.565700] debugfs: 'reset' already exists in '1a01000.display-controller'
+[   17.576304] wcn36xx: mac address: <MAC>
+[   17.668860] Bluetooth: MGMT ver 1.23
+[   17.683009] NET: Registered PF_ALG protocol family
+[   20.121517] Bluetooth: RFCOMM TTY layer initialized
+[   20.121583] Bluetooth: RFCOMM socket layer initialized
+[   20.121637] Bluetooth: RFCOMM ver 1.11
+[   21.271357] wcn36xx: firmware WLAN version 'WCN v2.0 RadioPhy vIris_TSMC_4.0 with 48MHz XO' and CRM version 'CNSS-PR-4-0-3-0000269'
+[   21.271454] wcn36xx: firmware API 1.5.1.2, 41 stations, 2 bssids
+[   27.618715] gcc-msm8953 1800000.clock-controller: sync_state() pending due to e3000.rng
+[   27.618739] gcc-msm8953 1800000.clock-controller: sync_state() pending due to 90001000.framebuffer
+[   86.265761] novatek-nvt-ts 0-0001: on_novatek_panel_unpreparing
+
+===== ModemManager/NetworkManager/rmtfs/tqftpserv
+Dec 06 t-47m16s qcom-msm8953 systemd[1]: Started QRTR TFTP service.
+Dec 06 t-47m16s qcom-msm8953 systemd[1]: Started Qualcomm remotefs service.
+Dec 06 t-47m16s qcom-msm8953 systemd[1]: Starting Network Manager...
+Dec 06 t-47m16s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m00s] NetworkManager (version 1.58.0) is starting... (boot:REDACTED-UUID)
+Dec 06 t-47m16s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m00s] Read config: /etc/NetworkManager/NetworkManager.conf, /usr/lib/NetworkManager/conf.d/{50-connectivity.conf,50-dns.conf,50-hostname-mode.conf,50-nftables.conf,50-random-mac.conf,50-wwan-policy.conf}
+Dec 06 t-47m15s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m00s] manager[0xffffbdc72760]: monitoring kernel firmware directory '/lib/firmware'.
+Dec 06 t-47m15s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m00s] hostname: hostname: using hostnamed
+Dec 06 t-47m15s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m00s] hostname: static hostname changed from (none) to "qcom-msm8953"
+Dec 06 t-47m15s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m00s] dns-mgr: init: dns=systemd-resolved rc-manager=unmanaged (auto), plugin=systemd-resolved
+Dec 06 t-47m15s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m00s] manager[0xffffbdc72760]: rfkill: Wi-Fi hardware radio set enabled
+Dec 06 t-47m15s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m00s] manager[0xffffbdc72760]: rfkill: WWAN hardware radio set enabled
+Dec 06 t-47m15s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m00s] Loaded device plugin: NMBluezManager (/usr/lib/NetworkManager/1.58.0/libnm-device-plugin-bluetooth.so)
+Dec 06 t-47m15s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m00s] Loaded device plugin: NMWifiFactory (/usr/lib/NetworkManager/1.58.0/libnm-device-plugin-wifi.so)
+Dec 06 t-47m15s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m00s] Loaded device plugin: NMWwanFactory (/usr/lib/NetworkManager/1.58.0/libnm-device-plugin-wwan.so)
+Dec 06 t-47m15s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m00s] manager: rfkill: Wi-Fi enabled by radio killswitch; enabled by state file
+Dec 06 t-47m15s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m00s] manager: rfkill: WWAN enabled by radio killswitch; enabled by state file
+Dec 06 t-47m15s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m00s] manager: Networking is enabled by state file
+Dec 06 t-47m15s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m00s] settings: Loaded settings plugin: ifupdown ("/usr/lib/NetworkManager/1.58.0/libnm-settings-plugin-ifupdown.so")
+Dec 06 t-47m15s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m00s] settings: Loaded settings plugin: keyfile (internal)
+Dec 06 t-47m15s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m00s] ifupdown: management mode: unmanaged
+Dec 06 t-47m15s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m00s] ifupdown: interfaces file /etc/network/interfaces doesn't exist
+Dec 06 t-47m15s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m00s] dhcp: init: Using DHCP client 'internal'
+Dec 06 t-47m15s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m00s] manager: (lo): new Loopback device (/org/freedesktop/NetworkManager/Devices/1)
+Dec 06 t-47m15s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m00s] device (lo): state change: unmanaged -> unavailable (reason 'connection-assumed', managed-type: 'external')
+Dec 06 t-47m15s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m00s] device (lo): state change: unavailable -> disconnected (reason 'connection-assumed', managed-type: 'external')
+Dec 06 t-47m15s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m00s] device (lo): Activation: starting connection 'lo' (REDACTED-UUID)
+Dec 06 t-47m15s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m00s] manager: (ipa_lan0): new Generic device (/org/freedesktop/NetworkManager/Devices/2)
+Dec 06 t-47m15s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m00s] device (usb0): carrier: link connected
+Dec 06 t-47m15s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m00s] manager: (usb0): new Ethernet device (/org/freedesktop/NetworkManager/Devices/3)
+Dec 06 t-47m15s qcom-msm8953 systemd[1]: Started Network Manager.
+Dec 06 t-47m15s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m00s] bus-manager: acquired D-Bus service "org.freedesktop.NetworkManager"
+Dec 06 t-47m15s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m00s] device (lo): state change: disconnected -> prepare (reason 'none', managed-type: 'external')
+Dec 06 t-47m15s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m00s] device (lo): state change: prepare -> config (reason 'none', managed-type: 'external')
+Dec 06 t-47m15s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m00s] device (lo): state change: config -> ip-config (reason 'none', managed-type: 'external')
+Dec 06 t-47m15s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m00s] device (lo): state change: ip-config -> ip-check (reason 'none', managed-type: 'external')
+Dec 06 t-47m15s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m00s] modem-manager: oFono is not available
+Dec 06 t-47m15s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m00s] device (lo): state change: ip-check -> secondaries (reason 'none', managed-type: 'external')
+Dec 06 t-47m15s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m00s] device (lo): state change: secondaries -> activated (reason 'none', managed-type: 'external')
+Dec 06 t-47m15s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m00s] device (lo): Activation: successful, device activated.
+Dec 06 t-47m15s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m00s] manager: startup complete
+Dec 06 t-47m15s qcom-msm8953 rmtfs[2084]: [storage] failed to open '/dev/disk/by-partlabel/fsg' (requested '/boot/modem_fsg'): No such file or directory
+Dec 06 t-47m14s qcom-msm8953 tqftpserv[2062]: /readwrite/server_check.txt opened for writing from 0:4
+Dec 06 t-47m14s qcom-msm8953 tqftpserv[2062]: tqftpserv: failed to open datablock/id_01: No such file or directory
+Dec 06 t-47m14s qcom-msm8953 tqftpserv[2062]: unable to open /readwrite/datablock/id_01 (2), reject
+Dec 06 t-47m14s qcom-msm8953 tqftpserv[2062]: tqftpserv: failed to open datablock/id_01: No such file or directory
+Dec 06 t-47m14s qcom-msm8953 tqftpserv[2062]: unable to open /readwrite/datablock/id_01 (2), reject
+Dec 06 t-47m11s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m04s] device (wlan0): driver supports Access Point (AP) mode
+Dec 06 t-47m11s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m04s] manager: (wlan0): new 802.11 Wi-Fi device (/org/freedesktop/NetworkManager/Devices/4)
+Dec 06 t-47m11s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m04s] rfkill1: found Wi-Fi radio killswitch (at /sys/devices/platform/soc@0/a204000.remoteproc/remoteproc/remoteproc0/remoteproc0:smd-edge/remoteproc0:smd-edge.WCNSS_CTRL.-1.-1/a204000.remoteproc:smd-edge:wcnss:wifi/ieee80211/phy0/rfkill1) (driver wcn36xx)
+Dec 06 t-47m11s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m04s] device (wlan0): state change: unmanaged -> unavailable (reason 'managed', managed-type: 'external')
+Dec 06 t-47m09s qcom-msm8953 systemd[1]: Starting Modem Manager...
+Dec 06 t-47m09s qcom-msm8953 [2464]: <msg> ModemManager (version 1.25.95) starting in system bus...
+Dec 06 t-47m09s qcom-msm8953 systemd[1]: Started Modem Manager.
+Dec 06 t-47m07s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m08s] device (wlan0): set-hw-addr: set MAC address to <MAC> (scanning)
+Dec 06 t-47m07s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m08s] modem-manager: ModemManager not available
+Dec 06 t-47m07s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m08s] modem-manager: ModemManager now available
+Dec 06 t-47m07s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m08s] device (wlan0): supplicant interface state: internal-starting -> disconnected
+Dec 06 t-47m07s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m08s] device (wlan0): state change: unavailable -> disconnected (reason 'supplicant-available', managed-type: 'full')
+Dec 06 t-47m07s qcom-msm8953 [2464]: <msg> [qrtr0/probe] probe step: start
+Dec 06 t-47m07s qcom-msm8953 [2464]: <msg> [qrtr0/probe] probe step: QMI
+Dec 06 t-47m06s qcom-msm8953 [2464]: <msg> [qrtr0/probe] probe step: done
+Dec 06 t-47m05s qcom-msm8953 [2464]: <msg> [base-manager] couldn't check support for device '/sys/devices/platform/soc@0/7000000.usb': not supported by any plugin
+Dec 06 t-47m05s qcom-msm8953 [2464]: <msg> [device qcom-soc] creating modem with plugin 'qcom-soc' and '2' ports
+Dec 06 t-47m04s qcom-msm8953 [2464]: <msg> [base-manager] modem for device 'qcom-soc' successfully created
+Dec 06 t-47m04s qcom-msm8953 [2464]: <msg> [base-manager] running setup for device 'qcom-soc'...
+Dec 06 t-47m04s qcom-msm8953 [2464]: <msg> [base-manager] couldn't check support for device '/sys/devices/platform/soc@0/a204000.remoteproc/remoteproc/remoteproc0/remoteproc0:smd-edge/remoteproc0:smd-edge.WCNSS_CTRL.-1.-1/a204000.remoteproc:smd-edge:wcnss:wifi': not supported by any plugin
+Dec 06 t-47m04s qcom-msm8953 [2464]: <wrn> [modem0] couldn't reset QMI port 'qrtr0' with data interface 'rmnet_ipa0': Couldn't query file info: Error when getting information for file “/dev/qrtr0”: No such file or directory
+Dec 06 t-47m04s qcom-msm8953 [2464]: <wrn> [location-cache] Error loading cached location from /var/lib/ModemManager/location.ini: No such file or directory
+Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: /readwrite/shob.bin opened for reading from 0:16
+Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: Reader received end of transfer from 0:16
+Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: /readwrite/shob.bin opened for reading from 0:17
+Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: /readwrite/dhob.bin opened for reading from 0:18
+Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: Reader received end of transfer from 0:18
+Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: /readwrite/dhob.bin opened for reading from 0:19
+Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: /readwrite/datablock/id_00 opened for reading from 0:20
+Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: Reader received end of transfer from 0:20
+Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: /readwrite/datablock/id_00 opened for reading from 0:21
+Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: /readwrite/mot_rfs/imei_sv opened for reading from 0:24
+Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: Reader received end of transfer from 0:24
+Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: /readwrite/mot_rfs/imei_sv opened for reading from 0:25
+Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: Reader received end of transfer from 0:25
+Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: /readwrite/mot_rfs/imei_sv opened for reading from 0:26
+Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: /readwrite/ticf.bin opened for reading from 0:40
+Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: Reader received end of transfer from 0:40
+Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: /readwrite/ticf.bin opened for reading from 0:41
+Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: /readwrite/mcfg.tmp opened for reading from 0:82
+Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: Reader received end of transfer from 0:82
+Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: /readwrite/mcfg.tmp opened for writing from 0:83
+Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: /readwrite/mcfg.tmp opened for reading from 0:84
+Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: Reader received end of transfer from Ignoring unknown option 'unlink' with value '0'
+Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: unable to open /readonly/firmware/image/modem_pr/mcfg/configs/mcfg_hw/mbn_hw.dig (2), reject
+Dec 06 t-47m03s qcom-msm8953 tqftpserv[2062]: unable to open /readonly/firmware/image/modem_pr/mcfg/configs/mcfg_sw/mbn_sw.dig (2), reject
+Dec 06 t-47m02s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m13s] agent-manager: agent[05bd00d63dc97288,:1.40/mobi.phosh.Shell.NetworkAgent/109]: agent registered
+Dec 06 t-46m59s qcom-msm8953 [2464]: <msg> [modem0] state changed (unknown -> locked)
+Dec 06 t-46m59s qcom-msm8953 [2464]: <wrn> [modem0] couldn't build device ids: Unknown device subsystem
+Dec 06 t-46m59s qcom-msm8953 [2464]: <wrn> [device qcom-soc] error initializing: Modem is currently locked, cannot fully initialize
+Dec 06 t-46m59s qcom-msm8953 NetworkManager[2085]: <warn>  [t+0m16s] modem["qrtr0"]: cannot enable/disable modem: locked
+Dec 06 t-46m59s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m16s] manager: (qrtr0): new Broadband device (/org/freedesktop/NetworkManager/Devices/5)
+Dec 06 t-46m59s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m16s] device (qrtr0): state change: unmanaged -> unavailable (reason 'managed', managed-type: 'external')
+Dec 06 t-46m59s qcom-msm8953 NetworkManager[2085]: <warn>  [t+0m16s] device (qrtr0): error setting IPv4 forwarding to '0': No error information
+Dec 06 t-46m59s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m16s] device (qrtr0): modem state 'locked'
+Dec 06 t-46m59s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m16s] device (qrtr0): state change: unavailable -> disconnected (reason 'none', managed-type: 'full')
+Dec 06 t-46m48s qcom-msm8953 [2464]: <msg> [modem0] state changed (locked -> initializing)
+Dec 06 t-46m43s qcom-msm8953 ModemManager[2464]: Bail out! ERROR:../src/mm-shared-qmi.c:7488:loc_register_event_inject_req_ready: assertion failed: (!priv->loc_assistance_inject_time_req_indication_id)
+Dec 06 t-46m43s qcom-msm8953 (coredump-worker)[4110]: Process 2464 (ModemManager) of user 0 dumped core.
+                                                      
+                                                      Stack trace of thread 2464:
+                                                      #0 0x0000ffffbedf3ccc n/a (n/a + 0x0)
+                                                      #1 0x0000ffffbedf3e60 n/a (n/a + 0x0)
+                                                      #2 0x0000ffffbedc2484 n/a (n/a + 0x0)
+                                                      #3 0x0000ffffbeba8c78 g_assertion_message (libglib-2.0.so.0 + 0x89c78)
+                                                      #4 0x1df0d17861fb005b n/a (n/a + 0x0)
+                                                      #5 0x1df0d17861fb005b n/a (n/a + 0x0)
+                                                      ELF object binary architecture: AARCH64
+Dec 06 t-46m42s qcom-msm8953 systemd[1]: ModemManager.service: Main process exited, code=dumped, status=6/ABRT
+Dec 06 t-46m42s qcom-msm8953 systemd[1]: ModemManager.service: Killing process 3032 (qmi-proxy) with signal SIGKILL.
+Dec 06 t-46m42s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m33s] modem-manager: ModemManager no longer available
+Dec 06 t-46m42s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m33s] device (qrtr0): state change: disconnected -> unmanaged (reason 'unmanaged-link-not-init', managed-type: 'removed')
+Dec 06 t-46m42s qcom-msm8953 systemd[1]: ModemManager.service: Failed with result 'core-dump'.
+Dec 06 t-46m42s qcom-msm8953 systemd[1]: ModemManager.service: Scheduled restart job, restart counter is at 1.
+Dec 06 t-46m41s qcom-msm8953 systemd[1]: Starting Modem Manager...
+Dec 06 t-46m41s qcom-msm8953 [4159]: <msg> ModemManager (version 1.25.95) starting in system bus...
+Dec 06 t-46m41s qcom-msm8953 systemd[1]: Started Modem Manager.
+Dec 06 t-46m40s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m35s] modem-manager: ModemManager now available
+Dec 06 t-46m39s qcom-msm8953 [4159]: <msg> [qrtr0/probe] probe step: start
+Dec 06 t-46m39s qcom-msm8953 [4159]: <msg> [qrtr0/probe] probe step: QMI
+Dec 06 t-46m38s qcom-msm8953 [4159]: <msg> [qrtr0/probe] probe step: done
+Dec 06 t-46m37s qcom-msm8953 [4159]: <msg> [device qcom-soc] creating modem with plugin 'qcom-soc' and '2' ports
+Dec 06 t-46m37s qcom-msm8953 [4159]: <msg> [base-manager] modem for device 'qcom-soc' successfully created
+Dec 06 t-46m37s qcom-msm8953 [4159]: <msg> [base-manager] running setup for device 'qcom-soc'...
+Dec 06 t-46m37s qcom-msm8953 [4159]: <wrn> [location-cache] Error loading cached location from /var/lib/ModemManager/location.ini: No such file or directory
+Dec 06 t-46m36s qcom-msm8953 [4159]: <msg> [base-manager] couldn't check support for device '/sys/devices/platform/soc@0/7000000.usb': not supported by any plugin
+Dec 06 t-46m36s qcom-msm8953 [4159]: <msg> [base-manager] couldn't check support for device '/sys/devices/platform/soc@0/a204000.remoteproc/remoteproc/remoteproc0/remoteproc0:smd-edge/remoteproc0:smd-edge.WCNSS_CTRL.-1.-1/a204000.remoteproc:smd-edge:wcnss:wifi': not supported by any plugin
+Dec 06 t-46m31s qcom-msm8953 [4159]: <wrn> [modem0] couldn't build device ids: Unknown device subsystem
+Dec 06 t-46m31s qcom-msm8953 [4159]: <msg> [modem0] state changed (unknown -> disabled)
+Dec 06 t-46m31s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m44s] manager: (qrtr0): new Broadband device (/org/freedesktop/NetworkManager/Devices/6)
+Dec 06 t-46m31s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m44s] device (qrtr0): state change: unmanaged -> unavailable (reason 'managed', managed-type: 'external')
+Dec 06 t-46m31s qcom-msm8953 NetworkManager[2085]: <warn>  [t+0m44s] device (qrtr0): error setting IPv4 forwarding to '0': No error information
+Dec 06 t-46m31s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m44s] device (qrtr0): modem state 'enabling'
+Dec 06 t-46m31s qcom-msm8953 NetworkManager[2085]: <info>  [t+0m44s] device (qrtr0): state change: unavailable -> disconnected (reason 'none', managed-type: 'full')
+Dec 06 t-46m31s qcom-msm8953 [4159]: <msg> [modem0] state changed (disabled -> enabling)
+Dec 06 t-46m31s qcom-msm8953 [4159]: <wrn> [modem0] failed checking whether autoconnect is disabled or not: QMI protocol error (70): 'InvalidOperation'
+Dec 06 t-46m31s qcom-msm8953 [4159]: <msg> [modem0] power state updated: on
+Dec 06 t-46m30s qcom-msm8953 [4159]: <msg> [modem0] 3GPP registration state changed (unknown -> searching)
+Dec 06 t-46m30s qcom-msm8953 [4159]: <msg> [modem0] 3GPP packet service state changed (unknown -> detached)
+Dec 06 t-46m30s qcom-msm8953 [4159]: <wrn> [modem0] couldn't load operator code: Current operator MCC/MNC is still unknown
+Dec 06 t-46m30s qcom-msm8953 [4159]: <wrn> [modem0] couldn't load operator name: Current operator id is still unknown
+Dec 06 t-46m30s qcom-msm8953 [4159]: <msg> [modem0] state changed (enabling -> searching)
+Dec 06 t-46m30s qcom-msm8953 [4159]: <wrn> [modem0] couldn't reload extended signal information: No way to load extended signal information
+Dec 06 t-46m30s qcom-msm8953 [4159]: <wrn> [modem0] couldn't load operator code: Current operator MCC/MNC is still unknown
+Dec 06 t-46m30s qcom-msm8953 [4159]: <wrn> [modem0] couldn't load operator name: Current operator id is still unknown
+Dec 06 t-46m29s qcom-msm8953 [4159]: <msg> [modem0] 3GPP registration state changed (searching -> registering)
+Dec 06 t-46m29s qcom-msm8953 [4159]: <msg> [modem0] 3GPP registration state changed (registering -> home)
+Dec 06 t-46m29s qcom-msm8953 [4159]: <msg> [modem0] state changed (searching -> registered)
+Dec 06 t-46m29s qcom-msm8953 [4159]: <msg> [modem0] 3GPP packet service state changed (detached -> attached)
+Dec 06 t-45m49s qcom-msm8953 NetworkManager[2085]: <info>  [t+1m27s] audit: op="connection-add" uuid="REDACTED-UUID" name="telcel" pid=4275 uid=0 result="success"
+Dec 06 t-45m49s qcom-msm8953 NetworkManager[2085]: <info>  [t+1m27s] policy: auto-activating connection 'telcel' (REDACTED-UUID)
+Dec 06 t-45m48s qcom-msm8953 NetworkManager[2085]: <info>  [t+1m27s] device (qrtr0): Activation: starting connection 'telcel' (REDACTED-UUID)
+Dec 06 t-45m48s qcom-msm8953 NetworkManager[2085]: <info>  [t+1m27s] device (qrtr0): state change: disconnected -> prepare (reason 'none', managed-type: 'full')
+Dec 06 t-45m48s qcom-msm8953 NetworkManager[2085]: <info>  [t+1m27s] manager: NetworkManager state is now CONNECTING
+Dec 06 t-45m48s qcom-msm8953 [4159]: <msg> [modem0] simple connect started...
+Dec 06 t-45m48s qcom-msm8953 [4159]: <msg> [modem0] simple connect state (6/10): register
+Dec 06 t-45m48s qcom-msm8953 [4159]: <msg> [modem0] simple connect state (7/10): wait to get packet service state attached
+Dec 06 t-45m48s qcom-msm8953 [4159]: <msg> [modem0] simple connect state (8/10): bearer
+Dec 06 t-45m48s qcom-msm8953 [4159]: <msg> [modem0] simple connect state (9/10): connect
+Dec 06 t-45m48s qcom-msm8953 [4159]: <msg> [modem0] state changed (registered -> connecting)
+Dec 06 t-45m48s qcom-msm8953 NetworkManager[2085]: <info>  [t+1m27s] agent-manager: agent[3c82889da7007b80,:1.82/nmcli-connect/0]: agent registered
+Dec 06 t-45m48s qcom-msm8953 NetworkManager[2085]: <info>  [t+1m27s] device (qrtr0): state change: prepare -> deactivating (reason 'new-activation', managed-type: 'full')
+Dec 06 t-45m48s qcom-msm8953 NetworkManager[2085]: <info>  [t+1m27s] manager: NetworkManager state is now DISCONNECTING
+Dec 06 t-45m48s qcom-msm8953 NetworkManager[2085]: <info>  [t+1m27s] device (qrtr0): disconnecting for new activation request.
+Dec 06 t-45m48s qcom-msm8953 NetworkManager[2085]: <info>  [t+1m27s] audit: op="connection-activate" uuid="REDACTED-UUID" name="telcel" pid=4280 uid=0 result="success"
+Dec 06 t-45m48s qcom-msm8953 [4159]: <msg> [modem0/bearer1] net link qmapmux0.0 created (mux id 1)
+Dec 06 t-45m48s qcom-msm8953 NetworkManager[2085]: <info>  [t+1m27s] manager: (qmapmux0.0): new Generic device (/org/freedesktop/NetworkManager/Devices/7)
+Dec 06 t-45m48s qcom-msm8953 [4159]: <msg> [modem0] state changed (connecting -> disconnecting)
+Dec 06 t-45m48s qcom-msm8953 [4159]: <wrn> [modem0/bearer1] connection attempt #1 failed: Couldn't bind mux data port: Operation was cancelled
+Dec 06 t-45m48s qcom-msm8953 [4159]: <wrn> [modem0] couldn't connect bearer: Couldn't bind mux data port: Operation was cancelled
+Dec 06 t-45m48s qcom-msm8953 [4159]: <msg> [modem0] state changed (disconnecting -> registered)
+Dec 06 t-45m48s qcom-msm8953 [4159]: <msg> [modem0/bearer1] connection #1 finished: duration 0s
+Dec 06 t-45m48s qcom-msm8953 NetworkManager[2085]: <info>  [t+1m27s] device (qrtr0): state change: deactivating -> disconnected (reason 'new-activation', managed-type: 'full')
+Dec 06 t-45m48s qcom-msm8953 NetworkManager[2085]: <warn>  [t+1m27s] device (qrtr0): error setting IPv4 forwarding to '0': No error information
+Dec 06 t-45m48s qcom-msm8953 NetworkManager[2085]: <info>  [t+1m27s] manager: NetworkManager state is now DISCONNECTED
+Dec 06 t-45m48s qcom-msm8953 NetworkManager[2085]: <info>  [t+1m27s] device (qrtr0): Activation: starting connection 'telcel' (REDACTED-UUID)
+Dec 06 t-45m48s qcom-msm8953 NetworkManager[2085]: <info>  [t+1m27s] device (qrtr0): state change: disconnected -> prepare (reason 'none', managed-type: 'full')
+Dec 06 t-45m48s qcom-msm8953 NetworkManager[2085]: <info>  [t+1m27s] manager: NetworkManager state is now CONNECTING
+Dec 06 t-45m48s qcom-msm8953 [4159]: <msg> [modem0] simple connect started...
+Dec 06 t-45m48s qcom-msm8953 [4159]: <msg> [modem0] simple connect state (6/10): register
+Dec 06 t-45m48s qcom-msm8953 [4159]: <msg> [modem0] simple connect state (7/10): wait to get packet service state attached
+Dec 06 t-45m48s qcom-msm8953 [4159]: <msg> [modem0] simple connect state (8/10): bearer
+Dec 06 t-45m48s qcom-msm8953 [4159]: <msg> [modem0] simple connect state (9/10): connect
+Dec 06 t-45m48s qcom-msm8953 [4159]: <msg> [modem0] state changed (registered -> connecting)
+Dec 06 t-45m48s qcom-msm8953 [4159]: <msg> [modem0/bearer1] net link qmapmux0.0 created (mux id 1)
+Dec 06 t-45m48s qcom-msm8953 NetworkManager[2085]: <info>  [t+1m27s] manager: (qmapmux0.0): new Generic device (/org/freedesktop/NetworkManager/Devices/8)
+Dec 06 t-45m48s qcom-msm8953 [4159]: <msg> [modem0/bearer1] QMI IPv4 Settings:
+Dec 06 t-45m48s qcom-msm8953 [4159]: <msg> [modem0/bearer1]     address: <CARRIER-IP>/30
+Dec 06 t-45m48s qcom-msm8953 [4159]: <msg> [modem0/bearer1]     gateway: <CARRIER-IP>
+Dec 06 t-45m48s qcom-msm8953 [4159]: <msg> [modem0/bearer1]     DNS #1: <CARRIER-IP>
+Dec 06 t-45m48s qcom-msm8953 [4159]: <msg> [modem0/bearer1]     DNS #2: <CARRIER-IP>
+Dec 06 t-45m48s qcom-msm8953 [4159]: <msg> [modem0/bearer1]        MTU: 1500
+Dec 06 t-45m48s qcom-msm8953 [4159]: <msg> [modem0/bearer1] QMI IPv6 Settings:
+Dec 06 t-45m48s qcom-msm8953 [4159]: <msg> [modem0/bearer1]     address: <PUBLIC-IPV6>
+Dec 06 t-45m48s qcom-msm8953 [4159]: <msg> [modem0/bearer1]     gateway: <PUBLIC-IPV6>
+Dec 06 t-45m48s qcom-msm8953 [4159]: <msg> [modem0/bearer1]     DNS #1: <PUBLIC-IPV6>
+Dec 06 t-45m48s qcom-msm8953 [4159]: <msg> [modem0/bearer1]     DNS #2: <PUBLIC-IPV6>
+Dec 06 t-45m48s qcom-msm8953 [4159]: <msg> [modem0/bearer1]        MTU: 1500
+Dec 06 t-45m48s qcom-msm8953 [4159]: <msg> [modem0] state changed (connecting -> connected)
+Dec 06 t-45m48s qcom-msm8953 [4159]: <msg> [modem0] simple connect state (10/10): all done
+Dec 06 t-45m48s qcom-msm8953 NetworkManager[2085]: <info>  [t+1m27s] device (qrtr0): state change: prepare -> config (reason 'none', managed-type: 'full')
+Dec 06 t-45m48s qcom-msm8953 NetworkManager[2085]: <info>  [t+1m27s] device (qrtr0): state change: config -> ip-config (reason 'none', managed-type: 'full')
+Dec 06 t-45m48s qcom-msm8953 NetworkManager[2085]: <info>  [t+1m27s] modem-broadband[qrtr0]: IPv4 static configuration:
+Dec 06 t-45m48s qcom-msm8953 NetworkManager[2085]: <info>  [t+1m27s] modem-broadband[qrtr0]:   address <CARRIER-IP>/30 brd* <CARRIER-IP> lft forever pref forever lifetime 88-0[0,0] src wwan
+Dec 06 t-45m48s qcom-msm8953 NetworkManager[2085]: <info>  [t+1m27s] modem-broadband[qrtr0]:   gateway <CARRIER-IP>
+Dec 06 t-45m48s qcom-msm8953 NetworkManager[2085]: <info>  [t+1m27s] modem-broadband[qrtr0]:   DNS <CARRIER-IP>
+Dec 06 t-45m48s qcom-msm8953 NetworkManager[2085]: <info>  [t+1m27s] modem-broadband[qrtr0]:   DNS <CARRIER-IP>
+Dec 06 t-45m48s qcom-msm8953 NetworkManager[2085]: <info>  [t+1m27s] modem-broadband[qrtr0]:   MTU 1500
+Dec 06 t-45m48s qcom-msm8953 NetworkManager[2085]: <info>  [t+1m27s] modem-broadband[qrtr0]: IPv6 base configuration:
+Dec 06 t-45m48s qcom-msm8953 NetworkManager[2085]: <info>  [t+1m27s] modem-broadband[qrtr0]:   address <PUBLIC-IPV6> lft forever pref forever lifetime 88-0[0,0] src unknown
+Dec 06 t-45m48s qcom-msm8953 NetworkManager[2085]: <info>  [t+1m27s] modem-broadband[qrtr0]:   slaac disabled
+Dec 06 t-45m48s qcom-msm8953 NetworkManager[2085]: <info>  [t+1m27s] modem-broadband[qrtr0]:   gateway <PUBLIC-IPV6>
+Dec 06 t-45m48s qcom-msm8953 NetworkManager[2085]: <info>  [t+1m27s] modem-broadband[qrtr0]:   DNS <PUBLIC-IPV6>
+Dec 06 t-45m48s qcom-msm8953 NetworkManager[2085]: <info>  [t+1m27s] modem-broadband[qrtr0]:   DNS <PUBLIC-IPV6>
+Dec 06 t-45m48s qcom-msm8953 NetworkManager[2085]: <warn>  [t+1m27s] platform-linux: do-change-link[7]: failure 22 (Invalid argument), setting MTU to requested size is not possible
+Dec 06 t-45m48s qcom-msm8953 NetworkManager[2085]: <warn>  [t+1m27s] device (qrtr0): mtu: failure to set MTU. Did you configure the MTU correctly?
+Dec 06 t-45m48s qcom-msm8953 NetworkManager[2085]: <warn>  [t+1m27s] platform-linux: do-change-link[7]: failure 22 (Invalid argument), setting MTU to requested size is not possible
+Dec 06 t-45m48s qcom-msm8953 NetworkManager[2085]: <warn>  [t+1m27s] device (qrtr0): mtu: failure to set MTU. Did you configure the MTU correctly?
+Dec 06 t-45m48s qcom-msm8953 NetworkManager[2085]: <info>  [t+1m27s] device (qrtr0): state change: ip-config -> ip-check (reason 'none', managed-type: 'full')
+Dec 06 t-45m48s qcom-msm8953 NetworkManager[2085]: <info>  [t+1m27s] device (qrtr0): state change: ip-check -> secondaries (reason 'none', managed-type: 'full')
+Dec 06 t-45m48s qcom-msm8953 NetworkManager[2085]: <info>  [t+1m27s] device (qrtr0): state change: secondaries -> activated (reason 'none', managed-type: 'full')
+Dec 06 t-45m48s qcom-msm8953 NetworkManager[2085]: <info>  [t+1m27s] manager: NetworkManager state is now CONNECTED_LOCAL
+Dec 06 t-45m48s qcom-msm8953 NetworkManager[2085]: <info>  [t+1m27s] device (qrtr0): Activation: successful, device activated.
+Dec 06 t-45m14s qcom-msm8953 NetworkManager[2085]: <warn>  [t+2m01s] platform-linux: do-change-link[7]: failure 22 (Invalid argument), setting MTU to requested size is not possible
+Dec 06 t-45m14s qcom-msm8953 NetworkManager[2085]: <warn>  [t+2m01s] device (qrtr0): mtu: failure to set MTU. Did you configure the MTU correctly?
+Dec 06 t-44m44s qcom-msm8953 NetworkManager[2085]: <warn>  [t+2m31s] platform-linux: do-change-link[7]: failure 22 (Invalid argument), setting MTU to requested size is not possible
+Dec 06 t-44m44s qcom-msm8953 NetworkManager[2085]: <warn>  [t+2m31s] device (qrtr0): mtu: failure to set MTU. Did you configure the MTU correctly?

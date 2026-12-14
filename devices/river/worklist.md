@@ -1,0 +1,398 @@
+# Moto G7 (river): worklist
+
+What is done and what is left on the G7, kept current. Tick items as they close and link the
+evidence. Priority (decided 2026-12-10): **a daily-usable phone first** (audio, battery,
+haptics), then the IMU, cameras and the rest.
+
+**Next hands-on session:** [next-session.md](next-session.md) (short list, replaced each time).
+**Feature roadmap** (decided 2026-12-10: audio, cameras, GPS, rotation, vibration, then the rest):
+[feature-roadmap.md](../../docs/feature-roadmap.md); audio in detail: [audio-plan.md](../../docs/guides/audio-plan.md).
+
+Details per item: [device.md](device.md) (state, timeline), [fixes/README.md](fixes/README.md)
+(what is installed on the phone), [research notes](../../docs/research/river-subsystems-2026-12-10.md)
+(hardware, mainline status, tests, upstream route per subsystem),
+[open questions after the first test kernel](../../docs/research/river-open-questions-2026-12-10.md)
+(charging, fuel-gauge percentage, touch/panel ordering, reboot reasons; verified research),
+[kernel prototypes and reviews](../../docs/research/river-prototypes-2026-12-10.md)
+(charger driver: not run; sleep statistics and gauge following the current: tested on river3; touch following the panel: tested on river7),
+[docs/upstream/](../../docs/upstream/README.md) (how each project takes contributions).
+
+Legend for effort: **config** (settings only) · **dts** (device tree only) · **dts+drv** (device
+tree plus a change to an existing driver) · **port** (port or revive a driver) · **new** (new
+driver) · **n/a** (not feasible or no hardware).
+
+## Safety notes for all work below
+
+- Never read or dump GPIO 96-99 (TrustZone, fingerprint SPI); no `/sys/kernel/debug/gpio` or
+  pinctrl dumps. Motorola's tree also lists GPIO 0-3 and 135-138 as TrustZone
+  (`qcom,tz_gpio`). For 135-138 (spi_7, the audio codec) the same downstream device tree drives
+  the bus from Linux on every river variant, so source says Linux owns it; that contradicts
+  Motorola's own list. **Tested 2026-12-10: the spi_7 controller probes and reads its registers
+  from Linux without any fault ([log](logs/2026-12-10-river5-spi7-bus.txt)).** GPIO 0-3 stay off limits.
+- Every write to the phone (files on its system, `/boot`, modules) is shown first and needs a
+  yes; partitions only through `scripts/flash.sh`. Since 2026-12-11 a test kernel can be approved
+  as a whole through an approval sheet ([approvals/](approvals/README.md)); the sheet lists what
+  it covers, and charging, partitions, `/boot`, installed system files and the speaker above its written limits
+  stay outside any sheet.
+- Keep the stock files (`.orig`) and the backup (`backups/river/2026-12-10-fetch/`, copy it
+  to a second disk).
+
+## Done
+
+### Unlock, install
+
+- [x] Screen: replaced BOE panel; checks on stock Android; sensor list saved
+  ([logs/2026-12-09-android-sensors.txt](logs/2026-12-09-android-sensors.txt))
+- [x] Bootloader unlocked with Motorola's code (2026-12-09); `securestate: flashing_unlocked`
+- [x] Identity confirmed: `product river`, XT1962-4, A/B with slot a active; both fastboots
+  documented ([device.md](device.md#the-two-fastboots))
+- [x] Images verified: official v26.12 `.xz` against the published SHA-256; lk2nd image equal
+  to the download; DTBO equal to GitHub's digest ([images/SHA256SUMS](../../images/SHA256SUMS))
+- [x] `dtbo_a` and `boot_a` (lk2nd) flashed from Motorola fastboot; Motorola refuses `userdata`
+  ("flash permission denied"); `system_a` (2.95 GB) too small for the 3.25 GB rootfs
+- [x] Rootfs flashed to `userdata` from lk2nd's fastboot; Nura v26.12 Phosh boots
+- [x] Full partition backup: 58 partitions, 495 MB, read twice and identical, `persist` passes
+  `e2fsck` ([backups.md](../../docs/guides/backups.md))
+
+### Access without touch
+
+- [x] SSH-enabled image built from the official one (sshd on, key only) and
+  flashed; SSH by key works ([guide](../../docs/guides/shell-without-touch.md))
+- [x] Initramfs debug-shell route evaluated: not usable on this image as shipped (`telnetd` is
+  inside `busybox-extras` without a link). 2026-12-10: works in a RAM-booted image that adds the
+  link (`scripts/river-ramboot-image.sh --debug-shell`), telnet 172.16.42.1.
+
+### Fixes on the running system (`scripts/river-apply-fixes.sh --check`: all present on Nura's own kernel)
+
+- [x] Fix 1, Wi-Fi: river's `WCNSS_qcom_wlan_nv.bin` from `vendor_a`
+- [x] Fix 2, modem: rmtfs `-S a` for Motorola's `fsg_a`/`fsg_b`; crash loop gone
+- [x] Fix 3, modem: Motorola per-phone files for tqftpserv; modem online, IMEI matches the
+  bootloader's
+- [x] Fix 4, touch: the BOE panel's Himax HX83112A at 0x48 found (`Unknown product id: 83112a`),
+  driver patched, device-tree node added; 1,246 positions in 45 s, no checksum errors;
+  survives reboot ([fixes/README.md](fixes/README.md)). Used only when Nura's own kernel (third
+  boot entry) boots; river29 and river26 have their own himax_hx83112b driver.
+
+### Verified on the phone
+
+- [x] Wi-Fi: scan, join, ping, HTTPS
+- [x] LTE data: 20/20 ping, about 13 Mbit/s on band 7; 3G 0.49 MB/s; 2G registers without data
+  ([device.md, Network](device.md#network-telcel-measured-2026-12-09-indoors-weak-reception-spot))
+- [x] Bands: LTE 1/2/3/4/5/7/12/17/28/66 (all of Telcel's 4/7/66), WCDMA 1/2/4/5/8, GSM quad-band
+- [x] SMS sent and received (own number, lands in Chatty); a line without credit gets RP cause 21
+- [x] Voice call connects (`*264` went active); no sound (call audio through q6voice not done yet; see Audio, Voice calls)
+- [x] SIM: PIN handling, swap needs a reboot, APN `internet.itelcel.com`
+- [x] Bluetooth controller up (`hci0`, powered)
+- [x] GPU Adreno 506 running with its firmware; display and backlight work
+- [x] microSD detected (`mmcblk0`, 119 GB)
+- [x] USB device mode with networking; CPU frequency scaling 614-1804 MHz; thermal zones present
+
+### Repository
+
+- [x] Restructured: privacy split and pre-commit hook, binaries out, licenses, docs imported,
+  guides, upstream notes, `flash.sh` with 44 tests, `river-apply-fixes.sh`, README
+- [x] Research recorded: IMU wiring (SSC buses, no sensor hub), upstream routes and AI
+  policies, the remaining subsystems ([notes](../../docs/research/river-subsystems-2026-12-10.md))
+
+## Left to do
+
+### Track 0: keep what works
+
+- [x] **Touch survives package upgrades** (done 2026-12-10: patched dtb also in `/boot/dtbs/qcom/`, `--check` covers both). boot-deploy copies the stock
+  `/boot/dtbs/qcom/sdm632-*.dtb` to `/boot` on firmware, udev or deviceinfo upgrades, not only
+  kernel upgrades. Install the patched dtb at `/boot/dtbs/qcom/sdm632-motorola-river.dtb` too
+  (stock kept as `.orig`); make `river-apply-fixes.sh` check both paths. **config**
+- [x] **Upgrade routine:** written down in [upgrading-river.md](../../docs/guides/upgrading-river.md) (2026-12-10; the kernel package owns `/boot/dtbs/qcom/sdm632-motorola-river.dtb`, so a kernel upgrade overwrites it directly). Before `apk upgrade`, run `apk version -l '<'`; hold
+  `linux-postmarketos-qcom-msm8953` until the touch module can be rebuilt; after any upgrade
+  and reboot run `scripts/river-apply-fixes.sh --check`. Document in the guides. **config**
+  2026-12-10: 15 upgrades pending (Python, wpa_supplicant, sudo-rs, stevia, libs); no kernel,
+  firmware, udev or deviceinfo package, so they would not recopy the dtb ([log](logs/2026-12-10-platform-readonly.txt)).
+- [ ] **Recovery from a bad device tree** tested once: what happens if `/boot`'s dtb does not
+  boot, and how to get back (lk2nd fastboot, re-flash the `-sshd` image, re-apply fixes).
+- [ ] **Second backup copy** of `backups/river/2026-12-10-fetch/` on another disk.
+
+### Track 1: daily use (priority)
+
+#### Battery and charging
+
+- **Never boot draft PR #239's `qcom_smbx` charger code on river:** it writes the float voltage
+  in SMB2 encoding, which on the PMI632 means about **4.82 V** instead of 4.4 V (overcharge).
+- [x] Battery voltage today, without a driver: PMI632 ADC `vbat_sns` (read-only): 4.08 V on
+  USB, 2026-12-10 ([log](logs/2026-12-10-battery-gpu-baseline.txt)).
+- [x] Charging baseline without a driver (read-only), 2026-12-10. Plugged: VPH_PWR 4.21 V
+  above VBAT 4.08 V, USB 5.01 V, battery current about 0 (the charger feeds the system).
+  Unplugged: VBAT 3.99 V falling to 3.90 V, VPH below VBAT, USB 0.009 V; the charger
+  temperature channel reads 377 °C without USB (meaningless then).
+- [x] **Why the battery does not charge under Linux** (2026-12-10, [log](logs/2026-12-10-charging-and-sleep.txt)): the PMI632 charger is
+  in its DISABLE state with the charge-enable bit off from the first seconds of a boot; USB
+  only feeds the system. Limits left in the chip: 4.20 V, 1 A, 500 mA input. Motorola's
+  fastboot does charge ("Battery OK (Charging)", +44 mV in 10 min).
+- [ ] **Until a charger driver exists, charge in Motorola's fastboot:** `sudo reboot bootloader`,
+  later `fastboot reboot`. The charger driver is now the first daily-use item.
+- [x] Custom kernel built and booted from RAM, 2026-12-10 ([log](logs/2026-12-10-river1-testkernel.txt)):
+  branch `river-custom` on `v7.1.3-r0` (QGauge, PMI632 flash, HX83112A, river dts), Ubuntu
+  clang 18, release `7.1.3-river1-g29dc0087d85a`; boot image from
+  `scripts/river-ramboot-image.sh`, started with lk2nd's `fastboot boot`; nothing written to a
+  partition. Full Nura runs on it (Wi-Fi, modem, GPU, touch, no failed units). Guide:
+  [custom-kernel.md](../../docs/guides/custom-kernel.md).
+- [ ] Later: an installable package (pmbootstrap, local pmaports fork) to replace the
+  hand-installed `/boot/river29` entry. River29 is the daily kernel without one since
+  2026-12-12. Needs `pmbootstrap` installed. **config**
+- [x] Fuel gauge works in the test kernel (2026-12-10, [log](logs/2026-12-10-river1-testkernel.txt)): Val Packett's QGauge series v1,
+  river battery node (3000 mAh, 3.4-4.4 V) with the ATL OCV tables. Phosh and upower show
+  79 %, 4.09 V, 27 °C; on battery the current reads -250 to -390 mA. **dts+drv**
+  - [ ] Limit of v1: the percentage is an OCV lookup only (power-on, or the PMIC's resting
+    sample); it does not follow the current, so it stands still while the phone is awake.
+    Local prototype tested 2026-12-10 on river3 ([log](logs/2026-12-10-river3-sleep-current.txt)): with `follow_current=1` the
+    percentage follows a charge counter built from the PMIC's own samples; over 3 h awake and a
+    41-minute sleep it agreed with the independent measurement within about 7 %. Branch
+    `river-gauge`. Tested 2026-12-10: **no resting sample in 55 min of s2idle**, so the percentage is frozen
+    after boot ([log](logs/2026-12-10-charging-and-sleep.txt)). Needs the driver to configure the PMIC's rest detection or to count
+    charge; feedback for the series.
+  - [x] OCV tables converted, both variants (ATL and SCUD), checked with `dtc` (2026-12-10):
+    `fixes/dt/river-battery-jg30-*-ocv.dtsi`.
+  - [x] Which battery is fitted: **ATL** (Motorola fastboot `getvar battid` = SB18C34004,
+    2026-12-10; no need to open the phone).
+- [x] Battery temperature: the ADC5 `BAT_THERM_100K_PU` patch and `channel@4a` give 27-31 °C;
+  the fuel-gauge node needs `io-channels`/`io-channel-names = "batt-therm"` (2026-12-10). **dts+drv**
+- [ ] Charger: SMB5 series for `qcom_smbx` plus a PMI632 entry with the PMI632 float-voltage
+  encoding (3.6 V + 10 mV per step; PR #239's entry is wrong, see above). **dts+drv**
+  2026-12-10: local driver written on branch `river-charger3` (seven backports, SMB5 v4, a
+  PMI632 entry that writes nothing unless armed, charges only while userspace confirms every
+  20 s, trips on voltage and temperature, and restores every register on unload); two review
+  rounds. **Not run.** Plan, register list for approval and pre-flight reads:
+  [charger-first-test.md](../../docs/guides/charger-first-test.md).
+- [ ] Tests: percentage in Phosh and `upower -d` (done: shown, 79 %); temperature plausible
+  (done); discharge current (done). Open: charging state and current (needs the charger
+  driver), behaviour over a full cycle, whether a reboot keeps the learned capacity
+  (`charge_full` read 3047 mAh from the PMIC's memory on first load).
+- [ ] Upstream: `Tested-by` on the QGauge and SMB5 series from river (kernel lists; disclosure).
+
+#### Audio (weeks; river uses a Cirrus codec over SLIMbus, unlike other msm8953 phones)
+
+- [ ] Do **not** enable the generic msm8953 codec (`audio-codec@f000`): it is not wired on river,
+  and its pins collide with river's: GPIO 68 is the CS47L35 reset, 63 and 94 the amp's IRQ and
+  reset.
+- Research 2026-12-10 ([audio/haptics research](../../docs/research/river-audio-haptics-2026-12-10.md)): the full map (codec on spi_7 at 26 MHz, reset GPIO 68, IRQ 46,
+  32 kHz clock on PM8953 GPIO 6; amp at i2c_2 0x40 fed from the codec's AIF1; SLIMbus NGD at
+  `0xc140000` with BAM at `0xc104000`; no MI2S path to the codec, so no shortcut around
+  SLIMbus). Missing in mainline: Madera SLIMbus stream glue (new code), Madera jack detection,
+  the NGD `disable_stream` fix (in master, not in 7.1.3), and the NGD only comes up if its
+  module loads before the ADSP boots. Done: NGD on river6, codec on river9.
+- [x] Kernel config in the custom kernel: `SLIMBUS`, `SLIM_QCOM_NGD_CTRL`, `MFD_MADERA`,
+  `MFD_MADERA_SPI`, `MFD_CS47L35`, `SND_SOC_CS35L41_I2C`; `SND_SOC_CS47L35` is a hidden symbol
+  and needs a `select` from the machine driver. **config**
+  **Done** (river9 onward; daily kernel river26, then river29 since 2026-12-12).
+- [x] **SLIMbus controller up, 2026-12-10** (test kernel river6, [log](logs/2026-12-10-river6-slimbus.txt)): NGD at `0xc140000` and BAM
+  at `0xc104000` exchange capabilities with the ADSP; load the NGD module before starting the
+  ADSP. **The codec answers on SLIMbus**: `1fa:6360:0:0` got logical address `0x8a`. Earlier plan: SLIMbus controller nodes for msm8953 (NGD at `0xc140000`, BAM at `0xc104000`); the NGD
+  `disable_stream` power fix is already in mainline (099460e42aa8). No extra q6afe DAI entries
+  are needed. **dts**
+- [x] CS47L35 codec on spi_7 (IRQ GPIO 46, reset GPIO 68, MCLK2 32 kHz; the binding also
+  requires SPKVDD, DBVDD2, CPVDD2 and the GPIO/IRQ controller properties); check the DCVDD
+  voltage before powering it. **dts**
+  **Done** (river9; MCLK2 from PM8953 GPIO6 dtest3 in river25 made the mics work, 2026-12-12, [log](logs/2026-12-12-river25-mics.txt)).
+- [x] CS35L41 speaker amp on i2c_2 at 0x40 (reset GPIO 94, IRQ GPIO 63, boost values copied
+  exactly from Motorola's tree); first sound with the DSP bypassed, low volume. **dts**
+  **Done** (river23 first sound; river26 self-test: clean to full scale at the caps, 2026-12-12, [log](logs/2026-12-12-river26-spk-selftest.txt)).
+- [x] Madera SLIMbus data path: new glue between the codec and the Qualcomm SLIMbus stack
+  (Motorola's `madera-slimbus.c` is a functional reference only); ask Cirrus first whether
+  code exists. **new**
+  **Done** (local glue, river9; bit-exact loopback).
+- [x] Machine driver: SLIMbus back ends, Madera clocks, the codec-to-amp link, model
+  `motorola-river`. **dts+drv**
+  **Done** (river-madera.c, test-only; caps for HPOUT1, inputs, speaker).
+- [ ] UCM2 profile: speaker, earpiece (start quiet), headphones, mics. **config** Installed 2026-12-12 with headphones, three mics and speaker (`fixes/ucm-drafts/mics-spk`); earpiece still to add.
+- [ ] Voice calls: q6voice SLIMbus ports. **dts+drv** (needs the SIM: weekend or later)
+- [ ] Headset jack detection and buttons: port Madera accessory detection. **port**
+- [ ] Tests without SIM: done: speaker, earpiece (river27, -12 dB cap), headphones,
+  bottom/top/back mics. Open: headset mic, 10 min without xruns, suspend/resume with the amp
+  loaded, ADSP restart.
+
+#### Haptics
+
+- [x] **Chip identified 2026-12-10: Awinic AW8691 at i2c_2 0x5B, ID `0x91`**, once PMI632 GPIO 8
+  (its reset) is driven high ([log](logs/2026-12-10-river4-haptics-id.txt)). Earlier plan: identify the chip first: a test dtb enabling i2c_2 with no drivers bound, then single reads
+  of register 0x00 at 0x5B (expect 0x91, AW8691) and 0x5A; no full bus scan (the amp, SAR sensor
+  and a boost converter share the bus). **dts**
+  Test dtb built 2026-12-10 (`fixes/dt/river-i2c2.dts`, not installed). Motorola's common overlay
+  lists a TI DRV2624 at 0x5A, so both chips are possible on river units.
+  Research 2026-12-10 ([audio/haptics research](../../docs/research/river-audio-haptics-2026-12-10.md)): production river has the Awinic AW869x at 0x5B (the DRV2624
+  node is only for EVT0 boards); its reset is PMI632 GPIO 8, which mainline never configures,
+  and downstream accepts only ID 0x91 (AW8691). No mainline
+  driver covers the AW8691 (the pending AW8695 v4 accepts only 0x95).
+  2026-12-10, test kernel river3 with `i2c_2` enabled: neither 0x5A nor 0x5B answers a single
+  read ([log](logs/2026-12-10-river3-sleep-current.txt)).
+  Since 2026-12-10 no install is needed: enable `i2c_2` in the test kernel's dts and boot it
+  from RAM without keys ([custom-kernel.md](../../docs/guides/custom-kernel.md), section 5).
+- [ ] AW8691 at i2c_2 0x5B (reset PMI632 GPIO 8, IRQ PM8953 GPIO 5): the pending AW8695 driver
+  (v4) plus an AW8691 variant (ID 0x91; v4 has no F0 detection any more, so no F0 tweak is
+  needed); i2c_2 enablement. **port** Being ported 2026-12-10 (branch `river-haptics`, feature
+  roadmap Track E). **Works locally** (river27 buzz test; driver in the daily kernel river29 since 2026-12-12); strength control (boost) and the upstream variant still open.
+- [ ] Leave `pmi632_vib` disabled (Motorola deletes it on river).
+- [ ] Tests: buzz test done (river27). Open: `fftest` and Phosh keyboard feedback. feedbackd
+  does not drive the device yet: its input device has no `FEEDBACKD_TYPE` udev property
+  ([river29 log](logs/2026-12-12-river29.txt)).
+- [ ] Upstream: report the AW8691 behaviour on the AW8695 series (kernel; disclosure).
+
+#### Torch and camera flash
+
+- [x] Konrad Dybcio's PMI632 flash series (2026-12-02) in the test kernel,
+  `CONFIG_LEDS_QCOM_FLASH=m`, river node (channel 1, flash 625 mA, torch 100 mA, timeout
+  1.28 s, from Motorola's river overlay). **dts+drv** 2026-12-10: the torch lights at 100 mA
+  (registers confirm the current), no fault, and Phosh's torch button works ([log](logs/2026-12-10-river1-testkernel.txt)).
+- [ ] Tests left: flash strobe with timeout. Torch on/off and the Phosh toggle pass; the
+  smallest step (5 mA) is too dim to see.
+- [ ] Upstream: `Tested-by` from river (PMI632 on SDM632 is a second SoC for it).
+
+#### Power and wake
+
+- [x] Suspend baseline, 2026-12-10: 146 s in s2idle unplugged, woken by the Power key; touch
+  and Wi-Fi work afterwards ([log](logs/2026-12-10-hx83112a-luca-v1.txt)). With USB plugged the
+  phone wakes again within a second on Nura's kernel; on test kernel river3 plugging USB did not
+  wake it ([log](logs/2026-12-10-river3-sleep-current.txt)). Cause open.
+- [x] **Sleep current measured, 2026-12-10: about 30.6 mA in s2idle** (about 1 %/h, four days of
+  standby), from the fuel gauge's own samples taken during a 7.5-minute sleep ([log](logs/2026-12-10-river3-sleep-current.txt)). Not a
+  deep sleep (a collapsed SoC would be a few mA), but no longer urgent.
+- [x] Superseded estimate, 2026-12-10: 55 min of s2idle cost about 54 mV under load, at most
+  about 7 %/h (around 200 mA; upper bound, [log](logs/2026-12-10-charging-and-sleep.txt)). s2idle is not a deep sleep here: see the RPM
+  statistics item in Track 5.
+- [ ] Waking needs two Power presses: the first wakes the phone, the screen blinks and goes
+  dark again (the press is also handled as a normal key press). With it, the BOE panel driver
+  logs `SET_DISPLAY_OFF failed: -110` when suspending with the screen off and again after
+  resume. Research done 2026-12-10
+  ([open questions](../../docs/research/river-open-questions-2026-12-10.md)): probably a race in
+  Phosh, which blanks the screen on key release (Phosh issue 941; not confirmed on the phone);
+  the -110 is a known msm DSI video-mode problem. Next: capture one resume with
+  `G_MESSAGES_DEBUG=phosh-screen-saver-manager`.
+- [ ] Wake on incoming call or SMS from s2idle: not supported in the kernel today (SMD/QRTR
+  interrupts are not wake-enabled). Test once the SIM is back in the phone (out since the Android trip). **dts+drv**
+
+#### Tests with the gear on hand (no new kernel)
+
+- [x] GPU frequency scaling: `/sys/class/devfreq/1c00000.gpu` (read-only). `simple_ondemand`,
+  idles at 19.2 MHz, nine steps to 725 MHz; `trans_stat` shows it scaling, with most busy time
+  at 725 MHz ([log](logs/2026-12-10-platform-readonly.txt)).
+- [ ] USB OTG from SSH over Wi-Fi: flash drive, keyboard, unplug returns to device mode,
+  reverse orientation; note the 1 A VBUS limit.
+- [ ] microSD: hot insert and remove, exFAT/FAT32, survives suspend. Read speed done
+  2026-12-10: UHS SDR104 (200 MHz, 4-bit), 74 MB/s (`dd`, 512 MB, direct).
+- [ ] Bluetooth: pair a device, then test audio over Bluetooth (local audio works since river26).
+- [ ] Headset: headphone playback works; plug detection waits for Madera jack detection; the
+  headset mic needs a 4-pole headset.
+
+#### SIM-dependent (weekend)
+
+- [x] GPS readiness, read-only (2026-12-10, [log](logs/2026-12-10-gps-readiness.txt)): ModemManager
+  1.25.95 offers gps-raw/nmea and both A-GPS modes with XTRA; memshare loaded; geoclue has the
+  modem source. Without a SIM the modem stays `failed: sim-missing`, so the outdoor test needs the SIM.
+- [ ] GPS outdoors (memshare, which the modem's GPS needs, is already loaded):
+  `mmcli -m any --location-enable-gps-nmea`, time to first fix; engine lock
+  (`qmicli -d qrtr://0 --loc-set-engine-lock=none`) and XTRA injection if needed; geoclue and
+  GNOME Maps.
+- [ ] Incoming call while idle and while suspended; SMS from another number.
+
+### Track 2: touch upstream (decided: all three, in order)
+
+- [ ] **Tested-by on Luca Weiss's HX83112A series** (patchwork series 1149516): build his exact
+  binding and driver patches for 7.1.3 (the driver's ID-table hunk needs a hand backport), a
+  dtb without supply properties and without `l10` always-on, then the checklist in
+  [kernel.md](../../docs/upstream/kernel.md): probe, 45 s position test, 10 screen off/on
+  cycles, suspend/resume, 5 cold boots, `rmmod`/`insmod`, probe with the screen off. Alexander
+  writes and sends the reply himself.
+  - [x] Module and dtb built and installed (2026-12-10); clean probe, IRQ named `hx83112a`
+    ([log](logs/2026-12-10-hx83112a-luca-v1.txt)).
+  - [x] Position test (full screen, 52 touches) and screen off/on cycles (79 touches over 9
+    recorded cycles) pass, 2026-12-10.
+  - [x] Suspend/resume (146 s s2idle), 5 of 5 cold boots and module reload pass, 2026-12-10.
+  - [x] Probe with the screen off: **fails silently and is never retried**; touch stays dead
+    until the module is reloaded with the screen on. Worth reporting with the Tested-by.
+  - [x] Local fix tested 2026-12-10 (test kernel river7, [log](logs/2026-12-10-river7-touch-follower.txt)): with the driver as a panel
+    follower that starts the chip at the first panel enable, a load with the screen off binds,
+    waits, and touch works as soon as the screen comes on. Boot, reload and off/on cycles pass;
+    suspend and cold boot not run yet. Branch `river-touch2`; local, not for submission (the
+    binding has no `panel` property).
+  - [x] Also works built into the tree (test kernel), given `touchscreen-size-x/y` in the node.
+  - [x] Two fingers: pinch gestures work in Firefox (seen by Alexander, 2026-12-10).
+  - [x] Installed version chosen 2026-12-10: Luca's. Artifacts and sources renamed so that
+    `river-apply-fixes.sh --check` reports all four fixes present; the local variant is kept as
+    `…-local…ko` and `…-l10on.dtb` ([fixes/README.md](fixes/README.md), fix 4).
+  - [ ] The reply itself (Alexander).
+  - [x] `l10` without always-on: touch still works minutes after boot with `l10` at 0 users.
+- [ ] **msm8953-mainline:** the river dts touch node (`himax,hx83112a` at 0x48, disabled for
+  lk2nd to enable) and the Novatek node disabled. Ask barni2000 which base branch first.
+  Written by Alexander ([msm8953-mainline.md](../../docs/upstream/msm8953-mainline.md)).
+- [ ] **lk2nd:** map the BOE panel to `himax,hx83112a` (`dts: msm8953: motorola-river: ...`);
+  disclosed assistance is accepted there ([lk2nd.md](../../docs/upstream/lk2nd.md)).
+- [ ] Later, with Val Packett: the river board dts in mainline Linux.
+
+### Track 3: IMU (the original goal)
+
+- [x] ~~Read-only pinmux check of the SSC buses~~ Dropped 2026-12-10 (pinctrl dumps are forbidden and would not show ownership); replaced by a pin-claim test kernel ([feature roadmap](../../docs/feature-roadmap.md), Track D2).
+- [x] Magnetometer MMC5603 (SSC i2c bus 4, 0x30) over i2c-gpio on GPIO 14/15, as sibling phones
+  do. **dts** **Reads on Linux 2026-12-12** (river27, [log](logs/2026-12-12-river27.txt)); In the daily kernel river29; calibration in userspace still to do.
+- [ ] Light/proximity TMD3702 (0x49, IRQ GPIO 43): no mainline compatible yet. **new** Local polled driver (river28, 2026-12-12, [log](logs/2026-12-12-river28-light.txt)): chip answers, **proximity and light work** (1280 counts with the room light, 0 dark; [log](logs/2026-12-12-river-therm-and-light.txt)). In the daily kernel river29 since 2026-12-12; iio-sensor-proxy shows light but not proximity. Lux conversion and proximity in iio-sensor-proxy still to do.
+- [x] LSM6DSM accel/gyro (SSC SPI, IRQ GPIO 42) over spi-gpio; the GPIO 20-23 mapping is an
+  inference to verify. **dts**
+  **Done** (river18: bit-banged SPI, mount matrix measured; in the daily kernel river29, and in
+  river26 before it).
+- [x] Mount matrix and validation against the Android log (axes, 9.8 m/s² at rest, rate).
+  **Done 2026-12-12** ([log](logs/2026-12-12-imu-vs-android.txt)): river26's matrix is right; Motorola's sensor registry gives the same axes; flat |g| 9.87 m/s² on both. Android never logged the accelerometer during the poses, so no per-pose numbers.
+- [x] ~~Fallback: SMGR route~~ Not needed: the SSC buses work from Linux (river15 pin claim,
+  river18 IMU).
+- [ ] Upstream: dts via msm8953-mainline (Alexander), mainline later
+  ([roadmap Phase 2](../../docs/roadmap.md)).
+
+### Track 4: cameras
+
+- [x] Enable CAMSS and CCI in the river dts (Val's commit `4f8f847cb5c6` on PR #239). **dts**
+  **Done** (river12).
+- [x] Front S5K4H7 and wide S5K5E9: drivers only on PR #239's branch; build and test. **port**
+  **Done** (river13/16/20; in the daily kernel river29).
+- [x] Main OV12A10: driver now on the list (tissot series v5, 720p mode only so far; 12 MP needs
+  new mode tables from its author); river's address is most likely 0x36 (from Motorola's
+  camera library), so no clash with the front camera; DT rotation 270. **dts+drv**
+  **Done** at 720p (river17c; in the daily kernel river29). 12 MP modes still need the author.
+- [ ] Autofocus VCM (LC898217XH) and module EEPROM (GT24P64B). **dts+drv**
+- [ ] libcamera: `cam -l`, captures, gnome-snapshot. **config** `cam` lists and captures all three (river21b, river26 night test 2026-12-12: real scenes after 60 frames); a camera app is still to choose and install. (libcamera refuses AI-assisted
+  contributions; any sensor-helper patch is Alexander's own work.)
+- [ ] Upstream: `Tested-by` on the tissot CAMSS/OV12A10 patches and on sensor drivers when posted.
+
+### Track 5: platform polish
+
+- [ ] Boot warning `pclk0_clk_src: rcg didn't update its configuration`: harmless;
+  `CLK_OPS_PARENT_ENABLE` in `gcc-msm8953.c` fixed it on sdm660 (SoC-wide change). **dts+drv**
+  Seen on this unit since 2026-12-10, twice at 1.57 s while the panel driver loads, on test kernels
+  that load it from the initramfs ([log](logs/2026-12-10-river5-spi7-bus.txt)); harmless so far.
+- [x] Board thermistors (msm, charger, quiet) as thermal zones. **dts** **Done 2026-12-12** (river-therm: msm, chg, pa, xo, quiet read 26-29 C, [log](logs/2026-12-12-river-therm-and-light.txt)); in the daily kernel river29 since 2026-12-12. On Nura's own kernel
+  (2026-12-10) only CPU, GPU, PMI632 and PM8953 zones exist ([log](logs/2026-12-10-platform-readonly.txt)); river29 adds msm, chg,
+  pa, xo and quiet (PM8953 VADC MPP2/MPP4, PMI632 ADC5).
+- [x] RPM sleep statistics work, 2026-12-10 (test kernel river3,
+  [log](logs/2026-12-10-river3-sleep-current.txt)): `qcom,rpm-stats` at `0x290000`, size
+  `0x10000`, shows `vlow` and `vmin`, both at count 0 after two sleeps. The node is right for
+  msm8953; the dts line for msm8953-mainline is Alexander's to write. **dts**
+  Candidate dtb: `fixes/dt/river-i2c2-rpmstats.dts`. Measured sleep current: 30.6 mA ([log](logs/2026-12-10-river3-sleep-current.txt)); the earlier 7 %/h estimate is superseded.
+- [x] Notification LED: check visually whether one exists (charging, phone off) before any dts.
+  `CONFIG_LEDS_QCOM_LPG=m`; no LED node in the dtb, only the MMC activity LEDs exist ([log](logs/2026-12-10-platform-readonly.txt)).
+  **Closed 2026-12-12:** under stock Android Alexander saw no LED (harvest step k02, "no led").
+- [ ] SAR sensor SX9331 (i2c_2 0x28): new driver, low value; only RF power back-off. **new**
+
+### Track 6: community and documentation
+
+- [ ] **By 2026-12-13:** Nura v26.12 test report for river in pmaports issue 5102, written by
+  Alexander ([wiki-and-testing.md](../../docs/upstream/wiki-and-testing.md)); register on
+  gitlab.nura.eco first (approval takes about a day).
+- [ ] Nura: the Wi-Fi NV file, rmtfs A/B slot and tqftpserv findings as issues or MRs, written
+  by Alexander ([pmaports.md](../../docs/upstream/pmaports.md),
+  [rmtfs-tqftpserv.md](../../docs/upstream/rmtfs-tqftpserv.md)).
+- [ ] Wiki river page status, agreed with ValPackett (BOE touch variant, fixes needed on v26.12).
+- [ ] Keep this worklist, `device.md` and `docs/roadmap.md` current after each session.
+
+### Closed: not feasible or no hardware
+
+- [x] Fingerprint: Egistec ET516 on TrustZone-owned SPI; matching in a closed TZ app. **n/a**
+- [x] NFC: only on XT1962-5; this is XT1962-4. **n/a**
+- [x] IR: none on river. **n/a**
+- [x] FM radio: **works under Linux** (2026-12-12): the WCNSS firmware offers `APPS_FM`; the receiver is driven from userspace ([notes](../../docs/research/river-fm-2026-12-12.md)), its audio comes through the new INT_FM_TX DSP port (test kernel river31), and `scripts/river-radio.py` plays it live to the earphones or the loudspeaker with tune, seek and status ([guide](../../docs/guides/fm-radio.md); logs: [outdoors](logs/2026-12-12-river31-fm-live.txt), [tool](logs/2026-12-12-river31-radio-tool.txt)). Earphones are the antenna; reception is best outdoors. Open: the INT_FM_TX port in the daily kernel (install with a yes). A Phosh app is not planned: the V4L2 driver supports existing Linux radio tools.
+- [ ] **FM kernel radio driver**. [X02 results](logs/2026-12-12-riverX02-desk.txt) showed poll, timeout, suspend and power cycling issues. [X03](logs/2026-12-13-riverX03-desk.txt) passed compliance and both injected RDS formats. Single-loss recovery, delayed replies, concurrent handles and active suspend refusal passed. Confirmed loudspeaker reception on 97.7 MHz. The [X04 run](logs/2026-12-13-riverX04-suspend.txt) passed both idle sleep checks without the Madera warning. The listener confirmed 97.7 MHz after wake. The [X04 disconnect check](logs/2026-12-13-riverX04-unbind.txt) freed the reader but re-enable timed out. The [X05 rebind retest](logs/2026-12-13-riverX05-unbind.txt) passed reader disconnect, tuning on a new handle and 48/48 compliance. The [WCNSS restart](logs/2026-12-13-riverX05-wcnss.txt) stalled in Wi-Fi removal. The [X06 restart](logs/2026-12-13-riverX06-wcnss.txt) passed with Wi-Fi down. The [X06 RDS decoder](logs/2026-12-13-riverX06-rds.txt) matched firmware payloads on two stations. Raw block integrity bits and active Wi-Fi teardown recovery remain open.
+- [ ] **AM radio through a USB SDR stick** (Alexander, 2026-12-12: his favourite AM station plays cumbias): the phone's FM chip has no AM band, so an RTL-SDR-type stick on USB-C OTG with a medium-wave antenna (long wire or loop), received with `rtl_fm` (AM mode) or an SDR app and played through PulseAudio. Needs USB OTG working first (see "Tests with the gear on hand"); mind the stick's power draw while Linux cannot charge. Fallback: the station's internet stream. **config**

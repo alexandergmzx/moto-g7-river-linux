@@ -1,0 +1,80 @@
+# River: sleep drain, fuel-gauge resting sample, why the battery does not charge
+# 2026-12-10. Read-only measurements (regmap debugfs, one register per read:
+# dd if=/sys/kernel/debug/regmap/0-02/registers bs=9 skip=$((0x<reg>)) count=1).
+# Register names from Motorola's downstream smb5-reg.h; see
+# docs/research/river-open-questions-2026-12-10.md.
+
+## 55 minutes in s2idle on battery (test kernel 7.1.3-river1, fuel gauge loaded)
+Suspend entry t+0m00s, exit t+55m19s (Power key); BOOTTIME - MONOTONIC = 3321 s; success 2.
+                      before (t-0m14s)   after (t+55m56s)
+capacity              79                  79
+good-ocv interrupts   0                   0      (fifo-done: 1)
+voltage_now           3909284             3855369   (both awake, about -300 to -330 mA)
+current_now           -303192             -328674
+temp                  311                 242
+voltage_ocv           ENODATA             ENODATA
+- No good OCV in 55 min of s2idle, so the v1 driver's percentage never moves after boot.
+- Loaded voltage fell 54 mV. On the ATL 25 degC table that is 57.3 % -> 50.6 %, 6.6 % in
+  3319 s: about 7 %/h, about 216 mA average. Upper bound: the first reading was taken 4 min
+  after unplugging, while the cell was still settling. Either way s2idle here is not a deep
+  sleep.
+- The 79 % is the power-on OCV (4.12 V), sampled at boot with USB attached; likely too high.
+
+## Charger registers, USB plugged (test kernel; identical on Nura's kernel)
+1004 02  1005 80   peripheral type / subtype
+1006 47            BATTERY_CHARGER_STATUS_1: bits 2:0 = 7 = DISABLE_CHARGE
+1007 08
+100d 00            battery temperature status: no fault
+1010 00            charger INT_RT_STS
+1040 00  1041 00
+1042 00            CHARGING_ENABLE_CMD: bit 0 = 0, charging disabled
+1051 2d            recharge / inhibit config
+1061 14            fast charge current: 20 x 50 mA = 1000 mA
+1070 3c            float voltage: 3.6 V + 60 x 10 mV = 4.20 V
+110b 95            power path status
+1310 10            USB INT_RT_STS
+1340 00            USB suspend: off (USB powers the system)
+1370 0a            USB input current limit: 10 x 50 mA = 500 mA
+1610 00            misc INT_RT_STS (no watchdog bark/bite pending)
+1650 00  1651 00  1652 00   watchdog: timer not enabled
+1653 8f            bit 7: a watchdog bite would disable charging
+ADC at the same time: vbat 3975453, vph 4106832, usb 4955696; fuel gauge current 0.
+=> Under Linux the battery is not charged at all: the charger is DISABLED (not terminated),
+   USB only feeds the system. The limits left in the chip are 4.20 V / 1 A / 500 mA input.
+
+## Where it does charge
+t+1h07m `reboot bootloader` -> Motorola fastboot. Screen: "Battery OK (Charging)".
+Resting battery voltage (USB plugged, 0 mA) before: 4006206 uV (still creeping up after the
+unplugged hour: 3975453 at t+1h03m). After 10.5 min in Motorola's fastboot and a boot into
+Nura: 4050582 uV, steady from 34 s of uptime. +44 mV: consistent with charging there.
+
+## From the first seconds of a Nura boot (7.1.3-msm8953, via lk2nd `fastboot continue`)
+up=18.89 1006: 47 1042: 00 1651: 00 1653: 8f 1070: 3c 1061: 14 1370: 0a
+... unchanged every 5 s up to up=84.60 (14 samples).
+Charging is already disabled when userspace comes up, so nothing in Nura switches it off:
+it is off at the hand-over (Motorola's aboot on exit, or the chip's state without a driver).
+Not shown: that a watchdog bite caused it (timer is off, nothing pending).
+
+## Way to charge until a charger driver exists
+`sudo reboot bootloader` (no keys) and leave the phone in Motorola's fastboot; `fastboot
+reboot` to come back (this also clears the reboot reason).
+
+## Hands-free route into lk2nd's fastboot
+lk2nd 23.1 built on the PC with LK2ND_FORCE_FASTBOOT=1 LK2ND_QCDTBS= (ST arm-none-eabi-gcc
+13.3; header identical in layout to Nura's image, dt_size 0), started from RAM:
+  Motorola fastboot: fastboot boot lk2nd-23.1-forcefastboot-msm8953.img  -> OKAY
+  6 s later: lk2nd:version 23.1-forcefastboot, product lk2nd-msm8953, panel mot_boe_624
+  fastboot continue -> Nura boots normally (7.1.3-msm8953).
+Nothing written. So: reboot bootloader -> fastboot boot <that lk2nd> -> fastboot boot <test
+kernel image>, without touching the phone.
+
+## 95 minutes in Motorola's fastboot
+Resting battery voltage under Nura (USB plugged, 0 mA): 4045911 uV before, 4091652 uV after
+(+46 mV). The fastboot screen changed from "Battery OK (Charging)" to "Battery OK" before the
+end. The first value of the day, before any test, was 4.08 V.
+=> The bootloader charges to completion and stops with the battery resting near 4.09 V. That
+   fits the 4.20 V float in the chip (0x1070 = 0x3c) and a cell that sags under load: about
+   80 % of the design capacity of a 4.40 V cell, which is also what the fuel gauge said
+   (78-79 %). Not proven: the bootloader's own termination settings were not read.
+After the boot: 1006 47, 1042 00, 1070 3c, 1061 14, 1370 0a, 1340 00 (disabled again);
+chg_temp 30 degC.

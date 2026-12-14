@@ -1,0 +1,5 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# Fake journalctl for tests/mic-harness: -u U prints what the fake unit wrote.
+[ -f "${ROOT:-/nonexistent}/.mic-run-fake-tree" ] || exit 1
+cat "$ROOT/units/${2:-x}.journal" 2>/dev/null

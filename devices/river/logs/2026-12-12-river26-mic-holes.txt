@@ -1,0 +1,17 @@
+# river26 (daily kernel) mic-to-hole check, 2026-12-12, Alexander at the desk
+Through PipeWire (UCM profiles HiFi (Headphones, Mic|Mic2|Mic3); arecord -D pulse, 45 s each, all
+full length). In each recording Alexander said "top" + puffed at the top edge, "bottom" + puffed
+at the bottom edge, "back" + puffed at the back near the camera. Puffs told from speech by pitch
+(autocorrelation 70-400 Hz) and spectral flatness. Levels = loudest 40 ms window, dBFS.
+
+| recording (input) | puffs in time order | loudest |
+| --- | --- | --- |
+| Mic, bottom profile (IN1L) | 3.2 s -25.7, 8.6 s -46.5, 14.0 s -4.5 (clips), 18.6 s -17.1 | 14.0 s, the middle of the three after his first label = "bottom" |
+| Mic2, top profile (IN2L) | 8.3 s -13.1, 9.6 s -2.4 (clips), 20.2 s -52.6 | the first = "top"; the other puffs barely reach it |
+| Mic3, back profile (IN2R) | 12.9 s -22.3, 16.5 s -41.4, 20.0 s -4.8 (clips), 24.1 s -21.8 | 20.0 s, the third = "back" |
+
+Read with the order top, bottom, back: the loudest puff on each input is the hole its profile
+names. Bottom = IN1L, top = IN2L, back = IN2R, as Android's mixer paths said. Moderate confidence:
+the labels were spoken, not timestamped, and the bottom and back recordings hold one extra puff.
+Earlier torch-cued session not usable for the mapping: cue timing confused,
+back-mic file cut at 8.7 s by parecord (replaced by arecord -D pulse, fixed length).

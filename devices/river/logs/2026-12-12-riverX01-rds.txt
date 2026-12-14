@@ -1,0 +1,156 @@
+# riverX01 (FM driver with RDS) outdoors, 2026-12-12 (sheet approvals/riverX01.md).
+# Unplugged, Wi-Fi control, sleep hold + return timer + battery watchdog (V_est 3.97-4.03 V).
+# Signal far below the earlier outdoor runs at the same spot: La Z -91..-94 SINR 0-3, 97.7 -95,
+# 91.3 -96..-98 (earlier runs: La Z -70..-96 with SINR 16-29 and the RDS flag set). The earphones
+# had come unplugged; re-plugged, no change. Same RSSI order as earlier but SINR near 0:
+# probably a noise source near the phone (inference).
+# RDS capture with the script (3 x 30 s on La Z): every command status 0, RDS on and off cleanly,
+# no RDS events (no signal for RDS). Not repeated further (Alexander's time).
+# Driver: loaded, tuner caps now "rds rds-block-I/O rds-controls"; rds-ctl 30 s: 0 blocks;
+# controls rds_reception 1, PS/RT empty; log-status counters 0 (no bad events);
+# v4l2-compliance: 48/48, 0 failures, 0 warnings (with RDS caps). rmmod first refused "in use":
+# the test script's sudo-started holder (sleep 75 < /dev/radio0) outlived its wrapper; after it
+# ended (75 s) rmmod was clean, receiver off. Fix the script next time (kill the sleep itself).
+# Back on USB: units stopped, river29, no failed units.
+#
+== load
+crw-------    1 root     root       81,  27 Dec 12 t+0m00s /dev/radio0
+== tune 107.3
+Frequency for tuner 0 set to 1716800 (107.300000 MHz)
+	Capabilities         : 62.5 Hz hwseek-wrap stereo rds rds-block-I/O rds-controls freq-bands 
+	Signal strength/AFC  : 35%/0
+	Available subchannels: mono 
+== rds-ctl 30 s
+rc=0
+
+Summary of valid RDS-fields:
+Time: Thu Jan  1 00:00:00 1970
+
+
+RDS Statistics: 
+received blocks / received groups: 0 / 0
+block errors / group errors: 0 (0.00%) / 0 
+corrected blocks: 0 (0.00%)
+Group 00: 0
+Group 01: 0
+Group 02: 0
+Group 03: 0
+Group 04: 0
+Group 05: 0
+Group 06: 0
+Group 07: 0
+Group 08: 0
+Group 09: 0
+Group 10: 0
+Group 11: 0
+Group 12: 0
+Group 13: 0
+Group 14: 0
+Group 15: 0
+== controls
+rds_reception: 1
+rds_program_type: 0
+rds_ps_name: ''
+rds_radio_text: ''
+	Available subchannels: mono 
+== log-status
+[  791.543516] radio-wcnss-fm remoteproc1:smd-edge: =================  START STATUS  =================
+[  791.543535] radio-wcnss-fm remoteproc1:smd-edge: RDS on, sync 0, PI none (event), none (raw)
+[  791.543541] radio-wcnss-fm remoteproc1:smd-edge: RDS groups uapi 0 driver 0, bad events 0, error blocks 0 (last status 0x00), overruns 0, queued blocks 0
+[  791.543550] radio-wcnss-fm remoteproc1:smd-edge: Mute: false
+[  791.543563] radio-wcnss-fm remoteproc1:smd-edge: RDS Reception: true
+[  791.543571] radio-wcnss-fm remoteproc1:smd-edge: RDS Program Type: 0
+[  791.543578] radio-wcnss-fm remoteproc1:smd-edge: RDS PS Name: 
+[  791.543586] radio-wcnss-fm remoteproc1:smd-edge: RDS Radio Text: 
+[  791.543593] radio-wcnss-fm remoteproc1:smd-edge: ==================  END STATUS  ==================
+== compliance
+rc=0
+Total for radio-wcnss-fm device /dev/radio0: 48, Succeeded: 48, Failed: 0, Warnings: 0
+== unload
+rmmod: ERROR: Module radio_wcnss_fm is in use
+rmmod rc=1
+== dmesg
+[  777.708802] radio-wcnss-fm remoteproc1:smd-edge.APPS_FM.-1.-1: registered radio0
+[  791.543516] radio-wcnss-fm remoteproc1:smd-edge: =================  START STATUS  =================
+[  791.543535] radio-wcnss-fm remoteproc1:smd-edge: RDS on, sync 0, PI none (event), none (raw)
+[  791.543541] radio-wcnss-fm remoteproc1:smd-edge: RDS groups uapi 0 driver 0, bad events 0, error blocks 0 (last status 0x00), overruns 0, queued blocks 0
+[  791.543550] radio-wcnss-fm remoteproc1:smd-edge: Mute: false
+[  791.543563] radio-wcnss-fm remoteproc1:smd-edge: RDS Reception: true
+[  791.543571] radio-wcnss-fm remoteproc1:smd-edge: RDS Program Type: 0
+[  791.543578] radio-wcnss-fm remoteproc1:smd-edge: RDS PS Name: 
+[  791.543586] radio-wcnss-fm remoteproc1:smd-edge: RDS Radio Text: 
+[  791.543593] radio-wcnss-fm remoteproc1:smd-edge: ==================  END STATUS  ==================
+  0.004 ctrl /dev/rpmsg_ctrl2, endpoint device /dev/rpmsg0; opening (the channel open happens here)
+  0.008 open OK
+  0.008 cmd 0x4c01 01 4c 00
+  0.038   <- 0f 10 01 01 4c 00 00 00 00 00 cc 55 01 00 e0 a5 01 00
+  0.038 enable receiver (sent once, no retry): CC status 0 OK
+  1.040 cmd 0x4c05 05 4c 02 00 01
+  1.040   <- 0f 04 01 05 4c 00
+  1.040 mute: hard 0, soft 1: CC status 0 OK
+  1.040 cmd 0x4c06 06 4c 04 00 01 01 01
+  1.041   <- 0f 04 01 06 4c 00
+  1.041 stereo auto: CC status 0 OK
+  1.041 cmd 0x4c16 16 4c 01 07
+  1.041   <- 0f 04 01 16 4c 00
+  1.041 event mask 0x07: CC status 0 OK
+  1.041 cmd 0x4c03 03 4c 00
+  1.042   <- 0f 10 01 03 4c 00 00 00 00 00 cc 55 01 00 e0 a5 01 00
+  1.042 get recv conf: CC status 0 OK
+  1.042   recv conf 00 00 00 00 cc 55 01 00 e0 a5 01 00
+  1.042 cmd 0x4c04 04 4c 0c 00 00 00 00 cc 55 01 00 e0 a5 01 00
+  1.043   <- 0f 04 01 04 4c 00
+  1.043 recv conf: 75 us, 200 kHz, RBDS, 87.5-108 MHz: CC status 0 OK
+  1.043 cmd 0x5401 01 54 04 24 a3 01 00
+  1.094   <- 10 04 00 01 01 54
+  1.094 tune 107300 kHz: CS status 0 OK
+  1.152 event 04 03 00 ff 64
+  1.152 event 01 0c 00 24 a3 01 00 00 a3 00 00 00 00 6a
+  1.152 cmd 0x4c0a 0a 4c 00
+  1.160   <- 0f 0f 01 0a 4c 00 24 a3 01 00 00 a3 00 00 00 02 6a
+  1.160 station read: CC status 0 OK
+  1.160   tuned 107300: freq 107300 kHz service 0 rssi 163 (s8 -93) stereo 0 rds 0 mute 0 sinr 2 (s8 2)
+  1.160 cmd 0x4c12 12 4c 09 ff ff ff ff 01 00 00 00 00
+  1.161   <- 0f 04 01 12 4c 00
+  1.161 RDS groups: mask 0xffffffff, buf_size 1, change_filter 0: CC status 0 OK
+  1.161 cmd 0x4c13 13 4c 04 03 00 00 00
+  1.162   <- 0f 04 01 13 4c 00
+  1.162 RDS processing 0x03 (RT|PS, no AF jump): CC status 0 OK
+  1.162 rds capture start 2026-12-12 t-1m01s (wall clock, UTC), 30 s on 107300 kHz; every frame is logged as "event" or "<-" with its raw hex
+ 11.173 rds query at 2026-12-12 t-0m51s
+ 11.173 cmd 0x4c0b 0b 4c 00
+ 11.175   <- 0f 0c 01 0b 4c 00 00 00 00 00 00 00 00 00
+ 11.175   get program service: CC status 0, params 00 00 00 00 00 00 00 00
+ 11.175 cmd 0x4c0c 0c 4c 00
+ 11.176   <- 0f 09 01 0c 4c 00 00 00 00 00 00
+ 11.176   get radio text: CC status 0, params 00 00 00 00 00
+ 21.173 rds query at 2026-12-12 t-0m41s
+ 21.173 cmd 0x4c0b 0b 4c 00
+ 21.174   <- 0f 0c 01 0b 4c 00 00 00 00 00 00 00 00 00
+ 21.174   get program service: CC status 0, params 00 00 00 00 00 00 00 00
+ 21.174 cmd 0x4c0c 0c 4c 00
+ 21.175   <- 0f 09 01 0c 4c 00 00 00 00 00 00
+ 21.175   get radio text: CC status 0, params 00 00 00 00 00
+ 31.173 cmd 0x4c0a 0a 4c 00
+ 31.191   <- 0f 0f 01 0a 4c 00 24 a3 01 00 00 a4 00 00 00 02 6a
+ 31.191 station read: CC status 0 OK
+ 31.191   after capture: freq 107300 kHz service 0 rssi 164 (s8 -92) stereo 0 rds 0 mute 0 sinr 2 (s8 2)
+ 31.192 rds capture end 2026-12-12 t-0m31s; events by type: none
+ 31.192 cmd 0x4c13 13 4c 04 00 00 00 00
+ 31.193   <- 0f 04 01 13 4c 00
+ 31.193 RDS processing off (0x00): CC status 0 OK
+ 31.193 cmd 0x4c12 12 4c 09 00 00 00 00 01 00 00 00 00
+ 31.193   <- 0f 04 01 12 4c 00
+ 31.194 RDS groups off (mask 0): CC status 0 OK
+ 31.194 cmd 0x4c02 02 4c 00
+ 31.205   <- 0f 04 01 02 4c 00
+ 31.205 disable receiver: CC status 0 OK
+ 31.206 closed
+ 31.270 dmesg [  567.548341]  remoteproc1:smd-edge: set_state(APPS_FM, 2)
+ 31.271 dmesg [  573.418004]  remoteproc1:smd-edge: set_state(APPS_FM, 0)
+ 31.271 dmesg [  709.822800]  remoteproc1:smd-edge: set_state(APPS_FM, 1)
+ 31.271 dmesg [  709.826451]  remoteproc1:smd-edge: set_state(APPS_FM, 2)
+ 31.271 dmesg [  712.681703]  remoteproc1:smd-edge: set_state(APPS_FM, 0)
+ 31.271 dmesg [  713.081967]  remoteproc1:smd-edge: set_state(APPS_FM, 1)
+ 31.271 dmesg [  713.085568]  remoteproc1:smd-edge: set_state(APPS_FM, 2)
+ 31.271 dmesg [  744.283132]  remoteproc1:smd-edge: set_state(APPS_FM, 0)

@@ -1,0 +1,5 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# Full backstop before anything leaves: push target, identity, neutral dates, every outgoing
+# commit (message and changes) and tag, with every identifier kind present in private.md.
+exec "$(git rev-parse --show-toplevel)/scripts/publish-guard.py" push "$1" "$2"

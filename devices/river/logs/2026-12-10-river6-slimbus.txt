@@ -1,0 +1,50 @@
+# River: first SLIMbus bring-up (test kernel river6)
+# 2026-12-10. 7.1.3-river6-g8d408a88a564 =
+# river-custom + SLIMbus BAM (0xc104000, SPI 180) and NGD (0xc140000, SPI 163) nodes, the
+# codec's SLIMbus device slim1fa,6360 reg <0 0>, CONFIG_SLIMBUS=m, CONFIG_SLIM_QCOM_NGD_CTRL=m,
+# a local address-query stub. Procedure: docs/guides/slimbus-first-test.md.
+# Boot with modprobe.blacklist=qcom_stats,qcom_q6v5_pas,slim_qcom_ngd_ctrl,slim_laddr_test.
+
+## After boot (30 s)
+No failed units. remoteproc0 4080000.remoteproc (modem) running, remoteproc1 a204000.remoteproc
+(Wi-Fi) running, no ADSP. slimbus, NGD and ADSP loader not loaded. Platform devices
+c104000.dma-controller and c140000.slim-ngd present.
+
+## B1, B2: modprobe slimbus dyndbg=+p; modprobe slim-qcom-ngd-ctrl dyndbg=+p
+rc 0, rc 0, no kernel messages (the controller waits for the ADSP's start event).
+Loaded: slim_qcom_ngd_ctrl, pdr_interface, qcom_pdr_msg, slimbus.
+Interrupts: GIC-0 212 (BAM, SPI 180) 0; GIC-0 195 (slim-ngd, SPI 163) 0.
+
+## C: modprobe qcom_q6v5_pas (starts the ADSP)
+[47.119903] remoteproc remoteproc2: adsp is available
+[47.126204] remoteproc remoteproc2: powering up adsp
+[47.126247] remoteproc remoteproc2: Booting fw image adsp.mdt, size 7516
+[47.131911] qcom-wcnss-pil a204000.remoteproc: unexpected response to sysmon event   (also in Nura's own boots)
+[47.421254] remoteproc remoteproc2: remote processor adsp is now up
+[47.486072] qcom,slim-ngd-ctrl c140000.slim-ngd: SLIM SAT: Rcvd master capability
+[47.486842] qcom,slim-ngd qcom,slim-ngd.1: Bus [] registered:dev:...
+[47.487227] qcom,slim-ngd-ctrl c140000.slim-ngd: SLIM controller Registered
+[47.488285] qcom_q6v5_pas c200000.remoteproc: Handover signaled, but it already happened
+[47.5456..] qcom,apr ...apr_audio_svc: Adding APR/GPR dev: aprsvc:service:4:3, 4:4, 4:7, 4:8, 4:9, 4:a, 4:b
+12 s later: interrupts BAM 2, slim-ngd 1 (no storm); /sys/bus/slimbus/devices/1fa:6360:0:0
+exists (created from the device tree); all three remoteprocs running.
+
+=> PASS by the review's criterion: the controller exchanged capabilities with the ADSP over
+   SLIMbus (master capability received), with none of "SLIM QMI power request failed",
+   "capability exchange timed-out", "SLIM: capability TX failed". The ADSP's audio APR
+   services are up. The BAM and NGD nodes, addresses and IRQs are right for msm8953.
+Not yet shown: that the codec itself answers on SLIMbus (step D, the address query).
+
+## D: modprobe slim_laddr_test (address query for the codec's SLIMbus device)
+[127.727560] slim-laddr-test 1fa:6360:0:0: laddr test: bound, core will query the logical address
+[127.728090] slim-laddr-test 1fa:6360:0:0: laddr test: status UP, laddr 0x8a (valid 1)
+[127.728110] qcom,slim-ngd qcom,slim-ngd.1: setting slimbus l-addr:8a, ea:1fa,6360,0,0
+Interrupts after: BAM 3, slim-ngd 2.
+
+=> PASS: the Cirrus CS47L35 answers on SLIMbus with enumeration address
+   manufacturer 0x01fa, product 0x6360, device 0, instance 0, as derived from Motorola's
+   elemental-addr; the ADSP assigned it logical address 0x8a.
+Known cost (from the review): the query keeps a runtime-PM reference, so the controller keeps
+its power vote on the ADSP until reboot.
+Remaining for audio: the codec on spi_7 (control), the Madera SLIMbus stream glue (new code),
+the machine driver and routing.

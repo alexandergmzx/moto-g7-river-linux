@@ -1,0 +1,19 @@
+# River: GPIO 20-23 claimed from Linux without a fault (test kernel river15)
+# 2026-12-11, booted under the approved sheet devices/river/approvals/river15.md.
+# 7.1.3-river15-ga49892903fcf = river-custom + pin-claim hog on GPIO 20-23 (20/21/23 pull-down,
+# 22 no bias, all 2 mA, output-disable) + 981aefd53b3c (TLMM functions registered before hogs);
+# command line with dyndbg="file drivers/pinctrl/pinmux.c +p".
+
+[0.053488] msm8953-pinctrl 1000000.pinctrl: request pin 20 (GPIO_20) for 1000000.pinctrl
+[0.053505] msm8953-pinctrl 1000000.pinctrl: request pin 21 (GPIO_21) for 1000000.pinctrl
+[0.053516] msm8953-pinctrl 1000000.pinctrl: request pin 23 (GPIO_23) for 1000000.pinctrl
+[0.053527] msm8953-pinctrl 1000000.pinctrl: request pin 22 (GPIO_22) for 1000000.pinctrl
+No "invalid function", "error claiming hogs", "failed to select default state", "could not
+request pin 2[0-3]", SError, external abort or Oops. Later pin users as usual (keys 85, touch
+I2C 10/11, SD card detect 133, touch reset 64, panel 61).
+After 310 s: no reset; remoteprocs 4080000 (modem), a204000 (Wi-Fi) and adsp all running, no
+ADSP crash; 0 failed units; Wi-Fi up, display connected, touch IRQ present, root mounted.
+
+=> Linux may claim and configure GPIO 20-23 (the presumed rotation-sensor SPI pins); TrustZone
+   does not own them, and the ADSP keeps running without them. River18 (LSM6DSM over spi-gpio)
+   is unblocked. This does not prove the pins carry the sensor's SPI: that is river18's test.

@@ -1,0 +1,6 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# Logs every dd read (input file, block size, skip, count), then runs the real dd.
+for a in "$@"; do case "$a" in if=*) i="${a#if=}";; bs=*) b="${a#bs=}";; skip=*) s="${a#skip=}";; count=*) c="${a#count=}";; of=*) echo "fake dd: of= refused" >&2; exit 1;; esac; done
+printf 'DD %s %s %s %s\n' "${i:-}" "${b:-512}" "${s:-0}" "${c:-all}" >>"$HV_TEST_LOG.reads"
+exec /bin/dd "$@"

@@ -1,0 +1,38 @@
+# Big or device-specific binaries: never in git; their SHA-256 sums are tracked.
+/images/**
+!/images/SHA256SUMS
+/backups/
+/artifacts/**
+!/artifacts/SHA256SUMS
+# Local copies of harness runs (scripts/river-mic-harness.sh): recordings stay out of git
+/captures/
+*.img
+*.xz
+*.zip
+*.bin
+*.dtb
+*.ko
+
+# Private identifiers, per-machine state and local tool configuration
+*.pem
+*.key
+.env
+.env.*
+devices/*/private.md
+devices/*/local.conf
+devices/*/.known_hosts
+
+# Upstream clones and build trees (scripts/upstream-clone.sh)
+/src/
+/build/
+__pycache__/
+.venv/
+# Recordings and media made during tests (they can carry room audio or images)
+*.wav
+*.mp3
+*.mp4
+*.ppm
+/devices/river/logs/img/
+
+# Personal phone lab operating notes
+/LOCAL-SAFETY.md

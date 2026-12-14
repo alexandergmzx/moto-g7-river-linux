@@ -1,0 +1,80 @@
+# riverX02 desk run on USB (sheet approvals/riverX02.md), 2026-12-12. Stopped at step 11 on
+# unanswered commands (stop rule); back on river29. Clock times are offsets (redacted).
+
+## Results by step
+1  RAM boot hands-free, modules installed, 0 failed units.
+2  v4l2-ctl --all on an idle node: 0 frames sent, receiver off (lazy power-on works).
+3  v4l2-compliance: 48/48, 0 warnings; receiver off again after the last close.
+4  Tune 107.3 at settle 1000/500/0 ms: all tune; power-on 1.31/0.83/0.30 s. Latencies:
+   ENABLE 31 ms, simple commands < 1 ms, TUNE status 52 ms + tune event 113 ms,
+   GET_STATION 7 ms, DISABLE 11 ms. Indoors -98..-102 dBm, mono, SINR <= 0.
+5  RDS indoors: rds-ctl exits at once (driver bug: poll() reports readable before RDS
+   started; read() then gives EAGAIN). Blocking reads: 30 s on 107.3 and 97.7, 60 s on
+   107.3 with the earphones in: no RDS event at all (no 0x02/0x08/0x09/0x0a).
+6  Injected frames: one group per raw layout decoded to correct blocks (C' flagged on the
+   version-B group); a malformed frame counted as bad. No crash.
+7  river-fm.py open-test while the driver held the channel: refused (EINVAL on open);
+   after rmmod: PASS.
+8  Dropped reply to 0x4c0a: G_TUNER times out (10 s) as intended, but every later 0x4c0a
+   then waits 10 s and fails: the timed-out reservation is never released (driver bug).
+9  rtcwake -m freeze -s 15 with the radio on: the phone froze for 15 s; the wakeup source
+   does not block suspends that bypass wakeup_count. Receiver still on afterwards.
+10 Earphones in / out / in (signal %): 107.3 24/22/11, 97.7 25/26/20, 91.3 25/7/7.
+11 Concurrent v4l2-ctl handles (6 rounds of 3): 14 ok, 4 failed. Rapid power on/off
+   cycles; the firmware stalled, delivered an earlier session's replies in one burst, then
+   left MUTE and DISABLE unanswered (-110). STOP. rmmod with a blocked reader: "in use"
+   (expected; remove-while-open needs an unbind).
+12 WCNSS stop/start: not run (stopped before).
+
+## Trace around the stall (step 11)
+[  587.619583]: rx 0f 04 01 12 4c 00
+[  587.619812]: tx 13 4c 04 03 00 00 00
+[  587.620322]: rx 0f 04 01 13 4c 00
+[  587.620610]: tx 01 54 04 a4 7d 01 00
+[  587.671214]: rx 10 04 00 01 01 54
+[  587.728813]: rx 04 03 01 09 6e
+[  587.728837]: rx 01 0c 00 a4 7d 01 00 01 98 00 00 00 0a 6d
+[  587.729277]: tx 0a 4c 00
+[  587.736632]: rx 0f 0f 01 0a 4c 00 a4 7d 01 00 01 98 00 00 00 08 6d
+[  587.737630]: tx 13 4c 04 00 00 00 00
+[  587.738213]: rx 0f 04 01 13 4c 00
+[  587.738450]: tx 12 4c 09 00 00 00 00 01 00 00 00 00
+[  587.738908]: rx 0f 04 01 12 4c 00
+[  587.739140]: tx 02 4c 00
+[  587.750018]: rx 0f 04 01 02 4c 00
+[  587.750962]: tx 01 4c 00
+[  589.005629]: 2 frames dropped
+[  589.005682]: rx 0f 10 01 01 4c 00 00 00 00 00 cc 55 01 00 e0 a5 01 00
+[  589.005724]: rx 0f 04 01 05 4c 00
+[  589.005743]: reply for 0x4c05 not waited for
+[  589.005762]: rx 0f 04 01 06 4c 00
+[  589.005779]: reply for 0x4c06 not waited for
+[  589.005796]: rx 0f 04 01 16 4c 00
+[  589.005813]: reply for 0x4c16 not waited for
+[  589.005830]: rx 0f 10 01 03 4c 00 00 00 00 00 cc 55 01 00 e0 a5 01 00
+[  589.005847]: reply for 0x4c03 not waited for
+[  589.005865]: rx 0f 04 01 04 4c 00
+[  589.005882]: reply for 0x4c04 not waited for
+[  589.005898]: rx 10 04 00 01 01 54
+[  589.005915]: reply for 0x5401 not waited for
+[  589.005933]: rx 04 03 00 07 5f
+[  589.005950]: rx 01 0c 00 a4 7d 01 00 00 99 00 00 00 0a 6e
+[  589.005970]: rx 0f 04 01 12 4c 00
+[  589.005986]: reply for 0x4c12 not waited for
+[  589.006003]: rx 0f 04 01 13 4c 00
+[  589.006020]: reply for 0x4c13 not waited for
+[  589.006037]: rx 10 04 00 01 01 54
+[  589.006054]: reply for 0x5401 not waited for
+[  589.006071]: rx 04 03 01 09 6e
+[  589.006087]: rx 01 0c 00 a4 7d 01 00 01 98 00 00 00 0a 6d
+[  589.006105]: rx 0f 0f 01 0a 4c 00 a4 7d 01 00 01 98 00 00 00 08 6d
+[  589.006122]: reply for 0x4c0a not waited for
+[  589.006140]: rx 0f 04 01 13 4c 00
+[  589.006156]: reply for 0x4c13 not waited for
+[  589.006697]: receiver on, recv conf 00 00 00 00 cc 55 01 00 e0 a5 01 00
+[  590.031049]: tx 05 4c 02 00 01
+[  600.297409]: no reply to 0x4c05
+[  600.297459]: receiver start failed: -110
+[  600.297479]: tx 02 4c 00
+[  610.551611]: no reply to 0x4c02
+[  610.551683]: disable receiver failed: -110

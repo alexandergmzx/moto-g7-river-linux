@@ -1,0 +1,89 @@
+# SPDX-License-Identifier: MIT
+# Register reads and trace events for the Android harvest kit (scripts/android-harvest/).
+# Read by common.sh. Nothing here is ever written to a chip: every entry is a read through
+# regmap debugfs (<debugfs>/regmap/<dir>/registers), one register run per dd call.
+#
+# Line formats (fields separated by spaces; '#' starts a comment):
+#
+#   regmap <label> <kind> <dir-globs> <width> <stride> <probe> <groups> <ranges...>
+#     label      unique name, used for output files
+#     kind       pmic | codec | amp | other. pmic entries may only list ranges (never "full")
+#                and at most 256 registers per entry (no PMIC sweep).
+#     dir-globs  comma list of shell globs matched against the names under <debugfs>/regmap/;
+#                the first glob that matches exactly one directory wins. "glob@nameglob" also
+#                requires the map's own "name" file to match nameglob
+#     width      bytes per line of the registers file ("auto": measured from the first line)
+#     stride     register stride of the map (1 for PMICs and the codec, 4 for the CS35L41)
+#     probe      register read once per run to check width and alignment, or "-" (auto width
+#                is checked on the first line instead)
+#     groups     comma list: boot, power, charge, audio, haptics, usb, camera, sensors.
+#                A snapshot of kind K reads every entry whose groups contain K.
+#     ranges     0xA-0xB or 0xA, or the single word "full" (kind codec only: the whole file)
+#
+#   deny <dir-globs> <0xA[-0xB]> <reason...>
+#     never read these registers of the matching map, whatever a regmap line says
+#   deny-low <kind> <0xNN,...> <reason...>
+#     never read a register whose low byte is one of these, on every map of that kind
+#   trace <subsystem:event> <filter or ->
+#     events enabled by h.sh for each hands-on step (kernel filter syntax, no '>' allowed)
+#
+# Sources for the addresses (file:line, repo-relative; src/ is the local kernel clone):
+#   PMIC slave ids and peripheral bases: src/linux-msm8953/arch/arm64/boot/dts/qcom/pmi632.dtsi:41-215,
+#     pm8953.dtsi:46-48,124-126
+#   Charger registers: docs/guides/charger-first-test.md:143-177 (the reviewed pre-flight list),
+#     plus 0x1358/0x1661 from docs/research/river-open-questions-2026-12-10.md:97
+#   The fuel gauge (QG, 0x4800-0x48ff) is not read at all: the gauge is off Alexander's
+#     checklist and Linux charging stays parked (decided 2026-12-11)
+#   Type-C: src/linux-msm8953/drivers/usb/typec/tcpm/qcom/qcom_pmic_typec_port.c:24-148
+#   VBUS/OTG: src/linux-msm8953/drivers/regulator/qcom_usb_vbus-regulator.c:16-20
+#   PMIC GPIO: src/linux-msm8953/drivers/pinctrl/qcom/pinctrl-spmi-gpio.c:32-59
+#   PON: src/linux-msm8953/drivers/power/reset/qcom-pon.c:15 (0x8f), docs/research/
+#     river-open-questions-2026-12-10.md:461 (0x88d, 0x88f)
+#   Codec: whole 16-bit map, as read on Nura in river22 (devices/river/logs/
+#     2026-12-11-river22-mics.txt:21-24; docs/research/river-block0-2026-12-10.md:111)
+#   CS35L41: src/linux-msm8953/include/sound/cs35l41.h:17-173
+#
+# Blocklist (also enforced in common.sh and asserted by tests/android-harvest/run.sh):
+deny 0-02,spmi0-02 0x4809 PMI632 QG STATUS2, clear-on-read suspected (docs/research/river-open-questions-2026-12-10.md:175-177,210)
+deny 0-02,spmi0-02 0x4800-0x48ff PMI632 QG: the whole gauge is out of this session (2026-12-11)
+deny-low pmic 0x14,0x16 SPMI interrupt LATCHED_CLR/EN_CLR strobes (write-only; charger-first-test.md:163 reads only 0x11-0x13,0x15)
+# The AW8691 haptics chip (i2c_2 0x5b) is never read through regmap: register 0x02 is its
+# interrupt status and must not be read (plan, Stage 0.4); its writes are seen in the trace.
+deny *-005b 0x00-0xff AW8691: no reads at all (register 0x02 forbidden; plan Stage 0.4)
+
+# --- PM8953 (SPMI slave 0) ------------------------------------------------------------
+# REVID (probe), PON reasons and spare bits, GPIO 5 (haptics IRQ), GPIO 6 (codec MCLK2
+# "dtest3", docs/guides/audio-plan.md:584), GPIO 7 (backlight enable per Motorola,
+# docs/research/river-audio-haptics-2026-12-10.md:675).
+regmap pm8953-revid pmic 0-00,spmi0-00 9 1 0x0100 boot,power 0x0100-0x0105
+regmap pm8953-pon pmic 0-00,spmi0-00 9 1 0x0100 boot 0x0804-0x0805 0x0808-0x0810 0x088c-0x088f
+regmap pm8953-gpio5-7 pmic 0-00,spmi0-00 9 1 0x0100 boot,audio,haptics 0xc404-0xc405 0xc410 0xc440-0xc446 0xc44a 0xc504-0xc505 0xc510 0xc540-0xc546 0xc54a 0xc604-0xc605 0xc610 0xc640-0xc646 0xc64a
+
+# --- PMI632 (SPMI slave 2) ------------------------------------------------------------
+regmap pmi632-revid pmic 0-02,spmi0-02 9 1 0x0100 boot,power,charge 0x0100-0x0105
+# Charger: one quick read at U0 idle and in the USB-C 'in' steps (u01 PC, u03 wall), no long log
+regmap pmi632-charger pmic 0-02,spmi0-02 9 1 0x0100 boot,charge 0x1004-0x1007 0x100d 0x1010-0x1013 0x1015 0x1042 0x1051 0x1060-0x1061 0x1067-0x106b 0x1070 0x1072 0x107d-0x107f 0x1090 0x1092-0x10a3 0x10c0 0x1106-0x1108 0x110b 0x1140 0x1152-0x1153 0x1211-0x1213 0x1215 0x1282 0x1307-0x1308 0x1310-0x1313 0x1315 0x1340-0x1342 0x1358 0x1362 0x1365-0x1366 0x1370 0x1380 0x1610-0x1613 0x1615 0x1650-0x1653 0x1661
+regmap pmi632-typec pmic 0-02,spmi0-02 9 1 0x0100 boot,power,usb 0x1504-0x1505 0x1506-0x150f 0x1510-0x1513 0x1515 0x1544 0x1546 0x1548 0x154e 0x1550 0x1552 0x155e 0x1560 0x1562 0x156a 0x1570 0x1572-0x1573
+# PMI632 GPIO 7 (backlight question) and GPIO 8 (AW8691 reset,
+# docs/research/river-audio-haptics-2026-12-10.md:671)
+regmap pmi632-gpio7-8 pmic 0-02,spmi0-02 9 1 0x0100 boot,haptics 0xc604-0xc605 0xc610 0xc640-0xc646 0xc64a 0xc704-0xc705 0xc710 0xc740-0xc746 0xc74a
+
+# --- CS47L35 codec (spi_7), 16-bit map, whole file; the 32-bit DSP map is not read ----
+regmap cs47l35 codec *cs47l35_16bit,*cs47l35*16*,spi*@*madera* auto 1 - boot,audio full
+
+# --- CS35L41 amplifier (i2c_2 0x40): control, boost, ports, sources, gain, IRQ status ---
+regmap cs35l41 amp *-0040@*cs35l41*,*-0040 auto 4 - boot,audio 0x0000-0x0010 0x2014-0x2024 0x242c 0x2c04-0x2c0c 0x3800-0x3830 0x4800-0x4840 0x4c00-0x4c5c 0x6000 0x6404-0x6408 0x6c04 0x10004 0x10010-0x1001c 0x10090-0x1009c 0x10110-0x1011c 0x13000-0x13004
+
+# --- Write trace for every hands-on step ----------------------------------------------
+# Every regmap write (codec over SPI, PMIC over SPMI, the amplifier over I2C).
+trace regmap:regmap_reg_write -
+# Raw I2C writes of the parts that bypass regmap on stock: amplifier 0x40, haptics 0x5a/0x5b,
+# boost TPS61280 0x75, SAR 0x28, magnetometer 0x30, light/proximity 0x49
+# (docs/research/river-subsystems-2026-12-10.md:755,779; docs/roadmap.md:224).
+trace i2c:i2c_write addr == 0x40 || addr == 0x5a || addr == 0x5b || addr == 0x75 || addr == 0x28 || addr == 0x30 || addr == 0x49
+# The charger driver's own register reads on PMI632 slave 2 below the QG block (charger,
+# Type-C, misc): what stock reads and gets back while the PC cable is out (wall charger, OTG),
+# when the kit cannot read anything itself. Passive: these are the driver's reads, not the
+# kit's. The map name "spmi0-02" is the debugfs name seen on the phone (2026-12-12); a filter that does not
+# apply leaves the event off, see hv_trace_start).
+trace regmap:regmap_reg_read name == "spmi0-02" && reg < 0x1700

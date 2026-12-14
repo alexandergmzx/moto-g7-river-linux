@@ -1,0 +1,68 @@
+# Which license covers which files (https://reuse.software). Later entries win.
+version = 1
+
+[[annotations]]
+path = "**"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Alexander Gomez"
+SPDX-License-Identifier = "CC-BY-SA-4.0"
+
+# Code: scripts and tests
+[[annotations]]
+path = ["scripts/**", "tests/**", ".gitignore", ".gitattributes", ".editorconfig", "REUSE.toml"]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Alexander Gomez"
+SPDX-License-Identifier = "MIT"
+
+# Derived from the Linux kernel's Himax driver (GPL-2.0-only)
+[[annotations]]
+path = ["devices/river/fixes/touch/*.c", "devices/river/fixes/touch/*.patch", "devices/river/fixes/touch/Kbuild"]
+precedence = "override"
+SPDX-FileCopyrightText = ["2022 Job Noorman", "2026 Luca Weiss", "2026 Alexander Gomez"]
+SPDX-License-Identifier = "GPL-2.0-only"
+
+# Decompiled from / derived from the river device tree (BSD-3-Clause upstream)
+[[annotations]]
+path = "devices/river/fixes/dt/*.dts"
+precedence = "override"
+SPDX-FileCopyrightText = ["2022 The Linux Foundation", "2026 Alexander Gomez"]
+SPDX-License-Identifier = "BSD-3-Clause"
+
+# Data and checksums
+[[annotations]]
+path = ["**/SHA256SUMS", "devices/*/flash.log", "devices/*/logs/**"]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Alexander Gomez"
+SPDX-License-Identifier = "CC-BY-SA-4.0"
+
+# OCV tables converted from Motorola's downstream battery profiles (GPL-2.0-only data)
+[[annotations]]
+path = "devices/river/fixes/dt/river-battery-*.dtsi"
+precedence = "override"
+SPDX-FileCopyrightText = "2018 The Linux Foundation"
+SPDX-License-Identifier = "GPL-2.0-only"
+
+# UCM2 audio profile draft for river (alsa-ucm-conf is BSD-3-Clause)
+[[annotations]]
+path = ["devices/river/fixes/ucm/**", "devices/river/fixes/ucm-drafts/**"]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Alexander Gomez"
+SPDX-License-Identifier = "BSD-3-Clause"
+
+[[annotations]]
+path = ["patches/fm/receiver/*.patch"]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Alexander Gomez"
+SPDX-License-Identifier = "GPL-2.0-only"
+
+[[annotations]]
+path = ["patches/fm/river-audio/*.patch"]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Alexander Gomez"
+SPDX-License-Identifier = "GPL-2.0-only AND BSD-3-Clause"
+
+[[annotations]]
+path = ["patches/madera/*.patch"]
+precedence = "override"
+SPDX-FileCopyrightText = ["2015-2018 Cirrus Logic, Inc. and Cirrus Logic International Semiconductor Ltd.", "2026 Alexander Gomez"]
+SPDX-License-Identifier = "GPL-2.0-only"

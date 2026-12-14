@@ -1,0 +1,72 @@
+# SPDX-License-Identifier: MIT
+# Steps of the prompted hands-on sitting (h.sh). One step per line:
+#   id | kinds | mode | setup | hold | end
+# kinds: snapshot kinds (audio, power, usb, sensors, camera, haptics, display, charge)
+# mode:  online  = phone stays on the PC cable; snapshots before, during (while you hold the
+#                  state) and after; write trace over the whole step
+#        events  = online, plus the touch/key/sensor input events recorded during "hold"
+#        offline = the PC cable comes out during "hold"; trace, kernel and Android logs are
+#                  read from the phone's buffers after you plug it back in
+# setup: what to prepare (then Enter); hold: what to do and keep doing while the PC takes the
+# "during" snapshot (then Enter); end: how to finish (then Enter). "-" = nothing to do.
+# Order and timing follow the plan (Stage 2, step 4); about 45 minutes in total.
+# Mic positions: devices/river/logs/2026-12-11-river22-mics.txt:65-67.
+#
+R0|power|online|Rehearsal: nothing to do, leave the phone on the desk.|Keep leaving it there.|-
+# --- keys, LED, display, touch (about 5 min)
+k01|display|events|Screen on, unlocked.|Press and release, slowly and once each: Volume Up, Volume Down, then Power twice (screen off, screen on). Then press Enter.|-
+k02|power|online|Phone on the cable, screen off (press Power once).|Look at the front top edge: is there a notification or charging LED lit? Type what you see (e.g. 'led red' or 'no led') and press Enter.|Press Power to turn the screen back on.
+d01|display|events|Screen on and unlocked, on the home screen.|With one finger draw slowly along all four edges and into each corner, then a two-finger pinch in the middle. Press Enter when done.|-
+d02|display|online|Open quick settings (swipe down twice).|Drag the brightness slider fully to the left (minimum) and leave it there.|Drag it fully to the right, then back to the middle.
+# --- sensors (about 8 min); the phone lies still for each pose
+s01|sensors|online|Put the phone flat on the desk, screen up, and let go.|Do not touch it.|-
+s02|sensors|online|Turn it over: flat, screen down, let go.|Do not touch it.|-
+s03|sensors|online|Stand it upright in portrait (top edge up), lean it on something, let go.|Do not touch it.|-
+s04|sensors|online|Stand it upside down in portrait (top edge down), let go.|Do not touch it.|-
+s05|sensors|online|Stand it in landscape with the left edge down, let go.|Do not touch it.|-
+s06|sensors|online|Stand it in landscape with the right edge down, let go.|Do not touch it.|-
+s07|sensors|events|Pick the phone up, screen facing you.|Rotate it slowly: a full turn about the long axis, then about the short axis, then spin it flat on the desk. Press Enter when done.|Put it down flat.
+s08|sensors|events|Have the magnet ready, phone flat screen up.|Move the magnet slowly over the whole front, then the back, about 1 cm away, for 20 s. Press Enter.|Put the magnet away (more than 30 cm).
+s09|sensors|events|Screen on, phone flat.|Cover the top of the front (above the screen) with your hand for 2 s, uncover; three times. Press Enter.|-
+s10|sensors|online|Screen on, phone flat, room light on.|Shine a bright light (another phone's torch) on the front top for 5 s, then cover it with your hand for 5 s. Press Enter.|-
+# --- vibration (about 2 min)
+v01|haptics|events|Settings > Sound > Advanced: turn on 'Vibrate for calls' and touch vibration; open the keyboard in any text field.|Type about ten letters on the keyboard, then long-press an icon on the home screen. Press Enter.|-
+# --- loudspeaker at three volumes (about 3 min). The PC line-in cable must be out of the
+# phone's jack from here to a12, or Android routes the sound to it instead of the speaker.
+a01|audio|online|Take the PC line-in cable out of the phone's jack. Settings > Sound: set Media volume to 2 steps from the bottom.|Play a ringtone preview (Settings > Sound > Phone ringtone, tap one) and keep it playing.|Stop it (back out of the ringtone list).
+a02|audio|online|Set Media volume to the middle.|Play the same ringtone preview and keep it playing.|Stop it.
+a03|audio|online|Set Media volume to the maximum.|Play the same ringtone preview and keep it playing.|Stop it, then set Media volume back to the middle.
+# --- microphones (about 12 min). Recordings stay on the phone; u1.sh final pulls them.
+# The tap protocol (TAPS) is the same in every mic step, so that each recording and each
+# codec snapshot can be lined up with the hole being tapped: say "top", tap 3x on the top edge
+# next to the SIM tray; pause 2 s; say "bottom", tap 3x on the bottom edge, front centre;
+# pause 2 s; say "back", tap 3x on the back near the bottom right corner; pause 2 s; then say
+# "one two three four five" 20 cm in front of the screen. Mic positions: Motorola's parts
+# diagram, devices/river/logs/2026-12-11-river22-mics.txt:65-67.
+# Stock has no voice recorder app (system and product images, 2026-12-11), so the recordings
+# are camera videos; Motorola's factory app CQATest (com.motorola.motocit, dialer code
+# *#*#2486#*#*) has one loopback test per microphone, which names each mic the way stock does.
+a04|audio,camera|online|Camera app, video mode, rear camera (jack cable still out). Do not start yet.|Start a video. Do the tap protocol: say 'top', tap 3x the top edge next to the SIM tray; 2 s; say 'bottom', tap 3x the bottom edge front centre; 2 s; say 'back', tap 3x the back near the bottom right corner; 2 s; say 'one two three four five' in front of the screen. Keep it recording, then press Enter.|Stop the video.
+a05|audio,camera|online|Camera app, video mode, switch to the front camera. Do not start yet.|Start a video and do the same tap protocol (top, bottom, back, then 'one two three four five'). Keep it recording, then press Enter.|Stop the video and close the camera app.
+# --- microphones in CQATest (rewritten 2026-12-12 for the real app: one test with a mic list)
+m01|audio|online|In CQATest open 'Audio/Record and Playback'. Tap the mic list and choose PRIMARY MIC. Do not record yet.|Tap 'Start to Record'. While it records, tap the TOP hole (top edge, next to the SIM tray) 3 times, wait 2 s, tap the BOTTOM hole (bottom edge, front, centre) 3 times, wait 2 s, tap the BACK hole (back, bottom right corner) 3 times, then count aloud one to five. Then, STILL RECORDING, press Enter on the PC and keep it recording until the PC shows the next instruction (about 40 s).|Now stop the recording, tick 'output: Loudspeaker', tap 'Start to playback' and listen. Type which hole sounded loudest (top, bottom, back, none, or ?) and press Enter.
+m02|audio|online|Same screen ('Audio/Record and Playback'). Tap the mic list and choose SECONDARY MIC. Do not record yet.|Tap 'Start to Record'. While it records, tap the TOP hole (top edge, next to the SIM tray) 3 times, wait 2 s, tap the BOTTOM hole (bottom edge, front, centre) 3 times, wait 2 s, tap the BACK hole (back, bottom right corner) 3 times, then count aloud one to five. Then, STILL RECORDING, press Enter on the PC and keep it recording until the PC shows the next instruction (about 40 s).|Now stop the recording, tick 'output: Loudspeaker', tap 'Start to playback' and listen. Type which hole sounded loudest (top, bottom, back, none, or ?) and press Enter.
+m03|audio|online|Same screen ('Audio/Record and Playback'). Tap the mic list and choose TERTIARY MIC. Do not record yet.|Tap 'Start to Record'. While it records, tap the TOP hole (top edge, next to the SIM tray) 3 times, wait 2 s, tap the BOTTOM hole (bottom edge, front, centre) 3 times, wait 2 s, tap the BACK hole (back, bottom right corner) 3 times, then count aloud one to five. Then, STILL RECORDING, press Enter on the PC and keep it recording until the PC shows the next instruction (about 40 s).|Now stop the recording, tick 'output: Loudspeaker', tap 'Start to playback' and listen. Type which hole sounded loudest (top, bottom, back, none, or ?) and press Enter.
+# --- headset playback and buttons
+a08|audio|events|Close CQATest (Back until it closes). Plug the 3-pole headphones into the phone. Open the Camera app and tap the small thumbnail (corner): Google Photos opens the last video you recorded (if it asks to sign in or back up, choose 'Use without an account' / 'Not now'). Set Media volume low.|Play the video: the sound must come from the headphones, not the speaker. While it plays, press Enter. Type 'speaker' instead if the sound came from the speaker.|Stop the video and unplug the headphones.
+# --- a call (SIM needed, phone stays offline)
+a10|audio|online|SIM in without going online: turn airplane mode ON, insert the SIM, open Settings > Network & internet > Mobile network and switch Mobile data OFF, then turn airplane mode OFF; enter the SIM PIN if asked. Wait for signal bars. Then call your second phone (or voicemail) from the Phone app.|When the call is connected, hold the phone to your ear and say 'earpiece test' for about 5 s. Keep the call on, then press Enter.|-
+a11|audio|online|Keep the call on.|Turn on the speakerphone and say 'speaker test' for about 5 s, then press Enter.|Turn the speakerphone off.
+a12|audio|events|Keep the call on.|Plug the 3-pole headphones in and say 'headphones call' for about 5 s: you should hear the other side in the headphones (the phone's own mic still picks you up). Press Enter.|End the call and unplug the headphones.
+# --- cameras
+c01|camera|online|Camera app, rear camera, photo mode. Have the printed page ready.|Hold the page about 10 cm from the camera, tap it on the screen to focus, take a photo; then point at something across the room and take another. Press Enter.|-
+c02|camera|online|Rear camera; tap the flash icon until it says ON (not auto).|Take one photo of the room with the flash. Press Enter.|Set the flash back to auto.
+c03|camera|online|Leave the camera app (press Home; the camera holds the flash LED), then swipe down twice from the top for quick settings.|Turn the Flashlight on and leave it on, then press Enter.|Turn the flashlight off.
+c04|camera|online|Rear camera, Portrait mode (if the camera app has it; otherwise type s).|Take one portrait photo of an object about 50 cm away. Press Enter.|-
+c05|camera|online|Open the Camera app again and switch to the front camera, photo mode.|Take one photo. Press Enter.|Close the camera app.
+# --- USB-C in and out
+u01|usb,power,charge|online|Phone on the PC cable. Pull down the notifications, tap the USB notification and choose 'File transfer'.|Leave it connected, then press Enter.|Choose 'No data transfer' again if asked; leave the cable in.
+u02|usb,power|offline|Have the USB-C flash drive (or the OTG adapter with a drive) ready. If you have neither, type s.|Unplug the PC cable. Plug the drive in; wait for Android's notification (if it offers to format the drive, say no), unplug it. Flip the plug, plug it in again, wait for the notification, unplug. Plug the PC cable back in, then press Enter.|-
+u03|usb,power,charge|offline|Optional (type s to skip): have the wall charger ready.|Unplug the PC cable, plug in the wall charger for 2 minutes, unplug it, plug the PC cable back in, then press Enter.|-
+# --- end
+x01|audio,power,usb,sensors,haptics|online|Close all apps, screen on, phone flat on the desk.|Do not touch it; press Enter.|-

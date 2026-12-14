@@ -1,0 +1,104 @@
+# River: Luca Weiss's HX83112A series v1 (patchwork 1149516), test log
+# 2026-12-10, Nura v26.12, kernel 7.1.3-msm8953, lk2nd 23.1
+# Status: COMPLETE (2026-12-10). Everything passes except one finding: a probe while
+# the panel is off fails silently and is never retried.
+
+## Installed (desktop -> phone, by Alexander)
+module  /lib/modules/7.1.3-msm8953/updates/himax_hx83112b.ko
+        2de9ee34879b74d6a7a98cc371419ecc16add87ea8248dec7a4cadf939763262
+        = artifacts/river/himax_hx83112b-luca-v1-7.1.3.ko (patches 1/3 + 2/3; ID-table hunk hand-backported)
+dtb     /boot/sdm632-motorola-river.dtb and /boot/dtbs/qcom/sdm632-motorola-river.dtb
+        8f7e06e18a78cb82231e778d609c398256ecfaedceffffc2fdbb8e17d27cefb5
+        = devices/river/fixes/dt/river-himax-hx83112a.dts (no regulator-always-on/boot-on on l10;
+          named river-himax-hx83112a-nol10.dts until this version became the installed one)
+
+## Probe (boot, uptime 1 min)
+[    0.550347] l10: Bringing 0uV into 2800000-2800000uV
+[    0.588191] i2c_qup 78b7000.i2c: using default clock-frequency 100000
+[   11.149225] himax_hx83112b: loading out-of-tree module taints kernel.
+[   11.149260] himax_hx83112b: module verification failed: signature and/or required key missing - tainting kernel
+[   11.310787] input: Himax Touchscreen as /devices/platform/soc@0/78b7000.i2c/i2c-0/0-0048/input/input3
+No errors from the driver. IRQ line name shows the hx83112a chip data is in use:
+ 72:   16   0 0 0 0 0 0 0  msmgpio  65 Edge      hx83112a
+/proc/bus/input/devices: Name="Himax Touchscreen", Sysfs=.../78b7000.i2c/i2c-0/0-0048/input/input3, Handlers=event3
+
+## 45 s position test, attempt 1: NOT A RESULT
+evtest /dev/input/event3 for 45 s: 0 touch events, IRQ count stayed at 16.
+At the time the panel was off: card0-DSI-1 "connected Off disabled", backlight bl_power 4.
+The chip only answers while the panel is on, so this attempt does not count. Repeat with the
+screen on.
+
+## Open question: l10 now unused
+regulator_summary after boot: both l10 entries show use 0, open 0, enabled 0 (2.8 V set).
+With always-on removed, regulator late cleanup may switch l10 off ~30 s after boot. If touch
+then fails with the screen on, l10 likely feeds the touch AVDD and the river dts needs a supply
+(or keeps always-on); Luca's binding has no supply properties for this chip.
+
+## 45 s position test, attempt 2 (screen on): PASS
+IRQ 72 count 30 -> 749 during the capture.
+593 ABS_MT_POSITION_X and 639 ABS_MT_POSITION_Y events, 52 touch-downs, 0 SYN_DROPPED.
+X range 13..1079 (axis 0..1079), Y range 5..2267 (axis 0..2269): full screen, corners reached.
+l10 at that time (6 min uptime): use 0, open 0, enabled 0, yet touch works. Either l10 is not
+the touch supply, or the late cleanup left it on; not decided yet.
+
+## Screen off/on cycles: PASS
+Round 1 (capture failed, sudo without a terminal): about 10 cycles, IRQ 749 -> 1424.
+Round 2, evtest + DSI dpms polled every 0.2 s for 120 s:
+9 Off->On transitions recorded; touch-downs per on-window: 1 (initial), 12, 10, 8, 8, 8, 8, 9, 8,
+final 7. Total 79, 0 SYN_DROPPED, no driver messages in dmesg.
+One more manual off/on (intended suspend, see below): touch worked, IRQ 1773 -> 1870.
+
+## Suspend/resume, first attempt: NOT RUN
+`(sleep 3; systemctl suspend) &` from SSH was killed with the SSH session (journal: "Killing
+process (sleep) with signal SIGTERM"); /sys/power/suspend_stats/success stays 0. Use
+`systemd-run --on-active=5 systemctl suspend`.
+
+## Module reload, screen on: PASS
+`modprobe -r himax_hx83112b && modprobe himax_hx83112b` with DSI dpms On: rc 0,
+"input: Himax Touchscreen as .../0-0048/input/input4", no other message.
+IRQ 2125 -> 2631 during 5 s of swipes.
+
+## Probe with the screen off: FINDING
+Same reload with DSI dpms Off: modprobe rc 0, module loaded, but
+- no "input:" line and no other kernel message at any level,
+- /sys/bus/i2c/devices/0-0048/driver missing (not bound), the hx83112a IRQ line gone,
+- /sys/kernel/debug/devices_deferred empty (no deferral, so nothing retries).
+Screen turned on afterwards: still unbound, touch dead. Reload with the screen on: binds again
+(input5), IRQ 2632 -> 2803 with swipes.
+So: the chip does not answer on I2C while the panel is off (known from the first capture), the
+probe then fails without a message, and the device stays without a driver until the module is
+reloaded (or the device re-bound) with the panel on. At boot this does not happen here: the
+module loads at ~11 s with the panel on (5 of 5 cold boots below).
+
+## Suspend/resume (s2idle)
+USB plugged (t+7h23m): suspend entry/exit clean, success 1, but only 0.87 s asleep (BOOTTIME -
+MONOTONIC); the cable wakes the phone at once. Touch after: IRQ 2803 -> 2825.
+USB unplugged, over Wi-Fi SSH (t+7h26m -> t+7h29m): 146 s in s2idle, woken by the Power key,
+success 2, fail 0. Touch after resume: IRQ 2907 -> 3023. PASS.
+Not from the touch driver, logged for later (panel/Phosh):
+  dsi_cmds2buf_tx: cmd dma tx failed, type=0x5, data0=0x28, len=4, ret=-110
+  panel-boe-624-v0 1a94000.dsi.0: sending DCS SET_DISPLAY_OFF failed: -110
+  panel-boe-624-v0 1a94000.dsi.0: Failed to un-initialize panel: -110
+once while suspending (screen already off) and once ~1 s after resume; waking needed two Power
+presses (the first one wakes, the screen blinks and goes dark again).
+
+## 5 cold boots: PASS 5/5
+`systemctl poweroff` over SSH; with USB connected the phone powers on again by itself (charger
+present), so each is a full power-off and start. After each boot: new boot_id, driver bound,
+"input: Himax Touchscreen" at 11.07 / 11.52 / 11.35 / 11.41 / 11.49 s, touch interrupts after
+the unlock swipe: 33, 44, 16, 35, 174.
+
+## Checklist (docs/upstream/kernel.md)
+[x] 45 s position test, screen on
+[x] 10 screen off/on cycles, touch after each (about 20 in total)
+[x] suspend/resume (s2idle, 146 s), touch after
+[x] 5 cold boots, touch after each
+[x] rmmod / insmod with screen on
+[x] probe with screen off: fails silently, no retry (finding above)
+[x] two fingers: pinch gestures work in Firefox (seen by Alexander, t+11h27m; no evtest capture)
+
+## Same driver built in-tree (test kernel 7.1.3-river1)
+Series applied on v7.1.3-r0 and built with the kernel (not as an external module): probes at
+1.5 s in the initramfs, bound, touch and unlock work in Phosh. The node needs
+touchscreen-size-x/y (1080 x 2270): without them libinput in the initramfs reports
+"kernel bug: device has min == max on ABS_X".

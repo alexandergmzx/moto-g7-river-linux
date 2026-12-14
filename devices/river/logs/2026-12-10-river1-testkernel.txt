@@ -1,0 +1,103 @@
+# River: first boots of a self-built kernel (7.1.3-river1), RAM only
+# 2026-12-10. Nura v26.12, lk2nd 23.1-r0-postmarketos, panel mot_boe_624.
+# Nothing was written to a partition. Kernel log of the first boot:
+# 2026-12-10-river1-testkernel-dmesg.txt. How to repeat: docs/guides/custom-kernel.md.
+
+## What was booted
+Source   msm8953-mainline v7.1.3-r0 + branch river-custom (src/linux-msm8953, 14 commits):
+         QGauge v1 (5 patches, one backport fix), PMI632 flash v1 (3), Luca Weiss's HX83112A
+         series (2), SMB5 binding only (charger driver NOT applied, NOT built), and two
+         LOCAL TEST ONLY river dts commits.
+Config   Nura's /proc/config.gz + BATTERY_QCOM_QG=m, LEDS_QCOM_FLASH=m, LOCALVERSION -river1.
+         Ubuntu clang 18.1.3 (Nura: 23.1.6); BTF off (no pahole). 5 min 18 s, 818 modules.
+         Only warnings: pmic-sec-write.c and qcom-smbchg.c, both already in Nura's tree.
+Release  7.1.3-river1-g29dc0087d85a
+Files    artifacts/river/river1/ (sums in artifacts/SHA256SUMS)
+
+## Boot image (scripts/river-ramboot-image.sh)
+Android boot image, header v0, page 2048, kernel = Image.gz + river dtb appended, ramdisk =
+the phone's /boot/initramfs (3f44be77...) + a second zstd cpio with the new kernel's copies
+of the 91 modules Nura's initramfs carries, under usr/lib/modules/<release>/.
+lk2nd 23.1 `fastboot boot`: "Sending 27814 KB OKAY 0.69 s, Booting OKAY 0.60 s".
+lk2nd applied its usual fixups (chosen/lk2nd,version present, panel module
+panel_motorola_river_624_boe loaded, memory from 0x10000000).
+
+## Boot 1: debug shell, drivers loaded by hand
+cmdline: Nura's without "quiet splash", plus panic=10 pmos.debug-shell
+         modprobe.blacklist=qcom_qg,leds_qcom_flash,himax_hx83112b,qcom_spmi_adc5,nvmem_qcom_spmi_sdam
+USB network up 4 s after "Booting"; telnet 172.16.42.1:23 (telnetd link added to the addon).
+Initramfs: "Unpacking initramfs..." then "Freeing initrd memory: 17384K", no error.
+Same warnings as Nura's kernel: psci "failed to set PC mode", 4x "Failed to set OPP config".
+New: a530_pm4.fw not found (msm loads before the root filesystem here; harmless).
+Root filesystem never mounted in this boot (mount count 0 before `reboot -f`).
+
+modprobe, one at a time, kernel log checked after each:
+  qcom_spmi_adc5        rc 0
+  nvmem_qcom_spmi_sdam  rc 0
+  qcom_qg               rc 0   then "thermal thermal_zone6: Temperature check failed (-19)"
+  himax_hx83112b        rc 0   input4; libinput: "kernel bug: device has min == max on ABS_X"
+  leds_qcom_flash       rc 0   /sys/class/leds/white:flash
+
+Fuel gauge (/sys/class/power_supply/qcom-qg), USB plugged:
+  status Discharging, health Good, present 1, capacity 78
+  voltage_now 4081537, voltage_avg 4082705, voltage_ocv 4118908, current_now 0
+  charge_full_design 3000000, charge_full 3047000 (from SDAM), cc_max 1500000
+ADC at the same time: vbat_sns 4080750, vph_pwr 4206681, usb_in 4888224, bat_therm 28027.
+QG registers (regmap 0-02, read-only): 4808 c3, 4809 01, 480a 04; S7 PON OCV 4870 = 0x52aa;
+V FIFO 0x5214 0x51f0 0x51e8 0x51e4 0x5256 0x5253 0x524f 0x524c (x 194.637 uV = 4.08..4.10 V);
+I FIFO 0xfff7 then zeros; LAST_ADC_I 0. The hardware reports ~0 mA: USB feeds the system
+(VPH above VBAT) and the battery idles. Not a driver fault.
+
+Two faults of the local dts found here, fixed for boot 2 (commit c3ef646d):
+  - touchscreen@48 had no touchscreen-size-x/y (1080 x 2270)
+  - fuel-gauge node had no io-channels / io-channel-names = "batt-therm" (the -19 above)
+
+Torch (white:flash, max_brightness 255 = 100 mA from led-max-microamp):
+  brightness 13 (5 mA, the driver's smallest step) for 1 s: rc 0, not visible.
+  brightness 255 for 5 s: LED lit (seen by Alexander). While on: d343 = 0x13 (ITARGET,
+  (19+1) x 5 mA = 100 mA), d346 = 0x80, d34c = 0x01 (channel 1), d308 = 0x80, d310 = 0x02;
+  flash_fault empty; no kernel message.
+Flash strobe: not tried.
+
+## Boot 2: full system
+cmdline: Nura's own plus panic=10. dtb with the two fixes. The modules were copied to the
+phone first (/usr/lib/modules/7.1.3-river1-g29dc0087d85a/, 818 files), so udev loads
+everything. SSH 25 s after "Booting".
+  103 modules, no failed units, no Oops/WARNING.
+  Wi-Fi up, modem/ADSP/WCNSS remoteprocs up, a530 firmware loaded at 17 s.
+  Himax touch bound at 1.5 s (in the initramfs); touch and unlock work in Phosh.
+  upower: qcom-qg, 79 %, 4.086 V, 27.2 degC, energy-full 13.4 Wh. Phosh shows the battery.
+  thermal zone qcom-qg 27200.
+  Phosh's torch quick setting switches the LED (seen by Alexander).
+
+On battery (USB unplugged, over Wi-Fi):
+  status Discharging, capacity 79 (does not move)
+  current_now -307007 / -251922 / -392456 uA, current_avg -334625
+  voltage_now 3903250 (ADC vbat 3902268, vph 3887283), temp 311
+  voltage_ocv: ENODATA (the driver treats an OCV older than 180 s as stale)
+  I FIFO 0x0891 0x0337 0x055a 0x0573 0x09a2 0x0a85 0x0ba1 0x0afe
+Capacity in this v1 driver is an OCV-table lookup only (power-on OCV, or the PMIC's "good
+OCV" taken at rest); it does not integrate current. So the percentage only changes when a
+new good OCV arrives. good-ocv interrupts so far: 0.
+
+## Open at the time of writing
+- Does a good OCV arrive during s2idle, and what does the battery lose asleep? Test started
+  t+0m00s (79 %, 3.909 V, -303 mA, unplugged).
+- Charging: plugged for 8+ h on Nura the battery sat at ~4.08 V / 78-79 %. No charger driver
+  is loaded in either kernel; the PMIC default seems to stop there. Cell maximum is 4.4 V.
+- Flash strobe; fuel gauge behaviour over a charge cycle.
+
+## Reaching the bootloaders (learned today)
+- `reboot bootloader` from Linux lands in MOTOROLA's fastboot (reason "Reboot mode set to
+  fastboot"), not lk2nd's.
+- `fastboot boot <lk2nd.img>` from Motorola's fastboot starts lk2nd, which boots Nura
+  directly; it does not stop in its own fastboot. No hands-free way into lk2nd found.
+- The reboot reason then stays set: the next plain `reboot` landed in Motorola's fastboot
+  again. `fastboot reboot` from there clears it.
+- Volume Down held from power-on: Motorola's fastboot ("Volume down key pressed"). Pressed
+  only once the screen lights up: lk2nd.
+- Battery ID from Motorola's fastboot: battid SB18C34004 (the ATL cell).
+
+## Follow-up the same day
+Sleep test, charger registers and the hands-free lk2nd route: 2026-12-10-charging-and-sleep.txt.
+The "Open at the time of writing" items above are answered there, except the flash strobe.

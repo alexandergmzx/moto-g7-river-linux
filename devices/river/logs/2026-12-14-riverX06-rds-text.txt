@@ -1,0 +1,12 @@
+River X06 firmware metadata client check, 2026-12-14.
+USB RAM boot with wired antenna. On 97.7 MHz for 60 seconds, fm-radio
+rds-text emitted seven programme-service updates and 29 RadioText
+updates. Station text kept in the ignored capture log. CLI exit zero.
+Receiver off and zero users after close. Firmware delivered 721 packed
+groups and the driver counted zero transport frame drops. The original
+client left the raw queue unread, causing 593 FIFO overruns.
+The client now drains the raw queue on devices with block I/O. A local
+regression test verifies draining, including a nonblocking read with no
+data. This change has not yet been exercised on River. Integrity flag
+handling is unchanged.
+Returned to river29 with zero failed services after the test.

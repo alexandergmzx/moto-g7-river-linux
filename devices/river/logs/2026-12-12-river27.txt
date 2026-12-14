@@ -1,0 +1,69 @@
+# river27 on the phone, 2026-12-12, nobody at the desk (sheet river27)
+RAM boot; blacklist in force, none of aw8695/i2c_gpio/mmc5633 loaded; card bound,
+components 'river-hpcap:120 river-incap:128 river-epcap:104 river-spkcap:817:8'; FLL1 message once;
+devices_deferred empty; remoteprocs running; battery 4.09 V.
+(Script fix before any sound: the component check read /proc/asound/card0, which has no
+components file; now 'amixer info'. ep-selftest.sh sum 70701c7f... in artifacts/SHA256SUMS.)
+
+## Earpiece (SPKOUT, cap 104 = -12 dB), top mic IN2L at PGA 0, -20 dBFS 997 Hz 2 s
+t+0m00s pulseaudio card profile off
+t+0m01s HPOUT1 Mono Mux= HPOUT1 Demux=0 (read only, never set)
+t+0m02s setup done: SPKOUT Input 1=42 Speaker Digital Volume=64 max=104 AIF1TX1=0 bat=4094578 qg=25000 pmi632=30717 pm8953=37000 irq46=0
+t+0m16s v0 (read back 64): aplay=0 arecord=0 irq46 0->0 bat=4095551 qg=25100 pmi632=30717 pm8953=37000 dmesg=[|]
+t+0m24s v64 (read back 64): aplay=0 arecord=0 irq46 0->0 bat=4094967 qg=25100 pmi632=30570 pm8953=37000 dmesg=[|]
+t+0m31s v80 (read back 80): aplay=0 arecord=0 irq46 0->0 bat=4095941 qg=25100 pmi632=29981 pm8953=37000 dmesg=[|]
+t+0m38s v92 (read back 92): aplay=0 arecord=0 irq46 0->0 bat=4095746 qg=25100 pmi632=29883 pm8953=37000 dmesg=[|]
+t+0m46s v104 (read back 104): aplay=0 arecord=0 irq46 0->0 bat=4095941 qg=25200 pmi632=29785 pm8953=37000 dmesg=[|]
+t+1m11s restored: Speaker Digital Switch=off SPKOUT Input 1=0 profile=HiFi (Headphones, Mic)
+
+| Speaker Digital Volume | 997 Hz at the top mic | H2 | noise per bin |
+| --- | --- | --- | --- |
+| off (baseline) | -126.1 dBFS | -130.9 | -136.7 |
+| 64 | -103.9 dBFS | -130.2 | -135.0 |
+| 80 | -95.6 dBFS | -133.1 | -135.8 |
+| 92 | -89.7 dBFS | -131.2 | -136.1 |
+| 104 | -83.7 dBFS | -132.8 | -135.3 |
+
+=> The earpiece plays: +42 dB over the baseline at the cap, 0.5 dB per step as the control says,
+   harmonics in the noise; no codec IRQ, no dmesg line, temperatures unchanged. HPOUT1 Mono Mux/Demux
+   only read. Low absolute level is expected (-20 dBFS at -12 dB).
+
+## Compass canary (MMC5603 on bit-banged I2C, TLMM 14/15; first time Linux drives them)
+t+1m12s before: 4080000.remoteproc=running a204000.remoteproc=running adsp=running  iio-sensor-proxy=active
+t+1m15s i2c_gpio: [  139.646216] i2c-gpio i2c-sensors: using lines 526 (SDA) and 527 (SCL)|
+t+1m15s after bus: 4080000.remoteproc=running a204000.remoteproc=running adsp=running 
+t+1m16s probe: [  139.646216] i2c-gpio i2c-sensors: using lines 526 (SDA) and 527 (SCL)| dev=/sys/bus/iio/devices/iio:device4
+t+1m16s read 1: x=534517 y=454664 z=584449 temp_raw=127
+t+1m17s read 2: x=534491 y=454461 z=584527 temp_raw=127
+t+1m18s read 3: x=534520 y=454809 z=584880 temp_raw=127
+t+1m19s read 4: x=534505 y=454723 z=584524 temp_raw=127
+t+1m20s read 5: x=534588 y=454719 z=584530 temp_raw=127
+in_magn_sampling_frequency in_magn_scale in_magn_x_raw in_magn_y_raw in_magn_z_raw in_temp_offset in_temp_raw in_temp_scale name of_node power subsystem uevent waiting_for_supplier 
+t+1m21s in_magn_scale=0.000062500
+t+1m21s in_temp_scale=0.800000000
+t+1m21s in_temp_offset=-75
+t+1m22s end: 4080000.remoteproc=running a204000.remoteproc=running adsp=running  new dmesg errors: 0
+
+Field (raw - 524288) x 0.0000625 G: x +0.64 G, y -4.35 G, z +3.76 G -> |B| about 580 uT (Earth: 25-65).
+Temperature 127 x 0.8 - 75 = 26.6 C. Readings steady (spread about 100-350 LSB).
+=> The compass works on Linux: no reset, ADSP untouched, steady readings. The field is dominated
+   by a hard-iron offset, as under Android after the magnet step (about 725 uT): the strong
+   magnets most likely magnetized parts near the sensor. Calibration (offset removal) is userspace.
+
+## Vibration, 2026-12-12, Alexander nearby (fresh yes, sheet section 6)
+modprobe aw8695 max_play_ms=300: "interrupt not used (SYSINT is never read)", input "aw8691"
+(event4), "aw8691 ready, play time limit 300 ms". Register 0x02 never read.
+FF_RUMBLE buzzes (vib-test.py, fd held open for the window): 3 x 300 ms at gain 0x0e, 300 ms at
+0x14, 300 ms at 0x20, then 1000 ms at 0x0e (max_play_ms 1000). Each ended with "Play time limit
+(N ms) reached, stopping". rmmod rc 0 (chip held in reset); no i2c error, no Oops/WARN; battery 4.10 V.
+Mics (PGA 0), 150-260 Hz band against a 2.5 s idle baseline:
+| buzz | back mic (IN2R) | top mic (IN2L) | peak |
+| --- | --- | --- | --- |
+| 300 ms 0x0e (x3) | +36.2 / +36.7 / +33.7 dB | +8.5 / +8.6 / +6.9 dB | 200-204 Hz |
+| 300 ms 0x14 | +36.6 dB | +7.8 dB | 204 Hz |
+| 300 ms 0x20 | +32.8 dB | +5.6 dB | 204 Hz |
+| 1000 ms 0x0e | +46.7 dB, steady -34 dBFS for about 1.05 s, spin-down about 0.3 s | +19.0 dB | 203 Hz |
+=> The motor runs under Linux and stops on time; Alexander heard and felt it ("Yes, I heard and listened", "Felt"). Gain 0x14/0x20 gave no more output than 0x0e:
+   the driver leaves the boost and the wave settings at their defaults (Android: 0x34=0x5d,
+   SYSCTRL boost bit, its own library wave; android-ground-truth note). Strength control is the
+   next step for vibration; feedbackd and the Phosh keyboard are not wired yet.

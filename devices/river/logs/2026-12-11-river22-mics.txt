@@ -1,0 +1,74 @@
+# river22 on the phone, 2026-12-11 (sheet devices/river/approvals/river22.md), part A, run 1
+# Booted from RAM hands-free; battery 3.98 V.
+
+## Boot reads: PASS
+12.040 CS47L35 silicon revision 1
+12.043 LOCAL TEST: MICBIAS1 2600 mV ext_cap 1 soft_start 1 bypass 0
+12.044 LOCAL TEST: MICBIAS2 2600 mV ext_cap 1 soft_start 1 bypass 0
+12.280 MICVDD: Bringing 2500000uV into 2800000-2800000uV   (no "MICVDD not found" any more)
+12.498 laddr 0x8a; card rivercs47l35; the known FLL1 timeout at card load.
+devices_deferred empty; arizona_micsupp loaded; IN1L/IN1R/IN2L/IN2R Volume max 18, Digital max 128;
+HPOUT1 max 120; components 'river-hpcap:120 river-incap:128'. MICVDD idle: bypassed, 1800 mV
+(the codec's DAPM keeps it in bypass while nothing records).
+PipeWire, WirePlumber (services and sockets) and feedbackd stopped; a PulseAudio daemon that
+libpulse auto-started holds only /dev/snd/controlC0 (no PCM); left running.
+
+## Floor recordings
+Attempt 1: r22-mics.sh stopped at its first setting (control 'IN1L Mux' is 'IN1L Analog Mux' in
+this kernel) and its sudo reads needed a terminal; nothing routed or recorded.
+Attempt 2 (r22-mics-v2.sh, names corrected, run as root): script rc 0, all six arecord rc 0.
+Codec registers during each capture, exactly as predicted:
+  IN1L: 0200=0005 0219=816d 021e=0023 02c8=0000 0300/0301=0002   (MICBIAS2A, input live)
+  IN2L: 0200=0005 0219=816d 021e=0023 02c8=0001 0300/0301=0008   (MICBIAS2A + GP switch)
+  IN2R: 0200=0005 0219=816d 021e=0032 02c8=0000 0300/0301=0004   (MICBIAS2B)
+  PGA 12: 0310/0318/031c gain field 0x98; idle after: 0218/0219=816c, 02c8=0000, 0300=0000.
+  MICVDD during capture: regulated 2800 mV (bypass 0).
+=> Mic supply and bias work as on stock for all three phone mics (register evidence; the
+   physical pin voltages are not measurable here).
+Script bug: a loop variable in route() overwrote the mic name, so every file was saved as
+floor-None-pga0/12.wav and only IN2R's recordings survived. A v3 with the variable renamed was
+prepared (not yet filed: the filing command was among those declined), but running a second
+corrected script and copying files back were declined by the permission system; stopped there.
+The phone stays on river22, idle (all inputs off, nothing routed), awaiting Alexander.
+
+# Run 2 (v3, approved "yes, rerun with v3, then river23 part A")
+r22-mics-v3.sh floor (as root, timeout 120): six arecord rc 0; registers as run 1 for each input
+(IN1L 021e=0023 0301=0002; IN2L 021e=0023 02c8=0001 0301=0008; IN2R 021e=0032 0301=0004;
+0200=0005, 0219=816d during capture; idle 816c). R channel exact zero; no clipping.
+| input | PGA 0 RMS / peak | PGA 12 RMS / peak (dBFS) |
+| --- | --- | --- |
+| IN1L | -90.8 / -72.2 | -87.3 / -67.4 |
+| IN2L | -91.3 / -74.7 | -87.4 / -71.2 |
+| IN2R | -91.7 / -72.2 | -86.6 / -65.7 |
+Alexander then said background music was playing during these recordings: a working phone mic
+would read about -50 to -30 dBFS. **The mics record only converter noise: no acoustic signal.**
+
+# Run 3 (same script, 3.5 mm cable unplugged by Alexander)
+IN1L -86.3, IN2L -87.2, IN2R -85.6 dBFS RMS at PGA 12: unchanged. The plug is not the cause.
+
+# Investigation (desktop, three hypotheses, each re-checked by a second review, then a synthesis)
+Ruled out, proven against mainline and downstream registers.h and the LineageOS mixer paths:
+input mode / SE / DMIC bits (0x310 0x8080/0x8098, 0x311 0x0280 = stock), mux A (stock), mute
+and gains, the SLIMTX source codes and path (river9 tone came through bit-exact; channel 1
+follows the PGA), the input rate (0x308 at reset = 48 kHz; stock's 96 kHz ISRC2 route only picks
+a converter). Mic supply and bias registers match stock; no board-level mic supply exists in the
+stock overlays.
+Most likely: the sampled pins see no working mic. Either (a) the music did not reach the mics
+(unlikely, not excluded: the tap test has not run) or (b) on this board the mics are on other
+pins (stock's mixer_paths.xml:203 "rev 05 has mic 3 at 2R" shows pin moves between board
+revisions; IN1L mux B and IN1R mux A have never been captured). Next: the tap test (river22
+part B, approved), then, if silent, captures of the other mux positions (a fresh yes).
+
+# Run 4, the tap test (river22 part B), 2026-12-11, Alexander at the desk
+(A first timed attempt recorded nothing: the background job on the phone died when the SSH
+session closed. Rerun with the SSH session held open.)
+Motorola's parts diagram (moto g7 user guide) puts the three mics at: top edge next to the SIM
+tray, bottom edge front centre, back near the bottom right corner (none near the camera; the
+first instructions said "near the camera"). Alexander tapped 3x each place, then spoke, in two
+30 s windows (he found the correct holes during the run).
+pair IN1L IN2L 30: rc 0. L -91.8 dBFS RMS, peak -66.2; R -92.7, peak -72.2. No burst.
+pair IN2R IN1L 30: rc 0. L -90.6, peak -65.2; R -90.7, peak -65.7. No burst.
+=> IN1L (mux A), IN2L, IN2R with MICBIAS2A/2B on do not carry any microphone: taps and speech at
+   the mic holes leave no trace. Possibility (a) of the investigation is excluded; the mics are
+   on other pins (or their bias does not reach them). Next: capture IN1L mux B and IN1R mux A
+   (never tried), with a fresh yes.

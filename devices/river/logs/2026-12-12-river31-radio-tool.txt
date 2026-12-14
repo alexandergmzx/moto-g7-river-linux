@@ -1,0 +1,130 @@
+# river-radio tune/seek tool, first run on river31 at the desk, 2026-12-12
+# (sheet approvals/river31-radio.md). Phone on USB, earphones plugged in as antenna, loudspeaker.
+# start 107.3 --speaker: La Z, SINR 2 (desk); tune 97.7 (SINR 3); tune 91.3; seek up -> 93.7 MHz;
+# seek down -> 91.3 MHz (first ever seek down). Alexander: "yes, I can hear it".
+# stop: receiver disabled (CC 0), INTERNAL_FM_TX off, SLIMBUS_0_TX on, AIF1TX1 0, profile
+# Headphones, both units inactive, socket removed, no DSP/FM kernel messages. Back on river29.
+#
+radio stopped; 96.045 disable receiver: CC status 0 OK
+MultiMedia2 Mixer INTERNAL_FM_TX = off
+MultiMedia2 Mixer SLIMBUS_0_TX = on
+AIF1TX1 Input 1 = 0
+	Active Profile: HiFi (Headphones, Mic)
+inactive
+inactive
+ls: /run/river-radio.sock: No such file or directory
+ 96.045 disable receiver: CC status 0 OK
+[   16.249047]  remoteproc0:smd-edge: new channel found: 'apr_voice_svc'
+[   16.249080]  remoteproc0:smd-edge: registering 'apr_voice_svc'
+[   18.147135] qcom_wcnss_ctrl remoteproc1:smd-edge.WCNSS_CTRL.-1.-1: expected cold boot completion
+# ---- daemon and audio logs ----
+  0.011 ctrl /dev/rpmsg_ctrl2, endpoint device /dev/rpmsg0; opening (the channel open happens here)
+  0.011 open OK
+  0.012 cmd 0x4c01 01 4c 00
+  0.043   <- 0f 10 01 01 4c 00 00 00 00 00 cc 55 01 00 e0 a5 01 00
+  0.045 enable receiver (sent once, no retry): CC status 0 OK
+  1.047 cmd 0x4c05 05 4c 02 00 01
+  1.048   <- 0f 04 01 05 4c 00
+  1.048 mute: hard 0, soft 1: CC status 0 OK
+  1.048 cmd 0x4c06 06 4c 04 00 01 01 01
+  1.048   <- 0f 04 01 06 4c 00
+  1.048 stereo auto: CC status 0 OK
+  1.048 cmd 0x4c16 16 4c 01 07
+  1.048   <- 0f 04 01 16 4c 00
+  1.048 event mask 0x07: CC status 0 OK
+  1.049 cmd 0x4c03 03 4c 00
+  1.049   <- 0f 10 01 03 4c 00 00 00 00 00 cc 55 01 00 e0 a5 01 00
+  1.049 get recv conf: CC status 0 OK
+  1.049   recv conf 00 00 00 00 cc 55 01 00 e0 a5 01 00
+  1.049 cmd 0x4c04 04 4c 0c 00 00 00 00 cc 55 01 00 e0 a5 01 00
+  1.049   <- 0f 04 01 04 4c 00
+  1.049 recv conf: 75 us, 200 kHz, RBDS, 87.5-108 MHz: CC status 0 OK
+  1.049 cmd 0x5401 01 54 04 24 a3 01 00
+  1.101   <- 10 04 00 01 01 54
+  1.101 tune 107300 kHz: CS status 0 OK
+  1.165 event 04 03 00 02 69
+  1.165 event 01 0c 00 24 a3 01 00 00 a9 00 00 00 02 6d
+  1.165 cmd 0x4c0a 0a 4c 00
+  1.175   <- 0f 0f 01 0a 4c 00 24 a3 01 00 00 a9 00 00 00 02 6d
+  1.175 station read: CC status 0 OK
+  1.176   station: freq 107300 kHz service 0 rssi 169 (s8 -87) stereo 0 rds 0 mute 0 sinr 2 (s8 2)
+  1.176 start: 107.3 MHz  signal -87 dBm?  SINR 2  mono
+  1.176 serving /run/river-radio.sock for at most 10 min
+  1.177 request: status
+  1.178 cmd 0x4c0a 0a 4c 00
+  1.186   <- 0f 0f 01 0a 4c 00 24 a3 01 00 00 a9 00 00 00 02 6d
+  1.187 station read: CC status 0 OK
+  1.187   station: freq 107300 kHz service 0 rssi 169 (s8 -87) stereo 0 rds 0 mute 0 sinr 2 (s8 2)
+  1.187 reply: OK 107.3 MHz  signal -87 dBm?  SINR 2  mono
+  9.515 request: status
+  9.515 cmd 0x4c0a 0a 4c 00
+  9.523   <- 0f 0f 01 0a 4c 00 24 a3 01 00 00 a9 00 00 00 02 6c
+  9.523 station read: CC status 0 OK
+  9.523   station: freq 107300 kHz service 0 rssi 169 (s8 -87) stereo 0 rds 0 mute 0 sinr 2 (s8 2)
+  9.523 reply: OK 107.3 MHz  signal -87 dBm?  SINR 2  mono
+ 18.615 request: tune 97700
+ 18.615 cmd 0x5401 01 54 04 a4 7d 01 00
+ 18.666   <- 10 04 00 01 01 54
+ 18.666 tune 97700 kHz: CS status 0 OK
+ 18.725 event 04 03 00 02 6e
+ 18.725 event 01 0c 00 a4 7d 01 00 00 aa 00 00 00 04 6f
+ 18.725 cmd 0x4c0a 0a 4c 00
+ 18.733   <- 0f 0f 01 0a 4c 00 a4 7d 01 00 00 aa 00 00 00 03 6d
+ 18.733 station read: CC status 0 OK
+ 18.733   station: freq 97700 kHz service 0 rssi 170 (s8 -86) stereo 0 rds 0 mute 0 sinr 3 (s8 3)
+ 18.733 reply: OK 97.7 MHz  signal -86 dBm?  SINR 3  mono
+ 22.015 request: status
+ 22.015 cmd 0x4c0a 0a 4c 00
+ 22.022   <- 0f 0f 01 0a 4c 00 a4 7d 01 00 00 aa 00 00 00 03 6e
+ 22.022 station read: CC status 0 OK
+ 22.022   station: freq 97700 kHz service 0 rssi 170 (s8 -86) stereo 0 rds 0 mute 0 sinr 3 (s8 3)
+ 22.022 reply: OK 97.7 MHz  signal -86 dBm?  SINR 3  mono
+ 46.669 request: tune 91300
+ 46.670 cmd 0x5401 01 54 04 a4 64 01 00
+ 46.721   <- 10 04 00 01 01 54
+ 46.721 tune 91300 kHz: CS status 0 OK
+ 46.779 event 04 03 00 fe 6a
+ 46.780 event 01 0c 00 a4 64 01 00 00 a5 00 00 00 fe 6b
+ 46.780 cmd 0x4c0a 0a 4c 00
+ 46.788   <- 0f 0f 01 0a 4c 00 a4 64 01 00 00 a5 00 00 00 ff 6a
+ 46.788 station read: CC status 0 OK
+ 46.788   station: freq 91300 kHz service 0 rssi 165 (s8 -91) stereo 0 rds 0 mute 0 sinr 255 (s8 -1)
+ 46.788 reply: OK 91.3 MHz  signal -91 dBm?  SINR -1  mono
+ 67.068 request: seek up
+ 67.068 cmd 0x4c0e 0e 4c 03 00 07 00
+ 67.069   <- 10 04 00 01 0e 4c
+ 67.069 seek up (dwell 7): CS status 0 OK
+ 67.547 event 12 01 00
+ 67.547 cmd 0x4c0a 0a 4c 00
+ 67.554   <- 0f 0f 01 0a 4c 00 04 6e 01 00 00 b5 00 00 00 ff 00
+ 67.554 station read: CC status 0 OK
+ 67.554   station: freq 93700 kHz service 0 rssi 181 (s8 -75) stereo 0 rds 0 mute 0 sinr 255 (s8 -1)
+ 67.555 reply: OK 93.7 MHz  signal -75 dBm?  SINR -1  mono
+ 67.595 event 01 0c 02 04 6e 01 00 00 ae 00 00 00 06 6e
+ 82.835 request: seek down
+ 82.836 cmd 0x4c0e 0e 4c 03 00 07 01
+ 82.836   <- 10 04 00 01 0e 4c
+ 82.836 seek down (dwell 7): CS status 0 OK
+ 83.316 event 12 01 00
+ 83.317 cmd 0x4c0a 0a 4c 00
+ 83.324   <- 0f 0f 01 0a 4c 00 a4 64 01 00 00 ac 00 00 00 00 00
+ 83.325 station read: CC status 0 OK
+ 83.325   station: freq 91300 kHz service 0 rssi 172 (s8 -84) stereo 0 rds 0 mute 0 sinr 0 (s8 0)
+ 83.325 reply: OK 91.3 MHz  signal -84 dBm?  SINR 0  mono
+ 83.364 event 01 0c 02 a4 64 01 00 00 a8 00 00 00 04 6f
+ 85.610 request: status
+ 85.610 cmd 0x4c0a 0a 4c 00
+ 85.618   <- 0f 0f 01 0a 4c 00 a4 64 01 00 00 a7 00 00 00 03 6d
+ 85.618 station read: CC status 0 OK
+ 85.618   station: freq 91300 kHz service 0 rssi 167 (s8 -89) stereo 0 rds 0 mute 0 sinr 3 (s8 3)
+ 85.618 reply: OK 91.3 MHz  signal -89 dBm?  SINR 3  mono
+ 96.033 request: stop
+ 96.033 reply: OK stopping
+ 96.033 cmd 0x4c02 02 4c 00
+ 96.045   <- 0f 04 01 02 4c 00
+ 96.045 disable receiver: CC status 0 OK
+ 96.046 closed
+39.47 routed (SLIMBUS_0_TX saved as on); output speaker, sink alsa_output.platform-sound.HiFi__Speaker__sink at 60 %; V_est 4024509
+39.48 live: until stopped
+127.64 stop requested
+128.38 cleanup: INTERNAL_FM_TX=off SLIMBUS_0_TX=on overruns 0

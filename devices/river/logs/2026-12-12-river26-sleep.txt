@@ -1,0 +1,12 @@
+river26 overnight log (soak-log.sh, one line per minute, reads only), 2026-12-12
+
+Part 1: 36 rows (0.6 h). Part 2 (unit river-soak5): 417 rows (7.0 h).
+Phone on USB power the whole time (SSH link): capacity 75-76 %, current_now 0, voltage 4.086-4.094 V.
+
+- No reset: uptime continuous, no gaps in the log.
+- dmesg: 0 new error lines (oops/bug/warning/amp/codec/slimbus/q6afe/i2c patterns).
+- Amplifier 'SPK Main AMP' Off in every row; amp IRQ (gpio 46) and touch IRQ (gpio 63) counts 0.
+- Temperatures: qg 23.0-27.0 C, pmi632 37 C (fixed reading).
+- Suspend: success 0, fail 0 in both parts. The system never tried to sleep; backlight value 160
+  throughout. On USB power Phosh/logind did not suspend, so "suspend with the amp loaded"
+  (hardware review F5) is still untested. It needs a run off USB (no SSH) with a log to /tmp.

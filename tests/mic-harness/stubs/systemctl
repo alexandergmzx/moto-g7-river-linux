@@ -1,0 +1,5 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# Stub systemctl for tests/mic-harness: present for the tool check, records calls, does nothing.
+[ -n "${ROOT:-}" ] && echo "systemctl $*" >>"$ROOT/systemctl.calls"
+exit 0

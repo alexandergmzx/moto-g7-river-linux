@@ -1,0 +1,40 @@
+# River: platform read-only survey (Track 0 and Track 5 of the worklist)
+# 2026-12-10, Nura v26.12, kernel 7.1.3-msm8953, Luca's touch test build installed
+
+## pclk0 warning ("pclk0_clk_src: rcg didn't update its configuration")
+Not in the saved boot log devices/river/logs/2026-12-09-nura-dmesg.txt (600 lines, from 0.0 s),
+and no clk warnings in that log besides "clk: Disabling unused clocks". This boot's kernel log
+was cleared at t+0m00s (dmesg -C during the suspend attempt), so check again after the next
+reboot. Possibly reported on other msm8953 phones but not on this unit.
+
+## RPM sleep statistics
+CONFIG_QCOM_STATS=m, CONFIG_QCOM_RPM_MASTER_STATS not set. No /sys/kernel/debug/qcom_stats.
+Device tree has no stats node (only remoteproc/smd-edge/rpm-requests and smem qcom,rpm-msg-ram).
+Needs a dts node (qcom,rpm-stats at 0x290000) before deep sleep can be observed.
+
+## LEDs
+/sys/class/leds: mmc0::, mmc1:: only. CONFIG_LEDS_QCOM_LPG=m, but no LPG/LED node in the
+device tree. Whether river has a notification LED is still to check visually.
+
+## Thermal
+Zones: cpu0, cpu4-7, gpu, pmi632 (37.0 C), pm8953 (27.7 C). No board thermistor zones.
+PM8953 VADC channels with labels: DIE_TEMP, REF_1250MV, SPARE1, GND_REF, VDD_VADC, REF_625MV;
+no xo/msm/quiet thermistor channels. PMI632 ADC5: chg_temp, die_temp, bat_id, usb, vbat, vph
+(see 2026-12-10-battery-gpu-baseline.txt).
+
+## GPU devfreq trans_stat (simple_ondemand)
+time(ms) at 19.2 MHz 39788, 133.3 MHz 5040, 216 MHz 9880, 320 MHz 9356, 400 MHz 5252,
+510 MHz 4776, 560 MHz 1740, 650 MHz 5908, 725 MHz 168032; 1222 transitions.
+Most busy time is spent at the top step; jumps straight to 725 MHz are frequent (146 from
+19.2 MHz). Scaling works; whether the governor is too eager is an open question.
+
+## I2C
+Only i2c-0 (78b7000, the touch bus, 0-0048) is enabled. i2c_2 (haptics AW8691 0x5B, speaker
+amp CS35L41 0x40, SAR 0x28) is not enabled in this dtb, so those chips cannot be probed yet.
+
+## Pending package upgrades (apk version -l '<'), nothing installed
+libffi, libportal, libportal-gtk4, libseccomp, pyc/python3/python3-pyc/python3-pycache-pyc0
+(3.14.10 -> 3.14.11), stevia (4 packages), sudo-rs 0.2.15 -> 0.2.16, wpa_supplicant and
+wpa_supplicant-systemd 2.12.1 -> 2.12.2.
+No kernel, firmware, udev, deviceinfo, mkinitfs or boot-deploy package among them, so this set
+would not rebuild the initramfs or recopy the dtb. Upgrading is a write on the phone: Alexander's.

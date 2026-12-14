@@ -1,0 +1,211 @@
+# river9b on the phone, 2026-12-11 (sheet devices/river/approvals/river9b.md)
+# Booted from RAM hands-free; battery 3.98 V at start, 3.99 V at end (USB plugged).
+# Phone jack cabled to the PC's rear Line In; analysis with scripts/tone-segments.py.
+
+Release 7.1.3-river9b-g9a21a099a50e, blacklist as river9. PipeWire, WirePlumber, feedbackd stopped.
+Modules in river9's order: "CS47L35 silicon revision 1"; "status UP, laddr 0x8a"; card 0
+rivercs47l35; "FLL1: Timed out waiting for lock" at card load (same as river9, allowed).
+Step 3: HPOUT1 Digital Volume set 96,96, read back "values=96,96" before any routing.
+Step 4: routing as river9 (inputs read 42/43 = SLIMRX1/SLIMRX2). -11 count 0. GPIO 46 count 2.
+Step 5: line-in check ok; baseline base.wav: RMS -63.8 dBFS, band floor -92.8 dBFS,
+        high-passed peak -50.4 dBFS.
+
+## Step 6, the river9 hang: PASS
+timeout -k 3 15 aplay with the 2 s tone four times: rc=0, -11 count 0.
+file multi.wav: 48000 Hz, 2 ch, 12.29 s; band 997 +- 20 Hz, windows 50 ms
+ch0: baseline band -92.8 dBFS, baseline high-passed peak -50.4 dBFS; 4 segments; clipped 0
+  seg  1: t    2.00-   4.00 s ( 2.00 s)  band  -43.6 dBFS  start edge  -0.1 dB  end edge  +3.1 dB
+  seg  2: t    4.70-   6.70 s ( 2.00 s)  band  -43.5 dBFS  start edge  +2.9 dB  end edge  +3.0 dB
+  seg  3: t    7.40-   9.45 s ( 2.05 s)  band  -43.5 dBFS  start edge  +3.8 dB  end edge  +3.7 dB
+  seg  4: t   10.15-  12.15 s ( 2.00 s)  band  -43.5 dBFS  start edge  +4.5 dB  end edge  -1.7 dB
+ch0: total tone time 8.05 s
+ch0: worst edge +4.5 dB over the baseline's high-passed peak
+ch1: baseline band -92.8 dBFS, baseline high-passed peak -50.5 dBFS; 4 segments; clipped 0
+  seg  1: t    2.00-   4.00 s ( 2.00 s)  band  -43.6 dBFS  start edge  -0.2 dB  end edge  +3.2 dB
+  seg  2: t    4.70-   6.70 s ( 2.00 s)  band  -43.5 dBFS  start edge  +3.1 dB  end edge  +3.1 dB
+  seg  3: t    7.40-   9.45 s ( 2.05 s)  band  -43.5 dBFS  start edge  +3.9 dB  end edge  +3.7 dB
+  seg  4: t   10.15-  12.15 s ( 2.00 s)  band  -43.5 dBFS  start edge  +4.5 dB  end edge  -1.7 dB
+ch1: total tone time 8.05 s
+ch1: worst edge +4.5 dB over the baseline's high-passed peak
+PASS
+
+## Step 7, two 5 s files in one call: PASS
+timeout -k 3 16 aplay with the 5 s tone twice: rc=0, -11 count 0.
+file multi5.wav: 48000 Hz, 2 ch, 13.31 s; band 997 +- 20 Hz, windows 50 ms
+ch0: baseline band -92.8 dBFS, baseline high-passed peak -50.4 dBFS; 2 segments; clipped 0
+  seg  1: t    1.95-   6.95 s ( 5.00 s)  band  -43.5 dBFS  start edge  +3.5 dB  end edge  -1.3 dB
+  seg  2: t    7.65-  12.65 s ( 5.00 s)  band  -43.5 dBFS  start edge  -1.8 dB  end edge  +3.1 dB
+ch0: total tone time 10.00 s
+ch0: worst edge +3.5 dB over the baseline's high-passed peak
+ch1: baseline band -92.8 dBFS, baseline high-passed peak -50.5 dBFS; 2 segments; clipped 0
+  seg  1: t    1.95-   6.95 s ( 5.00 s)  band  -43.5 dBFS  start edge  +3.6 dB  end edge  -1.1 dB
+  seg  2: t    7.65-  12.65 s ( 5.00 s)  band  -43.5 dBFS  start edge  -1.7 dB  end edge  +3.1 dB
+ch1: total tone time 10.00 s
+ch1: worst edge +3.6 dB over the baseline's high-passed peak
+PASS
+
+## Step 8, 20 starts at raw 96: phone side clean, criterion FAILED (measurement window)
+20 x (timeout -k 2 6 aplay -q 2 s tone; sleep 0.5): runs_ok=20, every rc 0, -11 count 0.
+The 60 s recording (58.0 s of audio) held only 17 starts: each cycle takes 3.3 s, not the
+2.5 s the plan assumed, so starts 18-20 came after the recording ended (17th start at 54.7 s,
+the 18th due at 58.0 s). The 17 recorded: all at -43.5/-43.6 dBFS in band, each 2.0 s,
+no CLICK (worst edge +4.0 dB, limit +6), no clipping.
+The sheet's criterion "--expect-count 20" failed, so the session stopped here per the rule:
+step 9 (10 starts at raw 48) was not run.
+file loop96.wav: 48000 Hz, 2 ch, 58.03 s; band 997 +- 20 Hz, windows 50 ms
+ch0: baseline band -92.8 dBFS, baseline high-passed peak -50.4 dBFS; 17 segments; clipped 0
+  seg  1: t    1.95-   3.95 s ( 2.00 s)  band  -43.6 dBFS  start edge  +3.9 dB  end edge  +3.0 dB
+  seg  2: t    5.20-   7.25 s ( 2.05 s)  band  -43.6 dBFS  start edge  +3.1 dB  end edge  -0.5 dB
+  seg  3: t    8.50-  10.55 s ( 2.05 s)  band  -43.6 dBFS  start edge  +3.6 dB  end edge  -1.7 dB
+  seg  4: t   11.80-  13.85 s ( 2.05 s)  band  -43.6 dBFS  start edge  -2.7 dB  end edge  -1.3 dB
+  seg  5: t   15.10-  17.15 s ( 2.05 s)  band  -43.6 dBFS  start edge  +2.5 dB  end edge  -2.6 dB
+  seg  6: t   18.40-  20.45 s ( 2.05 s)  band  -43.6 dBFS  start edge  -1.5 dB  end edge  -1.2 dB
+  seg  7: t   21.70-  23.75 s ( 2.05 s)  band  -43.6 dBFS  start edge  +0.5 dB  end edge  -2.2 dB
+  seg  8: t   25.00-  27.00 s ( 2.00 s)  band  -43.6 dBFS  start edge  -1.3 dB  end edge  -1.4 dB
+  seg  9: t   28.30-  30.35 s ( 2.05 s)  band  -43.6 dBFS  start edge  -1.7 dB  end edge  -1.5 dB
+  seg 10: t   31.60-  33.60 s ( 2.00 s)  band  -43.6 dBFS  start edge  -1.9 dB  end edge  -0.7 dB
+  seg 11: t   34.90-  36.90 s ( 2.00 s)  band  -43.6 dBFS  start edge  -2.7 dB  end edge  +3.8 dB
+  seg 12: t   38.20-  40.20 s ( 2.00 s)  band  -43.6 dBFS  start edge  -1.5 dB  end edge  -0.4 dB
+  seg 13: t   41.50-  43.50 s ( 2.00 s)  band  -43.6 dBFS  start edge  -0.6 dB  end edge  +0.3 dB
+  seg 14: t   44.75-  46.80 s ( 2.05 s)  band  -43.6 dBFS  start edge  -1.6 dB  end edge  -0.9 dB
+  seg 15: t   48.05-  50.10 s ( 2.05 s)  band  -43.6 dBFS  start edge  -1.6 dB  end edge  -1.5 dB
+  seg 16: t   51.35-  53.40 s ( 2.05 s)  band  -43.6 dBFS  start edge  -2.3 dB  end edge  -0.2 dB
+  seg 17: t   54.65-  56.70 s ( 2.05 s)  band  -43.6 dBFS  start edge  -0.6 dB  end edge  -1.8 dB
+ch0: FAIL: 17 segments, expected 20
+ch0: total tone time 34.55 s
+ch0: worst edge +3.9 dB over the baseline's high-passed peak
+ch1: baseline band -92.8 dBFS, baseline high-passed peak -50.5 dBFS; 17 segments; clipped 0
+  seg  1: t    1.95-   3.95 s ( 2.00 s)  band  -43.6 dBFS  start edge  +4.0 dB  end edge  +3.1 dB
+  seg  2: t    5.20-   7.25 s ( 2.05 s)  band  -43.6 dBFS  start edge  +3.3 dB  end edge  -0.4 dB
+  seg  3: t    8.50-  10.55 s ( 2.05 s)  band  -43.6 dBFS  start edge  +3.6 dB  end edge  -1.5 dB
+  seg  4: t   11.80-  13.85 s ( 2.05 s)  band  -43.6 dBFS  start edge  -2.6 dB  end edge  -1.2 dB
+  seg  5: t   15.10-  17.15 s ( 2.05 s)  band  -43.6 dBFS  start edge  +2.8 dB  end edge  -2.4 dB
+  seg  6: t   18.40-  20.45 s ( 2.05 s)  band  -43.6 dBFS  start edge  -1.4 dB  end edge  -1.1 dB
+  seg  7: t   21.70-  23.75 s ( 2.05 s)  band  -43.6 dBFS  start edge  +0.6 dB  end edge  -2.0 dB
+  seg  8: t   25.00-  27.00 s ( 2.00 s)  band  -43.6 dBFS  start edge  -1.4 dB  end edge  -1.2 dB
+  seg  9: t   28.30-  30.35 s ( 2.05 s)  band  -43.6 dBFS  start edge  -1.7 dB  end edge  -1.6 dB
+  seg 10: t   31.60-  33.60 s ( 2.00 s)  band  -43.6 dBFS  start edge  -1.8 dB  end edge  -0.8 dB
+  seg 11: t   34.90-  36.90 s ( 2.00 s)  band  -43.6 dBFS  start edge  -2.7 dB  end edge  +3.9 dB
+  seg 12: t   38.20-  40.20 s ( 2.00 s)  band  -43.6 dBFS  start edge  -1.3 dB  end edge  -0.3 dB
+  seg 13: t   41.50-  43.50 s ( 2.00 s)  band  -43.6 dBFS  start edge  -0.5 dB  end edge  +0.4 dB
+  seg 14: t   44.75-  46.80 s ( 2.05 s)  band  -43.5 dBFS  start edge  -1.7 dB  end edge  -0.7 dB
+  seg 15: t   48.05-  50.10 s ( 2.05 s)  band  -43.6 dBFS  start edge  -1.6 dB  end edge  -1.5 dB
+  seg 16: t   51.35-  53.40 s ( 2.05 s)  band  -43.6 dBFS  start edge  -2.1 dB  end edge  -0.1 dB
+  seg 17: t   54.65-  56.70 s ( 2.05 s)  band  -43.6 dBFS  start edge  -0.4 dB  end edge  -1.7 dB
+ch1: FAIL: 17 segments, expected 20
+ch1: total tone time 34.55 s
+ch1: worst edge +4.0 dB over the baseline's high-passed peak
+FAIL
+
+## Step 10, logs
+dmesg (589 lines): no slim_stream, "TX timed out", q6asm or q6afe error; no Oops, BUG, SError.
+Interrupts at the end: bam_dma 441, slim-ngd 226, GPIO 46 2 (unchanged since load).
+Step 11: rebooted to Nura's kernel 7.1.3-msm8953; river-apply-fixes.sh --check: four fixes present.
+
+=> Fault 1 (the hang on a second prepare) is fixed: 4+2 files in one call and 20 separate
+   starts, no -11. Fault 2 (start click): 0 clicks in 6 + 17 recorded starts at raw 96; the
+   quieter raw-48 check is still to do. Next: redo steps 8-9 with recordings of 70 s and 36 s.
+
+# Run 2 (approved: "yes, rerun and continue with the others"), booted, battery 3.98 V
+Same setup: silicon revision 1, laddr 0x8a, card 0, the known FLL1 timeout at card load;
+volume read back 96,96 before routing; -11 count 0; GPIO 46 count 2. Baseline 8 s
+(RMS -64.2 dBFS, band floor -92.5, high-passed peak -48.4 dBFS).
+
+## Step 8, 20 starts at raw 96, 75 s recording: PASS
+runs_ok=20 (every rc 0), -11 count 0.
+file loop96.wav: 48000 Hz, 2 ch, 73.05 s; band 997 +- 20 Hz, windows 50 ms
+ch0: baseline band -92.5 dBFS, baseline high-passed peak -48.4 dBFS; 20 segments; clipped 0
+  seg  1: t    2.00-   4.00 s ( 2.00 s)  band  -43.6 dBFS  start edge  +3.3 dB  end edge  -3.7 dB
+  seg  2: t    5.25-   7.30 s ( 2.05 s)  band  -43.6 dBFS  start edge  -2.5 dB  end edge  -1.3 dB
+  seg  3: t    8.55-  10.60 s ( 2.05 s)  band  -43.6 dBFS  start edge  -4.2 dB  end edge  -3.1 dB
+  seg  4: t   11.85-  13.90 s ( 2.05 s)  band  -43.6 dBFS  start edge  +4.5 dB  end edge  -3.0 dB
+  seg  5: t   15.15-  17.20 s ( 2.05 s)  band  -43.6 dBFS  start edge  -3.4 dB  end edge  -3.7 dB
+  seg  6: t   18.45-  20.50 s ( 2.05 s)  band  -43.6 dBFS  start edge  +2.4 dB  end edge  -3.1 dB
+  seg  7: t   21.75-  23.80 s ( 2.05 s)  band  -43.6 dBFS  start edge  -3.4 dB  end edge  -3.2 dB
+  seg  8: t   25.05-  27.05 s ( 2.00 s)  band  -43.6 dBFS  start edge  -1.5 dB  end edge  -5.0 dB
+  seg  9: t   28.35-  30.35 s ( 2.00 s)  band  -43.6 dBFS  start edge  -3.4 dB  end edge  -1.6 dB
+  seg 10: t   31.65-  33.65 s ( 2.00 s)  band  -43.6 dBFS  start edge  -1.6 dB  end edge  -2.7 dB
+  seg 11: t   34.95-  36.95 s ( 2.00 s)  band  -43.6 dBFS  start edge  +2.2 dB  end edge  -3.3 dB
+  seg 12: t   38.25-  40.25 s ( 2.00 s)  band  -43.6 dBFS  start edge  -2.4 dB  end edge  -2.9 dB
+  seg 13: t   41.55-  43.55 s ( 2.00 s)  band  -43.6 dBFS  start edge  -3.0 dB  end edge  +2.3 dB
+  seg 14: t   44.80-  46.85 s ( 2.05 s)  band  -43.6 dBFS  start edge  +1.6 dB  end edge  +1.9 dB
+  seg 15: t   48.10-  50.15 s ( 2.05 s)  band  -43.6 dBFS  start edge  -3.5 dB  end edge  +1.1 dB
+  seg 16: t   51.40-  53.45 s ( 2.05 s)  band  -43.6 dBFS  start edge  +2.1 dB  end edge  +1.4 dB
+  seg 17: t   54.70-  56.75 s ( 2.05 s)  band  -43.6 dBFS  start edge  -3.6 dB  end edge  -1.9 dB
+  seg 18: t   58.00-  60.05 s ( 2.05 s)  band  -43.6 dBFS  start edge  +1.9 dB  end edge  -2.6 dB
+  seg 19: t   61.30-  63.35 s ( 2.05 s)  band  -43.6 dBFS  start edge  -3.0 dB  end edge  -2.8 dB
+  seg 20: t   64.60-  66.60 s ( 2.00 s)  band  -43.6 dBFS  start edge  -0.8 dB  end edge  -2.9 dB
+ch0: total tone time 40.60 s
+ch0: worst edge +4.5 dB over the baseline's high-passed peak
+ch1: baseline band -92.3 dBFS, baseline high-passed peak -48.4 dBFS; 20 segments; clipped 0
+  seg  1: t    2.00-   4.00 s ( 2.00 s)  band  -43.6 dBFS  start edge  +3.4 dB  end edge  -3.7 dB
+  seg  2: t    5.25-   7.30 s ( 2.05 s)  band  -43.6 dBFS  start edge  -2.4 dB  end edge  -1.4 dB
+  seg  3: t    8.55-  10.60 s ( 2.05 s)  band  -43.6 dBFS  start edge  -4.1 dB  end edge  -3.1 dB
+  seg  4: t   11.85-  13.90 s ( 2.05 s)  band  -43.6 dBFS  start edge  +4.5 dB  end edge  -3.1 dB
+  seg  5: t   15.15-  17.20 s ( 2.05 s)  band  -43.6 dBFS  start edge  -3.3 dB  end edge  -3.5 dB
+  seg  6: t   18.45-  20.50 s ( 2.05 s)  band  -43.6 dBFS  start edge  +2.4 dB  end edge  -3.1 dB
+  seg  7: t   21.75-  23.80 s ( 2.05 s)  band  -43.6 dBFS  start edge  -3.3 dB  end edge  -3.2 dB
+  seg  8: t   25.05-  27.05 s ( 2.00 s)  band  -43.6 dBFS  start edge  -1.5 dB  end edge  -5.0 dB
+  seg  9: t   28.35-  30.35 s ( 2.00 s)  band  -43.6 dBFS  start edge  -3.5 dB  end edge  -1.8 dB
+  seg 10: t   31.65-  33.65 s ( 2.00 s)  band  -43.5 dBFS  start edge  -1.6 dB  end edge  -2.6 dB
+  seg 11: t   34.95-  36.95 s ( 2.00 s)  band  -43.6 dBFS  start edge  +2.1 dB  end edge  -3.4 dB
+  seg 12: t   38.25-  40.25 s ( 2.00 s)  band  -43.5 dBFS  start edge  -2.4 dB  end edge  -3.0 dB
+  seg 13: t   41.55-  43.55 s ( 2.00 s)  band  -43.5 dBFS  start edge  -3.1 dB  end edge  +2.4 dB
+  seg 14: t   44.80-  46.85 s ( 2.05 s)  band  -43.5 dBFS  start edge  +1.7 dB  end edge  +1.9 dB
+  seg 15: t   48.10-  50.15 s ( 2.05 s)  band  -43.6 dBFS  start edge  -3.5 dB  end edge  +1.1 dB
+  seg 16: t   51.40-  53.45 s ( 2.05 s)  band  -43.6 dBFS  start edge  +2.3 dB  end edge  +1.4 dB
+  seg 17: t   54.70-  56.75 s ( 2.05 s)  band  -43.6 dBFS  start edge  -3.5 dB  end edge  -1.9 dB
+  seg 18: t   58.00-  60.05 s ( 2.05 s)  band  -43.5 dBFS  start edge  +2.0 dB  end edge  -2.6 dB
+  seg 19: t   61.30-  63.35 s ( 2.05 s)  band  -43.6 dBFS  start edge  -3.1 dB  end edge  -2.8 dB
+  seg 20: t   64.60-  66.60 s ( 2.00 s)  band  -43.5 dBFS  start edge  -0.9 dB  end edge  -3.0 dB
+ch1: total tone time 40.60 s
+ch1: worst edge +4.5 dB over the baseline's high-passed peak
+PASS
+
+## Step 9, volume 48 (read back 48,48), 10 starts, 40 s recording: PASS
+runs_ok=10, -11 count 0.
+file loop48.wav: 48000 Hz, 2 ch, 38.23 s; band 997 +- 20 Hz, windows 50 ms
+ch0: baseline band -92.5 dBFS, baseline high-passed peak -48.4 dBFS; 10 segments; clipped 0
+  seg  1: t    2.00-   4.00 s ( 2.00 s)  band  -67.8 dBFS  start edge  -3.0 dB  end edge  -1.2 dB
+  seg  2: t    5.30-   7.30 s ( 2.00 s)  band  -67.7 dBFS  start edge  -2.8 dB  end edge  -2.6 dB
+  seg  3: t    8.60-  10.55 s ( 1.95 s)  band  -67.5 dBFS  start edge  -2.7 dB  end edge  -3.4 dB
+  seg  4: t   11.90-  13.85 s ( 1.95 s)  band  -67.8 dBFS  start edge  -2.9 dB  end edge  -2.1 dB
+  seg  5: t   15.20-  17.15 s ( 1.95 s)  band  -67.7 dBFS  start edge  -2.7 dB  end edge  -2.1 dB
+  seg  6: t   18.45-  20.45 s ( 2.00 s)  band  -67.7 dBFS  start edge  -3.6 dB  end edge  -3.5 dB
+  seg  7: t   21.75-  23.75 s ( 2.00 s)  band  -67.7 dBFS  start edge  -2.2 dB  end edge  -3.5 dB
+  seg  8: t   25.05-  27.05 s ( 2.00 s)  band  -67.7 dBFS  start edge  -4.8 dB  end edge  -2.0 dB
+  seg  9: t   28.35-  30.35 s ( 2.00 s)  band  -67.7 dBFS  start edge  -3.2 dB  end edge  -3.1 dB
+  seg 10: t   31.65-  33.65 s ( 2.00 s)  band  -67.6 dBFS  start edge  -2.3 dB  end edge  -2.2 dB
+ch0: total tone time 19.85 s
+ch0: worst edge -1.2 dB over the baseline's high-passed peak
+ch1: baseline band -92.3 dBFS, baseline high-passed peak -48.4 dBFS; 10 segments; clipped 0
+  seg  1: t    2.00-   4.00 s ( 2.00 s)  band  -67.7 dBFS  start edge  -3.0 dB  end edge  -1.3 dB
+  seg  2: t    5.30-   7.30 s ( 2.00 s)  band  -67.7 dBFS  start edge  -2.9 dB  end edge  -2.6 dB
+  seg  3: t    8.60-  10.55 s ( 1.95 s)  band  -67.5 dBFS  start edge  -2.7 dB  end edge  -3.4 dB
+  seg  4: t   11.90-  13.85 s ( 1.95 s)  band  -67.8 dBFS  start edge  -2.8 dB  end edge  -2.2 dB
+  seg  5: t   15.20-  17.15 s ( 1.95 s)  band  -67.6 dBFS  start edge  -2.6 dB  end edge  -2.1 dB
+  seg  6: t   18.45-  20.45 s ( 2.00 s)  band  -67.7 dBFS  start edge  -3.7 dB  end edge  -3.5 dB
+  seg  7: t   21.75-  23.75 s ( 2.00 s)  band  -67.7 dBFS  start edge  -2.3 dB  end edge  -3.5 dB
+  seg  8: t   25.05-  27.05 s ( 2.00 s)  band  -67.7 dBFS  start edge  -4.6 dB  end edge  -2.0 dB
+  seg  9: t   28.35-  30.35 s ( 2.00 s)  band  -67.6 dBFS  start edge  -3.2 dB  end edge  -3.2 dB
+  seg 10: t   31.65-  33.65 s ( 2.00 s)  band  -67.5 dBFS  start edge  -2.4 dB  end edge  -2.3 dB
+ch1: total tone time 19.85 s
+ch1: worst edge -1.3 dB over the baseline's high-passed peak
+PASS
+
+## Click check in absolute terms (desktop, 3 kHz high-pass, first channel)
+river9's click: -43.6 dBFS. This PC line-in has noise spikes of the same size at any time.
+- raw 96: largest edge peak -44.0, largest peak away from edges -44.0; spikes over -46 dBFS:
+  3 in 24 s of edge windows, 10 in 49 s elsewhere (same rate: no excess at starts or stops).
+- raw 48: largest edge peak -49.6 (6 dB under river9's click), elsewhere -45.6; spikes over
+  -46 dBFS: 0 at edges, 1 elsewhere.
+=> No start or stop click above the line-in's own noise in 30 starts (20 at raw 96, 10 at 48).
+   A click as small as river9's would hide in this noise at raw 96, but not at raw 48.
+
+## Step 10-11
+dmesg (588 lines): no slim_stream, TX timed out, q6asm/q6afe error, Oops, BUG, SError.
+Interrupts: bam_dma 511, slim-ngd 258, GPIO 46 2 (unchanged). Battery 3.99 V.
+Rebooted to Nura's kernel; river-apply-fixes.sh --check: four fixes present.
+
+=> river9b PASSES: the playback hang is fixed (q6asm-dai queue position); 0 clicks in 30
+   recorded starts plus 6 file changes.

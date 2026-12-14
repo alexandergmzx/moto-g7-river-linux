@@ -1,0 +1,48 @@
+# river28 light/proximity sensor, 2026-12-12
+RAM boot; blacklist in force; none of the new modules loaded at boot.
+
+t+0m00s start: backlight 160/4095 torch 0 4080000.remoteproc=running a204000.remoteproc=running adsp=running  bat=4091075
+t+0m01s iio-sensor-proxy: inactive
+t+0m02s probe: [   47.053811] i2c-gpio i2c-sensors: using lines 526 (SDA) and 527 (SCL)|[   47.068403] tmd3702 4-0049: ID 0x10 REVID 0x01 REVID2 0x07|
+t+0m02s proximity at rest (nothing near), 20 reads:
+t+0m23s prox: 102 102 102 103 97 104 102 104 101 103 101 101 104 101 104 104 109 110 102 103
+t+0m25s ALS dark, backlight 160: C=0 R=0 G=0 B=0 ill=0
+t+0m25s pinned value in: C=0 R=0 G=0 B=0 ill=0
+t+0m26s ALS dark, backlight 160: C=0 R=0 G=0 B=0 ill=0
+t+0m26s pinned value in: C=0 R=0 G=0 B=0 ill=0
+t+0m27s ALS dark, backlight 160: C=0 R=1 G=0 B=0 ill=0
+t+0m27s pinned value in: C=0 R=1 G=0 B=0 ill=0
+t+0m29s ALS backlight 1: C=0 R=1 G=0 B=0 ill=0 (bl read back 1)
+t+0m30s ALS backlight 1: C=0 R=0 G=0 B=0 ill=0 (bl read back 1)
+t+0m31s ALS backlight 1: C=0 R=0 G=0 B=0 ill=0 (bl read back 1)
+t+0m34s ALS backlight 1023: C=0 R=0 G=0 B=0 ill=0 (bl read back 1023)
+t+0m35s ALS backlight 1023: C=0 R=1 G=0 B=0 ill=0 (bl read back 1023)
+t+0m36s ALS backlight 1023: C=0 R=0 G=0 B=0 ill=0 (bl read back 1023)
+t+0m38s ALS backlight 2047: C=0 R=0 G=0 B=0 ill=0 (bl read back 2047)
+t+0m39s ALS backlight 2047: C=0 R=0 G=0 B=0 ill=0 (bl read back 2047)
+t+0m40s ALS backlight 2047: C=0 R=0 G=0 B=0 ill=0 (bl read back 2047)
+t+0m43s ALS backlight 4095: C=0 R=0 G=0 B=0 ill=0 (bl read back 4095)
+t+0m44s ALS backlight 4095: C=1 R=0 G=0 B=0 ill=0 (bl read back 4095)
+t+0m45s ALS backlight 4095: C=0 R=0 G=0 B=0 ill=0 (bl read back 4095)
+t+0m48s ALS torch off: C=0 R=0 G=0 B=0 ill=0
+t+0m49s ALS torch off: C=0 R=0 G=0 B=0 ill=0
+t+0m50s ALS torch off: C=0 R=0 G=0 B=0 ill=0
+t+0m53s ALS torch on: C=1 R=1 G=0 B=1 ill=1
+t+0m54s ALS torch on: C=1 R=1 G=0 B=1 ill=1
+t+0m55s ALS torch on: C=1 R=1 G=1 B=1 ill=1
+t+0m55s prox torch on: 99
+t+0m57s ALS torch off: C=0 R=0 G=0 B=0 ill=0
+t+0m58s ALS torch off: C=0 R=0 G=0 B=0 ill=0
+t+0m59s ALS torch off: C=0 R=0 G=0 B=0 ill=0
+t+0m59s end: 4080000.remoteproc=running a204000.remoteproc=running adsp=running  new error lines: 0
+t+1m00s restored: torch=0 backlight=160 4080000.remoteproc=running a204000.remoteproc=running adsp=running 
+
+## Reading
+- The chip answers on the bit-banged SSC I2C: ID 0x10, REVID 0x01, REVID2 0x07 (datasheet values).
+- Proximity works: 97-110 at rest with nothing near, steady (stock thresholds: 100 uncovered, 130 covered).
+- Light (ALS) not confirmed: 0 counts in the dark room (lights off), with no screen leakage even at
+  backlight 4095; the back torch raised it to 1. The script flagged the zeros as 'pinned'; in a dark
+  room they are expected, and the bus is proven live by the proximity values. A run with room light
+  or daylight decides it (unattended is fine).
+- Torch off and backlight 160 restored by the trap; remoteprocs running; no error line.
+Back on river26 afterwards.

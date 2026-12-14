@@ -1,0 +1,22 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# Fake ssh for tests/mic-harness: runs the remote command locally (sh -c) against the fake
+# tree in $ROOT. Options are checked for the driver's required ones, then skipped.
+# STUB_SSH_FAIL_PATTERN=<text>: a remote command containing it fails as ssh would (rc 255).
+[ -f "${ROOT:-/nonexistent}/.mic-run-fake-tree" ] || { echo "fake ssh: no fake tree" >&2; exit 255; }
+echo "ssh $*" >>"$ROOT/ssh.calls"
+case " $* " in *" BatchMode=yes "*) ;; *) echo "fake ssh: BatchMode=yes missing" >&2; exit 255 ;; esac
+case " $* " in *" ConnectTimeout=5 "*) ;; *) echo "fake ssh: ConnectTimeout=5 missing" >&2; exit 255 ;; esac
+case " $* " in *" ServerAliveInterval=5 "*) ;; *) echo "fake ssh: ServerAliveInterval=5 missing" >&2; exit 255 ;; esac
+while [ $# -gt 0 ]; do
+	case $1 in
+	-o | -i | -p | -l | -F) shift 2 ;;
+	-*) shift ;;
+	*) break ;;
+	esac
+done
+shift # host
+if [ -n "${STUB_SSH_FAIL_PATTERN:-}" ]; then
+	case "$*" in *"$STUB_SSH_FAIL_PATTERN"*) echo "fake ssh: connection lost" >&2; exit 255 ;; esac
+fi
+exec sh -c "$*"

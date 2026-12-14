@@ -1,0 +1,85 @@
+# River: sleep current measured with the fuel gauge's own samples; first boot of test kernel river3
+# 2026-12-10. Kernel 7.1.3-river3-g0c16db04294b (river-custom + RPM stats node,
+# gauge follow-current mode off, i2c_2 enabled), booted from RAM without keys:
+# reboot bootloader -> fastboot boot lk2nd-forcefastboot -> fastboot boot ramboot image.
+# 103 modules, no failed units, Wi-Fi up, qcom_stats blacklisted and not loaded.
+
+## Fuel gauge sampling configuration as found (read-only)
+4851 = 3f: FIFO length 8 slots, 256 samples per slot. 4852 = 1e: 300 ms per sample.
+=> 76.8 s per slot, 614 s for the whole FIFO. (Motorola's kernel sets 5 x 128 x 100 ms; this
+   is what Nura's boot chain leaves.) This also explains fifo-done counting 1 in 10 minutes.
+
+## Method
+scripts on the phone in /tmp (RAM): snapshot counters, read the QG registers one at a time
+(4880-4883, V FIFO 4890-489f, I FIFO 48a0-48af, 48c0-48c7), systemctl suspend, and on the
+first moment after resume read the registers again, before touching the gauge's sysfs.
+USB unplugged; s2idle 452.72 s (BOOTTIME - MONOTONIC), success 0 -> 1, woken by the Power key.
+LSBs: 194.637 uV, 152.588 uA; positive raw current = discharge.
+
+## Result: current per FIFO slot after the sleep
+after-fifo.txt: t+0m00s up 593.41 s; FIFO 8 slots x 256 samples x 300 ms = 76.8 s per slot
+  slot 0: 4.080 V      25.9 mA (positive = discharge)
+  slot 1: 4.070 V      52.9 mA (positive = discharge)
+  slot 2: 4.067 V      45.3 mA (positive = discharge)
+  slot 3: 4.074 V      30.7 mA (positive = discharge)
+  slot 4: 4.074 V      30.5 mA (positive = discharge)
+  slot 5: 4.073 V      30.5 mA (positive = discharge)
+  slot 6: 4.073 V      30.5 mA (positive = discharge)
+  slot 7: 4.072 V      30.7 mA (positive = discharge)
+  S2 avg: 4.072 V 30.7 mA; last ADC: 4.004 V 191.8 mA
+  v=4003877 i=-224151 iavg=-30670 cap=76 t=248
+Slots 0-1 were filled before the sleep (awake on USB, then unplugged), slot 2 spans the
+transition, slots 3-7 (384 s) lie inside the sleep: 30.5 to 30.7 mA at 4.073 V.
+Awake before: 243-281 mA; awake after: 192-224 mA.
+
+=> s2idle on river draws about 30.6 mA (about 125 mW): about 1 %/h of 3000 mAh, about four
+   days of standby. The earlier "up to 7 %/h" (2026-12-10-charging-and-sleep.txt) came from
+   loaded voltages while the cell was still settling and is superseded by this.
+=> Not a deep sleep: a collapsed msm8953 would be a few mA. No wakeup source fired during the
+   sleep (wakeup_sources: no counts); cpuidle per-state times do not include s2idle time and
+   say nothing here.
+
+## Other reads in this boot
+CPU idle states offered: WFI and cpu-pc ("cpu-power-collapse") per core; cluster domains
+power-domain-cluster0/1 exist, with no parent.
+Haptics: i2c-0 is now 78b6000 (i2c_2), touch moved to i2c-1. Single reads of register 0x00:
+0x5a "Read failed", 0x5b "Read failed". No chip answers; it may be held in reset (AW8691 reset
+is PMI632 GPIO 8) or unpowered. Chip still unidentified.
+Fuel gauge at boot: capacity 76 (power-on OCV), follow_current = N.
+
+## RPM sleep statistics (same boot)
+`modprobe qcom_stats` (blacklisted at boot, loaded by hand): rc 0, no kernel message.
+Node: sram@290000 { compatible = "qcom,rpm-stats"; reg = <0x290000 0x10000>; } in msm8953.dtsi.
+/sys/kernel/debug/qcom_stats/ has `vlow` and `vmin`: real mode names, so the address and the
+dynamic-offset layout are right for msm8953.
+  vlow: Count 0, Last Entered At 0, Last Exited At 0, Accumulated Duration 0, Client Votes 0x15111511
+  vmin: Count 0, Last Entered At 0, Last Exited At 0, Accumulated Duration 0, Client Votes 0x0
+Two s2idle periods lay before this read (452 s and 475 s). The SoC entered neither low-power
+mode in them, which fits the 30.6 mA.
+
+## Auto-suspend and wake
+t+20m03s gsd-power requested a suspend by itself (idle on battery, 20 min after the last
+wake); the phone then answered on neither Wi-Fi nor USB. Plugging USB in did NOT wake it on
+this kernel (on Nura's kernel, 2026-12-10 t-4h49m, a plugged cable woke it within a second).
+Power key at t+27m59s woke it. Whether the difference is the kernel or the charge state is open.
+
+## Gauge in follow-the-current mode
+`modprobe -r qcom_qg && modprobe qcom_qg follow_current=1`: rc 0, no kernel message.
+capacity 76, charge_now 2315720, charge_counter 0, charge_full 3047000, voltage_ocv 4094189.
+A systemd sleep inhibitor (keepawake.service) holds the phone awake for the comparison run.
+
+## Result: the gauge's follow-the-current mode
+Logged once a minute over Wi-Fi (sysfs reads only). Cable out at t+32m49s.
+Awake on battery (sleep inhibitor held), 1388 s: charge_counter 0 -> -19672 uAh
+(mean 51 mA), capacity 73 -> 72 (counter says 0.65 %), steps of at most 1 % per minute.
+Note: the first sample after the reload showed capacity 76 -> 73 at once, as the mode
+re-anchored on the gauge's own OCV; current_avg stayed 0 throughout (v1 behaviour).
+Awake until t+3h37m (the inhibitor ran out at about t+1h19m; the phone stayed awake anyway):
+counter -154640 uAh, capacity 68. 5.07 % of 3047 mAh = 154.5 mAh: percentage and counter agree.
+Then s2idle 2474.8 s (BOOTTIME - MONOTONIC 927.9 -> 3402.7), woken by the Power key at t+4h19m.
+Counter after: -176370 uAh, capacity 67, so 21.7 mAh across the sleep plus about 43 s awake.
+Expected from the independent FIFO measurement (30.6 mA asleep, about 200 mA awake): about
+23.4 mAh. Agreement within about 7 %: the mode counts sleep drain from the PMIC's samples.
+=> The prototype works for a test phone. Known limits (see the review): no persistence across
+   reboots, re-anchors on the power-on OCV (taken with USB attached: probably high), can show
+   0-2 % and trigger a power-off near empty.

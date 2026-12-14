@@ -1,0 +1,24 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# Stub aplay for tests/mic-harness: sleeps for the file's length (16-bit stereo 48 kHz).
+# STUB_APLAY_FAIL=1: exit 1. STUB_AMP_IRQ_BUMP=1: the fake cs35l41 IRQ count goes up.
+# STUB_DMESG_ERR=1: a cs35l41 "Amp short error" line appears in the fake dmesg.
+# STUB_DMESG_ROTATE=1: the same, but the oldest line drops out (a full ring buffer: the line
+# count stays the same). STUB_DMESG_LINE=<line>: this line is appended instead.
+[ -f "$ROOT/.mic-run-fake-tree" ] || { echo "stub aplay: no fake tree" >&2; exit 99; }
+echo "aplay $*" >>"$ROOT/aplay.calls"
+for f; do :; done
+[ "${STUB_APLAY_FAIL:-}" = 1 ] && exit 1
+b=$(wc -c <"$f")
+ds=$(((b - 44) / 19200))
+sleep "$((ds / 10)).$((ds % 10))"
+if [ "${STUB_AMP_IRQ_BUMP:-}" = 1 ]; then
+	sed '/cs35l41/s/^\( *[0-9]*: *\)0 /\17 /' "$ROOT/proc/interrupts" >"$ROOT/proc/interrupts.tmp" && mv "$ROOT/proc/interrupts.tmp" "$ROOT/proc/interrupts"
+fi
+[ "${STUB_DMESG_ERR:-}" = 1 ] && echo "[  99.000000] cs35l41 1-0040: Amp short error" >>"$ROOT/dmesg.txt"
+if [ "${STUB_DMESG_ROTATE:-}" = 1 ]; then
+	{ tail -n +2 "$ROOT/dmesg.txt"; echo "[  99.000000] cs35l41 1-0040: Amp short error"; } >"$ROOT/dmesg.tmp"
+	mv "$ROOT/dmesg.tmp" "$ROOT/dmesg.txt"
+fi
+[ -n "${STUB_DMESG_LINE:-}" ] && printf '%s\n' "$STUB_DMESG_LINE" >>"$ROOT/dmesg.txt"
+exit 0

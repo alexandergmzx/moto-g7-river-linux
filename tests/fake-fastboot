@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
+# A fake fastboot for tests/run.sh. It never touches USB. Every call appends its argv to
+# $FAKE_FASTBOOT_STATE/calls.log.
+#
+# State folder ($FAKE_FASTBOOT_STATE):
+#   devices               "serial mode" per line: the attached phones
+#   modes/<mode>          "@style stock" or "@style lk2nd" (first line), then "variable value"
+#                         lines answered by getvar. A value "@FAILED" prints a FAILED line.
+#   after-reboot          "serial mode" lines that replace devices once the phone is back
+#                         (default: the same devices)
+#   gone-polls            how many "devices" calls show nothing after a reboot (default 2)
+#   after-flash-devices   if present, replaces devices right after the first flash
+#   fail-flash            if present, flash exits 1
+#   after-flash-append    if present, holds a file path; one byte is appended to that file
+#                         right after the first flash (an image changed after hashing)
+#
+# Output formats copied from the real tool: getvar answers go to stderr, stock bootloaders
+# as "(bootloader) product: river"-style lines, lk2nd as "product: lk2nd-msm8953"; an unknown
+# variable gives an empty value and exit 0; "@FAILED" gives "FAILED (remote: '')", exit 0.
+set -euo pipefail
+st="${FAKE_FASTBOOT_STATE:?FAKE_FASTBOOT_STATE not set}"
+printf '%s\n' "$*" >>"$st/calls.log"
+
+serial=""
+if [[ ${1:-} == -s ]]; then serial=$2; shift 2; fi
+cmd=${1:-}; shift || true
+
+touch "$st/devices"
+# A reboot in progress hides the devices for a few "devices" calls.
+if [[ -f $st/rebooting ]]; then
+  left=$(cat "$st/rebooting")
+  if [[ $cmd == devices ]]; then
+    if (( left > 0 )); then
+      echo $((left - 1)) >"$st/rebooting"
+      exit 0
+    fi
+    rm -f "$st/rebooting"
+    [[ -f $st/after-reboot ]] && mv "$st/after-reboot" "$st/devices"
+  else
+    echo "< waiting for ${serial:-any device} >" >&2; exit 1
+  fi
+fi
+
+mode=""
+if [[ -n $serial ]]; then
+  mode=$(awk -v s="$serial" '$1 == s { print $2 }' "$st/devices")
+  if [[ -z $mode ]]; then echo "< waiting for $serial >" >&2; exit 1; fi
+elif [[ $cmd != devices ]]; then
+  [[ $(grep -c . "$st/devices") == 1 ]] || { echo "fastboot: error: more than one device" >&2; exit 1; }
+  read -r serial mode <"$st/devices"
+fi
+
+case $cmd in
+  devices)
+    awk 'NF { printf "%s\tfastboot\n", $1 }' "$st/devices" ;;
+  getvar)
+    var=$1 f="$st/modes/$mode" style=stock
+    [[ -f $f ]] || { echo "fake: no mode file $f" >&2; exit 1; }
+    [[ $(head -n1 "$f") == "@style lk2nd" ]] && style=lk2nd
+    val=$(awk -v v="$var" '$1 == v { $1 = ""; sub(/^ /, ""); print; exit }' "$f")
+    if [[ $val == @FAILED ]]; then
+      echo "getvar:$var FAILED (remote: '')" >&2
+      echo "Finished. Total time: 0.001s" >&2
+      exit 0
+    fi
+    if [[ $style == lk2nd ]]; then
+      if [[ $var == partition-size:* ]]; then printf '%s: \t %s\n' "$var" "$val" >&2
+      else printf '%s: %s\n' "$var" "$val" >&2; fi
+    else
+      printf '(bootloader) %s: %s\r\n' "$var" "$val" >&2
+      echo "OKAY [  0.001s]" >&2
+    fi
+    echo "Finished. Total time: 0.002s" >&2 ;;
+  flash)
+    if [[ -f $st/fail-flash ]]; then echo "FAILED (remote: 'flash permission denied')" >&2; exit 1; fi
+    echo "Sending '$1' (fake)  OKAY [  0.010s]" >&2
+    echo "Writing '$1'         OKAY [  0.010s]" >&2
+    [[ -f $st/after-flash-devices ]] && mv "$st/after-flash-devices" "$st/devices"
+    if [[ -f $st/after-flash-append ]]; then
+      printf 'x' >>"$(cat "$st/after-flash-append")"; rm -f "$st/after-flash-append"
+    fi
+    echo "Finished. Total time: 0.020s" >&2 ;;
+  reboot)
+    echo "Rebooting${1:+ into $1}  OKAY [  0.001s]" >&2
+    cat "$st/gone-polls" 2>/dev/null >"$st/rebooting" || true
+    [[ -s $st/rebooting ]] || echo 2 >"$st/rebooting" ;;
+  set_active|erase|format|oem|flashing|fetch)
+    echo "OKAY [  0.001s]" >&2 ;;
+  *)
+    echo "fake: unsupported command '$cmd'" >&2; exit 1 ;;
+esac

@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.dtb binary
+*.ko binary
+*.img binary
+*.xz binary
+# Unified diff context lines carry a mandatory leading space.
+patches/fm/**/*.patch -whitespace
+patches/madera/*.patch -whitespace

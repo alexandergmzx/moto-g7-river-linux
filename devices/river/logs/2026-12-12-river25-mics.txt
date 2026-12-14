@@ -1,0 +1,117 @@
+# river25 on the phone, 2026-12-12 (sheet devices/river/approvals/river25.md)
+# Booted from RAM hands-free; battery 4.10 V (77 %).
+
+## Boot reads
+No 'Missing MCLK2'. CS47L35 rev 1, MICBIAS1/2 2600 mV, SLIMbus laddr 0x8a. Only deferral: sound waiting for the amp.
+modprobe snd_soc_cs35l41_i2c: CS35L41 rev B0, 'speaker caps: digital 817, analog 8, AIF1TX inputs 32'; SPK set to 0/577.
+MISSED at the time: dmesg 44.81 s 'madera spi0.0: FLL1: Timed out waiting for lock' at card bind (same message as river9-24; a sheet stop condition, found only in the end-of-run check).
+
+## check / sweep log (r25-mics.sh, then r25-mics-v2.sh)
+=== 2026-12-12 t+0m00s 7.1.3-river25-gb5282a86fb8b mode=check
+dmesg 32k/MCLK2: 
+regulator:  MICVDD 0 1 1 unknown 1800mV 0mA 2800mV 2800mV 
+ cs47l35-codec-MICVDD 0 0mA 0mV 0mV
+--- idle:
+gpio6 id: c504: 10 c505: 01 
+gpio6 block: c540: 2c c541: 00 c542: 05 c543: 00 c544: 00 c545: 01 c546: 80 
+gpio6 c510 x20: 00 00 00 01 01 00 01 01 01 01 01 00 00 00 00 00 01 01 00 01 
+gpio6 rc=0
+AIF1TX1 Input 1   : values=0 (must be item 0, None)
+SPK caps: max=817
+max=0
+max=913
+max=12 max=8
+something holds /dev/snd
+preflight rc=1
+--- idle after:
+=== done
+=== 2026-12-12 t+0m20s 7.1.3-river25-gb5282a86fb8b mode=sweep
+dmesg 32k/MCLK2: 
+regulator:  MICVDD 0 1 1 unknown 1800mV 0mA 2800mV 2800mV 
+ cs47l35-codec-MICVDD 0 0mA 0mV 0mV
+--- idle:
+gpio6 id: c504: 10 c505: 01 
+gpio6 block: c540: 2c c541: 00 c542: 05 c543: 00 c544: 00 c545: 01 c546: 80 
+gpio6 c510 x20: 00 01 00 00 00 01 00 00 01 00 01 01 00 01 00 00 00 01 01 00 
+AIF1TX1 Input 1   : values=0 (must be item 0, None)
+SPK caps: max=817
+max=0
+max=913
+max=12 max=8
+something holds /dev/snd
+preflight failed, nothing recorded
+=== 2026-12-12 t+2m05s 7.1.3-river25-gb5282a86fb8b mode=sweep
+dmesg 32k/MCLK2: 
+regulator:  MICVDD 0 1 1 unknown 1800mV 0mA 2800mV 2800mV 
+ cs47l35-codec-MICVDD 0 0mA 0mV 0mV
+--- idle:
+gpio6 id: c504: 10 c505: 01 
+gpio6 block: c540: 2c c541: 00 c542: 05 c543: 00 c544: 00 c545: 01 c546: 80 
+gpio6 c510 x20: 01 00 01 00 00 00 00 00 00 01 00 00 00 00 01 00 01 00 01 01 
+AIF1TX1 Input 1   : values=0 (must be item 0, None)
+SPK caps: max=817
+max=0
+max=913
+max=12 max=8
+control device holders: 5600 
+--- sw-IN1L-on during capture:
+hw (cache bypassed): 0100: 0041 0200: 0005 0213: 0444 0218: 816c 0219: 816d 021c: 0022 021e: 0023 02c8: 0000 0300: 0002 0311: 0080 0315: 0180 0319: 0180 031d: 0180 
+--- sw-IN1L-on arecord rc=0
+--- sw-IN1L-other during capture:
+--- sw-IN1L-other arecord rc=0
+--- sw-IN1L-off during capture:
+--- sw-IN1L-off arecord rc=0
+--- sw-IN2L-on during capture:
+hw (cache bypassed): 0100: 0041 0200: 0005 0213: 0444 0218: 816c 0219: 816d 021c: 0022 021e: 0023 02c8: 0001 0300: 0008 0311: 0180 0315: 0180 0319: 0080 031d: 0180 
+--- sw-IN2L-on arecord rc=0
+--- sw-IN2L-other during capture:
+--- sw-IN2L-other arecord rc=0
+--- sw-IN2L-off during capture:
+--- sw-IN2L-off arecord rc=0
+--- sw-IN2R-on during capture:
+hw (cache bypassed): 0100: 0041 0200: 0005 0213: 0444 0218: 816c 0219: 816d 021c: 0022 021e: 0032 02c8: 0000 0300: 0004 0311: 0180 0315: 0180 0319: 0180 031d: 0080 
+--- sw-IN2R-on arecord rc=0
+--- sw-IN2R-other during capture:
+--- sw-IN2R-other arecord rc=0
+--- sw-IN2R-off during capture:
+--- sw-IN2R-off arecord rc=0
+--- idle after:
+=== done
+
+## Analysis (desktop, r22-analyse.py, ch0 = mic, ch1 = exact zero in every file)
+== sw-IN1L-off.wav: 2 ch, 48000 Hz, 10.00 s
+ ch0: rms -72.4 dBFS peak -59.4 dBFS dc -0.00001 clipped 0 100-1k -76.0 1k-8k -78.9
+== sw-IN1L-on.wav: 2 ch, 48000 Hz, 10.00 s
+ ch0: rms -62.9 dBFS peak -49.5 dBFS dc -0.00001 clipped 0 100-1k -67.0 1k-8k -77.1
+== sw-IN1L-other.wav: 2 ch, 48000 Hz, 10.00 s
+ ch0: rms -90.9 dBFS peak -65.7 dBFS dc -0.00001 clipped 0 100-1k -99.6 1k-8k -96.3
+== sw-IN2L-off.wav: 2 ch, 48000 Hz, 10.00 s
+ ch0: rms -72.4 dBFS peak -59.2 dBFS dc -0.00001 clipped 0 100-1k -75.7 1k-8k -79.3
+== sw-IN2L-on.wav: 2 ch, 48000 Hz, 10.00 s
+ ch0: rms -66.9 dBFS peak -54.2 dBFS dc -0.00001 clipped 0 100-1k -70.7 1k-8k -78.5
+== sw-IN2L-other.wav: 2 ch, 48000 Hz, 10.00 s
+ ch0: rms -93.0 dBFS peak -78.3 dBFS dc -0.00001 clipped 0 100-1k -101.9 1k-8k -98.4
+== sw-IN2R-off.wav: 2 ch, 48000 Hz, 10.00 s
+ ch0: rms -71.6 dBFS peak -58.5 dBFS dc -0.00001 clipped 0 100-1k -75.0 1k-8k -78.7
+== sw-IN2R-on.wav: 2 ch, 48000 Hz, 10.00 s
+ ch0: rms -61.3 dBFS peak -48.4 dBFS dc -0.00001 clipped 0 100-1k -65.0 1k-8k -73.2
+== sw-IN2R-other.wav: 2 ch, 48000 Hz, 10.00 s
+ ch0: rms -90.7 dBFS peak -65.7 dBFS dc -0.00001 clipped 0 100-1k -99.3 1k-8k -96.1
+
+## Stimulus: Alexander says background music was playing during the sweep
+Dominant pitch 40-2000 Hz per 0.25 s in the "on" files moves in held steps like a bass line
+(IN1L: 108 x9, 88 x7, 144 x6, 64 x4, 108 x7; IN2R the same 108 -> 88 -> 64 order, recorded
+~20 s later). Controls: "other" flat at -90 dBFS with a fixed 1740 Hz converter tone; "off"
+steady -72.4 dBFS, random peaks. => the three mics pick up the background music (pending
+Alexander's listening check of the amplified clip).
+
+## Result
+All three mics record under Linux once the codec has its 32 kHz MCLK2 (PM8953 GPIO6 dtest3;
+the pin's status toggles). Bias on vs bias off (MICVDD up): IN1L +28.0 dB, IN2L +26.1 dB,
+IN2R +29.4 dB. Chip reads with the cache bypassed during capture equal stock:
+0x200=0005 0x213=0444 0x219=816d 0x21e=0023/0023/0032 0x2c8=0/1/0 0x300=2/8/4.
+Back on Nura's kernel t+5m38s, river-apply-fixes.sh --check: 4 fixes present.
+
+## Listening check
+Alexander listened to the amplified clip (on, other, on, on; +42 dB) and confirmed in chat:
+"Yes, the recording is my music, not noise".

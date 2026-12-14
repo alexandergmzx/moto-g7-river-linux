@@ -1,0 +1,27 @@
+River X05 silent indoor RDS diagnostic, 2026-12-13.
+USB, wired antenna, 97.7 MHz, 30 seconds. Enabled only the receive-frame
+dynamic-debug callsite and disabled it after capture. The V4L2 client read
+460 blocks, 459 flagged as errors, no complete clean group. Kernel stats
+showed 130 groups, 519 flagged blocks and no dropped frames or overruns.
+Receiver off and zero users. Returned to river29, zero failed services,
+estimated 4.010 V and 26.5 C.
+
+The trace preserved 121 complete event 0x08 frames. All had one group
+and a 13-byte payload. Compare the same group bytes two ways. With the
+current interleaved layout, each word is read from offsets 0, 3, 6 and 9
+and the intervening bytes become error status. With four consecutive
+little-endian words at offsets 0, 2, 4 and 6, the dominant PI still
+appears 92 times, group types still include 0A and 2A, and the groups
+carry plausible programme metadata. Two different first-segment values
+tied. The packed layout produced printable candidates for all four PS
+segments, compared with two using the current layout. Decoded 2A words
+contained recognisable text fragments with errors. The four bytes at
+offsets 8 to 11 remain unclassified. Do not interpret the tentative
+name as verified or accept the blocks as error-free.
+
+The 30-second trace was a diagnostic for the wire layout. It is
+insufficient to establish steady-state reception and error rates. A
+longer run should preserve all raw frames and correlate the decoded
+words with any independent firmware PS/RadioText events. A second
+station helps distinguish repeatable framing from a signal-specific
+pattern. Preserve raw traces privately.

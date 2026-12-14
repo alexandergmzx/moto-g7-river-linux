@@ -1,0 +1,230 @@
+diff --git a/drivers/media/radio/radio-wcnss-fm-test.c b/drivers/media/radio/radio-wcnss-fm-test.c
+index 891db09b9263..6ca8ddab9dfa 100644
+--- a/drivers/media/radio/radio-wcnss-fm-test.c
++++ b/drivers/media/radio/radio-wcnss-fm-test.c
+@@ -400,6 +400,26 @@ static void fm_test_rds_group_errors(struct kunit *test)
+ 	KUNIT_EXPECT_EQ(test, 0x02, st);
+ }
+ 
++static void fm_test_rds_group_packed(struct kunit *test)
++{
++	const u8 p[] = { 1, 0x34, 0x12, 0x00, 0x08, 0x34, 0x12,
++			 'M', 'F', 0x79, 0x7a, 0x7c, 0x7d };
++	struct v4l2_rds_data blk[4];
++	u8 status = 0;
++
++	KUNIT_ASSERT_EQ(test, 4U,
++			fm_rds_group(FM_RDS_LAYOUT_PACKED, p, 0, blk, &status));
++	KUNIT_EXPECT_EQ(test, (u8)0x34, blk[0].lsb);
++	KUNIT_EXPECT_EQ(test, (u8)0x12, blk[0].msb);
++	KUNIT_EXPECT_EQ(test, (u8)0x08, blk[1].msb);
++	KUNIT_EXPECT_EQ(test, (u8)V4L2_RDS_BLOCK_C_ALT, (u8)(blk[2].block & 7));
++	KUNIT_EXPECT_EQ(test, (u8)'M', blk[3].lsb);
++	KUNIT_EXPECT_EQ(test, (u8)'F', blk[3].msb);
++	KUNIT_EXPECT_EQ(test, (u8)0x7d, status);
++	for (int i = 0; i < ARRAY_SIZE(blk); i++)
++		KUNIT_EXPECT_TRUE(test, blk[i].block & V4L2_RDS_BLOCK_ERROR);
++}
++
+ static void fm_test_rds_group_driver(struct kunit *test)
+ {
+ 	/* two groups, {lsb, msb} pairs, no status; group 1 is version B */
+@@ -1704,6 +1724,7 @@ static struct kunit_case fm_test_cases[] = {
+ 	KUNIT_CASE(fm_test_rds_group_uapi),
+ 	KUNIT_CASE(fm_test_rds_group_errors),
+ 	KUNIT_CASE(fm_test_rds_group_driver),
++	KUNIT_CASE(fm_test_rds_group_packed),
+ 	KUNIT_CASE(fm_test_rds_raw_fifo),
+ 	KUNIT_CASE(fm_test_rds_overrun),
+ 	KUNIT_CASE(fm_test_rds_ps),
+diff --git a/drivers/media/radio/wcnss-fm-core.c b/drivers/media/radio/wcnss-fm-core.c
+index c771650bef9a..c5801f3db004 100644
+--- a/drivers/media/radio/wcnss-fm-core.c
++++ b/drivers/media/radio/wcnss-fm-core.c
+@@ -27,8 +27,8 @@
+  * RDS: after start-up the receiver is asked for raw groups 0A, 0B, 2A and 2B
+  * (0x4c12) and for firmware-decoded PS and RT (0x4c13). Raw groups (event
+  * 0x08) become struct v4l2_rds_data blocks for read(); decoded PS (0x09) and
+- * RT (0x0a) feed the read-only RDS controls. The raw layout has not been
+- * seen on river yet: fm_rds_layout() accepts both downstream candidates.
++ * RT (0x0a) feed the read-only RDS controls. River uses packed raw words
++ * followed by four status bytes.
+  */
+ 
+ #include "wcnss-fm.h"
+@@ -298,7 +298,8 @@ static void fm_rds_rt(struct wcnss_fm *fm, const u8 *p, unsigned int len)
+ 
+ /*
+  * The layout of a raw group event (0x08) payload, decided in this one place.
+- * Downstream has two candidates and river has not shown either yet:
++ * Two downstream layouts share the same event type. River firmware uses
++ * the 12-byte group size with different field offsets.
+  *
+  * FM_RDS_LAYOUT_UAPI: struct hci_ev_rds_rx_data (downstream uapi
+  *   radio-iris.h): num_rds_grps, then per group 4 x {msb, lsb, blockStatus};
+@@ -348,6 +349,27 @@ static unsigned int fm_rds_group(enum fm_rds_layout layout, const u8 *p,
+ 	const u8 *q;
+ 	u8 status;
+ 
++	if (layout == FM_RDS_LAYOUT_PACKED) {
++		/*
++		 * River sends four little-endian words and four status bytes.
++		 * The low three bits identify block positions (1–5, with
++		 * C' at 4). Until the other bits are decoded, no raw block
++		 * may be declared clean.
++		 */
++		q = p + 1 + 12 * g;
++		for (i = 0; i < 4; i++) {
++			u8 block = i;
++
++			if (i == 2 && (q[8 + i] & 7) == 4)
++				block = V4L2_RDS_BLOCK_C_ALT;
++			blk[i].lsb = q[2 * i];
++			blk[i].msb = q[2 * i + 1];
++			blk[i].block = block | block << 3 | V4L2_RDS_BLOCK_ERROR;
++		}
++		*last_status = q[11];
++		return 4;
++	}
++
+ 	for (i = 0; i < 4; i++) {
+ 		if (layout == FM_RDS_LAYOUT_UAPI) {
+ 			q = p + 1 + 12 * g + 3 * i;
+@@ -387,6 +409,8 @@ static void fm_rds_raw(struct wcnss_fm *fm, const u8 *p, unsigned int len)
+ 	u8 status = 0;
+ 
+ 	layout = fm_rds_layout(p, len, &groups);
++	if (layout == FM_RDS_LAYOUT_UAPI && fm->packed_rds)
++		layout = FM_RDS_LAYOUT_PACKED;
+ 	if (layout == FM_RDS_LAYOUT_NONE) {
+ 		spin_lock_irq(&fm->rx_lock);
+ 		fm->rds_bad_events++;
+@@ -1532,9 +1556,10 @@ static int fm_dbg_stats_show(struct seq_file *m, void *v)
+ 		   fm->rx_frames, fm->rx_dropped, fm->rx_shed, fm->rx_count);
+ 	seq_printf(m, "freq %u kHz, rssi %d, stereo %d, rds flag %d, sync %d\n",
+ 		   fm->freq_khz, fm->rssi, fm->stereo, fm->rds, fm->rds_sync);
+-	seq_printf(m, "rds groups uapi %u driver %u, bad %u, error blocks %u, overruns %u, queued %u\n",
++	seq_printf(m, "rds groups uapi %u driver %u packed %u, bad %u, error blocks %u, overruns %u, queued %u\n",
+ 		   fm->rds_groups[FM_RDS_LAYOUT_UAPI],
+-		   fm->rds_groups[FM_RDS_LAYOUT_DRIVER], fm->rds_bad_events,
++		   fm->rds_groups[FM_RDS_LAYOUT_DRIVER],
++		   fm->rds_groups[FM_RDS_LAYOUT_PACKED], fm->rds_bad_events,
+ 		   fm->rds_err_blocks, fm->rds_overruns, kfifo_len(&fm->rds_fifo));
+ 	seq_printf(m, "fault hits %u\n", fm->fault_hits);
+ 	spin_unlock_irq(&fm->rx_lock);
+@@ -1573,7 +1598,7 @@ static void fm_v4l2_release(struct v4l2_device *v4l2_dev)
+ 
+ /* Registers the radio node only; nothing is sent to the firmware here. */
+ int fm_register(struct device *dev, const struct fm_transport *tp, void *priv,
+-		const struct fm_profile *profile)
++		const struct fm_profile *profile, bool packed_rds)
+ {
+ 	struct wcnss_fm *fm;
+ 	int ret;
+@@ -1583,6 +1608,7 @@ int fm_register(struct device *dev, const struct fm_transport *tp, void *priv,
+ 		return -ENOMEM;
+ 
+ 	fm->tp_priv = priv;
++	fm->packed_rds = packed_rds;
+ 	fm_init_state(fm, dev, tp, profile);
+ 
+ 	ret = v4l2_device_register(dev, &fm->v4l2_dev);
+diff --git a/drivers/media/radio/wcnss-fm-rpmsg.c b/drivers/media/radio/wcnss-fm-rpmsg.c
+index f650bb667dd8..9aa454cf42b7 100644
+--- a/drivers/media/radio/wcnss-fm-rpmsg.c
++++ b/drivers/media/radio/wcnss-fm-rpmsg.c
+@@ -1,4 +1,5 @@
+ // SPDX-License-Identifier: GPL-2.0-only
++#include <linux/of.h>
+ #include <linux/rpmsg.h>
+ #include "wcnss-fm.h"
+ 
+@@ -68,7 +69,8 @@ static int fm_probe(struct rpmsg_device *rpdev)
+ 	if (!smd)
+ 		return -ENOMEM;
+ 	smd->rpdev = rpdev;
+-	return fm_register(&rpdev->dev, &fm_rpmsg_transport, smd, &fm_wcn3660b);
++	return fm_register(&rpdev->dev, &fm_rpmsg_transport, smd, &fm_wcn3660b,
++			   of_machine_is_compatible("motorola,river"));
+ }
+ 
+ static void fm_remove(struct rpmsg_device *rpdev)
+diff --git a/drivers/media/radio/wcnss-fm-v4l2.h b/drivers/media/radio/wcnss-fm-v4l2.h
+index f924e77f0251..d24b83227470 100644
+--- a/drivers/media/radio/wcnss-fm-v4l2.h
++++ b/drivers/media/radio/wcnss-fm-v4l2.h
+@@ -179,7 +179,7 @@ static int fm_enum_freq_bands(struct file *file, void *priv,
+ static int fm_log_status(struct file *file, void *priv)
+ {
+ 	struct wcnss_fm *fm = video_drvdata(file);
+-	unsigned int groups[3], bad, err, status, over, len;
++	unsigned int groups[FM_RDS_LAYOUT_COUNT], bad, err, status, over, len;
+ 	char pi_s[8] = "none", raw_s[8] = "none";
+ 	int pi, raw_pi;
+ 	bool sync;
+@@ -203,8 +203,9 @@ static int fm_log_status(struct file *file, void *priv)
+ 	v4l2_info(&fm->v4l2_dev, "RDS %s, sync %d, PI %s (event), %s (raw)\n",
+ 		  fm->rds_on ? "on" : "off", sync, pi_s, raw_s);
+ 	v4l2_info(&fm->v4l2_dev,
+-		  "RDS groups uapi %u driver %u, bad events %u, error blocks %u (last status %#04x), overruns %u, queued blocks %u\n",
++		  "RDS groups uapi %u driver %u packed %u, bad events %u, error blocks %u (last status %#04x), overruns %u, queued blocks %u\n",
+ 		  groups[FM_RDS_LAYOUT_UAPI], groups[FM_RDS_LAYOUT_DRIVER],
++		  groups[FM_RDS_LAYOUT_PACKED],
+ 		  bad, err, status, over, len);
+ 	return v4l2_ctrl_log_status(file, priv);
+ }
+diff --git a/drivers/media/radio/wcnss-fm.h b/drivers/media/radio/wcnss-fm.h
+index 64211c74a6a2..169e9d10fa63 100644
+--- a/drivers/media/radio/wcnss-fm.h
++++ b/drivers/media/radio/wcnss-fm.h
+@@ -164,6 +164,15 @@ struct fm_transport {
+ 	int (*send)(struct wcnss_fm *fm, const void *buf, size_t len);
+ };
+ 
++/* Raw group layouts of event 0x08, see fm_rds_layout() */
++enum fm_rds_layout {
++	FM_RDS_LAYOUT_NONE,
++	FM_RDS_LAYOUT_UAPI,
++	FM_RDS_LAYOUT_DRIVER,
++	FM_RDS_LAYOUT_PACKED,
++	FM_RDS_LAYOUT_COUNT,
++};
++
+ struct wcnss_fm {
+ 	const struct fm_profile *profile;
+ 	struct v4l2_frequency_band band;
+@@ -184,6 +193,7 @@ struct wcnss_fm {
+ 	unsigned int users;		/* file handles using the receiver */
+ 	bool gone;			/* removed; set before taking lock */
+ 	u32 audmode;
++	bool packed_rds;		/* River firmware framing */
+ 	bool rds_on;			/* RDS commands sent since power on */
+ 	u32 deemph;			/* V4L2_DEEMPHASIS_50_uS or _75_uS */
+ 	bool muted;			/* last mute the firmware accepted */
+@@ -273,7 +283,7 @@ struct wcnss_fm {
+ 	int rds_pi;			/* from 0x09/0x0a, -1 if none */
+ 	int rds_raw_pi;			/* from block A of a raw group, or -1 */
+ 	/* counters since power on, shown by VIDIOC_LOG_STATUS */
+-	unsigned int rds_groups[3];	/* per enum fm_rds_layout */
++	unsigned int rds_groups[FM_RDS_LAYOUT_COUNT];	/* per enum fm_rds_layout */
+ 	unsigned int rds_bad_events;	/* 0x08 of neither layout */
+ 	unsigned int rds_err_blocks;	/* blocks with a nonzero status */
+ 	unsigned int rds_last_status;
+@@ -289,16 +299,9 @@ struct fm_fh {
+ 	int start_err;		/* that start failed; read() tries again */
+ };
+ 
+-/* Raw group layouts of event 0x08, see fm_rds_layout() */
+-enum fm_rds_layout {
+-	FM_RDS_LAYOUT_NONE,
+-	FM_RDS_LAYOUT_UAPI,
+-	FM_RDS_LAYOUT_DRIVER,
+-};
+-
+ void fm_rx_frame(struct wcnss_fm *fm, const void *data, int len);
+ int fm_register(struct device *dev, const struct fm_transport *tp, void *priv,
+-		const struct fm_profile *profile);
++		const struct fm_profile *profile, bool packed_rds);
+ void fm_unregister(struct device *dev);
+ int fm_pm_suspend(struct device *dev);
+ 

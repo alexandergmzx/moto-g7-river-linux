@@ -1,0 +1,354 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+"""Foreground Linux V4L2 FM receiver. Audio is independent of the tuner."""
+import argparse
+from contextlib import contextmanager
+import ctypes
+from decimal import Decimal, DecimalException
+import errno
+import fcntl
+import json
+import os
+from pathlib import Path
+import select
+import signal
+import struct
+import subprocess
+import sys
+import time
+
+HERE = Path(__file__).resolve().parent
+# Linux asm-generic ioctls, fixed-width structs from linux/videodev2.h.
+QUERY, GET_CTRL, SET_CTRL, TUNER = 0, 27, 28, 29
+GET_FREQ, SET_FREQ, SEEK, BAND = 56, 57, 82, 101
+SIZES = {QUERY: 104, GET_CTRL: 8, SET_CTRL: 8, TUNER: 84,
+         GET_FREQ: 44, SET_FREQ: 44, SEEK: 48, BAND: 64}
+MUTE = 0x980909
+RADIO = 1
+LOW, BOUNDED, WRAP, BLOCK_IO, BANDS, HZ = 1, 4, 8, 0x100, 0x400, 0x1000
+
+
+RDS_TEXT_CONTROLS = {'PS': 0xa10904, 'RadioText': 0xa10905}
+
+
+class ExtValue(ctypes.Union):
+    _fields_ = [('wide', ctypes.c_int64), ('string', ctypes.c_void_p)]
+
+
+class ExtControl(ctypes.Structure):
+    _pack_ = 1
+    _fields_ = [('id', ctypes.c_uint32), ('size', ctypes.c_uint32),
+                ('reserved', ctypes.c_uint32), ('value', ExtValue)]
+
+
+class ExtControls(ctypes.Structure):
+    _fields_ = [('which', ctypes.c_uint32), ('count', ctypes.c_uint32),
+                ('error_idx', ctypes.c_uint32), ('request_fd', ctypes.c_int32),
+                ('reserved', ctypes.c_uint32), ('controls', ctypes.POINTER(ExtControl))]
+
+
+GET_EXT_CONTROLS = (3 << 30) | (ctypes.sizeof(ExtControls) << 16) | (ord('V') << 8) | 71
+
+
+def read_text_control(fd, control_id):
+    value = ctypes.create_string_buffer(256)
+    control = ExtControl(id=control_id, size=ctypes.sizeof(value),
+                         value=ExtValue(string=ctypes.addressof(value)))
+    request = ExtControls(count=1, controls=ctypes.pointer(control))
+    fcntl.ioctl(fd, GET_EXT_CONTROLS, bytearray(bytes(request)))
+    # Broadcast text is untrusted. Strip terminal control bytes.
+    return ''.join(chr(b) if 32 <= b < 127 else ' ' for b in value.value).strip()
+
+
+def rds_text(radio, seconds):
+    if not radio.flags & 0x200:
+        raise ValueError('receiver does not advertise RDS controls')
+    blocks = radio.has_rds()
+    if blocks:
+        os.set_blocking(radio.fd, False)
+    available = dict(RDS_TEXT_CONTROLS)
+    previous = {}
+    received = False
+    end = time.monotonic() + seconds
+    while available and time.monotonic() < end:
+        # Firmware still emits raw blocks while text controls are in use.
+        # Drain them to avoid filling the driver's receive queue.
+        if blocks:
+            try:
+                if not os.read(radio.fd, 192):
+                    raise OSError('RDS receiver stopped')
+            except BlockingIOError:
+                pass
+        for label, control_id in list(available.items()):
+            try:
+                text = read_text_control(radio.fd, control_id)
+            except OSError as exc:
+                if exc.errno not in (errno.EINVAL, errno.ENOTTY):
+                    raise
+                del available[label]
+                continue
+            if text != previous.get(label) and text:
+                print(f'{label}: {text}', flush=True)
+                received = True
+            previous[label] = text
+        if available:
+            time.sleep(min(0.5, max(0, end - time.monotonic())))
+    if not available:
+        raise ValueError('firmware-decoded RDS text controls unavailable')
+    if not received:
+        raise TimeoutError('no firmware-decoded RDS text before deadline')
+
+
+def request(op):
+    direction = 2 if op == QUERY else 1 if op in (SET_FREQ, SEEK) else 3
+    return direction << 30 | SIZES[op] << 16 | ord('V') << 8 | op
+
+
+def call(fd, op, *fields):
+    buf = bytearray(SIZES[op])
+    struct.pack_into('=' + 'I' * len(fields), buf, 0, *fields)
+    fcntl.ioctl(fd, request(op), buf)
+    return struct.unpack('=' + 'I' * (len(buf) // 4), buf)
+
+
+def unit(flags):
+    return Decimal(1 if flags & HZ else '62.5' if flags & LOW else 62500)
+
+
+class Radio:
+    def __init__(self, fd):
+        self.fd = fd
+        cap = call(fd, QUERY)
+        self.caps = cap[22] if cap[21] & 0x80000000 else cap[21]
+        if self.caps & 0x50000 != 0x50000:
+            raise ValueError('not a radio receiver')
+        t = call(fd, TUNER)
+        if t[9] != RADIO:
+            raise ValueError('tuner 0 is not a radio')
+        self.flags = t[10]
+        self.step = unit(self.flags)
+        self.bands = []
+        if self.flags & BANDS:
+            for index in range(256):
+                try:
+                    band = call(fd, BAND, 0, RADIO, index)
+                except OSError as exc:
+                    if exc.errno == errno.EINVAL:
+                        break
+                    raise
+                if band[6] & 4:
+                    scale = unit(band[3])
+                    self.bands.append((band[4] * scale, band[5] * scale))
+        else:
+            self.bands = [(t[11] * self.step, t[12] * self.step)]
+        if not self.bands:
+            raise ValueError('no FM band reported')
+
+    def tune(self, mhz):
+        hz = Decimal(mhz) * 1000000
+        if not hz.is_finite() or not any(lo <= hz <= hi for lo, hi in self.bands):
+            raise ValueError('frequency outside the advertised FM bands')
+        call(self.fd, SET_FREQ, 0, RADIO, int(hz / self.step + Decimal('0.5')))
+
+    def seek(self, direction):
+        if not self.caps & 0x400:
+            raise ValueError('hardware seek unavailable')
+        call(self.fd, SEEK, 0, RADIO, direction == 'up', bool(self.flags & WRAP))
+
+    def status(self):
+        t = call(self.fd, TUNER)
+        freq = call(self.fd, GET_FREQ, 0, RADIO)[2] * self.step
+        bands = ', '.join(f'{lo / 1000000}-{hi / 1000000}' for lo, hi in self.bands)
+        seek = 'wrap' if self.flags & WRAP else 'bounded' if self.flags & BOUNDED else 'hardware'
+        print(f'{freq / 1000000} MHz, signal {t[15] * 100 // 65535}%, '
+              f'FM {bands} MHz, seek {seek if self.caps & 0x400 else "unavailable"}, '
+              f'RDS blocks {self.has_rds()}', flush=True)
+
+    def has_rds(self):
+        return bool(self.caps & 0x100 and self.flags & BLOCK_IO)
+
+    def rds(self, seconds):
+        if not self.has_rds():
+            raise ValueError('RDS block capture unavailable')
+        os.set_blocking(self.fd, False)
+        poller = select.poll()
+        poller.register(self.fd, select.POLLIN)
+        end = time.monotonic() + seconds
+        received = False
+        while (left := end - time.monotonic()) > 0:
+            events = poller.poll(max(1, int(left * 1000)))
+            if not events:
+                break
+            if events[0][1] & (select.POLLHUP | select.POLLERR | select.POLLNVAL):
+                raise OSError('RDS receiver stopped')
+            try:
+                data = os.read(self.fd, 192)
+            except BlockingIOError:
+                continue
+            if not data or len(data) % 3:
+                raise OSError('invalid RDS block stream')
+            for value, flags in struct.iter_unpack('<HB', data):
+                print(f'block={flags & 7} data={value:04x} flags={flags:02x}', flush=True)
+            received = True
+        if not received:
+            raise TimeoutError('no RDS blocks before deadline')
+
+
+def profile(name):
+    if name == 'river-speaker':
+        return {'route': 'river', 'output': 'speaker'}
+    if name in ('river', 'external'):
+        return {'route': name}
+    cfg = json.loads(Path(name).read_text())
+    if not isinstance(cfg, dict) or cfg.get('route') not in ('pulse', 'alsa'):
+        raise ValueError('choose pulse or alsa')
+    for field in ('capture', 'playback'):
+        if not isinstance(cfg.get(field), str) or not cfg[field].strip():
+            raise ValueError('specify capture and playback devices')
+    rate, channels = cfg.get('rate', 48000), cfg.get('channels', 2)
+    if (type(rate) is not int or rate not in (32000, 44100, 48000)
+            or type(channels) is not int or channels not in (1, 2)):
+        raise ValueError('unsupported sample rate or channel count')
+    return cfg
+
+
+def audio_commands(cfg):
+    rate, channels = str(cfg.get('rate', 48000)), str(cfg.get('channels', 2))
+    pcm = ['-t', 'raw', '-f', 'S16_LE', '-r', rate, '-c', channels]
+    capture = ['arecord', '-q', '-D', cfg['capture'], *pcm]
+    if cfg['route'] == 'alsa':
+        play = ['aplay', '-q', '-D', cfg['playback'], *pcm]
+    else:
+        play = ['paplay', '--raw', '--format=s16le', '--rate=' + rate,
+                '--channels=' + channels, '-d', cfg['playback']]
+    return capture, play
+
+
+@contextmanager
+def unmuted(fd):
+    try:
+        muted = call(fd, GET_CTRL, MUTE)[1]
+    except OSError as exc:
+        if exc.errno not in (errno.EINVAL, errno.ENOTTY):
+            raise
+        muted = False
+    if muted:
+        call(fd, SET_CTRL, MUTE, 0)
+    completed = False
+    try:
+        yield
+        completed = True
+    finally:
+        if muted:
+            try:
+                call(fd, SET_CTRL, MUTE, 1)
+            except OSError as exc:
+                # A removed receiver cannot restore mute. Keep the original
+                # disconnect error, but report failures on a normal exit.
+                if completed or exc.errno != errno.ENODEV:
+                    raise
+
+
+def listen(radio, cfg, minutes):
+    children = []
+    route = cfg['route']
+    try:
+        if route == 'river':
+            env = dict(os.environ, FM_V4L2_PID=str(os.getpid()), FM_OUT=cfg.get('output', 'headphones'))
+            children.append(subprocess.Popen(['sh', HERE / 'river-radio-audio.sh'], env=env))
+        elif route != 'external':
+            capture, play = audio_commands(cfg)
+            source = subprocess.Popen(capture, stdout=subprocess.PIPE)
+            children.append(source)
+            try:
+                children.append(subprocess.Popen(play, stdin=source.stdout))
+            finally:
+                source.stdout.close()
+        with unmuted(radio.fd):
+            end = time.monotonic() + minutes * 60
+            check = select.poll()
+            check.register(radio.fd, 0)
+            while time.monotonic() < end:
+                if any(p.poll() is not None for p in children):
+                    raise OSError('audio process stopped')
+                if check.poll(500):
+                    raise OSError('receiver disconnected')
+    finally:
+        for proc in children:
+            if proc.poll() is None:
+                proc.terminate()
+            try:
+                proc.wait(timeout=15)
+            except subprocess.TimeoutExpired:
+                if route == 'river':
+                    proc.wait()  # allow the board cleanup trap to finish
+                else:
+                    proc.kill()
+                    proc.wait()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--device', default='/dev/radio0')
+    commands = parser.add_subparsers(dest='cmd', required=True)
+    commands.add_parser('list')
+    commands.add_parser('status')
+    commands.add_parser('tune').add_argument('mhz')
+    commands.add_parser('seek').add_argument('direction', choices=['up', 'down'])
+    rds = commands.add_parser('rds')
+    rds.add_argument('--seconds', type=int, default=30)
+    rds.add_argument('--mhz')
+    metadata = commands.add_parser('rds-text', help='read decoded station name and RadioText')
+    metadata.add_argument('mhz')
+    metadata.add_argument('--seconds', type=int, default=30)
+    live = commands.add_parser('listen')
+    live.add_argument('mhz')
+    live.add_argument('--profile', required=True)
+    live.add_argument('--minutes', type=int, default=30)
+    args = parser.parse_args()
+    if args.cmd == 'list':
+        for path in sorted(Path('/dev').glob('radio[0-9]*')):
+            try:
+                with path.open('rb', buffering=0) as node:
+                    radio = Radio(node.fileno())
+                    print(path, end=' ')
+                    radio.status()
+            except (ValueError, OSError) as exc:
+                print(path, exc, file=sys.stderr)
+        return
+    if args.cmd == 'listen':
+        cfg = profile(args.profile)
+        if not 1 <= args.minutes <= 120:
+            parser.error('minutes must be between 1 and 120')
+    if args.cmd in ('rds', 'rds-text') and not 1 <= args.seconds <= 3600:
+        parser.error('seconds must be between 1 and 3600')
+    with open(args.device, 'rb' if args.cmd == 'status' else 'r+b', buffering=0) as node:
+        radio = Radio(node.fileno())
+        if args.cmd == 'rds' and not radio.has_rds():
+            raise ValueError('RDS block capture unavailable')
+        if getattr(args, 'mhz', None) is not None:
+            radio.tune(args.mhz)
+        if args.cmd == 'seek':
+            radio.seek(args.direction)
+        radio.status()
+        if args.cmd == 'rds':
+            radio.rds(args.seconds)
+        if args.cmd == 'rds-text':
+            rds_text(radio, args.seconds)
+        if args.cmd == 'listen':
+            listen(radio, cfg, args.minutes)
+
+
+def stop(signum, frame):
+    raise KeyboardInterrupt
+
+
+if __name__ == '__main__':
+    signal.signal(signal.SIGTERM, stop)
+    signal.signal(signal.SIGHUP, stop)
+    try:
+        main()
+    except KeyboardInterrupt:
+        sys.exit(130)
+    except (ValueError, OSError, DecimalException) as error:
+        sys.exit(str(error))

@@ -1,0 +1,15 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# Logs every file cat reads, then runs the real cat.
+for a in "$@"; do printf 'CAT %s\n' "$a" >>"$HV_TEST_LOG.reads"; done
+# The trace buffer of the kit's instance: a real kernel would have recorded writes while
+# tracing was on; serve the template's two events instead of the (cleared) file.
+case "${1:-}" in
+  */instances/harvest/trace) [ -n "$(/bin/cat "$1")" ] || {
+      /bin/cat "$HV_TEST_FAKE/.instance-template/trace"
+      # lines written to trace_marker (hv_trace_sampler), as tracefs would show them
+      m="${1%/trace}/trace_marker"
+      [ -f "$m" ] && sed 's/^/          sh-900 [000] ....  101.000000: tracing_mark_write: /' "$m"
+      exit 0; } ;;
+esac
+exec /bin/cat "$@"

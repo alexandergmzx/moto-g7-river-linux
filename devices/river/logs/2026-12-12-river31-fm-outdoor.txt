@@ -1,0 +1,126 @@
+# river31 FM test outdoors, phone unplugged, controlled over Wi-Fi, 2026-12-12
+# Sheet approvals/river31-outdoor.md. Earphones in the jack as antenna. Safety units: sleep hold, 60-min return timer, battery watchdog (first run).
+# The phone dropped off Wi-Fi when moved (the hotspot); Alexander switched it back to the Wi-Fi
+# network, then the test ran. Every step rc=0; no watchdog STOP; battery V_est 4.00-4.06 V,
+# current -60 to -560 mA (Wi-Fi + screen), battery 27-28 C.
+#
+# Results (station parameters while recording; WAVs sent to Alexander, analysis on the PC):
+# La Z 107.3 post-boot: RSSI -96, SINR 18, RDS lock; recording -9.7 dBFS RMS, envelope 2.5 dB (noise 1.2)
+# 95.9 post-boot: RSSI -85, SINR 25; -12.7 dBFS, envelope 3.4 dB (noise 1.3), L/R 0.994
+# 97.7 post-boot: RSSI -95, SINR 19, stereo+RDS; -11.0 dBFS, envelope 4.0 dB (noise 1.1)
+# La Z 107.3 antenna 0: RSSI -96, SINR 18, RDS lock; -9.1 dBFS, envelope 3.2 dB (noise 1.3)
+# 95.9 antenna 0: RSSI -85, SINR 29, stereo; -12.5 dBFS, envelope 3.3 dB (noise 1.3)
+# Alexander listened (by ear): La Z post-boot good, La Z antenna 0 good, 97.7 great, 95.9 bad
+# (despite the highest reported SINR: the chip's SINR does not track perceived quality).
+# At the desk the same stations were at the noise floor (La Z SINR 0): placement, not the
+# kernel or the antenna setting, was the limit. Antenna 0 and the post-boot state behave alike.
+#
+# ---- fm-outdoor log ----
+t+0m00s start: 7.1.3-river31-g591f6732f6be V=3865296 I=-563965 T=278
+t+0m00s scan postboot start V=3865296 I=-563965 T=278
+t+0m43s scan postboot rc=0 V=4011468 I=-138855 T=280
+t+0m43s record 107300 (laz-postboot) start V=4011468 I=-138855 T=280
+t+1m34s record 107300 (laz-postboot) rc=0 V=4009132 I=-169372 T=279 107300: freq 107300 kHz service 0 rssi 160 (s8 -96) stereo 0 rds 1 mute 0 sinr 18 (s8 18)
+t+1m34s record 95900 (best-95900-postboot) start V=4009132 I=-169372 T=279
+t+2m25s record 95900 (best-95900-postboot) rc=0 V=4014388 I=-137329 T=277 95900: freq 95900 kHz service 0 rssi 171 (s8 -85) stereo 0 rds 0 mute 0 sinr 25 (s8 25)
+t+2m25s record 97700 (best-97700-postboot) start V=4014388 I=-137329 T=277
+t+3m16s record 97700 (best-97700-postboot) rc=0 V=4027234 I=-74005 T=275 97700: freq 97700 kHz service 0 rssi 161 (s8 -95) stereo 1 rds 1 mute 0 sinr 19 (s8 19)
+t+3m16s scan ant0 start V=4027234 I=-74005 T=275
+t+4m00s scan ant0 rc=0 V=4035019 I=-62713 T=274
+t+4m00s record 107300 (laz-ant0) start V=4035019 I=-62713 T=274
+t+4m50s record 107300 (laz-ant0) rc=0 V=3999011 I=-143280 T=273 107300: freq 107300 kHz service 0 rssi 160 (s8 -96) stereo 0 rds 1 mute 0 sinr 18 (s8 18)
+t+4m51s record 95900 (best-95900-ant0) start V=4007965 I=-143585 T=273
+t+5m41s record 95900 (best-95900-ant0) rc=0 V=4020811 I=-110321 T=272 95900: freq 95900 kHz service 0 rssi 171 (s8 -85) stereo 1 rds 0 mute 0 sinr 29 (s8 29)
+t+5m41s done V=4020811 I=-110321 T=272
+# ---- scan post-boot (stations with SINR >= 5) ----
+  2.304   station 88300: freq 88300 kHz service 0 rssi 168 (s8 -88) stereo 0 rds 0 mute 0 sinr 8 (s8 8)
+ 13.644   station 93700: freq 93700 kHz service 1 rssi 161 (s8 -95) stereo 0 rds 1 mute 0 sinr 18 (s8 18)
+ 18.261   station 95900: freq 95900 kHz service 0 rssi 171 (s8 -85) stereo 0 rds 0 mute 0 sinr 29 (s8 29)
+ 19.097   station 96300: freq 96300 kHz service 0 rssi 151 (s8 -105) stereo 0 rds 0 mute 0 sinr 10 (s8 10)
+ 22.031   station 97700: freq 97700 kHz service 1 rssi 162 (s8 -94) stereo 0 rds 1 mute 0 sinr 19 (s8 19)
+ 34.637   station 103700: freq 103700 kHz service 1 rssi 159 (s8 -97) stereo 0 rds 1 mute 0 sinr 18 (s8 18)
+ 42.203   station 107300: freq 107300 kHz service 1 rssi 160 (s8 -96) stereo 1 rds 1 mute 0 sinr 15 (s8 15)
+# ---- scan antenna 0 (SINR >= 5) ----
+  1.883   station 88100: freq 88100 kHz service 1 rssi 155 (s8 -101) stereo 0 rds 1 mute 0 sinr 13 (s8 13)
+  8.584   station 91300: freq 91300 kHz service 1 rssi 156 (s8 -100) stereo 0 rds 0 mute 0 sinr 12 (s8 12)
+ 13.619   station 93700: freq 93700 kHz service 1 rssi 159 (s8 -97) stereo 0 rds 1 mute 0 sinr 17 (s8 17)
+ 18.225   station 95900: freq 95900 kHz service 0 rssi 171 (s8 -85) stereo 0 rds 0 mute 0 sinr 28 (s8 28)
+ 19.064   station 96300: freq 96300 kHz service 0 rssi 151 (s8 -105) stereo 0 rds 0 mute 0 sinr 8 (s8 8)
+ 21.997   station 97700: freq 97700 kHz service 1 rssi 160 (s8 -96) stereo 0 rds 1 mute 0 sinr 17 (s8 17)
+ 34.594   station 103700: freq 103700 kHz service 1 rssi 159 (s8 -97) stereo 0 rds 1 mute 0 sinr 18 (s8 18)
+ 42.155   station 107300: freq 107300 kHz service 1 rssi 160 (s8 -96) stereo 0 rds 1 mute 0 sinr 19 (s8 19)
+# ---- battery watchdog log ----
+utc	v_uV	i_uA	vest_uV	temp_dC	usb_uV	state
+2026-12-12 t-5m31s	4076671	0	4076671	261	4978544	ok
+2026-12-12 t-5m21s	4078034	0	4078034	261	4984768	ok
+2026-12-12 t-5m11s	4078618	0	4078618	261	4983728	ok
+2026-12-12 t-5m01s	4079202	0	4079202	262	4986848	ok
+2026-12-12 t-4m51s	4079786	0	4079786	262	4989952	ok
+2026-12-12 t-4m41s	4080370	0	4080370	262	4987888	ok
+2026-12-12 t-4m31s	4080953	0	4080953	262	4983728	ok
+2026-12-12 t-4m21s	3979742	-305023	4055997	263	25936	ok
+2026-12-12 t-4m11s	4021005	-141449	4056367	265	9328	ok
+2026-12-12 t-4m00s	4021200	-143585	4057096	267	7264	ok
+2026-12-12 t-3m50s	4011663	-175323	4055493	268	6224	ok
+2026-12-12 t-3m40s	4018670	-135955	4052658	269	8304	ok
+2026-12-12 t-3m30s	4009716	-149536	4047100	271	8304	ok
+2026-12-12 t-3m20s	4017502	-134277	4051071	272	6224	ok
+2026-12-12 t-3m10s	4019254	-134582	4052899	272	5184	ok
+2026-12-12 t-3m00s	3986749	-194244	4035310	272	6224	ok
+2026-12-12 t-2m50s	4014388	-143432	4050246	272	3104	ok
+2026-12-12 t-2m40s	4016723	-127105	4048499	272	7264	ok
+2026-12-12 t-2m30s	4010106	-128326	4042187	272	4144	ok
+2026-12-12 t-2m20s	4013998	-149688	4051420	272	2064	ok
+2026-12-12 t-2m10s	4011273	-125885	4042744	272	6224	ok
+2026-12-12 t-2m00s	4011273	-145874	4047741	272	5184	ok
+2026-12-12 t-1m50s	4011468	-134124	4044999	272	5184	ok
+2026-12-12 t-1m40s	4012247	-128173	4044290	272	5184	ok
+2026-12-12 t-1m30s	4005434	-152740	4043619	272	3104	ok
+2026-12-12 t-1m20s	4011663	-136871	4045880	272	4144	ok
+2026-12-12 t-1m10s	4005240	-146331	4041822	273	5184	ok
+2026-12-12 t-1m00s	4008743	-150604	4046394	273	4144	ok
+2026-12-12 t-0m50s	4008938	-130615	4041591	273	4144	ok
+2026-12-12 t-0m40s	4009522	-139007	4044273	273	3104	ok
+2026-12-12 t-0m30s	4009327	-127258	4041141	274	4144	ok
+2026-12-12 t-0m20s	3972930	-340881	4058150	274	8304	ok
+2026-12-12 t-0m10s	3884565	-489502	4006940	276	5184	ok
+2026-12-12 t+0m00s	3884175	-469665	4001591	278	5184	ok
+2026-12-12 t+0m10s	4002125	-59051	4016887	280	4144	ok
+2026-12-12 t+0m20s	4009716	-100250	4034778	280	5184	ok
+2026-12-12 t+0m30s	4021589	-60424	4036695	280	6224	ok
+2026-12-12 t+0m40s	4026260	-61035	4041518	280	5184	ok
+2026-12-12 t+0m50s	4026844	-54779	4040538	280	3104	ok
+2026-12-12 t+1m00s	4029569	-57983	4044064	280	4144	ok
+2026-12-12 t+1m10s	4023730	-59356	4038569	280	2064	ok
+2026-12-12 t+1m21s	4030932	-55694	4044855	280	5184	ok
+2026-12-12 t+1m31s	4019837	-83618	4040741	279	3104	ok
+2026-12-12 t+1m41s	4032684	-76141	4051719	279	4144	ok
+2026-12-12 t+1m51s	4015945	-138855	4050658	279	4144	ok
+2026-12-12 t+2m01s	4034825	-57220	4049130	278	3104	ok
+2026-12-12 t+2m11s	4035019	-58136	4049553	278	4144	ok
+2026-12-12 t+2m21s	4033267	-53405	4046618	278	3104	ok
+2026-12-12 t+2m31s	4034630	-59356	4049469	277	4144	ok
+2026-12-12 t+2m41s	4035019	-55084	4048790	277	4144	ok
+2026-12-12 t+2m51s	4034046	-62103	4049571	276	5184	ok
+2026-12-12 t+3m01s	4035798	-54626	4049454	276	4144	ok
+2026-12-12 t+3m11s	4036771	-53253	4050084	275	4144	ok
+2026-12-12 t+3m21s	4028207	-88195	4050255	275	5184	ok
+2026-12-12 t+3m31s	4035019	-57067	4049285	275	5184	ok
+2026-12-12 t+3m41s	4035798	-57220	4050103	275	6224	ok
+2026-12-12 t+3m51s	4035798	-58898	4050522	274	5184	ok
+2026-12-12 t+4m01s	4022562	-101776	4048006	274	4144	ok
+2026-12-12 t+4m11s	4034241	-64849	4050453	274	2064	ok
+2026-12-12 t+4m21s	4035019	-57983	4049514	273	3104	ok
+2026-12-12 t+4m31s	4018864	-112152	4046902	273	5184	ok
+2026-12-12 t+4m41s	4020421	-144043	4056431	273	7264	ok
+2026-12-12 t+4m51s	4006213	-137176	4040507	273	5184	ok
+2026-12-12 t+5m01s	4033267	-64544	4049403	273	4144	ok
+2026-12-12 t+5m11s	4028401	-57067	4042667	272	4144	ok
+2026-12-12 t+5m21s	4032100	-70495	4049723	272	5184	ok
+2026-12-12 t+5m31s	4030153	-58136	4044687	272	3104	ok
+2026-12-12 t+5m41s	4020811	-110321	4048391	272	3104	ok
+2026-12-12 t+5m51s	4033267	-63324	4049098	272	3104	ok
+2026-12-12 t+6m01s	4024119	-95367	4047960	272	3104	ok
+2026-12-12 t+6m11s	3926606	-357971	4016098	272	3104	ok
+2026-12-12 t+6m21s	4038717	-39520	4048597	272	5184	ok
+2026-12-12 t+6m31s	4037355	-38909	4047082	272	4144	ok

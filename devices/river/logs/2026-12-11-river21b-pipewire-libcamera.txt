@@ -1,0 +1,47 @@
+# river21b, second session, 2026-12-11 (sheet devices/river/approvals/river21b-2.md)
+# Booted from RAM hands-free; battery 3.98 V at start and end (USB plugged).
+# New since the first session: the headphone UCM2 profile installed; user in group video.
+
+## PipeWire and the UCM profile: PASS
+id: user now in group video (27). HPOUT1 Digital Volume: max 120, value 96 at boot.
+alsaucm -c hw:0 list _verbs: HiFi. pactl: card alsa_card.platform-sound ("river-cs47l35"),
+profiles HiFi (default, 1 sink) and off, active HiFi; port Headphones; sink
+alsa_output.platform-sound.HiFi__Headphones__sink, flags HARDWARE HW_MUTE_CTRL HW_VOLUME_CTRL.
+(wpctl, pw-cli and pw-dump over SSH list no audio devices: PipeWire's access control hides them
+from a client outside the session; pactl sees them. pw-play is not installed; paplay, the
+PulseAudio client apps use, was used instead: the same path through PipeWire.)
+
+## Playback through PipeWire (paplay of the 5 s -20 dBFS tone, PC line-in recording)
+| PipeWire volume | HPOUT1 Digital Volume | 997 Hz band on the line-in |
+| --- | --- | --- |
+| 50 % (-18.06 dB) | 60,60 | -61.7 dBFS, one clean 5 s tone |
+| 100 % (0 dB) | 120,120 (the kernel cap) | -31.5 dBFS (= river9's raw-120 level), clean |
+| 150 % (+10.57 dB), read-back only | 120,120 | (no playback) |
+Both plays rc 0, no -11, no click (edges -3.5 to -5.5 dB under the baseline's high-passed
+peak), no clipping. Volume left at 80 % (raw 96).
+=> Sound works through PipeWire with the UCM profile, and no PipeWire volume exceeds the
+   ceiling: Phosh's slider at maximum gives raw 120.
+
+## Cameras through libcamera as the user (PipeWire/WirePlumber stopped): PASS
+cam -l (libcamera 0.8.0): 1 Internal front camera (s5k4h7yx@10), 2 Internal back camera
+(s5k5e9@2d), 3 Internal back camera (camera@36, ov12a10). Buffers from /dev/udmabuf
+(dma_heap linux,cma and system absent, reserved permission denied: as intended).
+Properties: front Rotation 90, Location Front; both back Rotation 270, Location Back.
+30-frame runs: all three rc 0, 30 frames; front about 12.8 fps (full size default), depth
+15-30 fps, main 30 fps. One processed RGB888 frame each (software ISP): front 1632x1224, depth
+1296x972, main 1272x720 (libcamera's adjusted size). The front frame shows the scene above the
+phone in colour (as river20); both back frames are dark (lens on the desk, mean 38/255).
+No kernel message during any run; D states only from iio-sensor-proxy's polling reads and the
+cpufreq governor thread (sugov), momentary.
+(First attempt used `-C 30` with a space; cam's optional arguments must be attached (`-C30`),
+so it printed its help and captured nothing; rerun correctly.)
+
+## Wiring of Nura's WirePlumber camera monitor
+At boot WirePlumber's libcamera monitor logged for s5k4h7yx: "Unable to get rectangle ... Not a
+tty", "Failed to retrieve the sensor crop rectangle", "The sensor kernel driver needs to be
+fixed": the driver lacks get_selection for the crop rectangles (warnings; it still works).
+
+End: dmesg without WARN/Oops/SError besides the known pclk0 boot warnings; remoteprocs running.
+Rebooted to Nura's kernel; four fixes present.
+=> river21b-2 PASSES: sound through PipeWire within the ceiling, and three cameras through
+   libcamera as the user. Next: Snapshot and Phosh's slider on screen (Alexander), rotation.

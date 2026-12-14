@@ -1,0 +1,114 @@
+# river30 RAM boot, FM gates F1 and F2, 2026-12-12 (sheet approvals/river30.md,
+# Alexander's approval). Phone on USB, 3.5 mm line cable from the jack to the PC (the antenna).
+# Script scripts/river-fm.py (sha256 1c9c3696...). Times in the script lines = seconds since start.
+#
+# Boot: 7.1.3-river30-gb20106e2c1ae up 30 s after fastboot boot, no failed units, Wi-Fi connected,
+# remoteprocs modem/pronto/adsp running, card components as river29.
+# SMD scan (qcom_smd.dyndbg=+p): the pronto edge offers APPS_FM, APPS_RIVA_ANT_CMD/DATA,
+# APPS_RIVA_BT_ACL/CMD, APPS_RIVA_CTRL/DATA, IPCRTR, WCNSS_CTRL, WLAN_CTRL, sys_mon.
+# Gauge T0: capacity 77 % (v1 lookup 77), pon_ocv 4.106 V; USB-rest voltage before the boot
+# 4.085 V (anchor 21 mV above, just over the 20 mV flag; probably an early power-on sample).
+#
+# Result F1: PASS. APPS_FM endpoint created and opened (set_state 1 -> 2), held 2 s, closed
+# (state 0), endpoint node removed; nothing sent; Wi-Fi and remoteprocs unchanged.
+# Result F2: PASS. Every command status 0, with no fm_qsoc_patches step. Receiver config read
+# back as US band 87.5-108 MHz, 75 us, 200 kHz. RSSI (raw byte read as s8, dBm by inference):
+# 88.1 -92, 96.9 -104, 100.1 -102, 104.1 -99, 107.9 -99; one upward seek from 107.9 wrapped and
+# stopped at 91.3 MHz, RSSI -82, SINR 11 (17-22 dB above the other channels): a real station.
+# service_avble 0 and stereo 0 on every reading (meaning to settle). Receiver disabled at the
+# end (CC 0); Wi-Fi connected and all remoteprocs running afterwards; no kernel errors.
+# Not done (needs Alexander): RSSI with the cable unplugged.
+#
+  0.004 ctrl /dev/rpmsg_ctrl2, endpoint device /dev/rpmsg0; opening (the channel open happens here)
+  0.007 open OK
+  2.010 open-test PASS: APPS_FM opened; nothing was sent
+  2.011 closed
+  2.046 dmesg [   25.216339] wlan0: associated
+  2.046 dmesg [   25.216662] wlan0: Limiting TX power to 30 (30 - 0) dBm as advertised by REDACTED-MAC
+  2.046 dmesg [   28.127993] gcc-msm8953 1800000.clock-controller: sync_state() pending due to e3000.rng
+  2.046 dmesg [   28.128019] gcc-msm8953 1800000.clock-controller: sync_state() pending due to 90001000.framebuffer
+  2.046 dmesg [   28.162290] rfkill: input handler disabled
+  2.046 dmesg [   53.381296]  remoteproc1:smd-edge: set_state(APPS_FM, 1)
+  2.046 dmesg [   53.381321]  remoteproc1:smd-edge: set_state(APPS_FM, 2)
+  2.046 dmesg [   55.386406]  remoteproc1:smd-edge: set_state(APPS_FM, 0)
+----- F2
+  0.004 ctrl /dev/rpmsg_ctrl2, endpoint device /dev/rpmsg0; opening (the channel open happens here)
+  0.008 open OK
+  0.008 cmd 0x4c01 01 4c 00
+  0.038   <- 0f 10 01 01 4c 00 00 00 00 00 cc 55 01 00 e0 a5 01 00
+  0.039 enable receiver (sent once, no retry): CC status 0 OK
+  1.040 cmd 0x4c05 05 4c 02 00 01
+  1.041   <- 0f 04 01 05 4c 00
+  1.042 mute: hard 0, soft 1: CC status 0 OK
+  1.042 cmd 0x4c06 06 4c 04 00 01 01 01
+  1.042   <- 0f 04 01 06 4c 00
+  1.042 stereo auto: CC status 0 OK
+  1.042 cmd 0x4c16 16 4c 01 07
+  1.043   <- 0f 04 01 16 4c 00
+  1.043 event mask 0x07: CC status 0 OK
+  1.043 cmd 0x4c03 03 4c 00
+  1.043   <- 0f 10 01 03 4c 00 00 00 00 00 cc 55 01 00 e0 a5 01 00
+  1.043 get recv conf: CC status 0 OK
+  1.043   recv conf 00 00 00 00 cc 55 01 00 e0 a5 01 00
+  1.044 cmd 0x4c04 04 4c 0c 00 00 00 00 cc 55 01 00 e0 a5 01 00
+  1.044   <- 0f 04 01 04 4c 00
+  1.044 recv conf: 75 us, 200 kHz, RBDS, 87.5-108 MHz: CC status 0 OK
+  1.044 cmd 0x5401 01 54 04 24 58 01 00
+  1.095   <- 10 04 00 01 01 54
+  1.095 tune 88100 kHz: CS status 0 OK
+  1.166 event 04 03 00 04 63
+  1.167 event 01 0c 00 24 58 01 00 00 a3 00 00 00 05 65
+  1.467 cmd 0x4c0a 0a 4c 00
+  1.475   <- 0f 0f 01 0a 4c 00 24 58 01 00 00 a4 00 00 00 05 65
+  1.475   station 88100: freq 88100 kHz service 0 rssi 164 (s8 -92) stereo 0 rds 0 mute 0 sinr 5 (s8 5)
+  1.476 cmd 0x5401 01 54 04 84 7a 01 00
+  1.527   <- 10 04 00 01 01 54
+  1.527 tune 96900 kHz: CS status 0 OK
+  1.586 event 04 03 00 ff 62
+  1.586 event 01 0c 00 84 7a 01 00 00 98 00 00 00 00 63
+  1.887 cmd 0x4c0a 0a 4c 00
+  1.895   <- 0f 0f 01 0a 4c 00 84 7a 01 00 00 98 00 00 00 fe 5e
+  1.895   station 96900: freq 96900 kHz service 0 rssi 152 (s8 -104) stereo 0 rds 0 mute 0 sinr 254 (s8 -2)
+  1.895 cmd 0x5401 01 54 04 04 87 01 00
+  1.946   <- 10 04 00 01 01 54
+  1.946 tune 100100 kHz: CS status 0 OK
+  2.004 event 04 03 00 fe 65
+  2.004 event 01 0c 00 04 87 01 00 00 9a 00 00 00 ff 64
+  2.306 cmd 0x4c0a 0a 4c 00
+  2.314   <- 0f 0f 01 0a 4c 00 04 87 01 00 00 9a 00 00 00 00 65
+  2.314   station 100100: freq 100100 kHz service 0 rssi 154 (s8 -102) stereo 0 rds 0 mute 0 sinr 0 (s8 0)
+  2.314 cmd 0x5401 01 54 04 a4 96 01 00
+  2.365   <- 10 04 00 01 01 54
+  2.365 tune 104100 kHz: CS status 0 OK
+  2.424 event 04 03 00 ff 62
+  2.424 event 01 0c 00 a4 96 01 00 00 9d 00 00 00 00 62
+  2.725 cmd 0x4c0a 0a 4c 00
+  2.733   <- 0f 0f 01 0a 4c 00 a4 96 01 00 00 9d 00 00 00 fe 62
+  2.733   station 104100: freq 104100 kHz service 0 rssi 157 (s8 -99) stereo 0 rds 0 mute 0 sinr 254 (s8 -2)
+  2.733 cmd 0x5401 01 54 04 7c a5 01 00
+  2.784   <- 10 04 00 01 01 54
+  2.784 tune 107900 kHz: CS status 0 OK
+  2.843 event 04 03 00 02 66
+  2.843 event 01 0c 00 7c a5 01 00 00 9d 00 00 00 02 66
+  3.144 cmd 0x4c0a 0a 4c 00
+  3.152   <- 0f 0f 01 0a 4c 00 7c a5 01 00 00 9d 00 00 00 04 66
+  3.152   station 107900: freq 107900 kHz service 0 rssi 157 (s8 -99) stereo 0 rds 0 mute 0 sinr 4 (s8 4)
+  3.153 cmd 0x4c0e 0e 4c 03 00 07 00
+  3.153   <- 10 04 00 01 0e 4c
+  3.153 seek up (dwell 7): CS status 0 OK
+  3.950 event 12 01 00
+  3.951 cmd 0x4c0a 0a 4c 00
+  3.958   <- 0f 0f 01 0a 4c 00 a4 64 01 00 00 ae 00 00 00 0b 00
+  3.958   after seek: freq 91300 kHz service 0 rssi 174 (s8 -82) stereo 0 rds 0 mute 0 sinr 11 (s8 11)
+  3.958 cmd 0x4c02 02 4c 00
+  3.970   <- 0f 04 01 02 4c 00
+  3.970 disable receiver: CC status 0 OK
+  3.971 closed
+  4.043 dmesg [   28.128019] gcc-msm8953 1800000.clock-controller: sync_state() pending due to 90001000.framebuffer
+  4.043 dmesg [   28.162290] rfkill: input handler disabled
+  4.043 dmesg [   53.381296]  remoteproc1:smd-edge: set_state(APPS_FM, 1)
+  4.043 dmesg [   53.381321]  remoteproc1:smd-edge: set_state(APPS_FM, 2)
+  4.043 dmesg [   55.386406]  remoteproc1:smd-edge: set_state(APPS_FM, 0)
+  4.043 dmesg [   63.806757]  remoteproc1:smd-edge: set_state(APPS_FM, 1)
+  4.043 dmesg [   63.810318]  remoteproc1:smd-edge: set_state(APPS_FM, 2)
+  4.043 dmesg [   67.772087]  remoteproc1:smd-edge: set_state(APPS_FM, 0)

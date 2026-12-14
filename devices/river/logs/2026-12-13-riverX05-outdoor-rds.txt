@@ -1,0 +1,32 @@
+Silent River X05 outdoor RDS capture, 2026-12-13.
+Release 7.1.3-riverX05-gad7c829c7ae1. Started battery watchdog over USB
+at an estimated 4.020 V and 26.4 C. Verified Wi-Fi SSH with River's known
+host key. Alexander confirmed the phone was outdoors, unplugged, with
+wired earphones attached before capture.
+
+The remaining watchdog window allowed 13 seconds of capture on 97.7 MHz.
+V4L2 reported 52% signal. The final driver snapshot reported -78 dBm
+and stereo. The capture returned 592 blocks, of which 591 had error
+flags. No group passed error and order checks. The driver counted
+182 UAPI-layout groups, 727 flagged blocks, zero bad events, zero
+queue overruns, zero dropped frames and zero injected faults. The
+difference from the read reflects the power-on and shutdown edges.
+The receiver was off with zero users and an empty queue after the test.
+
+Offline consistency check, without removing any error flags from the
+capture: the dominant PI candidate repeated in 147 of 148 ordered groups.
+Two group types alternated. Type 0 repeatedly carried the same word for
+one station-name segment, with the other three segments absent. This
+is evidence of recurring payload, but does not establish a valid station
+name or the firmware's block-status encoding. Keep flags conservative
+until the raw firmware status bytes can be compared.
+
+Alexander reconnected USB after capture. Verified receiver off and
+zero users, stopped the watchdog and returned to river29. Zero failed
+services. Estimated voltage 4.009 V, temperature 25.7 C and USB present.
+
+The Linux output preserves the translated V4L2 flags, not each incoming
+status byte. The downstream UAPI declares the per-block status byte but
+supplies no definition of its bits. X05 already has a scoped dynamic debug
+frame trace. The indoor trace procedure collects that byte before V4L2
+translation without needing a new kernel.

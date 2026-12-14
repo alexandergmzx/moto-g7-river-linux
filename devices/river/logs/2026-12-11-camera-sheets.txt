@@ -1,0 +1,34 @@
+# River: camera kernels under approved sheets (river12, river13, river16)
+# 2026-12-11. Approval sheets devices/river/approvals/river{12,13,16}.md. Booted from RAM
+# hands-free; module folders checked against artifacts/SHA256SUMS before unpacking.
+
+## river12 (7.1.3-river12-g1195dad63f45): camera platform, no sensors: PASS
+Booted; up 31 s, 0 failed units.
+qcom_camss and i2c_qcom_cci loaded; "platform 1b00020.camss: Adding to iommu group 1"; no
+CCI reset timeout, no camss/csid/csiphy/vfe error, no Oops.
+Two Qualcomm-CCI I2C adapters.
+media-ctl -p: driver qcom-camss, model "Qualcomm Camera Subsystem", driver version 7.1.3;
+entities msm_csiphy0-2, msm_csid0-2, msm_ispif0-3, msm_vfe0/1_rdi0-2 with msm_vfe0/1_video0-2.
+/sys/class/video4linux also lists qcom-venus-encoder and qcom-venus-decoder.
+Display connected, touch IRQ present, Wi-Fi up.
+
+## river13 (7.1.3-river13-g513bf05ad1e3): front camera S5K4H7: PASS
+Booted; up 31 s, 0 failed units; s5k4h7yx not loaded at boot (blacklisted).
+modprobe s5k4h7yx: rc 0, no kernel message; driver bound to 1-0010 (CCI bus, address 0x10),
+which requires the driver's chip-ID check to pass. media-ctl: entity "s5k4h7yx 1-0010"
+(V4L2 subdev, subtype Sensor) linked [ENABLED,IMMUTABLE] to msm_csiphy2 pad 0; 17 v4l-subdev nodes.
+Regulators l22, l23 and vreg_cam_front_wide_vana_2p8: disabled, 0 users, both before and after
+modprobe -r (the driver powers the sensor down after probe). modprobe -r rc 0.
+dmesg: only "gcc-msm8953 ...: sync_state() pending due to 1-0010" (fw_devlink bookkeeping).
+No frame captured (not in this sheet).
+
+## river16 (7.1.3-river16-g78affa7cfdfc): depth camera S5K5E9: PASS (by its sheet)
+Booted; up 31 s, 0 failed units; both sensor drivers blacklisted at boot.
+modprobe s5k5e9: rc 0; [31.957820] s5k5e9 2-002d: Detected s5k5e9 sensor (CCI bus 2, address 0x2d).
+media-ctl: entity "s5k5e9 2-002d" (subtype Sensor) with **0 links**: CAMSS creates the sensor
+links only when every remote endpoint in the device tree has bound, and the front camera's
+driver was not loaded at the same time (same effect as the river17 review's blocker 1).
+modprobe -r s5k5e9 rc 0; then modprobe s5k4h7yx: bound at 1-0010 again (shared GPIO 50 VANA
+rail fine); modprobe -r rc 0; vreg_cam_front_wide_vana_2p8 disabled, 0 users at the end.
+=> Both sensors answer on their buses. For frames: either load both drivers at once (the
+   notifier then completes and both links appear) or describe one camera per test kernel.

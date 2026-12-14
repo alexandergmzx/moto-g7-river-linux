@@ -1,0 +1,234 @@
+# river32 first run of the kernel FM radio driver (radio-wcnss-fm), 2026-12-12,
+# at the desk on USB (sheet approvals/river32.md, section 7). Earphones plugged in as antenna.
+#
+# RDS capture (river-fm.py rds 107300 30): all commands status 0 (groups on, firmware PS/RT on,
+# both off again before disable). Indoors La Z RSSI -86, SINR 6: one RDS-lock event at the end,
+# no RDS group data, PS/RT replies empty. To be repeated outdoors.
+# Driver: loaded by hand; /dev/radio0 "Qualcomm WCNSS FM receiver", tuner 87.5-107.9 MHz, stereo,
+# hwseek-wrap; tune 107.3 ok; seek up -> 88.1; seek down -> 107.3; v4l2-compliance: 48 tests,
+# 48 succeeded, 0 failed, 0 warnings; La Z recorded through the driver (fd held open, river31
+# routing): 30 s, -17.2 dBFS RMS, envelope 2.6 dB vs 1.0 noise (program); unrouted and the card
+# given back; rmmod clean; no driver errors in dmesg. Back on river29.
+# Alexander (listening): 91.3 his favourite, La Z the strongest, 97.7 also strong; the La Z
+# recording through the driver "sounds clear".
+#
+# ---- driver test output ----
+== load
+crw-------    1 root     root       81,  27 Dec 12 t+0m00s /dev/radio0
+[  274.093828] radio-wcnss-fm remoteproc1:smd-edge.APPS_FM.-1.-1: registered radio0
+== info
+Driver Info:
+	Driver name      : radio-wcnss-fm
+	Card type        : Qualcomm WCNSS FM receiver
+	Bus info         : platform:radio-wcnss-fm
+	Driver version   : 7.1.3
+	Capabilities     : 0x80250400
+		Tuner
+		HW Frequency Seek
+		Radio
+		Extended Pix Format
+		Device Capabilities
+	Device Caps      : 0x00250400
+Tuner 0:
+	Name                 : FM
+	Type                 : radio
+	Capabilities         : 62.5 Hz hwseek-wrap stereo freq-bands 
+	Frequency range      : 87.500 MHz - 107.900 MHz
+	Signal strength/AFC  : 34%/0
+	Current audio mode   : stereo
+	Available subchannels: mono 
+== tune 107.3
+Frequency for tuner 0 set to 1716800 (107.300000 MHz)
+Frequency for tuner 0: 1716800 (107.300000 MHz)
+== seek up
+Frequency for tuner 0: 1409600 (88.100000 MHz)
+== seek down
+Frequency for tuner 0: 1716800 (107.300000 MHz)
+== compliance
+rc=0
+Total for radio-wcnss-fm device /dev/radio0: 48, Succeeded: 48, Failed: 0, Warnings: 0
+== recording La Z
+Frequency for tuner 0 set to 1716800 (107.300000 MHz)
+	Frequency range      : 87.500 MHz - 107.900 MHz
+	Signal strength/AFC  : 41%/0
+arecord rc=0
+unrouted: INTERNAL_FM_TX=off SLIMBUS_0_TX=on
+== unload
+rmmod rc=0
+== dmesg
+[  274.093828] radio-wcnss-fm remoteproc1:smd-edge.APPS_FM.-1.-1: registered radio0
+[  287.538545] radio-wcnss-fm remoteproc1:smd-edge: =================  START STATUS  =================
+[  287.538588] radio-wcnss-fm remoteproc1:smd-edge: Mute: false
+[  287.538617] radio-wcnss-fm remoteproc1:smd-edge: ==================  END STATUS  ==================
+
+[exited with code 0]
+# ---- v4l2-compliance ----
+v4l2-compliance 1.32.0, 64 bits, 64-bit time_t
+
+Compliance test for radio-wcnss-fm device /dev/radio0:
+
+Driver Info:
+	Driver name      : radio-wcnss-fm
+	Card type        : Qualcomm WCNSS FM receiver
+	Bus info         : platform:radio-wcnss-fm
+	Driver version   : 7.1.3
+	Capabilities     : 0x80250400
+		Tuner
+		HW Frequency Seek
+		Radio
+		Extended Pix Format
+		Device Capabilities
+	Device Caps      : 0x00250400
+		Tuner
+		HW Frequency Seek
+		Radio
+		Extended Pix Format
+
+Required ioctls:
+	test VIDIOC_QUERYCAP: OK
+	test invalid ioctls: OK
+
+Allow for multiple opens:
+	test second /dev/radio0 open: OK
+	test VIDIOC_QUERYCAP: OK
+	test VIDIOC_G/S_PRIORITY: OK
+	test for unlimited opens: OK
+
+Debug ioctls:
+	test VIDIOC_DBG_G/S_REGISTER: OK (Not Supported)
+	test VIDIOC_LOG_STATUS: OK
+
+Input ioctls:
+	test VIDIOC_G/S_TUNER/ENUM_FREQ_BANDS: OK
+	test VIDIOC_G/S_FREQUENCY: OK
+	test VIDIOC_S_HW_FREQ_SEEK: OK
+	test VIDIOC_ENUMAUDIO: OK (Not Supported)
+	test VIDIOC_G/S/ENUMINPUT: OK (Not Supported)
+	test VIDIOC_G/S_AUDIO: OK (Not Supported)
+	Inputs: 0 Audio Inputs: 0 Tuners: 1
+
+Output ioctls:
+	test VIDIOC_G/S_MODULATOR: OK (Not Supported)
+	test VIDIOC_G/S_FREQUENCY: OK
+	test VIDIOC_ENUMAUDOUT: OK (Not Supported)
+	test VIDIOC_G/S/ENUMOUTPUT: OK (Not Supported)
+	test VIDIOC_G/S_AUDOUT: OK (Not Supported)
+	Outputs: 0 Audio Outputs: 0 Modulators: 0
+
+Input/Output configuration ioctls:
+	test VIDIOC_ENUM/G/S/QUERY_STD: OK (Not Supported)
+	test VIDIOC_ENUM/G/S/QUERY_DV_TIMINGS: OK (Not Supported)
+	test VIDIOC_DV_TIMINGS_CAP: OK (Not Supported)
+	test VIDIOC_G/S_EDID: OK (Not Supported)
+
+Control ioctls:
+	test VIDIOC_QUERY_EXT_CTRL/QUERYMENU: OK
+	test VIDIOC_QUERYCTRL: OK
+	test VIDIOC_G/S_CTRL: OK
+	test VIDIOC_G/S/TRY_EXT_CTRLS: OK
+	test VIDIOC_(UN)SUBSCRIBE_EVENT/DQEVENT: OK
+	test VIDIOC_G/S_JPEGCOMP: OK (Not Supported)
+	Standard Controls: 2 Private Controls: 0
+
+Format ioctls:
+	test VIDIOC_ENUM_FMT/FRAMESIZES/FRAMEINTERVALS: OK (Not Supported)
+	test VIDIOC_G/S_PARM: OK (Not Supported)
+	test VIDIOC_G_FBUF: OK (Not Supported)
+	test VIDIOC_G_FMT: OK (Not Supported)
+	test VIDIOC_TRY_FMT: OK (Not Supported)
+	test VIDIOC_S_FMT: OK (Not Supported)
+	test VIDIOC_G_SLICED_VBI_CAP: OK (Not Supported)
+	test Cropping: OK (Not Supported)
+	test Composing: OK (Not Supported)
+	test Scaling: OK (Not Supported)
+
+Codec ioctls:
+	test VIDIOC_(TRY_)ENCODER_CMD: OK (Not Supported)
+	test VIDIOC_G_ENC_INDEX: OK (Not Supported)
+	test VIDIOC_(TRY_)DECODER_CMD: OK (Not Supported)
+
+Buffer ioctls:
+	test VIDIOC_REQBUFS/CREATE_BUFS/QUERYBUF: OK (Not Supported)
+	test CREATE_BUFS maximum buffers: OK
+	test VIDIOC_REMOVE_BUFS: OK
+	test VIDIOC_EXPBUF: OK (Not Supported)
+	test Requests: OK (Not Supported)
+	test blocking wait: OK (Not Supported)
+
+Total for radio-wcnss-fm device /dev/radio0: 48, Succeeded: 48, Failed: 0, Warnings: 0
+# ---- RDS capture ----
+  0.004 ctrl /dev/rpmsg_ctrl2, endpoint device /dev/rpmsg0; opening (the channel open happens here)
+  0.008 open OK
+  0.008 cmd 0x4c01 01 4c 00
+  0.040   <- 0f 10 01 01 4c 00 00 00 00 00 cc 55 01 00 e0 a5 01 00
+  0.040 enable receiver (sent once, no retry): CC status 0 OK
+  1.041 cmd 0x4c05 05 4c 02 00 01
+  1.042   <- 0f 04 01 05 4c 00
+  1.042 mute: hard 0, soft 1: CC status 0 OK
+  1.042 cmd 0x4c06 06 4c 04 00 01 01 01
+  1.043   <- 0f 04 01 06 4c 00
+  1.043 stereo auto: CC status 0 OK
+  1.043 cmd 0x4c16 16 4c 01 07
+  1.043   <- 0f 04 01 16 4c 00
+  1.043 event mask 0x07: CC status 0 OK
+  1.044 cmd 0x4c03 03 4c 00
+  1.044   <- 0f 10 01 03 4c 00 00 00 00 00 cc 55 01 00 e0 a5 01 00
+  1.044 get recv conf: CC status 0 OK
+  1.044   recv conf 00 00 00 00 cc 55 01 00 e0 a5 01 00
+  1.044 cmd 0x4c04 04 4c 0c 00 00 00 00 cc 55 01 00 e0 a5 01 00
+  1.045   <- 0f 04 01 04 4c 00
+  1.045 recv conf: 75 us, 200 kHz, RBDS, 87.5-108 MHz: CC status 0 OK
+  1.045 cmd 0x5401 01 54 04 24 a3 01 00
+  1.096   <- 10 04 00 01 01 54
+  1.096 tune 107300 kHz: CS status 0 OK
+  1.155 event 04 03 00 05 6b
+  1.156 event 01 0c 00 24 a3 01 00 00 a9 00 00 00 06 6f
+  1.156 cmd 0x4c0a 0a 4c 00
+  1.163   <- 0f 0f 01 0a 4c 00 24 a3 01 00 00 aa 00 00 00 06 6f
+  1.163 station read: CC status 0 OK
+  1.164   tuned 107300: freq 107300 kHz service 0 rssi 170 (s8 -86) stereo 0 rds 0 mute 0 sinr 6 (s8 6)
+  1.164 cmd 0x4c12 12 4c 09 ff ff ff ff 01 00 00 00 00
+  1.165   <- 0f 04 01 12 4c 00
+  1.165 RDS groups: mask 0xffffffff, buf_size 1, change_filter 0: CC status 0 OK
+  1.165 cmd 0x4c13 13 4c 04 03 00 00 00
+  1.165   <- 0f 04 01 13 4c 00
+  1.166 RDS processing 0x03 (RT|PS, no AF jump): CC status 0 OK
+  1.166 rds capture start 2026-12-12 t-0m13s (wall clock, UTC), 30 s on 107300 kHz; every frame is logged as "event" or "<-" with its raw hex
+ 11.176 rds query at 2026-12-12 t-0m03s
+ 11.177 cmd 0x4c0b 0b 4c 00
+ 11.178   <- 0f 0c 01 0b 4c 00 00 00 00 00 00 00 00 00
+ 11.178   get program service: CC status 0, params 00 00 00 00 00 00 00 00
+ 11.178 cmd 0x4c0c 0c 4c 00
+ 11.179   <- 0f 09 01 0c 4c 00 00 00 00 00 00
+ 11.179   get radio text: CC status 0, params 00 00 00 00 00
+ 21.176 rds query at 2026-12-12 t+0m07s
+ 21.177 cmd 0x4c0b 0b 4c 00
+ 21.178   <- 0f 0c 01 0b 4c 00 00 00 00 00 00 00 00 00
+ 21.178   get program service: CC status 0, params 00 00 00 00 00 00 00 00
+ 21.178 cmd 0x4c0c 0c 4c 00
+ 21.179   <- 0f 09 01 0c 4c 00 00 00 00 00 00
+ 21.179   get radio text: CC status 0, params 00 00 00 00 00
+ 31.121 event 02 01 01
+ 31.166 cmd 0x4c0a 0a 4c 00
+ 31.175   <- 0f 0f 01 0a 4c 00 24 a3 01 00 00 a9 00 01 00 05 70
+ 31.175 station read: CC status 0 OK
+ 31.175   after capture: freq 107300 kHz service 0 rssi 169 (s8 -87) stereo 0 rds 1 mute 0 sinr 5 (s8 5)
+ 31.175 rds capture end 2026-12-12 t+0m17s; events by type: 0x02x1
+ 31.175 cmd 0x4c13 13 4c 04 00 00 00 00
+ 31.177   <- 0f 04 01 13 4c 00
+ 31.177 RDS processing off (0x00): CC status 0 OK
+ 31.177 cmd 0x4c12 12 4c 09 00 00 00 00 01 00 00 00 00
+ 31.179   <- 0f 04 01 12 4c 00
+ 31.179 RDS groups off (mask 0): CC status 0 OK
+ 31.179 cmd 0x4c02 02 4c 00
+ 31.190   <- 0f 04 01 02 4c 00
+ 31.190 disable receiver: CC status 0 OK
+ 31.191 closed
+ 31.265 dmesg [   33.482633] wlan0: authenticated
+ 31.266 dmesg [   33.496353] wlan0: associate with REDACTED-MAC (try 1/3)
+ 31.266 dmesg [   33.497548] wlan0: RX ReassocResp from REDACTED-MAC (capab=0x1531 status=0 aid=85)
+ 31.266 dmesg [   33.541643] wlan0: associated
+ 31.266 dmesg [   33.606245] wlan0: Limiting TX power to 30 (30 - 0) dBm as advertised by REDACTED-MAC
+ 31.266 dmesg [  215.691143]  remoteproc1:smd-edge: set_state(APPS_FM, 1)
+ 31.266 dmesg [  215.691170]  remoteproc1:smd-edge: set_state(APPS_FM, 2)
+ 31.266 dmesg [  246.875798]  remoteproc1:smd-edge: set_state(APPS_FM, 0)
