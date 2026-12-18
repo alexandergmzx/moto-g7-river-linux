@@ -43,7 +43,8 @@ possible to iterate while preserving a working boot entry.
 The local sound stack brought up three microphones, headphones, the loudspeaker
 and earpiece. Headphones remain the default profile. The vibration driver,
 torch and timed flash also passed hardware checks. River29 reads five board
-temperatures, and the sensor proxy exposes motion, ambient light and proximity.
+temperatures, and the sensor proxy exposes motion and ambient light. The proximity
+channel does not respond yet.
 [Microphone results](../devices/river/logs/2026-12-12-river25-mics.txt) · [River29 checks](../devices/river/approvals/river29-quickwins.md)
 
 ## Camera streams

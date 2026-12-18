@@ -1,5 +1,127 @@
 # Moto G7 (river): feature roadmap to "most of a working phone"
 
+## Scope decisions, 2026-12-17
+
+- **Plasma Mobile evaluation dropped.** Phosh stays the shell. Reached: a
+  simulated package transaction, a staged package root and a nested smoke
+  test under Phosh with software rendering. No native Plasma session ran.
+- **Mobian paused.** Reached: a Debian trixie arm64 root on the TF card
+  boots natively under the touch-gauge test kernel and returns to river29
+  by itself; a firmware subset is staged. No login is configured and there
+  is no Mobian interface.
+- **Fingerprint reader** added as the last milestone, desk research only.
+
+## Priority update, 2026-12-14
+
+Daily use comes first. Resume PMI632 development, measure power use and
+finish phone functions. Explore Plasma Mobile on Nura before deciding
+whether to port Mobian. Keep the [contribution plan](../devices/river/next-session.md)
+for later. The December 10 track order below is historical.
+
+### Milestone tracker (2026-12-17)
+
+| Priority | Milestone | Current evidence and exit criteria |
+| --- | --- | --- |
+| 0 | Autonomous workflow | Standing authorization is in effect |
+| 1 | Native charging | Supervised pulses and both software stops passed. Verify hardware cutoff, temperature protection, termination and recharge |
+| 2 | Battery management | Voltage and current available. Verify capacity tracking and low-battery behavior |
+| 3 | Power management | Verify suspend, wake and standby consumption |
+| 4 | Plasma Mobile | **Dropped 2026-12-17; Phosh stays.** Reached: simulated package transaction, staged package root, nested smoke test under Phosh with software rendering; no native session |
+| 5 | Hardware completion | Verify GPS, cameras, rotation, Bluetooth, media audio and sensors |
+| 6 | Mobian exploration | **Paused 2026-12-17.** Reached: Debian trixie arm64 root on the TF card boots natively under the touch-gauge test kernel and returns to river29; firmware subset staged. No login, no Mobian interface |
+| 7 | Daily-driver candidate | Verify installation, recovery and stability |
+| 8 | Upstream contributions | Collect validation and evidence for each submission |
+| 9 | Voice calls | Defer two-way audio and live network testing until SIM credit is available |
+| 10 | Fingerprint reader | Investigate the TrustZone route (desk research only, no hardware access). The reader is an Egistec ET516 on TrustZone-owned SPI (GPIO 96-99); matching runs in a closed TrustZone app |
+
+Continue independent work across milestones while a hardware test is waiting.
+See the [current experiment record](../devices/river/next-session.md).
+
+### 1. Charging and battery reporting
+
+[Baseline](../devices/river/logs/2026-12-10-charging-and-sleep.txt) and
+[prototype review](guides/charger-first-test.md). USB can power the phone
+while battery current stays near zero. The percentage can freeze. Keep
+Motorola fastboot as the existing charging route during development.
+
+- [x] Check integration offline. A trial Git merge of river-test29
+  (8437cb0261ec) and river-charger3 (97ba6d713a47) found one conflict,
+  in sdm632-motorola-river.dts. In temporary sources, keeping the river29
+  clock and GPIO definitions and adding a separate disabled charger node
+  compiled with dtc. The decoded tree showed the disabled node linked to
+  the JG30 battery. No merged kernel was built or installed.
+- [ ] Reproduce this on a separate development branch. Review the shared
+  power_supply_core changes, preserve gauge tables and compare the compiled
+  board tree with river29. Build matching modules, keep the charger out of
+  automatic loading and check for regressions with the driver inactive.
+  Do not reuse river2 binaries, test approval or the draft #239 charger.
+- [ ] Exercise the actual driver logic with mocked register access. Check
+  zero writes when unarmed, limit encoding, failed reads and writes,
+  stale measurements, lost confirmations, cable removal, suspend, teardown
+  and restoration failures. Verify a fault cannot silently restart charging.
+- [ ] Review independent thermal and timeout protection, including what
+  happens if Linux hangs. Resolve the PMI632 termination workaround and
+  recharge behavior before full-cycle testing. Document remaining risks
+  and replace the river2 test sheet with a build-specific proposal.
+- [x] After separate approval, establish a read-only baseline, then run a
+  supervised, bounded trial. Compare battery current direction, voltage
+  trend and temperature. Verify stop and restoration. A status icon alone
+  cannot establish charging. Done 2026-12-15 with three pulses of up to
+  about 20 seconds
+  ([record](../devices/river/approvals/river29-charging-pulses.md)).
+- [ ] From the same trial plan, still open: measure USB input (only its
+  limit was read back) and verify recovery after an unexpected reset.
+- [ ] Before daily use, verify termination, replug, reboot, sleep and wake,
+  and low-battery behavior across repeated cycles. Compare Linux
+  [power supply properties](https://docs.kernel.org/next/power/power_supply_class.html)
+  with UPower and the shell. Check capacity changes and persists across a
+  reboot. Keep voltage-based monitoring while capacity is unreliable.
+
+### 2. Daily phone acceptance
+
+Use river29 with Phosh as the control. Record kernel, shell, screen
+brightness, radios, time asleep, battery current and failed services for
+each comparison. Start with short attended runs.
+
+1. Measure unplugged suspend with the amplifier loaded and check post-wake
+   audio. Check codec interrupts separately from RTC wake.
+2. Finish earpiece routing, jack detection and media microphone selection.
+   Defer live call audio, proximity during calls and call wake to the last milestone.
+3. Check outdoor GPS, rotation, camera capture and autofocus, Bluetooth
+   audio, vibration feedback and recovery after a cold boot.
+4. Track FM metadata overruns, RDS flags and Wi-Fi restart separately.
+
+### 3. Compare shells, then distributions (closed 2026-12-17)
+
+Plasma was dropped and Mobian paused on 2026-12-17 (see the scope
+decisions above). The plan below is kept as history. To resume Mobian:
+bring up WLAN and the modem on the native boot (both were offline), add
+console access and a login, then a Mobian interface.
+
+
+[KDE lists Nura and Mobian](https://plasma-mobile.org/get/). First check
+the Nura v26.12 aarch64 package index and simulate the Plasma transaction
+in a disposable root filesystem. Check session manager, audio service,
+modem, keyboard and kernel dependencies. Keep the installed Phosh login
+and river29 recovery path. Verify the initramfs can select a separate
+root before considering a microSD trial. RAM boot alone does not isolate
+writes to the installed root filesystem.
+
+Compare Phosh and Plasma on the same kernel with charging experiments
+disabled. Record idle memory, interface responsiveness, graphics acceleration,
+unlock, keyboard, scaling, calls, SMS, audio routes, camera, rotation,
+notifications and suspend drain. Switch only after testing recovery and
+checking for regressions against Phosh.
+
+The [Mobian Qualcomm weekly images](https://images.mobian.org/qcom/weekly/)
+did not list River or MSM8953 on December 14. Treat this as a
+[port](https://blog.mobian.org/posts/2023/03/07/porting-to-new-devices/).
+Start with a separate Debian arm64 root filesystem, River kernel, DTB,
+matching modules and a compatible initramfs. Inventory firmware loading,
+modem services, UCM profiles, graphics and touch. Prove boot, storage,
+console access and return to Nura before adding a shell. Compare the same
+shell on both distributions. No other Qualcomm board image is a River target.
+
 ## Radio progress
 
 [FM tools and routing](guides/fm-radio.md) now use Linux V4L2. The receiver passed 48/48 compliance checks on River. X06 verified packed RDS on two stations and recovery after restarting WCNSS with Wi-Fi down. Raw RDS integrity flags and recovery with active Wi-Fi remain open. [RDS results](../devices/river/logs/2026-12-13-riverX06-rds.txt) · [Restart results](../devices/river/logs/2026-12-13-riverX06-wcnss.txt)
@@ -19,7 +141,7 @@ Alexander's decisions for this roadmap (2026-12-10):
 | Priority | Audio (headphones, speaker, microphones; **not calls**), then cameras (front and both rear), then GPS, then rotation, then vibration, then the rest |
 | Charging | Stays in Motorola's fastboot for now; the local charger driver stays parked |
 | Upstream | Working phone first, upstream later. Everything is local test code; he picks later what to send and writes what must be his |
-| His time | Mostly unattended. **A standing yes per approved test kernel** replaces the yes per command, inside a written list |
+| His time | Mostly unattended. Follow the standing River authorization |
 | Camera code | Fetch only the camera commits of draft PR #239 and the list series, as local test code with authors kept; never that PR's charger code |
 | GPS | Outdoor session this weekend (12-13 December), SIM back in the phone |
 
@@ -52,23 +174,12 @@ active, 48 h idle awake, 80 h asleep).
 7. Every milestone names its failure sign and its way back (a normal reboot returns to the
    daily kernel river29; river26 and Nura's own kernel remain as the other boot entries).
 
-## Step 0: the standing yes (approved by Alexander 2026-12-11, in force)
+## Step 0 — Standing River authorization
 
-Today's rule ("a yes covers that one command only") makes unattended phone work impossible.
-Change, in his local rules file (git-ignored) and mirrored in the worklist's safety notes:
-
-- Per test kernel an **approval sheet** `devices/river/approvals/river<N>.md` is written:
-  boot image SHA-256, what is new in it, the exact list of allowed actions, the stop
-  conditions, the battery floor.
-- Alexander approves the sheet once in chat; the approval (date, his words) is recorded in it.
-- Inside the sheet these steps are allowed without asking again: copy that kernel's module folder
-  (new folder only); boot it the hands-free way; load the modules the sheet names; run the
-  captures and reads the sheet names (to `/tmp`, RAM); reboot to Nura's kernel; put the phone
-  into Motorola's fastboot to charge and bring it back.
-- Always outside any sheet (a fresh yes each time): anything touching charging registers or a
-  charger driver, partitions, `/boot`, installed system files, the speaker above its written
-  limits, the first load of anything the review marked "needs a person watching", and any
-  step after an unexpected reset or a failed pass criterion (stop and report).
+Follow the [River development policy](../devices/river/approvals/README.md).
+Run routine development, reversible hardware checks and recovery independently.
+Use one authorization per supervised charging experiment and record the runs.
+Request physical help only for steps that need it.
 
 ## Track A: Audio (first priority; plan merged from three drafts after two reviews)
 
@@ -87,7 +198,7 @@ held awake right after its driver loads; `DCVDD`/`SPKVDD` on a placeholder regul
 | A5 | Survive normal use | boot-order fix (`softdep` or pd-mapper entry), codec reset/re-enumeration handling, NGD power-reference leak | Normal boot, 20 play/stop cycles, suspend/resume, 10 min playback | no |
 | A6 | Microphones | routes for IN1L, IN2L, IN2R, headset IN1BR | `arecord` per mic; desktop script checks levels | 5 min: tap or speak near each mic |
 | A7 | Loudspeaker (CS35L41) | `SND_SOC_CS35L41_I2C`, node at `i2c_2` 0x40 (reset 94, IRQ 63), codec-to-amp link, amp DSP bypassed, written gain ceiling, 400 Hz high-pass | 7a probe only (unattended); 7b 2 s bursts at the limits | 15 min at the desk; **decision: capped speaker without protection firmware** |
-| A8 | UCM2 + PulseAudio | UCM profile under `devices/river/fixes/` with the ceilings | Phosh volume and output switching; 10 min without dropouts (in substance 2026-12-12: profile `fixes/ucm-drafts/mics-spk` installed with Headphones default, Speaker and Bottom/Top/Back mics; PulseAudio volume steps and Speaker/Headphones switching checked by the phone. Still open: earpiece in the profile, the Phosh check by hand, 10 min without dropouts) | 10 min |
+| A8 | UCM2 + PulseAudio | UCM profile under `devices/river/fixes/` with the ceilings | Phosh volume and output switching; 10 min without dropouts (in substance 2026-12-12: profile `fixes/ucm-drafts/mics-spk` installed with Headphones default, Speaker and Bottom/Top/Back mics; PulseAudio volume steps and Speaker/Headphones switching checked by the phone. The earpiece is in the profile since 2026-12-12; still open: its listening check, the Phosh check by hand, 10 min without dropouts) | 10 min |
 | A7c | Louder loudspeaker (optional, later) | raise the kernel's analog cap from 8 (8.5 dB) toward stock's 18 dB, without protection firmware | stepped short bursts with Alexander listening, then real music; stop before any rattle or warmth; settle below that | session at the desk; risk: speaker heat and excursion with no protection model |
 | A9 | Jack detection (later) | port Cirrus's `madera-jack` (about 2,500 lines) | 20 plug/unplug cycles | 10 min |
 
@@ -146,6 +257,8 @@ modem) only as a fallback.
   and re-examine on the desk, never permute pins on the phone.
 - D4: interrupt GPIO 42 and the mount matrix. D5: `iio-sensor-proxy`; Phosh rotates
   (Alexander: 10 min turning the phone).
+  **D5, 2026-12-18:** the accelerometer and iio-sensor-proxy followed the quarter turns, but
+  Phosh never rotated the screen; cause open ([log](../devices/river/logs/2026-12-18-unplugged-and-handson.txt)).
 - After D1 and D3, re-run the SLIMbus check: sensors and audio both involve the ADSP.
 
 ## Track E: Vibration
@@ -163,13 +276,25 @@ modem) only as a fallback.
 Unattended: venus firmware name and a decode test; board thermistors; backlight control; the
 panel's `SET_DISPLAY_OFF -110`. Five minutes of hands each: notification LED (is there one?),
 OTG, Bluetooth pairing, the two-press wake. Larger: wake on call/SMS, Bluetooth audio,
-voice calls, light/proximity sensor (new driver), deep sleep (weeks, may fail). Parked: charger.
+voice calls, light/proximity sensor (new driver), deep sleep (weeks, may fail).
 
 Done 2026-12-12: board thermistors (msm, chg, pa, xo, quiet zones; river-therm, in river29);
-light/proximity TMD3702 via a local polled driver (river28, in river29; proximity not yet in
-iio-sensor-proxy, lux conversion open). Closed: notification LED (none on this phone). Still
-open: venus, backlight control, `SET_DISPLAY_OFF -110`, OTG, Bluetooth pairing, the two-press
-wake, wake on call/SMS, Bluetooth audio, voice calls, deep sleep; charger parked.
+light/proximity TMD3702 via a local polled driver (river28, in river29; proximity in
+iio-sensor-proxy since 2026-12-12 with a provisional near level, lux conversion open). Closed: notification LED (none on this phone). Open at
+that point: venus, backlight control, `SET_DISPLAY_OFF -110`, OTG, Bluetooth pairing, the two-press
+wake, wake on call/SMS, Bluetooth audio, voice calls, deep sleep.
+
+Done 2026-12-18 on river29 ([log](../devices/river/logs/2026-12-18-unplugged-and-handson.txt)): Bluetooth pairing and audio to headphones; USB OTG
+through a bus-powered hub (flash drive, both plug sides;
+[record](../devices/river/approvals/river29-otg-host.md)); the two-press wake was not
+reproduced (3 of 3 rounds). Proximity did not respond to a cover or a hand. Still open after
+that: venus, backlight control, `SET_DISPLAY_OFF -110`, OTG Ethernet, keyboard and power
+delivery through the hub, proximity, wake on call/SMS, voice calls, deep sleep.
+
+Done in Sitting 6 the same day ([record](../devices/river/approvals/river29-desk2.md)): a USB
+keyboard and mouse through the hub, a Bluetooth keyboard paired and kept (typing and touchpad),
+the volume keys in Phosh, microSD hot remove and insert. OTG Ethernet got a link and a DHCP
+address but no download through it (open).
 
 ## Track G: one daily kernel
 
@@ -205,18 +330,19 @@ The 2026-12-10 block plan is superseded: the work ran as river9 to river29, an A
 ground-truth trip on 2026-12-11/12, and the daily kernels river26 and then river29. Remaining
 work:
 
-- Rotation in Phosh (D5).
+- Rotation in Phosh (D5): the sensor follows, Phosh does not rotate (2026-12-18).
 - Camera app, autofocus and 12 MP capture remain open. Timed flash strobe passed on river29. [Strobe results](../devices/river/logs/2026-12-12-river29-strobe.txt)
-- Earpiece in the audio profile; jack detection (A9); suspend with the amp loaded (A5).
-- Feedbackd (E4); proximity in iio-sensor-proxy; compass calibration.
+- Jack detection (A9); suspend with the amp loaded (A5). The earpiece was clear at the ear on 2026-12-18.
+- Feedbackd (E4); compass calibration (heading test away from the lab's iron). Proximity is in iio-sensor-proxy since 2026-12-12 (near level 150, provisional), but the chip did not respond to a cover or a hand on 2026-12-18.
+- OTG: Ethernet through the hub (link and address, no download yet; keyboard and mouse work since 2026-12-18), then power delivery into the hub.
 - GPS outdoors (C2, needs the SIM back).
-- Charger (parked).
+- Charger development resumed on December 14.
 
 ## Decisions still open (asked when they come up)
 
 Settled: 1 (line-in cable in use since 2026-12-11), 2 (capped speaker without protection
 firmware in the installed profile since 2026-12-12), 4 (G3: extlinux boot entry, chosen
-2026-12-11). Still open: 3 (email to Cirrus), 5 (when to revisit the charger).
+2026-12-11). Still open: 3 (email to Cirrus). Decision 5 resolved on December 14.
 
 3. Email Cirrus (his own words) about Madera SLIMbus and jack code before anything is posted?
 5. When to revisit the charger (speaker, camera and GPS tests are battery-limited without it).
@@ -323,3 +449,11 @@ firmware in the installed profile since 2026-12-12), 4 (G3: extlinux boot entry,
 - 2026-12-12: **river29 (river26 + earpiece cap, AW8691, MMC5603, TMD3702, thermistors) is the
   daily kernel** from `/boot`, with river26 and Nura kept
   ([log](../devices/river/logs/2026-12-12-river29.txt)).
+- 2026-12-18: hands-on checks on river29 ([log](../devices/river/logs/2026-12-18-unplugged-and-handson.txt)): Bluetooth audio works; the earpiece is
+  clear at the ear; all three mics record speech; USB OTG works through a bus-powered hub on
+  both plug sides ([record](../devices/river/approvals/river29-otg-host.md)); the two-press
+  wake was not reproduced (3 of 3 rounds). Proximity did not respond; Phosh did not rotate the
+  screen; the compass test was inconclusive near the lab's iron and magnets.
+- 2026-12-18: Sitting 6 ([record](../devices/river/approvals/river29-desk2.md)): USB keyboard
+  and mouse through the hub, volume keys in Phosh, microSD hot remove and insert, and a
+  Bluetooth keyboard paired and kept all work; Ethernet through the hub gets a link and an address but no download yet.

@@ -1,5 +1,59 @@
 # Changelog
 
+## Unreleased
+
+- **Sitting 6 at the desk** (2026-12-18, river29): a USB keyboard and
+  mouse work through the hub, the volume keys work in Phosh, the microSD
+  card can be removed and reinserted while running, and a Bluetooth
+  keyboard (with its touchpad) is paired and kept. Ethernet through the
+  hub works (4 MB in 0.42 s); a "Hub Ethernet" profile is kept.
+  [Record](devices/river/approvals/river29-desk2.md)
+- **USB OTG** works through a bus-powered USB-C hub (2026-12-18): host
+  mode, 5 V out and a flash drive read on both plug sides, no
+  over-current. Power delivery through the hub is untested. [OTG record](devices/river/approvals/river29-otg-host.md)
+- **Hands-on checks on river29** (2026-12-18): Bluetooth audio to paired
+  headphones works; the earpiece is clear at the ear; all three
+  microphones record speech. The two-press Power wake was not reproduced
+  (3 of 3 rounds). [Log](devices/river/logs/2026-12-18-unplugged-and-handson.txt)
+- **Proximity does not respond** to a cover or a hand (2026-12-18), so its
+  near level cannot be set yet. The accelerometer follows turns, but
+  Phosh did not rotate the screen. The compass test was inconclusive near
+  the lab's iron and magnets.
+- **Gauge resume fix** (touch-gauge test image, RAM boot only): in a second
+  unplugged run nine timed sleeps woke on time, the kernel booked about
+  51 mA asleep (about 84 mA in the first run, difference unexplained), and
+  the counter stayed within 2-6 % of a 1 s current log. Touch works after
+  a suspend on the same image.
+- **Watchdog short-bark** on a charger-disabled test image from RAM: the
+  bark came 16.4 s after arming with USB present and every register was
+  restored. [Record](devices/river/approvals/river29-watchdog-short.md)
+- **Standing authorization** for routine River development (2026-12-15).
+  [Approvals](devices/river/approvals/README.md)
+- **Charger watchdog**: observer runs v1 to v3 saw no bark; the v4 retry
+  counted one bark interrupt 129.372 s after a cable reconnect, with charge
+  enable clear. Hardware bite and cutoff are not verified.
+- **Supervised charging pulses**: two short pulses ran from a RAM-booted
+  test build with Alexander at the phone. The manual stop and the timeout
+  stop both cleared charge enable, and the saved registers were restored.
+  A trace calibration followed. The daily kernel river29 never charges.
+- **Touch recovery**: the `river-touch-recover` service rebinds the
+  touchscreen when it stays unbound after a restart.
+  [Installed fixes](devices/river/fixes/README.md)
+- **Touch-gauge test kernel** (RAM boots only): touch as a panel follower
+  and gauge current tracking; the gauge counter moves. RTC suspend checks
+  on USB power passed. Cameras streamed and the sensors enumerated.
+- **TF card**: erased with Alexander's authorization and repartitioned
+  with a Debian test root that booted natively and returned to river29.
+- **Battery guard** fixed: USB detection uses the USB reading alone, and
+  on battery the guard powers off when its readings stop or the battery
+  runs hot.
+- **Scope**: Plasma Mobile evaluation dropped (Phosh stays) and Mobian
+  paused. The fingerprint reader is added as the last milestone, desk
+  research only. [Feature roadmap](docs/feature-roadmap.md)
+- **Docs**: stale notes on the earpiece profile, proximity in
+  iio-sensor-proxy and river29's touch driver corrected.
+  [Device timeline](devices/river/device.md#timeline)
+
 ## Phone Lab 0.1 source preview
 
 River's first Nura v26.12 boot brought up the display but had no working

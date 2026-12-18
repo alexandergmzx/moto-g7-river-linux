@@ -1,11 +1,10 @@
 # Moto G7 (river): worklist
 
 What is done and what is left on the G7, kept current. Tick items as they close and link the
-evidence. Priority (decided 2026-12-10): **a daily-usable phone first** (audio, battery,
-haptics), then the IMU, cameras and the rest.
+evidence. Priority (2026-12-17): **charging and daily use first**. Plasma Mobile evaluation dropped and Mobian paused on 2026-12-17 (Phosh stays; see Closed). Two-way call audio and live call testing come later, when SIM credit is available; the fingerprint reader's TrustZone route (desk research only) comes last.
 
 **Next hands-on session:** [next-session.md](next-session.md) (short list, replaced each time).
-**Feature roadmap** (decided 2026-12-10: audio, cameras, GPS, rotation, vibration, then the rest):
+**Feature roadmap** with the current charging checklist and scope decisions:
 [feature-roadmap.md](../../docs/feature-roadmap.md); audio in detail: [audio-plan.md](../../docs/guides/audio-plan.md).
 
 Details per item: [device.md](device.md) (state, timeline), [fixes/README.md](fixes/README.md)
@@ -29,11 +28,8 @@ driver) · **n/a** (not feasible or no hardware).
   the bus from Linux on every river variant, so source says Linux owns it; that contradicts
   Motorola's own list. **Tested 2026-12-10: the spi_7 controller probes and reads its registers
   from Linux without any fault ([log](logs/2026-12-10-river5-spi7-bus.txt)).** GPIO 0-3 stay off limits.
-- Every write to the phone (files on its system, `/boot`, modules) is shown first and needs a
-  yes; partitions only through `scripts/flash.sh`. Since 2026-12-11 a test kernel can be approved
-  as a whole through an approval sheet ([approvals/](approvals/README.md)); the sheet lists what
-  it covers, and charging, partitions, `/boot`, installed system files and the speaker above its written limits
-  stay outside any sheet.
+- Follow the [standing River authorization](approvals/README.md) for routine work,
+  supervised experiments and recovery. Use `scripts/flash.sh` for approved flashing.
 - Keep the stock files (`.orig`) and the backup (`backups/river/2026-12-10-fetch/`, copy it
   to a second disk).
 
@@ -160,8 +156,13 @@ driver) · **n/a** (not feasible or no hardware).
   2026-12-10: local driver written on branch `river-charger3` (seven backports, SMB5 v4, a
   PMI632 entry that writes nothing unless armed, charges only while userspace confirms every
   20 s, trips on voltage and temperature, and restores every register on unload); two review
-  rounds. **Not run.** Plan, register list for approval and pre-flight reads:
-  [charger-first-test.md](../../docs/guides/charger-first-test.md).
+  rounds. The original river2 build was never run. On 2026-12-15 a
+  river29-based build delivered two supervised charging pulses up to
+  360 mA. Manual stop and the software timeout both cleared charge
+  enable. All 25 saved register values matched after unload.
+  Hardware cutoff, charge termination and thermal protection remain
+  open. See the [test record](approvals/river29-charging-pulses.md) and the historical
+  [first-test guide](../../docs/guides/charger-first-test.md).
 - [ ] Tests: percentage in Phosh and `upower -d` (done: shown, 79 %); temperature plausible
   (done); discharge current (done). Open: charging state and current (needs the charger
   driver), behaviour over a full cycle, whether a reboot keeps the learned capacity
@@ -202,7 +203,7 @@ driver) · **n/a** (not feasible or no hardware).
 - [x] Machine driver: SLIMbus back ends, Madera clocks, the codec-to-amp link, model
   `motorola-river`. **dts+drv**
   **Done** (river-madera.c, test-only; caps for HPOUT1, inputs, speaker).
-- [ ] UCM2 profile: speaker, earpiece (start quiet), headphones, mics. **config** Installed 2026-12-12 with headphones, three mics and speaker (`fixes/ucm-drafts/mics-spk`); earpiece still to add.
+- [ ] UCM2 profile: speaker, earpiece (start quiet), headphones, mics. **config** Installed 2026-12-12 with headphones, three mics and speaker (`fixes/ucm-drafts/mics-spk`); earpiece added the same day (`fixes/ucm-drafts/mics-spk-ep`, [sheet](approvals/river29-quickwins.md)). Earpiece clear at the ear in both rounds on 2026-12-18 ([log](logs/2026-12-18-unplugged-and-handson.txt)); the open audio items are below.
 - [ ] Voice calls: q6voice SLIMbus ports. **dts+drv** (needs the SIM: weekend or later)
 - [ ] Headset jack detection and buttons: port Madera accessory detection. **port**
 - [ ] Tests without SIM: done: speaker, earpiece (river27, -12 dB cap), headphones,
@@ -230,7 +231,8 @@ driver) · **n/a** (not feasible or no hardware).
   needed); i2c_2 enablement. **port** Being ported 2026-12-10 (branch `river-haptics`, feature
   roadmap Track E). **Works locally** (river27 buzz test; driver in the daily kernel river29 since 2026-12-12); strength control (boost) and the upstream variant still open.
 - [ ] Leave `pmi632_vib` disabled (Motorola deletes it on river).
-- [ ] Tests: buzz test done (river27). Open: `fftest` and Phosh keyboard feedback. feedbackd
+- [ ] Tests: buzz test done and felt by hand (river27, 2026-12-12). Open: an `fftest` run (no
+  hands needed) and Phosh keyboard feedback. feedbackd
   does not drive the device yet: its input device has no `FEEDBACKD_TYPE` udev property
   ([river29 log](logs/2026-12-12-river29.txt)).
 - [ ] Upstream: report the AW8691 behaviour on the AW8695 series (kernel; disclosure).
@@ -241,7 +243,8 @@ driver) · **n/a** (not feasible or no hardware).
   `CONFIG_LEDS_QCOM_FLASH=m`, river node (channel 1, flash 625 mA, torch 100 mA, timeout
   1.28 s, from Motorola's river overlay). **dts+drv** 2026-12-10: the torch lights at 100 mA
   (registers confirm the current), no fault, and Phosh's torch button works ([log](logs/2026-12-10-river1-testkernel.txt)).
-- [ ] Tests left: flash strobe with timeout. Torch on/off and the Phosh toggle pass; the
+- [ ] Tests left: flash synced with a camera capture. The timed strobe passed on river29
+  ([log](logs/2026-12-12-river29-strobe.txt)); torch on/off and the Phosh toggle pass; the
   smallest step (5 mA) is too dim to see.
 - [ ] Upstream: `Tested-by` from river (PMI632 on SDM632 is a second SoC for it).
 
@@ -257,14 +260,16 @@ driver) · **n/a** (not feasible or no hardware).
 - [x] Superseded estimate, 2026-12-10: 55 min of s2idle cost about 54 mV under load, at most
   about 7 %/h (around 200 mA; upper bound, [log](logs/2026-12-10-charging-and-sleep.txt)). s2idle is not a deep sleep here: see the RPM
   statistics item in Track 5.
-- [ ] Waking needs two Power presses: the first wakes the phone, the screen blinks and goes
-  dark again (the press is also handled as a normal key press). With it, the BOE panel driver
+- [ ] Waking needed two Power presses (seen on Nura's kernel): the first woke the phone, the
+  screen blinked and went dark again (the press is also handled as a normal key press). With it, the BOE panel driver
   logs `SET_DISPLAY_OFF failed: -110` when suspending with the screen off and again after
   resume. Research done 2026-12-10
   ([open questions](../../docs/research/river-open-questions-2026-12-10.md)): probably a race in
   Phosh, which blanks the screen on key release (Phosh issue 941; not confirmed on the phone);
   the -110 is a known msm DSI video-mode problem. Next: capture one resume with
-  `G_MESSAGES_DEBUG=phosh-screen-saver-manager`.
+  `G_MESSAGES_DEBUG=phosh-screen-saver-manager`. 2026-12-18: not reproduced on river29 (one
+  press woke the phone in 3 of 3 rounds, [log](logs/2026-12-18-unplugged-and-handson.txt)); kept
+  open until it stays away in daily use.
 - [ ] Wake on incoming call or SMS from s2idle: not supported in the kernel today (SMD/QRTR
   interrupts are not wake-enabled). Test once the SIM is back in the phone (out since the Android trip). **dts+drv**
 
@@ -274,10 +279,29 @@ driver) · **n/a** (not feasible or no hardware).
   idles at 19.2 MHz, nine steps to 725 MHz; `trans_stat` shows it scaling, with most busy time
   at 725 MHz ([log](logs/2026-12-10-platform-readonly.txt)).
 - [ ] USB OTG from SSH over Wi-Fi: flash drive, keyboard, unplug returns to device mode,
-  reverse orientation; note the 1 A VBUS limit.
-- [ ] microSD: hot insert and remove, exFAT/FAT32, survives suspend. Read speed done
+  both plug sides (done 2026-12-18); note the 1 A VBUS limit. 2026-12-18: works through a bus-powered hub
+  (host, 5 V out, drive read, back to device mode, both plug sides). Sitting 6 (2026-12-18,
+  [record](approvals/river29-desk2.md)): a USB keyboard and a USB mouse work through the hub
+  (done); the hub drew up to about 920 mA with Ethernet, keyboard and mouse, near the 1 A limit.
+  Ethernet works (retry 2026-12-18). Still open: power delivery into the hub while the phone is host (needs a
+  power-role negotiation, research first; Alexander wants both).
+- [x] Ethernet through the hub: Sitting 6 (2026-12-18) bound `r8152` (RTL8153B), link 1000
+  full, DHCP address and gateway, but the download bound to the wired port failed after 3.3 s
+  with "host unreachable" (usually no ARP answer from the gateway); cause under investigation.
+  Its "0 of 5 gateway pings" is void: the round pinged `0.0.0.1` (the gateway pattern also
+  matched `requested_routers = 1`; fixed, and the retry also saves the wired neighbour table).
+  **Retry the same day passed**: gateway ping 5/5, 4 MB in 0.42 s through the wired port; the
+  "Hub Ethernet" profile is kept (autoconnect when the hub with a cable is plugged in).
+- [ ] microSD: hot insert and remove (done 2026-12-18, Sitting 6: the card left and came back as
+  SDR104, the same data read after), exFAT/FAT32, survives suspend. Read speed done
   2026-12-10: UHS SDR104 (200 MHz, 4-bit), 74 MB/s (`dd`, 512 MB, direct).
-- [ ] Bluetooth: pair a device, then test audio over Bluetooth (local audio works since river26).
+- [x] Volume keys in Phosh: work on river29 (2026-12-18, Sitting 6: three presses each way,
+  the volume steps up and back down).
+- [x] Bluetooth: pair a device, then test audio over Bluetooth: works on river29 (2026-12-18, headphones, three tones heard).
+- [x] Bluetooth keyboard, paired and kept (2026-12-18, Sitting 6): typing and its touchpad work
+  (a tap and a click both arrive as `BTN_LEFT`); it reconnects by itself in 13 s after an
+  off/on. Its input device came only after an off/on following the pairing, and it dropped
+  once for about 4 s.
 - [ ] Headset: headphone playback works; plug detection waits for Madera jack detection; the
   headset mic needs a 4-pole headset.
 
@@ -331,7 +355,7 @@ driver) · **n/a** (not feasible or no hardware).
 - [x] ~~Read-only pinmux check of the SSC buses~~ Dropped 2026-12-10 (pinctrl dumps are forbidden and would not show ownership); replaced by a pin-claim test kernel ([feature roadmap](../../docs/feature-roadmap.md), Track D2).
 - [x] Magnetometer MMC5603 (SSC i2c bus 4, 0x30) over i2c-gpio on GPIO 14/15, as sibling phones
   do. **dts** **Reads on Linux 2026-12-12** (river27, [log](logs/2026-12-12-river27.txt)); In the daily kernel river29; calibration in userspace still to do.
-- [ ] Light/proximity TMD3702 (0x49, IRQ GPIO 43): no mainline compatible yet. **new** Local polled driver (river28, 2026-12-12, [log](logs/2026-12-12-river28-light.txt)): chip answers, **proximity and light work** (1280 counts with the room light, 0 dark; [log](logs/2026-12-12-river-therm-and-light.txt)). In the daily kernel river29 since 2026-12-12; iio-sensor-proxy shows light but not proximity. Lux conversion and proximity in iio-sensor-proxy still to do.
+- [ ] Light/proximity TMD3702 (0x49, IRQ GPIO 43): no mainline compatible yet. **new** Local polled driver (river28, 2026-12-12, [log](logs/2026-12-12-river28-light.txt)): chip answers, **proximity and light work** (1280 counts with the room light, 0 dark; [log](logs/2026-12-12-river-therm-and-light.txt)). In the daily kernel river29 since 2026-12-12; Proximity in iio-sensor-proxy since 2026-12-12: the near-level rule is installed and HasProximity reads true ([sheet](approvals/river29-quickwins.md)); the level 150 is provisional. Lux conversion and the final near level still to do. **2026-12-18: proximity does not respond** (97-107 counts covered, uncovered and with a hand at 3 cm; light dropped to 0 when covered): log STATUS/PDATA per read, read back the pulse and LED settings, check the stock device tree for an IR-LED supply before setting any level.
 - [x] LSM6DSM accel/gyro (SSC SPI, IRQ GPIO 42) over spi-gpio; the GPIO 20-23 mapping is an
   inference to verify. **dts**
   **Done** (river18: bit-banged SPI, mount matrix measured; in the daily kernel river29, and in
@@ -340,6 +364,13 @@ driver) · **n/a** (not feasible or no hardware).
   **Done 2026-12-12** ([log](logs/2026-12-12-imu-vs-android.txt)): river26's matrix is right; Motorola's sensor registry gives the same axes; flat |g| 9.87 m/s² on both. Android never logged the accelerometer during the poses, so no per-pose numbers.
 - [x] ~~Fallback: SMGR route~~ Not needed: the SSC buses work from Linux (river15 pin claim,
   river18 IMU).
+- [ ] Screen rotation in Phosh: on 2026-12-18 the accelerometer and iio-sensor-proxy followed
+  quarter turns (right-up, left-up) with rotation lock off, but the screen transform stayed 0.
+  Look at Phosh's accelerometer claim and the lock-screen state, then one check by hand
+  (unlocked, rotation lock off in quick settings).
+- [ ] Compass heading test away from the lab: the lab desk has iron and magnets (quarter turns
+  moved the reading by only about 3 uT on 2026-12-18). The offset is not fixed: it moved to
+  about 62-66 uT total after a magnet exposure. Repeat 6a and 6b elsewhere, near the end of the list.
 - [ ] Upstream: dts via msm8953-mainline (Alexander), mainline later
   ([roadmap Phase 2](../../docs/roadmap.md)).
 
@@ -390,9 +421,11 @@ driver) · **n/a** (not feasible or no hardware).
 
 ### Closed: not feasible or no hardware
 
-- [x] Fingerprint: Egistec ET516 on TrustZone-owned SPI; matching in a closed TZ app. **n/a**
+- [x] Fingerprint: Egistec ET516 on TrustZone-owned SPI; matching in a closed TZ app. **n/a** A research milestone, last in the [feature roadmap](../../docs/feature-roadmap.md), investigates the TrustZone route (desk research only, no hardware access).
 - [x] NFC: only on XT1962-5; this is XT1962-4. **n/a**
 - [x] IR: none on river. **n/a**
+- [x] Plasma Mobile on Nura: **dropped 2026-12-17**, Phosh stays. Reached: simulated package transaction, staged package root, nested smoke test under Phosh with software rendering; no native session.
+- [x] Mobian: **paused 2026-12-17**. Reached: a Debian trixie arm64 root on the TF card boots natively under the touch-gauge test kernel and returns to river29; firmware subset staged. No login, no Mobian interface ([timeline](device.md#timeline)).
 - [x] FM radio: **works under Linux** (2026-12-12): the WCNSS firmware offers `APPS_FM`; the receiver is driven from userspace ([notes](../../docs/research/river-fm-2026-12-12.md)), its audio comes through the new INT_FM_TX DSP port (test kernel river31), and `scripts/river-radio.py` plays it live to the earphones or the loudspeaker with tune, seek and status ([guide](../../docs/guides/fm-radio.md); logs: [outdoors](logs/2026-12-12-river31-fm-live.txt), [tool](logs/2026-12-12-river31-radio-tool.txt)). Earphones are the antenna; reception is best outdoors. Open: the INT_FM_TX port in the daily kernel (install with a yes). A Phosh app is not planned: the V4L2 driver supports existing Linux radio tools.
 - [ ] **FM kernel radio driver**. [X02 results](logs/2026-12-12-riverX02-desk.txt) showed poll, timeout, suspend and power cycling issues. [X03](logs/2026-12-13-riverX03-desk.txt) passed compliance and both injected RDS formats. Single-loss recovery, delayed replies, concurrent handles and active suspend refusal passed. Confirmed loudspeaker reception on 97.7 MHz. The [X04 run](logs/2026-12-13-riverX04-suspend.txt) passed both idle sleep checks without the Madera warning. The listener confirmed 97.7 MHz after wake. The [X04 disconnect check](logs/2026-12-13-riverX04-unbind.txt) freed the reader but re-enable timed out. The [X05 rebind retest](logs/2026-12-13-riverX05-unbind.txt) passed reader disconnect, tuning on a new handle and 48/48 compliance. The [WCNSS restart](logs/2026-12-13-riverX05-wcnss.txt) stalled in Wi-Fi removal. The [X06 restart](logs/2026-12-13-riverX06-wcnss.txt) passed with Wi-Fi down. The [X06 RDS decoder](logs/2026-12-13-riverX06-rds.txt) matched firmware payloads on two stations. Raw block integrity bits and active Wi-Fi teardown recovery remain open.
 - [ ] **AM radio through a USB SDR stick** (Alexander, 2026-12-12: his favourite AM station plays cumbias): the phone's FM chip has no AM band, so an RTL-SDR-type stick on USB-C OTG with a medium-wave antenna (long wire or loop), received with `rtl_fm` (AM mode) or an SDR app and played through PulseAudio. Needs USB OTG working first (see "Tests with the gear on hand"); mind the stick's power draw while Linux cannot charge. Fallback: the station's internet stream. **config**

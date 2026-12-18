@@ -13,10 +13,10 @@ patches, device configuration, and hardware testing.
 
 | Area | First Nura boot | Current results |
 | --- | --- | --- |
-| Touch and connectivity | Display worked. Touch, Wi-Fi, and the modem needed fixes. | Working touch, Wi-Fi, LTE data, two-way SMS, and USB SSH. |
+| Touch and connectivity | Display worked. Touch, Wi-Fi, and the modem needed fixes. | Working touch, Wi-Fi, LTE data, two-way SMS, USB SSH, Bluetooth audio and keyboard, and USB OTG through a hub (storage, keyboard, mouse, Ethernet). |
 | Audio | Codec unavailable. | Headphones, loudspeaker, earpiece, and three internal microphones. Calls connect without audio. |
 | Cameras | No streams. | Main, front, and rear depth sensors stream through libcamera. Camera app integration is open. |
-| Sensors and controls | Hardware bring-up pending. | Motion, compass, light, proximity, five board thermistors, vibration, torch, and tested strobe. Automatic rotation and GPS validation are open. |
+| Sensors and controls | Hardware bring-up pending. | Motion, compass, light, five board thermistors, vibration, torch, and tested strobe. Automatic rotation, proximity, and GPS validation are open. |
 | Battery | No gauge. | Voltage, current, and temperature readings. Battery percentage freezes after boot. Charging under Linux is open. |
 | FM radio | No receiver support. | Experimental on the RAM-boot X06 kernel. V4L2 compliance passed 48/48 checks and packed RDS was verified on two stations. Playback was tested on X03 and X04. |
 
