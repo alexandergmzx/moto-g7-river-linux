@@ -1,38 +1,36 @@
-# Approval sheets for test kernels (river)
+# River development and experiment records
 
-**Status: in force since 2026-12-11.** Alexander approved the wording below as written ("Approve as
-written", 2026-12-11); it is in the local rules file (safety rules, git-ignored).
+## Standing authorization (2026-12-15)
 
-Why: Alexander wants most work to run unattended ([feature roadmap](../../../docs/feature-roadmap.md),
-Step 0). Under "a yes covers that one command only", test kernels can be prepared unattended, but
-nothing can be verified on the phone without him.
+Alexander authorized routine River development as part of the daily-driver
+roadmap. Continue research, builds, tests, SSH diagnostics, RAM boots, reboots,
+temporary modules, reversible configuration and recovery to river29 without
+per-step confirmation. Repeat authorized experiments within their recorded
+limits. Finish independent work while a hardware task is waiting.
 
-## The rule (local rules file, safety rules, since 2026-12-11)
+Ask for physical help when a test needs a cable change, accessory, phone
+movement or someone at the phone. Ask once for a **new supervised charging
+experiment** with its limits, stop conditions and recovery. That authorization
+covers its setup, related runs, cleanup and retries within the same limits,
+while the person remains available. A routine rebuild within that scope
+requires recording the new checksum. A material change to the experiment or
+its risk requires fresh authorization.
 
-> Test kernels on river may be approved as a whole: an approval sheet
-> `devices/river/approvals/river<N>.md` is written (boot image SHA-256, what is new, the exact list of
-> allowed actions, stop conditions, battery floor). When Alexander approves a sheet in chat,
-> his words and the date are recorded in it, and then, without asking again and
-> only for that kernel, these steps are allowed: copy its module folder to `/usr/lib/modules/` (a new folder, never
-> over an existing one); boot it from RAM by the hands-free route; load the modules the sheet
-> names; run the reads and captures the sheet names (output to `/tmp`); reboot to Nura's own
-> kernel; put the phone into Motorola's fastboot to charge and bring it back with `fastboot reboot`.
-> Never covered by a sheet, always a fresh yes: anything touching charging registers or a
-> charger driver; any partition, `/boot`, or installed system file; the speaker above its
-> written limits; the first load of anything a review marked "needs a person watching"; any
-> further step after an unexpected reset, a failed pass criterion or a battery below the sheet's
-> floor (the work stops, the phone goes back on Nura's kernel if possible, and a report follows).
+Get explicit approval for destructive flashing, partition or boot-chain
+changes, irreversible operations, publication, patch submission and contacting
+maintainers. Protected partitions and the prohibition on switching River's
+active slot still apply. Preserve the verified backup, battery floors,
+speaker limits and the river29 recovery path. Stop an unsafe run and recover
+when possible. Diagnose and continue independent work. Resume only once its
+stop condition has cleared, within the original authorized scope.
 
-Note (2026-12-12): the rule above is kept as approved. Since 2026-12-12 a plain reboot lands
-on the default entry river29 (river26 second, Nura's own kernel third). The `*-daily.md`
-files ([river26-daily.md](river26-daily.md), [river29-daily.md](river29-daily.md)) are
-`/boot` install plans that needed a fresh yes; they are not sheets under this rule.
+The older approval sheets record their original scope and results. New
+routine work uses experiment records under this policy.
 
 ## Battery rule (since 2026-12-12)
 
-River's Linux gauge sets the percentage once at boot and Linux never charges the battery (USB
-only holds it; Motorola's fastboot charges). So every decision uses the voltage, never the
-percentage. Estimated rest voltage: V_est = voltage_now + |current_now| x 0.25 ohm. Levels from
+River's Linux gauge sets the percentage once at boot. Use voltage for battery decisions.
+Motorola's fastboot remains the routine charging path while Linux charging is under test. Estimated rest voltage: V_est = voltage_now + |current_now| x 0.25 ohm. Levels from
 the ATL table at 25 C (`fixes/dt/river-battery-jg30-atl-ocv.dtsi`):
 
 | When | Rule | Left, about |
@@ -47,13 +45,13 @@ Check from the PC: `scripts/river-battery-check.sh write|start|round` (reads onl
 refuse). Watchdog for unplugged runs: `scripts/river-batt-guard.sh`, copied to `/tmp` and run
 as a root unit (see its header). The old default "3.6 V at rest" left only about 4 %.
 
-## What a sheet contains
+## What an experiment record contains
 
 1. Kernel release, boot image path and SHA-256, module archive SHA-256, branch and commits.
-2. What is new compared with the previous approved kernel, and the review verdict.
-3. Allowed actions, as exact commands.
+2. What is new compared with the previous test kernel, and the review verdict.
+3. Procedure and scope, with exact commands for hardware tests.
 4. Pass criteria and stop conditions, with the battery rule below.
 5. What a failure looks like and the way back.
-6. The approval: date and Alexander's words, added when he gives them.
+6. Authorization and operator presence for supervised runs, plus dated results.
 
-Sheets are kept after use, as the record of what ran.
+Keep the records with the hardware evidence.
