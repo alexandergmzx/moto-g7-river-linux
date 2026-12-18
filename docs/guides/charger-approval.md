@@ -1,7 +1,9 @@
 # Charger test on river: what you are asked to approve
 
 One page for the decision. The full plan, the complete register list and the review history
-are in [charger-first-test.md](charger-first-test.md). Nothing here has run on the phone.
+are in [charger-first-test.md](charger-first-test.md). This river2 build never ran on the
+phone; a river29-based build ran three supervised pulses on 2026-12-15
+([record](../../devices/river/approvals/river29-charging-pulses.md)).
 
 ## What the test is
 

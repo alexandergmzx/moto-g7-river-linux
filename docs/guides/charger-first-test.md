@@ -1,9 +1,9 @@
-# Charger driver on river: first supervised test (not yet run)
+# Charger driver on river: first supervised test (river2 plan, historical)
 
-The battery does not charge while Linux runs: the PMI632 charger is handed over disabled and no
-driver enables it ([log](../../devices/river/logs/2026-12-10-charging-and-sleep.txt)). This is
-the plan for the first test of a local charger driver. **Nothing in it has run on the phone.**
-It is local test work, not code or text for submission.
+The daily kernel does not charge the battery: the PMI632 is handed over disabled ([log](../../devices/river/logs/2026-12-10-charging-and-sleep.txt)).
+This plan's river2 build never ran. **A later river29-based build ran three supervised pulses on
+2026-12-15** ([record](../../devices/river/approvals/river29-charging-pulses.md)); hardware cutoff,
+thermal protection, termination and recharge remain open. Local test work, not for submission.
 
 | | |
 | --- | --- |
@@ -179,7 +179,7 @@ Read-only, one register per read. Each line says what would stop the test.
 
 ## Test plan
 
-**Unattended charging with this driver is not acceptable.** It has never run on hardware. Temperature and overvoltage protection are a 5-second software poll of a new fuel-gauge driver, not hardware limits. A hard hang, a hardware watchdog reset or a forced power-off leaves 0x1042 = 1 with nothing to clear it. The charger watchdog is off. There is no termination handling, although Motorola carries a PMI632-only workaround against overcharge after termination. What a reset leaves in the PMIC is unknown. Someone watches the phone for the whole test and can pull the cable.
+**Unattended charging with this driver is not acceptable.** This build has never run on hardware, and its river29-based successor only for pulses of up to about 20 seconds. Temperature and overvoltage protection are a 5-second software poll of a new fuel-gauge driver, not hardware limits. A hard hang, a hardware watchdog reset or a forced power-off leaves 0x1042 = 1 with nothing to clear it. The charger watchdog is off. There is no termination handling, although Motorola carries a PMI632-only workaround against overcharge after termination. What a reset leaves in the PMIC is unknown. Someone watches the phone for the whole test and can pull the cable.
 
 Every step that boots the test kernel, copies a file to the phone or loads the module needs Alexander's yes in chat for that one command. Register reads over SSH are read-only. Nothing is flashed.
 

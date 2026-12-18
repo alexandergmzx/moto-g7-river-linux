@@ -1,0 +1,201 @@
+# River29 charger-disabled RAM images: watchdog v4 bark, two supervised charging pulses, write-trace calibration
+
+== watchdog-v4-result.txt
+[   17.816753] river watchdog baseline: charge=00 usb=10 realtime=08 latched=00 control=00 config=8f
+[   31.640847] river watchdog baseline: charge=00 usb=10 realtime=08 latched=00 control=00 config=8f
+[   31.641199] river watchdog waiting up to 120 seconds for USB reconnect
+[  151.832926] river watchdog: no bark before timeout, disconnected=0 reconnected=0
+[  151.832996] river watchdog: restored control=00
+[  151.833051] river watchdog: bark IRQ masked, count=0
+
+== watchdog-v4-retry-result.txt
+[   18.069120] river watchdog baseline: charge=00 usb=10 realtime=08 latched=00 control=00 config=8f
+[   34.647021] river watchdog baseline: charge=00 usb=10 realtime=08 latched=00 control=00 config=8f
+[   34.647268] river watchdog waiting up to 120 seconds for USB reconnect
+[   61.119178] river watchdog: PMIC USB absent at sample 103
+[   65.245704] river watchdog: PMIC USB present at sample 119
+[  194.617792] river watchdog: bark at sample 624 realtime=00 latched=00 reconnected=1 irq_count=1
+[  194.617848] river watchdog: restored control=00
+[  194.617892] river watchdog: bark IRQ masked, count=1
+
+== watchdog-v4-retry-postflight.txt
+kernel 7.1.3-river29-charger-disabled-g8437cb0261ec-dirty
+1004: 02
+1005: 80
+1006: 47
+1007: 08
+100d: 00
+1010: 00
+1042: 00
+1051: 2d
+1061: 14
+1070: 3c
+1090: 00
+1310: 10
+1340: 00
+1370: 0a
+1610: 00
+1611: ff
+1612: ff
+1613: dc
+1615: 00
+1618: 00
+1650: 00
+1651: 00
+1652: 00
+1653: 8f
+voltage_now 4012831
+current_now 0
+temp 273
+
+== pulse-manual.txt
+voltage_uV current_uA temp_dC charge_cmd input_limit
+4009716 0 282 00 0a
+4009716 0 282 01 0a
+4107619 359039 282 01 0a
+4098665 298004 282 01 0a
+4110928 322265 282 01 0a
+4112874 359192 282 01 0a
+4109760 328064 282 01 0a
+4115988 358581 282 01 0a
+4103726 359649 282 01 0a
+4103726 291900 282 00 0a
+charging=0 latched=0 disable_failed=0 confirm_age_ms=-1 timeout_ms=20000
+
+== pulse-timeout.txt
+voltage_uV current_uA temp_dC charge_cmd input_limit
+4013998 0 283 00 0a
+4013998 0 282 01 0a
+4112485 354614 282 01 0a
+4115794 360107 282 01 0a
+4115794 357361 282 01 0a
+4118518 353546 282 01 0a
+4118713 357818 282 01 0a
+4119881 345001 282 01 0a
+4114236 345611 282 01 0a
+4121438 352630 282 01 0a
+4122217 358429 282 01 0a
+4123190 347442 282 01 0a
+4120854 356750 282 01 0a
+4122995 358886 282 01 0a
+4118713 357208 282 01 0a
+4123384 346222 282 01 0a
+4126109 354767 282 01 0a
+4126499 352325 282 01 0a
+4113263 299682 282 01 0a
+4127666 355530 283 01 0a
+4128640 353393 282 01 0a
+4036576 0 282 00 0a
+charging=0 latched=1 disable_failed=0 confirm_age_ms=-1 timeout_ms=20000
+
+== pulse-postflight.txt
+panic_on_oops 1
+1004: 02
+1005: 80
+1006: 47
+1007: 08
+100d: 00
+1010: 00
+1042: 00
+1051: 2d
+1060: 03
+1061: 14
+1067: fd
+1068: 65
+1069: 01
+106a: 46
+106b: 0b
+1070: 3c
+1072: 01
+107d: 00
+107e: 54
+107f: 4a
+1090: 00
+1092: 0a
+1093: 0a
+1094: 1b
+1095: ff
+1096: 44
+1097: c7
+1098: 15
+1099: aa
+109a: 4a
+109b: ff
+109c: 13
+109d: 0a
+109e: 55
+109f: ce
+10a0: 03
+10a1: 01
+10a2: 02
+10a3: 00
+10c0: 04
+1106: 0a
+1107: 0a
+1108: 0a
+110b: 95
+1211: ff
+1212: ff
+1213: fe
+1215: 00
+1282: c5
+1307: 01
+1308: 02
+1310: 10
+1311: ff
+1312: ff
+1313: 3f
+1315: 00
+1340: 00
+1341: 00
+1342: 00
+1362: 0c
+1365: 35
+1366: 03
+1370: 0a
+1380: c8
+1610: 08
+1611: ff
+1612: ff
+1613: dc
+1615: 00
+1650: 00
+1651: 00
+1652: 00
+1653: 8f
+voltage_now 4021784
+current_now 0
+temp 283
+health Good
+capacity 67
+
+== trace-manual-result.txt
+voltage_uV current_uA temp_dC charge_cmd input_limit
+4010495 0 275 00 0a
+4010884 0 275 01 0a
+4111317 355224 275 01 0a
+4115404 353698 275 01 0a
+4110538 344543 275 01 0a
+4117935 354614 275 01 0a
+4119881 354156 275 01 0a
+4120854 343780 275 01 0a
+4121633 357818 275 01 0a
+4121633 357818 275 00 0a
+charging=0 latched=0 disable_failed=0 confirm_age_ms=-1 timeout_ms=20000
+# tracer: nop
+#
+# entries-in-buffer/entries-written: 4/4   #P:8
+#
+#                                _-----=> irqs-off/BH-disabled
+#                               / _----=> need-resched
+#                              | / _---=> hardirq/softirq
+#                              || / _--=> preempt-depth
+#                              ||| / _-=> migrate-disable
+#                              |||| /     delay
+#           TASK-PID     CPU#  |||||  TIMESTAMP  FUNCTION
+#              | |         |   |||||     |         |
+              sh-5185    [005] ...1.   104.472530: tracing_mark_write: river_charger_pulse_begin
+              sh-5188    [005] d..1.   104.550225: regmap_reg_write: 0-02 reg=1042 val=1
+              sh-5188    [006] d..1.   111.746632: regmap_reg_write: 0-02 reg=1042 val=0
+              sh-5185    [005] ...1.   111.783585: tracing_mark_write: river_charger_pulse_end
+
