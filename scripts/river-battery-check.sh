@@ -1,8 +1,8 @@
 #!/bin/bash
 # SPDX-License-Identifier: MIT
 # Read river's battery over SSH (reads only) and judge it by voltage, never by percentage.
-# The Linux gauge sets the percentage once at boot and Linux never charges the battery, so
-# only the voltage tells the truth. Estimated rest voltage: V_est = V + |I| x 0.25 ohm.
+# Display the gauge percentage for reference. Estimated rest voltage
+# for the test limits is V_est = V + |I| x 0.25 ohm.
 #
 # Usage: scripts/river-battery-check.sh [write|start|round]
 #   write  (default) before any write to the phone: V_est >= 3.80 V and USB present
@@ -40,7 +40,7 @@ v=$1 i=$2 t=$3 u=$4 cap=$5 guard=$6
 ai=${i#-}
 vest=$(( v + ai / 4 ))      # uA x 0.25 ohm = uV / 4
 usb=no; (( u >= 4500000 )) && usb=yes
-printf 'battery: V %.3f V, I %d mA, V_est %.3f V, temp %.1f C, USB %s (%.2f V), watchdog %s; gauge %s %% (frozen, not used)\n' \
+printf 'battery: V %.3f V, I %d mA, V_est %.3f V, temp %.1f C, USB %s (%.2f V), watchdog %s; gauge %s %% (informational)\n' \
 	"$(bc -l <<<"$v/1000000")" $(( i / 1000 )) "$(bc -l <<<"$vest/1000000")" "$(bc -l <<<"$t/10")" \
 	$usb "$(bc -l <<<"$u/1000000")" "$guard" "$cap"
 if (( t > 420 )); then echo "battery: REFUSE ($mode): battery above 42 C"; exit 1; fi

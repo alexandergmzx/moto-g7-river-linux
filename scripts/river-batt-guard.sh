@@ -6,8 +6,12 @@
 # 10 s, and acts on the estimated rest voltage V_est = V + |I| x 0.25 ohm:
 #   V_est < 3.80 V                                       WARN (one buzz if -a)
 #   V_est < 3.75 V, or V < 3.55 V twice, or battery > 42 C, or 3 failed reads   STOP
-#   V_est < 3.65 V twice in a row while discharging (I < 0) and no USB          POWEROFF
+#   V_est < 3.65 V twice in a row and no USB                                    POWEROFF
+#   no USB and, after a STOP, 6 failed reads in a row or battery > 42 C 3 times  POWEROFF
+# "No USB" is the USB ADC alone (readable, below 4.5 V; I <= 0): the gauge under test may
+# report 0 mA on battery, so the current is logged but never required.
 # STOP: stops the test unit named by -u (no wait), writes /tmp/battguard/STOP, three buzzes.
+# /tmp/battguard/STOP exists only after a STOP or POWEROFF; other notes go to events.
 # Every STOP/POWEROFF/failure also goes to the journal (logger -t battguard), which survives
 # the poweroff; /tmp does not.
 # Start (needs Alexander's yes or a sheet that lists it):
@@ -24,9 +28,10 @@ while getopts u:an o; do
 done
 [ -n "$unit" ] || [ "$dry" = 1 ] || { echo "need -u <unit> (or -n for a dry run)"; exit 2; }
 D=/tmp/battguard; mkdir -p "$D"; L=$D/log.tsv
-S=$D/STOP; [ "$dry" = 1 ] && S=$D/STOP.dry
+S=$D/STOP; E=$D/events; [ "$dry" = 1 ] && S=$D/STOP.dry E=$D/events.dry
+rm -f "$S"
 Q=/sys/class/power_supply/qcom-qg
-note() { echo "$(date -u +%FT%TZ) $*" >> "$S"; logger -t battguard "$*" 2>/dev/null; }
+note() { echo "$(date -u +%FT%TZ) $*" >> "$E"; logger -t battguard "$*" 2>/dev/null; }
 U=
 for d in /sys/bus/iio/devices/iio:device*; do
 	[ -r "$d/in_voltage_usb_in_v_div_16_input" ] && U=$d/in_voltage_usb_in_v_div_16_input && break
@@ -61,14 +66,28 @@ fcntl.ioctl(fd, 0x40044581, eid)                                  # EVIOCRMFF
 os.close(fd)
 EOF
 }
+trip() { echo "$(date -u +%FT%TZ) $*" >> "$S"; note "$*"; }
 stop_test() {
-	note "STOP: $1"
+	trip "STOP: $1"
 	[ "$dry" = 1 ] && return
 	[ -n "$unit" ] && { systemctl --no-block stop "$unit"; note "stop $unit rc=$?"; }
 }
-trap 'stop_test "guard ending (signal)"; exit 0' TERM INT HUP
+guard_end() { # a normal end, not a trip: no STOP file
+	note "guard ending (signal)"
+	[ "$dry" = 1 ] || [ -z "$unit" ] || systemctl --no-block stop "$unit"
+	exit 0
+}
+trap guard_end TERM INT HUP
 num() { case $1 in ''|*[!0-9]*) return 1 ;; esac; }
-fails=0 low=0 po=0 warned=0 stopped=0 off=0
+fails=0 low=0 po=0 hot=0 warned=0 stopped=0 off=0
+poweroff_now() {
+	[ $off = 0 ] || return 0
+	off=1; [ $stopped = 0 ] && { stopped=1; stop_test "before poweroff"; }
+	trip "POWEROFF: $1"
+	if [ "$dry" != 1 ]; then
+		sync; systemctl poweroff || { note "poweroff failed rc=$?"; sleep 5; systemctl poweroff --force; }
+	fi
+}
 while :; do
 	v=$(cat $Q/voltage_now 2>/dev/null); i=$(cat $Q/current_now 2>/dev/null)
 	t=$(cat $Q/temp 2>/dev/null)
@@ -77,15 +96,18 @@ while :; do
 		fails=$((fails + 1))
 		echo "$(date -u +%FT%TZ)	$v	$i	-	$t	$u	READFAIL" >> "$L"
 		[ $fails -ge 3 ] && [ $stopped = 0 ] && { stopped=1; stop_test "3 failed reads"; buzz 3; }
+		# blind on battery: the ADC still says no USB
+		[ $fails -ge 6 ] && [ "$u" -ge 0 ] && [ "$u" -lt 4500000 ] && poweroff_now "$fails failed reads, USB $u"
 		sleep 10; continue
 	fi
 	fails=0
 	ai=${i#-}; vest=$((v + ai / 4)); st=ok
 	if [ "$v" -lt 3550000 ]; then low=$((low + 1)); else low=0; fi
-	# no USB = channel readable and below 4.5 V, and the battery is discharging (I < 0)
-	nousb=0; [ "$u" -ge 0 ] && [ "$u" -lt 4500000 ] && [ "$i" -lt 0 ] && nousb=1
+	# no USB = channel readable and below 4.5 V, and not charging (I <= 0)
+	nousb=0; [ "$u" -ge 0 ] && [ "$u" -lt 4500000 ] && [ "$i" -le 0 ] && nousb=1
 	if [ "$vest" -lt 3650000 ] && [ $nousb = 1 ]; then po=$((po + 1)); else po=0; fi
-	if [ $po -ge 2 ]; then
+	if [ "$t" -gt 420 ] && [ $nousb = 1 ]; then hot=$((hot + 1)); else hot=0; fi
+	if [ $po -ge 2 ] || [ $hot -ge 3 ]; then
 		st=POWEROFF
 	elif [ "$vest" -lt 3750000 ] || [ $low -ge 2 ] || [ "$t" -gt 420 ] || [ $po = 1 ]; then
 		st=STOP
@@ -97,13 +119,7 @@ while :; do
 	WARN) [ $warned = 0 ] && { warned=1; note "WARN: V_est $vest V $v T $t"; buzz 1; } ;;
 	STOP) [ $stopped = 0 ] && { stopped=1; stop_test "V_est $vest V $v T $t low=$low"; buzz 3; } ;;
 	POWEROFF)
-		if [ $off = 0 ]; then
-			off=1; [ $stopped = 0 ] && { stopped=1; stop_test "before poweroff"; }
-			note "POWEROFF: V_est $vest V $v I $i T $t USB $u"
-			if [ "$dry" != 1 ]; then
-				sync; systemctl poweroff || { note "poweroff failed rc=$?"; sleep 5; systemctl poweroff --force; }
-			fi
-		fi ;;
+		poweroff_now "V_est $vest V $v I $i T $t USB $u" ;;
 	esac
 	sleep 10
 done
