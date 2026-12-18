@@ -126,7 +126,11 @@ journal (`battguard`, `river-unplugged`); `/home/user/river-long-run` survives i
 
 ## Rehearsal
 
-Pending.
+2026-12-18 on river29, USB in, simulated unplug. Short schedule and the real schedule both ran
+through: the gauge address check passed (`4804: 0d`), no torn raw reading, four 540 s sleeps
+woke on time, the return was recognised, the rest log finished, the guard raised nothing and the
+stop hook did not power off. On USB the raw words stay near zero, so no sleep current follows
+from the rehearsal.
 
 ## Outcome
 
