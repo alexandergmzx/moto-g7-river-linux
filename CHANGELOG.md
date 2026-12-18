@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Desk preparation, not run on the phone** (2026-12-18): the low-battery guard
+  `river-lowbatt` (script, systemd units, host tests); charging step 2, the hardware
+  cutoff with a charging pulse ([record](devices/river/approvals/river29-watchdog-cutoff.md),
+  approval pending); guides for the [fastboot top-up](docs/guides/river-fastboot-topup.md)
+  and the [camera app](docs/guides/river-camera-app.md); and a host replay of the two
+  riverX07 gauge fixes.
 - **Sitting 6 at the desk** (2026-12-18, river29): a USB keyboard and
   mouse work through the hub, the volume keys work in Phosh, the microSD
   card can be removed and reinserted while running, and a Bluetooth

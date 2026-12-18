@@ -1,0 +1,169 @@
+# River charger watchdog, hardware cutoff with a charging pulse
+
+Approval: pending
+Rehearsal: pending
+Outcome: pending
+
+This is step 2 of charging under Linux. Prepared on the PC on 2026-12-18; nothing here has run on the
+phone. "Bark" is the charger timer's first stage, "bite" its second, a "pet" restarts it.
+
+## Purpose
+
+Does the charger chip stop the battery current by itself when its timer is not petted?
+
+**Pass only if the battery current falls before any software stop.** A bark, the charge enable
+register or a status bit is not proof.
+
+## The scripts refuse the pulse until
+
+1. this record has one `Approval:` line and it starts with `Approval: approved`;
+2. the [step 1 record](river29-watchdog-bite.md) has one `Outcome:` line and it starts with
+   `Outcome: passed`. Write that only for a step 1 result whose table row says "go on";
+3. this record names the checksums of the image, the module and the phone script in use.
+
+`build/river-charger/watchdog-cutoff.sh gate` checks this without contacting the phone. No option
+skips it. The phone script starts the pulse only with a pass that the PC writes after the check,
+valid once, for one run and one boot.
+
+## Build
+
+RAM boot only; nothing is written to storage. Release
+`7.1.3-river29-charger-disabled-g8437cb0261ec-dirty`, shared by several images: identify by checksum.
+
+| File | SHA-256 |
+| --- | --- |
+| `build/river-charger/supervised-trial/ramboot-panic/ramboot-7.1.3-river29-charger-disabled-g8437cb0261ec-dirty.img` | `059680a6205ab73ace926abffa7b59ab928a9b4e3c8e374407a3b6bfcd3426df` |
+| `build/river-charger/watchdog-module-cutoff/river_pmi632_wdog_cutoff.ko` | `ec63c0df3e1717306096f51f2e0af593290383321a91aaac8cf06d8b914c2420` |
+| `tests/river-charger/watchdog-cutoff/river-wdog-cutoff-phone.sh` | `917e3b1226299bfeae79608a2226a1ce215d7592f1071853ea661c7f1ac5e467` |
+
+The image is the one of the [2026-12-15 pulses](river29-charging-pulses.md), not the one of step 1. It
+has `oops=panic`, so a kernel oops reaches the panic path, which stops charging. The charger driver is
+not in the image and is not used. The module was built alone (`M=`) against the existing kernel output.
+
+Sources: [module](../../../tests/river-charger/watchdog-cutoff/river_pmi632_wdog_cutoff.c),
+[phone script](../../../tests/river-charger/watchdog-cutoff/river-wdog-cutoff-phone.sh),
+[verdicts](../../../tests/river-charger/watchdog-cutoff/analyse_cutoff.py), which use the
+[order check](../../../tests/river-charger/check_cutoff_trace.py).
+
+## What is new against step 1 and the pulses
+
+- The timer runs while charging is on, and nobody pets it.
+- A small module switches charging on, not the trial driver. It writes no limit: the chip must
+  already hold 4.20 V, 1 A and 500 mA input.
+- The pulse lasts about 35 s instead of about 20 s.
+- The independent stop timer, the one-use pass and the recovery mode.
+
+## Writes, complete, with times from arming
+
+| Time | Register | Value |
+| --- | --- | --- |
+| just before | bark interrupt: `0x1611` to `0x1614`, `0x1616`, `0x1615` bit 1, by the kernel as in step 1 | on |
+| just before | `0x1653` | `83` (was `8f`; 16 s bark, 8 s bite, bite stops charging) |
+| 0 s | `0x1651` | `42` (was `00`; bits 6 and 1; **bit 7 stays 0**) |
+| at once, after the readback | `0x1042` | `01`, charging on |
+| about 16.4 s | none | bark: recorded only |
+| about 24.5 s | none | the bite is expected (inferred) |
+| bark + 18 s, about 34.4 s | `0x1042` | `00`, read back, up to 20 tries. Written also if the chip has cut the current |
+| right after | `0x1651`, `0x1653` | `00`, `8f`, each read back, up to 3 tries; bark interrupt off |
+
+Every value is a whole constant, never a changed copy of something read, so the way back is written
+even while reads fail. Never written: `0x1061`, `0x1070`, `0x1370`, `0x1090` to `0x10a3`, `0x1643`.
+
+## Software stops
+
+| Stop | Acts |
+| --- | --- |
+| Watch loop | when the window ends, on a limit, a read error or a signal; the service manager sends one after 75 s |
+| High-resolution timer, independent of the loop | 42 s after charging was switched on, also if the loop hangs. A failed write is sent again every 100 ms |
+| Panic and restart notifiers | on an oops, a panic or a normal restart |
+| **The person at the phone** | pulls the cable when the PC says so: a fully hung kernel runs none of the above |
+
+Each software stop marks the trace before it writes. A current that falls after such a mark is not a
+hardware cutoff.
+
+## Limits
+
+- Start only with: charging off, limits exactly `3c`, `14`, `0a`, input in use at most 500 mA, no
+  fault bits, USB in, battery 3.80 V to below 4.10 V, current within 50 mA of zero, 15 to 35 °C. Two
+  register snapshots a minute apart must pass the check used for the 2026-12-15 pulses.
+- At any time the pulse ends on: `0x1651` bit 7, a changed charge, float or input limit, input above
+  500 mA, over-voltage bit, cable out, voltage outside 3.40 to 4.20 V, above 700 mA, outside
+  15 to 40 °C or 8 °C above the start, an unreadable register or gauge.
+- Until the bark it also ends on: charge enable or the timer setting changed, a temperature fault bit, more than
+  150 mA discharge, no charging state after 3 s, at most 100 mA after 8 s. Later these readings can be the bite's
+  own effect, so they are recorded. No bark by 22 s ends it too.
+- **Cable out at once** when the PC says so: the phone is silent for 4 s during the pulse, the pulse does not
+  end in time, charging off is not verified, the phone resets, or charge enable reads set.
+- **Cable out also without a cue** if the PC window closes, or the PC stops or goes silent, during the pulse.
+- A `COULD NOT VERIFY` line, a reset or changed settings end the day. No repeat before the cause is
+  understood.
+- USB power from the PC port only, no wall charger: the chip's handover setting may ask a fast
+  charger for a higher voltage.
+
+## Procedure
+
+1. Rehearsal, no hands: `build/river-charger/watchdog-cutoff.sh rehearse`. It boots the image, runs the preflight,
+   loads the module **without** `arm`, checks that log and trace reach the PC, and returns to river29.
+   It may run before the approval.
+2. Before the sitting: `watchdog-cutoff.sh boot`, then `preflight` (no hands).
+3. Sitting, 15 to 20 min, seated, cable in reach: `watchdog-cutoff.sh go seated`, from a sitting window
+   like step 1's, which is **still to be written**. One pulse, one cable pull on a cue, registers,
+   restart into river29, registers again.
+4. At the next top-up in Motorola's fastboot: confirm charging by a rise in resting voltage.
+
+## Results and what they mean
+
+| Verdict | Meaning | Next |
+| --- | --- | --- |
+| `CUTOFF SEEN` | current at zero 7 to 12 s after the bark and until the software stop, with no other explanation found | the chip can be the dead-man. Repeat once before relying on it |
+| `NO CUTOFF` | charge current until the software stop | the fallback: a watchdog that resets a hung kernel, proven in step 3 |
+| `INCONCLUSIVE` | wrong time, USB lost or suspended, battery near full, a temperature fault bit, or a gap in the trace | find the cause; not a pass |
+| `ABORTED` | a stop rule fired | no repeat before the cause is found |
+
+It does not show what a reset leaves in `0x1042` (step 3), temperature protection (step 4), the stop
+at full (step 5), or that charging without a person is safe.
+
+## Open design questions
+
+**Step 1 must answer these before the approval:**
+
+1. Does a bite reset the phone? If so, this test is the wrong one and step 3 comes first.
+2. Does a bite change or reset registers, above all the limits? The module stops the pulse at a
+   changed limit, so a cutoff by such a reset would end as `ABORTED`. It would need a new design.
+3. Does the bark come at about 16.4 s with no cable cycle before it? The 22 s stop relies on it.
+4. Is there a visible sign of the bite, and when? Otherwise the 7 to 12 s window stays an inference, and a
+   later bite needs a longer pulse: the window ends 18 s after the bark.
+5. Does the timer repeat without a pet, and can a second bark (about 32.8 s) or bite fall into the window?
+6. Do `0x1651` = `00` and `0x1653` = `8f` take after a bite, and does the bark interrupt go off?
+7. Does charging in Motorola's fastboot work after a bite, and does it need the cable pull first?
+8. Does a pet before the bark restart the count? Not needed here (no pet), but it decides how a
+   driver can use the timer.
+
+**Step 1 cannot answer these; this test or its rehearsal has to:**
+
+- Does `0x1042` = `01` alone start the current? On 2026-12-15 the driver had also changed
+  `0x1362` and `0x1380` (input options, automatic input limit). If not, the module stops at about 8 s.
+- Does switching charging on restart the timer's count?
+- Does the bite's stop show in `0x1042`, or only in the current? Does it hold until the software stop?
+- Does the bite also cut the USB input? Then the phone runs from the battery and the result is
+  `INCONCLUSIVE`, not a pass.
+- How late does the gauge show a fall? On 2026-12-15 the first sample after a stop still read the old current.
+- Do the trace probes work on this image? The rehearsal shows that they can be set, not that they
+  record an attempt.
+
+## Way back
+
+Any restart boots river29. The last step reads the registers there. Expected: `1042 00`, `1615 00`,
+`1651 00`, `1653 8f`, and all settings as before the boot.
+
+If not: **cable out, and no charging, also not in Motorola's fastboot.** Then, with someone present:
+
+1. `watchdog-cutoff.sh boot` (the way leads through Motorola's fastboot and needs the cable: short).
+2. `CONFIRM=yes build/river-charger/watchdog-cutoff.sh recover`. It writes `0x1042` = `00`,
+   `0x1651` = `00`, `0x1653` = `8f` and `0x1616` = `02` without reading first, then reads them back.
+   It works also with charge enable found set, which step 1's recovery module refuses.
+   It needs `CONFIRM=yes` but no approval of the pulse, because it only switches off.
+3. A changed limit is not put back by this. Keep the cable out, read the registers over Wi-Fi and
+   decide from there.
+
+If the phone does not answer: cable out, hold Power until it restarts, then read the registers.

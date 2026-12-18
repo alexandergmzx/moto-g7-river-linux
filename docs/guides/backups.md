@@ -3,8 +3,8 @@
 `persist`, `modemst1`, `modemst2` and `fsg_*` hold the IMEI, the modem's settings and
 calibration; the boot chain (`sbl1`, `aboot`, `tz`, `rpm`, …) is what a brick would need.
 None of it can be downloaded again. `scripts/backup-modem.sh` reads every small partition
-from lk2nd's fastboot with `fastboot fetch`, which only reads. It was run once, on
-2026-12-09 after the first Nura boot, and that copy is the reference.
+from lk2nd's fastboot with `fastboot fetch`, which only reads. It first ran on
+2026-12-09 after the first Nura boot; newer copies are listed in the [River timeline](../../devices/river/device.md#timeline).
 
 ## Prerequisites
 

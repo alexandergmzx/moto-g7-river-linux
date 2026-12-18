@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: MIT
+[Unit]
+Description=Suspend River again after a battery check that woke it
+# A check can end before the suspend that it interrupted has noted its end: wait for that.
+After=systemd-suspend.service
+
+[Service]
+Type=oneshot
+SyslogIdentifier=river-lowbatt
+ExecStart=/usr/local/sbin/river-lowbatt resleep
+TimeoutStartSec=8
+TimeoutStopSec=2

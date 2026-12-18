@@ -123,6 +123,12 @@ driver) · **n/a** (not feasible or no hardware).
   in its DISABLE state with the charge-enable bit off from the first seconds of a boot; USB
   only feeds the system. Limits left in the chip: 4.20 V, 1 A, 500 mA input. Motorola's
   fastboot does charge ("Battery OK (Charging)", +44 mV in 10 min).
+- [ ] Charging step 2, hardware cutoff with a charging pulse
+  ([record](approvals/river29-watchdog-cutoff.md)): module and tools built and reviewed on the
+  PC, approval pending. Needs a passed step 1, the sitting window and a rehearsal first.
+- [ ] Low-battery guard `river-lowbatt` (`scripts/river-lowbatt.sh`, `fixes/lowbatt/`): built,
+  reviewed and host-tested, not installed. Next: a dry run on the phone, one short suspend
+  check, then one live power-off with a raised threshold.
 - [ ] **Until a charger driver exists, charge in Motorola's fastboot:** `sudo reboot bootloader`,
   later `fastboot reboot`. The charger driver is now the first daily-use item.
 - [x] Custom kernel built and booted from RAM, 2026-12-10 ([log](logs/2026-12-10-river1-testkernel.txt)):
@@ -368,6 +374,9 @@ driver) · **n/a** (not feasible or no hardware).
   quarter turns (right-up, left-up) with rotation lock off, but the screen transform stayed 0.
   Look at Phosh's accelerometer claim and the lock-screen state, then one check by hand
   (unlocked, rotation lock off in quick settings).
+  Likely cause, from the phosh v0.59.0 source (2026-12-18), not yet proven on the phone: Phosh
+  ignores the sensor while its lock screen is up, even a swipe-only one, and every suspend
+  raises it. Next: a read-only diagnosis, then one turn with the lock screen swiped away.
 - [ ] Compass heading test away from the lab: the lab desk has iron and magnets (quarter turns
   moved the reading by only about 3 uT on 2026-12-18). The offset is not fixed: it moved to
   about 62-66 uT total after a magnet exposure. Repeat 6a and 6b elsewhere, near the end of the list.

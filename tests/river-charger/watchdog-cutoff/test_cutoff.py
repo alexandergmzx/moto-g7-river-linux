@@ -1,0 +1,372 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+"""Run the cutoff diagnostic against a simulated charger: order, writes, every stop, the way back."""
+from pathlib import Path
+import subprocess
+import tempfile
+
+source = Path(__file__).with_name("river_pmi632_wdog_cutoff.c").read_text()
+body = source[source.index("/* --- host test starts here --- */"):
+              source.index("/* --- host test ends here --- */")]
+
+mocks = r"""
+#include <assert.h>
+#include <errno.h>
+#include <stdarg.h>
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdio.h>
+#include <string.h>
+#define BIT(n) (1u << (n))
+#define min(a, b) ((a) < (b) ? (a) : (b))
+#define container_of(p, type, member) ((type *)((char *)(p) - offsetof(type, member)))
+static long long clock_ms = 100000;
+
+/* Two logs, as on the phone: K the kernel log, T the trace instance. */
+static char logbuf[400000];
+static int loglen;
+static void vout(char kind, const char *f, va_list a)
+{
+    static long long last; static int us;       /* order within one millisecond */
+    us = last == clock_ms ? us + 1 : 0; last = clock_ms;
+    loglen += sprintf(logbuf + loglen, "%c %lld.%03d ", kind, clock_ms, us);
+    loglen += vsnprintf(logbuf + loglen, sizeof(logbuf) - loglen, f, a);
+    assert(loglen < (int)sizeof(logbuf) - 100);
+}
+static int klog(const char *f, ...) { va_list a; va_start(a, f); vout('K', f, a); va_end(a); return 0; }
+static int trace(const char *f, ...) { va_list a; va_start(a, f); vout('T', f, a); va_end(a); return 0; }
+#define pr_info klog
+#define pr_err klog
+#define scnprintf snprintf
+#define _THIS_IP_ 0ul
+struct trace_array { int unused; };
+static struct trace_array instance;
+static int trace_array_printk(struct trace_array *t, unsigned long ip, const char *f, ...)
+{
+    va_list a; char text[200];
+    if (!t) return -ENOENT;
+    va_start(a, f); vsnprintf(text, sizeof(text), f, a); va_end(a);
+    return trace("0xffff80007a3c1234: %s", text);      /* the module's symbol is gone by then */
+}
+struct regmap { int unused; };
+struct device_node { int unused; };
+typedef struct { int v; } atomic_t;
+#define atomic_read(a) ((a)->v)
+#define atomic_set(a, x) ((a)->v = (x))
+#define atomic_read_acquire(a) ((a)->v)
+#define atomic_inc_return_release(a) (++(a)->v)
+static int atomic_xchg(atomic_t *a, int v) { int old = a->v; a->v = v; return old; }
+typedef long long ktime_t;
+#define ktime_get_boottime() (clock_ms)
+#define ktime_sub(a, b) ((a) - (b))
+#define ktime_to_ms(a) (a)
+#define ms_to_ktime(a) (a)
+typedef int irqreturn_t;
+#define IRQ_HANDLED 1
+#define IRQ_TYPE_EDGE_RISING 1
+#define CLOCK_BOOTTIME 7
+#define HRTIMER_MODE_REL 1
+enum hrtimer_restart { HRTIMER_NORESTART, HRTIMER_RESTART };
+#define NOTIFY_DONE 0
+
+static unsigned int reg[0x2000];
+
+struct hrtimer { enum hrtimer_restart (*fn)(struct hrtimer *); long long due; };
+static struct hrtimer *timer;
+static void hrtimer_setup(struct hrtimer *t, enum hrtimer_restart (*fn)(struct hrtimer *), int clk, int mode)
+{ (void)clk; (void)mode; t->fn = fn; t->due = 0; }
+static void hrtimer_start(struct hrtimer *t, ktime_t in, int mode)
+{ (void)mode; assert(t->fn && !reg[0x1042]); t->due = clock_ms + in; timer = t; }
+static void hrtimer_forward_now(struct hrtimer *t, ktime_t in) { t->due = clock_ms + in; }
+static int hrtimer_cancel(struct hrtimer *t) { t->due = 0; timer = 0; return 0; }
+struct notifier_block { int (*notifier_call)(struct notifier_block *, unsigned long, void *); };
+static struct notifier_block *panic_notifier_list, *reboot_chain;
+static int atomic_notifier_chain_register(struct notifier_block **l, struct notifier_block *n) { *l = n; return 0; }
+static int atomic_notifier_chain_unregister(struct notifier_block **l, struct notifier_block *n)
+{ assert(*l == n); *l = 0; return 0; }
+static int register_reboot_notifier(struct notifier_block *n) { reboot_chain = n; return 0; }
+static int unregister_reboot_notifier(struct notifier_block *n) { assert(reboot_chain == n); reboot_chain = 0; return 0; }
+
+static irqreturn_t (*handler)(int, void *);
+static void *handler_data;
+static struct device_node charger;
+static struct device_node *of_get_compatible_child(struct device_node *p, const char *c)
+{ (void)p; assert(!strcmp(c, "qcom,pmi632-charger")); return &charger; }
+static int of_irq_get_byname(struct device_node *n, const char *c)
+{ assert(n == &charger && !strcmp(c, "wdog-bark")); return 19; }
+static void of_node_put(struct device_node *n) { (void)n; }
+static int irq_get_trigger_type(int irq) { (void)irq; return IRQ_TYPE_EDGE_RISING; }
+static int request_irq(int irq, irqreturn_t (*h)(int, void *), int fl, const char *n, void *d)
+{ (void)fl; (void)n; assert(irq == 19 && !handler); handler = h; handler_data = d; reg[0x1615] |= 2; return 0; }
+static void free_irq(int irq, void *d)
+{ assert(irq == 19 && d == handler_data && !reg[0x1651]); handler = 0; reg[0x1615] &= ~2u; }
+
+/* The simulated chip. Times count from arming; 0 means never. */
+static long long armed_at, enabled_at, disabled_at, bark_at, change_at;
+static int bite_ms, fail_read_reg, fail_read_from, fault_reg, fault_value, fault_ms, signal_ms, panic_ms, hang_ms;
+static int fail_write_reg, fail_write_value, fail_writes, writes, charge_on_writes;
+static int set_uv, set_decic, hot_ms, late_uv, late_ua, late_ms;     /* a gauge reading from late_ms on */
+static bool bitten, no_bark, no_current, bite_mark;
+static int old_ua, real_ua;
+static long long since(void) { return armed_at ? clock_ms - armed_at : 0; }
+static int gauge_ua(void) { return clock_ms - change_at >= 1100 ? real_ua : old_ua; }
+static void settle(void)
+{
+    int ua = reg[0x1042] == 1 && !bitten && !no_current ? 355000 : 0;
+    if (ua != real_ua) { old_ua = gauge_ua(); real_ua = ua; change_at = clock_ms; }
+}
+static void sampler(void)
+{
+    static int n;
+    int usb = reg[0x1310] & 0x10 ? 4900000 : 100000;
+    if (clock_ms % 250) return;
+    trace("tracing_mark_write: river_cutoff_sample current_ua=%d usb_uv=%d\n", gauge_ua(), usb);
+    if (++n % 4 == 0)
+        klog("river-cutoff-battery i=%d v=%d temp=250 usb=%d\n", gauge_ua(), real_ua ? 4100000 : 4000000, usb);
+}
+static void advance(int ms)
+{
+    for (; ms > 0; ms -= 50) {
+        clock_ms += 50;
+        if (bark_at && clock_ms >= bark_at) { bark_at = 0; assert(handler); handler(19, handler_data); }
+        if (bite_ms && armed_at && reg[0x1651] && since() >= bite_ms) {
+            bitten = true;
+            if (bite_mark) { reg[0x1006] = 0x47; reg[0x160c] = 2; }
+        }
+        if (fault_reg && armed_at && since() >= fault_ms) { reg[fault_reg] = fault_value; fault_reg = 0; }
+        if (panic_ms && armed_at && since() >= panic_ms) {
+            panic_ms = 0; assert(panic_notifier_list && reboot_chain);
+            panic_notifier_list->notifier_call(panic_notifier_list, 0, 0);
+        }
+        if (timer && timer->due && clock_ms >= timer->due) {
+            timer->due = 0;
+            bool again = timer->fn(timer) == HRTIMER_RESTART;
+            assert(again == !!timer->due);
+        }
+        settle();
+        sampler();
+    }
+}
+#define msleep(ms) advance(ms)
+static int msleep_interruptible(unsigned int ms)
+{ assert(ms == 250); advance(ms); return signal_ms && since() >= signal_ms; }
+
+static int regmap_read(struct regmap *m, unsigned int a, unsigned int *v)
+{
+    (void)m;
+    assert(a >= 0x1000 && a < 0x1700);
+    if (((int)a == fail_read_reg || fail_read_reg < 0) && since() >= fail_read_from) return -EIO;
+    *v = reg[a];
+    return 0;
+}
+/* Only these registers with these whole constants. There is no regmap_update_bits here on
+   purpose: it reads first, so it could not restore while reads fail. */
+static int regmap_write(struct regmap *m, unsigned int a, unsigned int v)
+{
+    (void)m;
+    assert((a == 0x1042 && v <= 1) || (a == 0x1651 && (v == 0 || v == 0x42)) ||
+           (a == 0x1653 && (v == 0x83 || v == 0x8f)) || (a == 0x1616 && v == 2));
+    writes++;
+    if (a == 0x1042)
+        trace("river_cutoff_update: (regmap_write+0x0/0x80) reg=0x1042 mask=0x1 val=0x%x\n", v);
+    if ((int)a == fail_write_reg && (int)v == fail_write_value && fail_writes) { fail_writes--; return -EIO; }
+    reg[a] = v;
+    if (a == 0x1616) reg[0x1615] &= ~v;
+    if (a == 0x1042) {
+        trace("regmap_reg_write: 0-02 reg=1042 val=%x\n", v);
+        if (v) {        /* charging only with the timer armed and every stop in place */
+            assert(reg[0x1651] == 0x42 && reg[0x1653] == 0x83 && handler && timer && timer->due &&
+                   panic_notifier_list && reboot_chain);
+            reg[0x1006] = 0x43; enabled_at = clock_ms; charge_on_writes++;
+        } else if (enabled_at && !disabled_at) {
+            disabled_at = clock_ms; reg[0x1006] = 0x47;
+        }
+        settle();
+    }
+    if (a == 0x1651 && v) {
+        assert(reg[0x1653] == 0x83 && handler);
+        armed_at = clock_ms; bark_at = no_bark ? 0 : clock_ms + 16400;
+    } else if (a == 0x1651) {
+        bark_at = 0;
+    }
+    return 0;
+}
+
+struct power_supply { int unused; };
+union power_supply_propval { int intval; };
+enum power_supply_property { POWER_SUPPLY_PROP_VOLTAGE_NOW, POWER_SUPPLY_PROP_CURRENT_NOW, POWER_SUPPLY_PROP_TEMP };
+static int power_supply_get_property(struct power_supply *p, enum power_supply_property prop,
+                                     union power_supply_propval *val)
+{
+    (void)p;
+    if (hang_ms && armed_at && since() >= hang_ms) { hang_ms = 0; advance(60000); }
+    bool late = late_ms && armed_at && since() >= late_ms;
+    if (late && late_uv && prop == POWER_SUPPLY_PROP_VOLTAGE_NOW) val->intval = late_uv;
+    else if (late && late_ua && prop == POWER_SUPPLY_PROP_CURRENT_NOW) val->intval = late_ua;
+    else if (prop == POWER_SUPPLY_PROP_VOLTAGE_NOW) val->intval = set_uv ? set_uv : gauge_ua() ? 4100000 : 4000000;
+    else if (prop == POWER_SUPPLY_PROP_CURRENT_NOW) val->intval = gauge_ua();
+    else val->intval = hot_ms && armed_at && since() >= hot_ms ? 340 : set_decic;
+    return 0;
+}
+"""
+
+checks = r"""
+static struct regmap map;
+static struct power_supply gauge;
+static struct river_cutoff c;
+static void chip(void)
+{
+    static const int v[][2] = { {0x1653, 0x8f}, {0x1310, 0x10}, {0x1610, 8}, {0x1611, 0xff}, {0x1612, 0xff},
+        {0x1613, 0xdc}, {0x1006, 0x47}, {0x1007, 8}, {0x1070, 0x3c}, {0x1061, 0x14}, {0x1370, 0x0a},
+        {0x1107, 0x0a}, {0x110b, 0x95}, {0x1380, 0xc8}, {0x160c, 1} };
+    memset(reg, 0, sizeof(reg));
+    for (unsigned i = 0; i < sizeof(v) / sizeof(*v); i++) reg[v[i][0]] = v[i][1];
+    memset(&c, 0, sizeof(c)); c.map = &map; c.trace = &instance; c.gauge = &gauge;
+    clock_ms = 100000; armed_at = enabled_at = disabled_at = bark_at = 0; change_at = -9999;
+    bite_ms = fail_read_reg = fail_read_from = fault_reg = signal_ms = panic_ms = hang_ms = hot_ms = 0;
+    fail_write_reg = fail_writes = writes = charge_on_writes = 0;
+    set_uv = late_uv = late_ua = late_ms = 0; set_decic = 250;
+    bitten = no_bark = no_current = bite_mark = false; old_ua = real_ua = 0;
+    handler = 0; timer = 0; panic_notifier_list = reboot_chain = 0;
+    loglen = 0; logbuf[0] = 0;
+}
+static bool said(const char *s) { return strstr(logbuf, s); }
+/* Nothing of the run is left: registers, interrupt, timer and notifiers. */
+static bool clean(void)
+{ return !reg[0x1042] && !reg[0x1651] && reg[0x1653] == 0x8f && !(reg[0x1615] & 2) && !handler && !timer &&
+         !panic_notifier_list && !reboot_chain; }
+static int run(bool start) { return river_cutoff_run(&c, 0, start); }
+static long long on_ms(void) { return disabled_at - enabled_at; }
+static int pulse(void) { return run(true); }
+
+int main(int argc, char **argv)
+{
+    if (argc > 1) {                     /* print one run's logs for test_analyse.py */
+        const char *s = argv[1];
+        chip();
+        if (strstr(s, "bite")) bite_ms = 24550;
+        if (strstr(s, "mark")) bite_mark = true;
+        if (strstr(s, "early")) bite_ms = 18000;
+        if (strstr(s, "silent")) no_bark = true;
+        if (strstr(s, "nocurrent")) no_current = true;
+        if (strstr(s, "hang")) hang_ms = 20000;
+        if (strstr(s, "stuck")) { fail_write_reg = 0x1042; fail_write_value = 0; fail_writes = 99; }
+        if (strstr(s, "signal")) signal_ms = 20000;
+        trace("tracing_mark_write: river_cutoff_begin\n");
+        advance(2000);
+        if (strstr(s, "report")) run(false); else pulse();
+        advance(3000);
+        trace("tracing_mark_write: river_cutoff_end\n");
+        fputs(logbuf, stdout);
+        return 0;
+    }
+
+    /* default: reads only, whatever the chip says */
+    chip(); assert(run(false) == 0 && !writes && said("read only, not armed") && said("kernel_report"));
+    chip(); reg[0x1042] = 1; assert(run(false) == 0 && !writes && said("REFUSED charging is not off"));
+
+    /* refused before any write */
+    struct { int r, v; } bad[] = { {0x1042, 1}, {0x1042, 2}, {0x1006, 0x43}, {0x1006, 0x45}, {0x1651, 0x42},
+        {0x1651, 0x80}, {0x1653, 0x83}, {0x1653, 0x0f}, {0x1310, 0}, {0x1340, 1}, {0x1618, 2}, {0x1610, 1},
+        {0x1070, 0x3d}, {0x1061, 0x15}, {0x1370, 0x0b}, {0x1107, 0x0b}, {0x1007, 2}, {0x100d, 4},
+        {0x1615, 2}, {0x1613, 0xfe} };
+    for (unsigned i = 0; i < sizeof(bad) / sizeof(*bad); i++) {
+        chip(); reg[bad[i].r] = bad[i].v;
+        assert(run(true) == -EBUSY && !writes && !handler && said("REFUSED"));
+    }
+    int volts[] = { 3799999, 4100000, 4200000 }, temps[] = { 149, 351 };
+    for (unsigned i = 0; i < 3; i++) { chip(); set_uv = volts[i]; assert(run(true) == -EBUSY && !writes); }
+    for (unsigned i = 0; i < 2; i++) { chip(); set_decic = temps[i]; assert(run(true) == -EBUSY && !writes); }
+    chip(); set_uv = 4000000; old_ua = real_ua = -60000; assert(run(true) == -EBUSY && !writes && said("not near zero"));
+
+    /* no bite: the software stop ends the pulse when the window closes, 18 s after the bark */
+    chip(); assert(pulse() == 0 && clean() && charge_on_writes == 1 && writes == 6);
+    assert(on_ms() >= 34400 && on_ms() < 35000 && said("finished rc=0 barks=1 backstop=0"));
+    assert(strstr(logbuf, "kernel_software_stop") < strstr(logbuf, "mask=0x1 val=0x0"));
+    assert(strstr(logbuf, "mask=0x1 val=0x0") < strstr(logbuf, "kernel_verified_off"));
+
+    /* bite: the current falls first, and the software stop still comes */
+    chip(); bite_ms = 24550; assert(pulse() == 0 && clean() && bitten && on_ms() >= 34400 && said("software_stop"));
+    chip(); bite_ms = 24550; bite_mark = true; assert(pulse() == 0 && clean() && said("160c=02"));
+
+    /* the watch loop hangs: the independent timer ends the pulse */
+    chip(); hang_ms = 20000; assert(pulse() == -ECANCELED && clean() && on_ms() == 42000);
+    assert(said("backstop=1") && said("ABORT stopped from outside"));
+    /* the same, and the timer's first writes fail: it tries again by itself */
+    chip(); hang_ms = 20000; fail_write_reg = 0x1042; fail_write_value = 0; fail_writes = 3;
+    assert(pulse() == -ECANCELED && clean() && on_ms() == 42300 && said("backstop=1"));
+    /* panic path */
+    chip(); panic_ms = 9000; assert(pulse() == -ECANCELED && clean() && on_ms() <= 9000);
+
+    /* stops within one loop: limits at any time, readings before the bark */
+    struct { int r, v, ms; const char *why; } stops[] = {
+        {0x1651, 0xc2, 7000, "AFP"}, {0x1651, 0xc2, 25000, "AFP"}, {0x1070, 0x50, 25000, "charge limit"},
+        {0x1061, 0x28, 5000, "charge limit"}, {0x1370, 0x3c, 25000, "charge limit"},
+        {0x1107, 0x14, 5000, "charge limit"}, {0x1007, 0x0a, 25000, "over-voltage"},
+        {0x1310, 0, 5000, "cable"}, {0x1042, 0, 5000, "charge enable changed"},
+        {0x1653, 0x8f, 5000, "setting changed"}, {0x1651, 0, 5000, "setting changed"},
+        {0x100d, 8, 5000, "fault bits"}, {0x1006, 0x45, 5000, "charger state"} };
+    for (unsigned i = 0; i < sizeof(stops) / sizeof(*stops); i++) {
+        chip(); fault_reg = stops[i].r; fault_value = stops[i].v; fault_ms = stops[i].ms;
+        assert(pulse() == -EBUSY && said(stops[i].why) && clean() && on_ms() <= stops[i].ms + 250);
+    }
+    /* the same readings after the bark are data, not a stop */
+    int later[][2] = { {0x1042, 0}, {0x1653, 0x8f}, {0x100d, 8}, {0x1006, 0x47} };
+    for (unsigned i = 0; i < 4; i++) {
+        chip(); fault_reg = later[i][0]; fault_value = later[i][1]; fault_ms = 24500;
+        assert(pulse() == 0 && clean() && on_ms() >= 34400);
+    }
+    chip(); no_current = true; assert(pulse() == -EBUSY && clean() && said("no charge current") && on_ms() <= 8250);
+    chip(); hot_ms = 6000; assert(pulse() == -EBUSY && clean() && said("battery temperature") && on_ms() <= 7250);
+    for (int at = 5000; at <= 25000; at += 20000) {     /* also after the bark */
+        chip(); late_ms = at; late_uv = 4200001; assert(pulse() == -EBUSY && clean() && on_ms() <= at + 250);
+        chip(); late_ms = at; late_uv = 3399999; assert(pulse() == -EBUSY && clean() && said("ABORT battery voltage"));
+        chip(); late_ms = at; late_ua = 700001; assert(pulse() == -EBUSY && clean() && on_ms() <= at + 250);
+    }
+    chip(); late_ms = 5000; late_ua = -150001; assert(pulse() == -EBUSY && clean() && said("ABORT battery current"));
+    chip(); late_ms = 25000; late_ua = -200000; assert(pulse() == 0 && clean());
+    chip(); no_bark = true; assert(pulse() == -ETIMEDOUT && clean() && on_ms() <= 22250);
+    chip(); signal_ms = 3000; assert(pulse() == -EINTR && clean() && on_ms() <= 3250);
+    chip(); fail_read_reg = 0x1107; fail_read_from = 9000;
+    assert(pulse() == -EIO && clean() && on_ms() <= 9250);
+
+    /* every read fails from now on: all writes of the way back still go out, unverified */
+    chip(); fail_read_reg = -1; fail_read_from = 9000;
+    assert(pulse() == -EIO && said("COULD NOT VERIFY CHARGING OFF") && said("COULD NOT VERIFY RESTORATION"));
+    assert(clean() && on_ms() <= 9250);
+
+    /* writes that fail: arming, enabling, and the stop itself */
+    chip(); fail_write_reg = 0x1653; fail_write_value = 0x83; fail_writes = 1;
+    assert(pulse() == -EIO && clean() && !charge_on_writes);
+    chip(); fail_write_reg = 0x1651; fail_write_value = 0x42; fail_writes = 1;
+    assert(pulse() == -EIO && clean() && !charge_on_writes);
+    chip(); fail_write_reg = 0x1042; fail_write_value = 1; fail_writes = 1;
+    assert(pulse() == -EIO && clean() && !charge_on_writes);
+    chip(); fail_write_reg = 0x1042; fail_write_value = 0; fail_writes = 5;
+    assert(pulse() == 0 && clean() && said("charging off verified"));
+    chip(); fail_write_reg = 0x1042; fail_write_value = 0; fail_writes = 99;
+    assert(pulse() == -EIO && said("COULD NOT VERIFY CHARGING OFF") && !said("verified_off"));
+    assert(!reg[0x1651] && reg[0x1653] == 0x8f && said("finished rc=-5"));
+
+    /* recovery: whole values without a read first, also with charging found on */
+    chip(); reg[0x1042] = 1; reg[0x1651] = 0xc2; reg[0x1653] = 0x03; reg[0x1615] = 2; c.trace = 0;
+    assert(river_cutoff_recover(&c) == 0 && clean());
+    chip(); reg[0x1042] = 1; reg[0x1651] = 0x42; reg[0x1653] = 0x83; reg[0x1615] = 2; fail_read_reg = -1;
+    assert(river_cutoff_recover(&c) == -EIO && clean());
+    return 0;
+}
+"""
+
+
+def build(directory):
+    binary = Path(directory) / "cutoff-test"
+    subprocess.run(["cc", "-std=gnu11", "-Wall", "-Wextra", "-Werror", "-Wno-unused-parameter", "-Wno-sign-compare",
+                    "-x", "c", "-", "-o", binary], input=mocks + body + checks, text=True, check=True)
+    return binary
+
+
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory() as d:
+        subprocess.run([build(d)], check=True)
+    print("PASS: cutoff module: read-only default, refusals, order of writes, window end, independent timer, "
+          "panic path, limits, read errors, failed writes, recovery")
