@@ -259,3 +259,13 @@ c8a6530df0d0adc3de41d5e2269035c0aeef1056972083ac1ea666769045346a  river/riverX04
 34bef0658393b304345ee1bf13852e04940f05e47f1ca7e5c349bcda677ffb56  river/riverX05/modules-7.1.3-riverX05-gad7c829c7ae1.tar
 6d27bb22a78df3db8b500970d07d34b8312ff0530785d3ed148843876453a88a  river/riverX06/ramboot-7.1.3-riverX06-g530c641776f4.img
 0c83ab53c8920648c148754952fa1a6a2a4262f7bb6ea288b8603c69f3c0639b  river/riverX06/modules-7.1.3-riverX06-g530c641776f4.tar
+22836cc746f2883b33bce1e65df16e38ea7bbf20026bc34da9e8f1e9c5ac9555  river/touch-gauge-gap1/ramboot-7.1.3-river29-touch-gauge-g8437cb0261ec-dirty.img
+1434f0b98137553075e2b103f37928d4a0d622682fe9adf286cbc65b1623ffc7  river/touch-gauge-gap2/ramboot-7.1.3-river29-touch-gauge-g8437cb0261ec-dirty.img
+3266567ff463dfe55018f3cd9cd941351ab7bf21573258c24cc099b273b227bf  river/charger-disabled-first/ramboot-7.1.3-river29-charger-disabled-g8437cb0261ec-dirty.img
+2bddb1f99338cb884f34e828def732fd8a0b540c3ce60aef59c4059b4b567226  river/charger-disabled-baseline/ramboot-7.1.3-river29-charger-disabled-g8437cb0261ec-dirty.img
+e144ab1f6ca2e947f6723a5269a498f85a81fb9eb80580a81fdc7f6fe2458e15  river/charger-trial/ramboot-7.1.3-river29-charger-disabled-g8437cb0261ec-dirty.img
+059680a6205ab73ace926abffa7b59ab928a9b4e3c8e374407a3b6bfcd3426df  river/charger-trial-panic/ramboot-7.1.3-river29-charger-disabled-g8437cb0261ec-dirty.img
+d4410b4756a2f7587f5f6e6108ffdaeafee7b259f3e8f53d6146dac6793c7227  river/riverX03/config-7.1.3-riverX03
+685b0388dacae24675fb1cb9486d4258985829fa55db8923641d569d9a471719  river/riverX05/config-7.1.3-riverX05
+005bda7a5cc155c3d3bf900c797723f17ba041ff0a297ba2fe2a7bf15c72edd7  river/riverX06/config-7.1.3-riverX06
+be5ae071da10f2e49ff16685e126d0fd74107703d20e5bdea22d65596145d655  river/riverX04/config-7.1.3-riverX04

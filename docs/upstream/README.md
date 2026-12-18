@@ -52,5 +52,6 @@ Mobile data needs nothing upstream: the earlier stall was a line without a data 
 ## Publishing this repository
 
 What may and may not be public, and the checks that enforce it, are in
-[../privacy-policy.md](../privacy-policy.md). The local publication candidate has sanitized history. Keep the original
-history private. Audit a fresh clone of the candidate before any approved publication.
+[../privacy-policy.md](../privacy-policy.md). This repository and its GitHub copy share one sanitized history
+(since 2026-12-18); the older, unsanitized history stays private. Before each approved push, run the strict guard
+and audit a fresh clone (`scripts/publish-audit.sh`).

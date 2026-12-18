@@ -13,7 +13,7 @@ Details per item: [device.md](device.md) (state, timeline), [fixes/README.md](fi
 [open questions after the first test kernel](../../docs/research/river-open-questions-2026-12-10.md)
 (charging, fuel-gauge percentage, touch/panel ordering, reboot reasons; verified research),
 [kernel prototypes and reviews](../../docs/research/river-prototypes-2026-12-10.md)
-(charger driver: not run; sleep statistics and gauge following the current: tested on river3; touch following the panel: tested on river7),
+(charger driver: the river2 build never ran, a river29-based build ran supervised pulses on 2026-12-15; sleep statistics and gauge following the current: tested on river3; touch following the panel: tested on river7),
 [docs/upstream/](../../docs/upstream/README.md) (how each project takes contributions).
 
 Legend for effort: **config** (settings only) · **dts** (device tree only) · **dts+drv** (device
@@ -278,7 +278,7 @@ driver) · **n/a** (not feasible or no hardware).
 - [x] GPU frequency scaling: `/sys/class/devfreq/1c00000.gpu` (read-only). `simple_ondemand`,
   idles at 19.2 MHz, nine steps to 725 MHz; `trans_stat` shows it scaling, with most busy time
   at 725 MHz ([log](logs/2026-12-10-platform-readonly.txt)).
-- [ ] USB OTG from SSH over Wi-Fi: flash drive, keyboard, unplug returns to device mode,
+- [x] (done 2026-12-18 through a USB-C hub, [OTG](approvals/river29-otg-host.md), [desk checks](approvals/river29-desk2.md)) USB OTG from SSH over Wi-Fi: flash drive, keyboard, unplug returns to device mode,
   both plug sides (done 2026-12-18); note the 1 A VBUS limit. 2026-12-18: works through a bus-powered hub
   (host, 5 V out, drive read, back to device mode, both plug sides). Sitting 6 (2026-12-18,
   [record](approvals/river29-desk2.md)): a USB keyboard and a USB mouse work through the hub

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
 """Back up a phone's small partitions from the Nura/postmarketOS initramfs debug shell.
 
 Usage: scripts/debugshell-backup.py <codename> [--host 172.16.42.1] [--list-only]

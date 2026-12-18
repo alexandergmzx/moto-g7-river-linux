@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
 # Back up a phone's small partitions with `fastboot fetch` (reads only).
 #
 # Usage: scripts/backup-modem.sh <codename> [--all | partition...]

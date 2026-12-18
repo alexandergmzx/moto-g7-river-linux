@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
 """Run commands, one per argument, in the Nura/postmarketOS initramfs debug shell.
 
 Usage: scripts/debugshell-run.py [--host 172.16.42.1] 'cmd1' 'cmd2' ...
