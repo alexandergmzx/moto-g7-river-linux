@@ -1,0 +1,802 @@
+# River, 2026-12-18: second unplugged run (gap-gauge-2) and hands-on Sittings 3, 4 and 6 on river29
+# Raw captures stay in the git-ignored working area; this file holds the analyser outputs.
+
+## Unplugged run (gap-gauge-2), phases
+146.97 ARMED floor=3950000 th=4500000 sched=[awake:300 sleep:540 wifi:off awake:120 sleep:540 wifi:on awake:120 sleep:540 wifi:off awake:120 sleep:540 wifi:on awake:60] park=60/540 fake=none
+239.40 T0 unplugged usb=105872 vest=4005984
+245.73 panel off dsi=disabled
+245.77 phase awake 300
+548.33 phase sleep 540
+1089.70 slept 540 requested, uptime jump 541.4 s, success 0 -> 1
+1090.72 phase wifi off
+1091.18 wifi off now disabled
+1091.18 phase awake 120
+1212.22 phase sleep 540
+1753.57 slept 540 requested, uptime jump 541.3 s, success 1 -> 2
+1754.59 phase wifi on
+1755.21 wifi on now enabled
+1755.22 phase awake 120
+1876.25 phase sleep 540
+2417.70 slept 540 requested, uptime jump 541.4 s, success 2 -> 3
+2418.73 phase wifi off
+2419.14 wifi off now disabled
+2419.15 phase awake 120
+2540.20 phase sleep 540
+3081.58 slept 540 requested, uptime jump 541.4 s, success 3 -> 4
+3082.60 phase wifi on
+3083.02 wifi on now enabled
+3083.03 phase awake 60
+3143.56 measurement done: park
+3745.72 slept 540 requested, uptime jump 541.6 s, success 4 -> 5
+4348.72 slept 540 requested, uptime jump 541.4 s, success 5 -> 6
+4951.73 slept 540 requested, uptime jump 541.4 s, success 6 -> 7
+5554.73 slept 540 requested, uptime jump 541.5 s, success 7 -> 8
+6020.95 slept 540 requested, uptime jump 404.7 s, success 8 -> 9
+6021.97 USB_BACK
+6022.12 wifi on now enabled
+6024.15 panel on dsi=enabled
+
+## Unplugged run, awake windows (scripts/river-gauge-compare.py --phone)
+window at 259  277 s  270 samples
+  sampled current -4921.1 µAh  kernel -5145 µAh  endpoint bound ±83.8 µAh
+window at 1122  62 s  61 samples
+  sampled current -1234.2 µAh  kernel -1283 µAh  endpoint bound ±51.6 µAh
+window at 1786  61 s  60 samples
+  sampled current -1327.5 µAh  kernel -1372 µAh  endpoint bound ±73.0 µAh
+window at 2450  62 s  61 samples
+  sampled current -1248.5 µAh  kernel -1283 µAh  endpoint bound ±59.8 µAh
+window at 3113  62 s  61 samples
+  sampled current -1354.4 µAh  kernel -1386 µAh  endpoint bound ±79.0 µAh
+window at 5586  30 s  30 samples
+  sampled current -660.5 µAh  kernel -700 µAh  endpoint bound ±71.9 µAh
+Gaps, USB, reboots and counter re-anchors break windows. Suspended time is not compared; use the kernel's sleep counters with the anchor count for that.
+
+## Unplugged run, sleep bookings (debugfs follow: sleep_uah, sleep_ms deltas)
+== after sleep 540 uptime 1089.66: 7444 uAh in 540.9 s = 49.5 mA
+== after sleep 540 uptime 1753.53: 7691 uAh in 541.1 s = 51.2 mA
+== after sleep 540 uptime 2417.67: 7702 uAh in 541.0 s = 51.2 mA
+== after sleep 540 uptime 3081.54: 7737 uAh in 541.2 s = 51.5 mA
+== after sleep 540 uptime 3745.68: 7714 uAh in 541.2 s = 51.3 mA
+== after sleep 540 uptime 4348.68: 7709 uAh in 541.1 s = 51.3 mA
+== after sleep 540 uptime 4951.69: 7713 uAh in 541.1 s = 51.3 mA
+== after sleep 540 uptime 5554.69: 7715 uAh in 541.1 s = 51.3 mA
+== after sleep 540 uptime 6020.91: 5720 uAh in 404.3 s = 50.9 mA
+
+## rotation-20261218 (analyser output)
+marks: start rotation dry=0; kernel 7.1.3-river29-g8437cb0261ec; accel /sys/bus/iio/devices/iio:device10 mount_matrix 1, 0, 0; 0, -1, 0; 0, 0, -1; has-accelerometer b true; panel was disabled; panel enabled; screensaver b false; orientation-lock read true; orientation-lock set false (reads false); transform at start 0; win upright-1; raw upright-1 -2078 16560 -970 ; win left; cue 1 quarter turn LEFT; raw left -16188 -64 -2863 ; win upright-2; cue 1 back upright; raw upright-2 -16394 -6410 -2115 ; win right; cue 1 quarter turn RIGHT; raw right 15426 1705 -2388 ; win upright-3; cue 1 back upright; raw upright-3 -2771 16358 -1670 ; win end; cue 2 lay it flat, screen up; transform before lock restore: 0; restored orientation-lock true (reads true); panel disabled; restored panel off; end
+samples: 128, transform unreadable in 0
+sample rate: 3.8 per s
+proxy sample rate: 0.5 per s
+upright-1  hold proxy ['normal'] transform [0] raw (-2078, 16560, -970) delay - -> ok
+left       hold proxy ['right-up'] transform [0] raw (-16188, -64, -2863) delay - -> not ok (want transform [1, 3]) (transform late or never)
+upright-2  hold proxy ['bottom-up'] transform [0] raw (-16394, -6410, -2115) delay -0.3 s -> not ok (want proxy normal) (raw out of range)
+right      hold proxy ['left-up'] transform [0] raw (15426, 1705, -2388) delay - -> not ok (want transform [1, 3]) (transform late or never)
+upright-3  hold proxy ['normal'] transform [0] raw (-2771, 16358, -1670) delay -0.3 s -> ok
+left and right gave the same transform
+chip x with the top edge turned LEFT: -16188 -> negative (as predicted)
+transform for LEFT: [0], for RIGHT: [0]
+   orientation-lock read true
+   orientation-lock set false (reads false)
+   transform at start 0
+   transform before lock restore: 0
+   restored orientation-lock true (reads true)
+   restored panel off
+errors.txt: empty
+VERDICT: NOT PASSED
+
+## proximity-a-20261218 (analyser output)
+marks: start proximity-a dry=0; kernel 7.1.3-river29-g8437cb0261ec; tmd3702 /sys/bus/iio/devices/iio:device7; has-proximity b true; near-level 150; panel was disabled; win away-1; win cover-1; cue 1 cover; win away-2; cue 1 away; win cover-2; cue 1 cover; win away-3; cue 1 away; win end; cue 2 part over; end
+part 2a; samples 79, unreadable lines 0; near level 150
+sample rate: 2.9 per s
+away-1   n= 10 proximity median 102.5 range 101-105  light median 1432.0
+cover-1  n= 10 proximity median 102.0 range 101-105  light median 0.0
+away-2   n= 10 proximity median 102.0 range 100-104  light median 1419.0
+cover-2  n= 11 proximity median 102 range 100-105  light median 0
+away-3   n= 10 proximity median 102.0 range 101-104  light median 1490.0
+samples pinned at 0 or 16383: 0
+kernel lines in the round: 0, 'saturated' 0, i2c/errors 0
+  ok  away medians in 85-125
+  ok  away medians within 15
+  NOT cover medians above 150
+  NOT every covered sample >= highest away + 20
+  ok  cover medians within 30 %
+  ok  last away within 15 of first
+  ok  no read errors, nothing pinned, no i2c errors
+no near level separates away from covered
+light: L0 1432.0, covered [0.0, 0], away [1432.0, 1419.0, 1490.0] -> ok
+VERDICT: NOT PASSED
+
+## proximity-b-20261218 (analyser output)
+marks: start proximity-b dry=0; kernel 7.1.3-river29-g8437cb0261ec; tmd3702 /sys/bus/iio/devices/iio:device7; has-proximity b true; near-level 150; panel was disabled; win base; win hover; cue 1 hover 3 cm above the strip; win post; cue 2 away; win end; end
+part 2b; samples 38, unreadable lines 0; near level 150
+sample rate: 3.0 per s
+base     n=  7 proximity median 103 range 97-105  light median 118
+hover    n= 11 proximity median 101 range 100-103  light median 109
+post     n=  4 proximity median 104.0 range 101-105  light median 1369.0
+samples pinned at 0 or 16383: 0
+kernel lines in the round: 0, 'saturated' 0, i2c/errors 0
+hover at 3 cm: median 101 against 103 before and 104.0 after: -2 counts; below the near level 150
+VERDICT: NO CHANGE SEEN (no response at 3 cm, or no hand)
+
+## voice-20261218 (analyser output)
+hands run | marks: 48
+
+round 1, bottom (Mic): r1.wav 17.00 s, source alsa_input.platform-sound.HiFi__Mic__source, stream on alsa_input.platform-sound.HiFi__Mic__source; latency -0.09 s (measured from the buzz)
+  pre    RMS   -69.3  100-1k   -77.2  1k-8k   -72.8  peak  -45.1 dBFS
+  speech RMS   -45.4  100-1k   -54.8  1k-8k   -59.6  peak  -22.3 dBFS
+  after  RMS   -72.2  100-1k   -79.6  1k-8k   -89.0  peak  -55.8 dBFS
+  speech over pre-roll: 100-1k +22.4 dB (>= 20), 1k-8k +13.2 dB (>= 15) -> no speech seen
+  speech window: clipped samples 0, peak -22.3 dBFS
+  L-R max difference 0 LSB
+
+round 2, top (Mic2): r2.wav 22.00 s, source alsa_input.platform-sound.HiFi__Mic2__source, stream on alsa_input.platform-sound.HiFi__Mic2__source; latency -0.01 s (measured from the buzz)
+  pre    RMS   -75.1  100-1k   -79.7  1k-8k   -89.5  peak  -54.1 dBFS
+  speech RMS   -54.4  100-1k   -60.1  1k-8k   -59.3  peak  -31.2 dBFS
+  after  RMS   -74.8  100-1k   -79.6  1k-8k   -87.9  peak  -57.4 dBFS
+  speech over pre-roll: 100-1k +19.7 dB (>= 20), 1k-8k +30.3 dB (>= 15) -> no speech seen
+  speech window: clipped samples 0, peak -31.2 dBFS
+  L-R max difference 0 LSB
+
+round 3, back (Mic3): r3.wav 23.00 s, source alsa_input.platform-sound.HiFi__Mic3__source, stream on alsa_input.platform-sound.HiFi__Mic3__source; latency -0.01 s (measured from the buzz)
+  pre    RMS   -66.2  100-1k   -67.0  1k-8k   -80.3  peak  -32.6 dBFS
+  speech RMS   -54.9  100-1k   -58.7  1k-8k   -68.4  peak  -32.6 dBFS
+  after  RMS   -74.2  100-1k   -79.0  1k-8k   -89.4  peak  -58.3 dBFS
+  speech over pre-roll: 100-1k +8.3 dB (>= 20), 1k-8k +11.9 dB (>= 15) -> no speech seen
+  speech window: clipped samples 0, peak -32.6 dBFS
+  L-R max difference 0 LSB
+
+problems: none
+findings: none
+VERDICT: no action seen (no speech in any round)
+
+## earpiece-a-20261218 (analyser output)
+round a, hands run, tones real
+cap: max 104
+tone 1: sink 50 % -> sink vol [32768, 32768], raw [52, 52], stream 65536, played 2.22 s, rc 0
+tone 2: sink 75 % -> sink vol [49152, 49152], raw [78, 78], stream 65536, played 2.12 s, rc 0
+tone 3: sink 100 % -> sink vol [65536, 65536], raw [104, 104], stream 65536, played 2.13 s, rc 0
+witness: 21.00 s, source alsa_input.platform-sound.HiFi__Mic2__source, latency +0.01 s (measured from the buzz)
+quiet (frame peaks outside the buzzes, 95th percentile): -45.6 dBFS
+pre-roll 0.3-1.9 s: 997 band -105.6 dBFS, peak -59.9 dBFS
+  tone 1 (50 %): 997 Hz -92.3 dBFS, snr 15.9 dB -> seen; peaks: tone -58.7, start edge -47.5, stop edge -52.2 dBFS
+  tone 2 (75 %): 997 Hz -79.3 dBFS, snr 31.2 dB -> seen; peaks: tone -60.2, start edge -62.0, stop edge -61.1 dBFS
+  tone 3 (100 %): 997 Hz -66.1 dBFS, snr 23.6 dB -> seen; peaks: tone -35.8, start edge -48.1, stop edge -42.5 dBFS
+proximity: base 102, during the tones min 98 max 107 (near >= 150) -> not near
+before the 2 buzzes: proximity at rest (last 102)
+after restore: Speaker Digital Switch=off SPKOUT Input 1=None SPKOUT Input 2=None AIF1TX1 Input 1=None
+temperatures: largest rise +1.0 C over 14 zones
+problems: none
+findings: tone 1: edge peak -47.5 dBFS is 11.2 dB above the tone (may include his voice)
+round B gate: click above the tone: YES (keep round B off)
+VERDICT: PASS (tones seen at the top mic: [1, 2, 3]; raw [52, 78, 104]); findings: tone 1: edge peak -47.5 dBFS is 11.2 dB above the tone (may include his voice)
+
+## earpiece-b-20261218 (analyser output)
+round b, hands run, tones real
+cap: max 104
+tone 1: sink 50 % -> sink vol [32768, 32768], raw [52, 52], stream 65536, played 2.22 s, rc 0
+tone 2: sink 75 % -> sink vol [49152, 49152], raw [78, 78], stream 65536, played 2.13 s, rc 0
+tone 3: sink 100 % -> sink vol [65536, 65536], raw [104, 104], stream 65536, played 2.12 s, rc 0
+witness: 21.00 s, source alsa_input.platform-sound.HiFi__Mic2__source, latency -0.01 s (measured from the buzz)
+quiet (frame peaks outside the buzzes, 95th percentile): -55.7 dBFS
+pre-roll 0.3-1.9 s: 997 band -106.6 dBFS, peak -60.8 dBFS
+  tone 1 (50 %): 997 Hz -87.4 dBFS, snr 21.0 dB -> seen; peaks: tone -62.7, start edge -63.5, stop edge -63.9 dBFS
+  tone 2 (75 %): 997 Hz -74.3 dBFS, snr 34.5 dB -> seen; peaks: tone -61.7, start edge -62.4, stop edge -61.7 dBFS
+  tone 3 (100 %): 997 Hz -61.4 dBFS, snr 47.4 dB -> seen; peaks: tone -55.0, start edge -56.0, stop edge -55.5 dBFS
+proximity: base 103, during the tones min 98 max 105 (near >= 150) -> not near
+before the 2 buzzes: proximity at rest (last 103)
+after restore: Speaker Digital Switch=off SPKOUT Input 1=None SPKOUT Input 2=None AIF1TX1 Input 1=None
+temperatures: largest rise +1.3 C over 14 zones
+problems: none
+findings: none
+round B gate: click above the tone: none seen
+VERDICT: no action seen (proximity never read near: not at the ear)
+
+## jack-20261218 (analyser output)
+hands run
+headphone sink 80 %: sink=52428 raw HPOUT1=96,96 max=120
+during: sink=52428 raw HPOUT1=96,96
+line-in: /home/REDACTED/Development/nura/build/handson/results/jack-20261218/linein.wav (59.4 s)
+  ch0: 997 band floor -106.1 dBFS, tone -43.0 dBFS (63.1 dB apart)
+  ch1: 997 band floor -106.1 dBFS, tone -42.9 dBFS (63.2 dB apart)
+  segment 1:    7.10 -    7.90 s ( 0.80 s), band -74.4, -74.4 dBFS
+  segment 2:    8.40 -   19.55 s (11.15 s), band -43.1, -43.0 dBFS
+  segment 3:   33.25 -   59.30 s (26.05 s), band -43.0, -43.0 dBFS
+  pull buzz at line-in 17.24 s
+  push buzz at line-in 29.24 s
+  gap 7.90 - 8.40 s (0.50 s); unplug -9.34 s after the pull buzz; replug -20.84 s after the push buzz
+registers: 45 reads, 1.06 s apart
+  0x293: 0080 @1269.3
+  0x2C6: 0010 @1269.3
+  0x2D3: 0000 @1269.3
+  0x1806: 0000 @1269.3
+  0x180B: 0000 @1269.3
+  0x1845: ffff @1269.3
+  0x1846: ffff @1269.3
+  0x1886: 002a @1269.3
+  0x1886 before ['002a'], unplugged [], after ['002a'] -> JD1 status static
+  irq 102: madera IRQ 56 Edge Thermal warning: 0 -> 0
+  irq 103: madera IRQ 55 Edge Thermal shutdown: 0 -> 0
+  irq 104: madera IRQ 22 Edge ADSP2 Compressed IRQ: 0 -> 0
+  irq 96: msmgpio 46 Level madera IRQ: 0 -> 0
+static: extcon:
+problems: none
+findings: JD1 raw status static
+VERDICT: NOT PASSED: 3 tone segments, expected 2; tone stopped before the pull buzz; tone back before the push buzz; level after reinsertion differs by more than 1 dB (plug not fully in?)
+
+## compass-a-20261218 (analyser output)
+marks: start compass-a dry=0; kernel 7.1.3-river29-g8437cb0261ec; mmc5603 /sys/bus/iio/devices/iio:device8; scale 0.000062500; temp-raw 126; panel was disabled; win hold-0; win turn-1; cue 1 quarter turn clockwise (1 of 4); win turn-2; cue 1 quarter turn clockwise (2 of 4); win turn-3; cue 1 quarter turn clockwise (3 of 4); win turn-4; cue 1 quarter turn clockwise (4 of 4); win end; cue 2 part over; temp-raw 126; end
+part 6a; samples 288, unreadable lines 0, 0.00625 uT per LSB
+hold-0  n=21 mean (+281.4, -435.0, +163.7) uT spread (+0.9, +1.0, +0.9) uT
+turn-1  n=21 mean (+48.9, -388.5, +324.2) uT spread (+16.3, +19.1, +2.8) uT
+turn-2  n=21 mean (+74.3, -464.4, +379.8) uT spread (+2.3, +1.1, +3.7) uT
+turn-3  n=21 mean (+123.3, -410.9, +322.0) uT spread (+1.3, +5.8, +3.6) uT
+turn-4  n=21 mean (-1481.3, -486.1, +1693.2) uT spread (+1439.5, +273.4, +2757.2) uT
+circle: centre x -813.9 y -296.7 uT (394072, 476814 raw), r_x 1095.3 r_y 354.4 uT, z peak-to-peak 2494.1 uT
+centre against river27: dx -877.9 dy +138.4 uT
+heading steps: +3, -12, +10, -118 total -117 deg
+  ok  rate >= 4 per s (10.6)
+  ok  no read errors (0)
+  NOT holds still (spread <= 3 uT)
+  NOT X and Y peak-to-peak 30-90 uT
+  NOT r_x / r_y in 0.7-1.4
+  NOT Z peak-to-peak <= 10 uT
+  NOT closure <= 3 uT (1762.7)
+  NOT steps 90 +- 15, one sign
+  NOT total 360 +- 20
+heading sign for a clockwise turn (chip x/y seen from the screen side): -
+VERDICT: NOT PASSED
+
+## compass-b-20261218 (analyser output)
+marks: start compass-b dry=0; kernel 7.1.3-river29-g8437cb0261ec; mmc5603 /sys/bus/iio/devices/iio:device8; scale 0.000062500; temp-raw 126; panel was disabled; win face-up; win face-down; cue 1 roll over the right long edge, face down; win face-up-2; cue 1 roll it back face up; win magnet; cue 1 magnet to a hand's width and back; win end; cue 2 done: untwist the USB cable, plug the 3.5 mm cable back in; temp-raw 126; end
+part 6b; samples 287, unreadable lines 0, 0.00625 uT per LSB
+face-up   n=21 mean (+95.0, -460.8, +354.0) uT spread (+0.7, +1.5, +0.8) uT
+face-down n=21 mean (+73.3, -413.9, +371.5) uT spread (+9.4, +13.5, +4.9) uT
+face-up-2 n=21 mean (+70.2, -421.1, +362.3) uT spread (+14.0, +33.1, +38.9) uT
+flip: off_z +364.8 uT (river27 +376.8: -12.0), B_z face up -6.7 uT -> chip z points up (out of the screen) (assumes the field points downward here, as in the northern hemisphere)
+horizontal change in the flip: x 9.3 y 27.1 uT -> the roll axis (phone's long axis) is chip x; flip centre of chip y -427.4 uT
+magnet: peak change 3464.4 uT against the pre-magnet hold; residue 415.5 uT (last 1.5 s of the magnet window)
+6a folder for the cross-checks: compass-a-20261218
+circle centre chip y -296.7 uT, flip centre -427.4 uT; total field 724.9 uT; right-handed chip: NOT consistent
+  ok  rate >= 4 per s (10.5)
+  ok  no read errors (0)
+  NOT holds still (spread <= 3 uT)
+  NOT face-up holds agree within 3 uT
+  NOT |B_z| 15-45 uT
+  ok  magnet response >= 20 uT
+  NOT magnet residue <= 3 uT per axis
+  NOT flip centre within 5 uT of the circle centre
+  NOT total field 25-65 uT
+VERDICT: NOT PASSED
+
+## bluetooth-20261218 (analyser output)
+probe: probe hci0=yes powered=yes service=active pa-bluetooth=yes uuid-audio-source=yes soft-blocked=no default-sink=alsa_output.platform-sound.HiFi__Headphones__sink
+cues: cue 1 switch the device on, pairing mode, hands off; cue 1 listen: earbuds near the ear, not in; a speaker stays on the desk; cue 2 done: type how many tones you heard
+after: after default-sink=alsa_output.platform-sound.HiFi__Headphones__sink headphones=yes bluez-sinks=0 paired=0 paired-before=0
+   restored: bluetoothctl session closed, discovery off
+   restored: device disconnected and pairing removed
+result: bt-result ok
+   picked device after 7 s paired-before=no
+   paired
+   connected
+   bluez sink present after 12 s
+tones: planned 3, played 3, played cleanly 3: #1 2.0 s rc=0, #2 2.0 s rc=0, #3 2.0 s rc=0
+bluez sink RUNNING in a snapshot during tone 1: yes
+typed answer: '3 clear' -> 3
+VERDICT: PASS (3 tones played and heard)
+
+## powerkey-20261218 (analyser output)
+folder: /home/REDACTED/Development/nura/build/handson/results/powerkey-20261218
+dry run: False | key clock: boottime | power presses: 6 | DSI samples: 124 | resume lines: 3
+
+round 1: screen at round start (DSI): disabled
+  slept: yes (success 1 -> 2, fail 0 -> 0, asleep 13.0 s by BOOTTIME-MONOTONIC), woken by: key (press)
+  wake press at -0.22 s from resume, held 0.19 s
+  DSI at resume: disabled; timeline from resume (s):
+     -14.45  [logind] qcom-msm8953 systemd-logind[2117]: suspend requested from client PID 22555 ('systemctl') (unit handson-pk-suspend-1-22191.service)...
+     -14.44  [bus] org.freedesktop.DBus.Properties.Set ["org.gnome.Mutter.DisplayConfig", "PowerSaveMode", {"type": "i", "data": 3}]
+     -14.44  [logind] qcom-msm8953 systemd-logind[2117]: The system will suspend now!
+     -13.91  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.gnome.SettingsDaemon.Sharing", {"CurrentNetwork": {"type": "s", "data": ""}, "CurrentNetworkNa
+     -13.90  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Mount", {"What": {"type": "s", "data": "/dev/loop0p2"}, "Options": {"type
+     -13.90  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "active"}, "FreezerState": {
+     -13.90  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Socket", {"ControlPID": {"type": "u", "data": 0}, "Result": {"type": "s",
+     -13.90  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "active"}, "FreezerState": {
+     -13.90  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "inactive"}, "FreezerState":
+     -13.90  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "active"}, "FreezerState": {
+     -13.90  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "active"}, "FreezerState": {
+     -13.89  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Mount", {"What": {"type": "s", "data": "/dev/loop0p2"}, "Options": {"type
+     -13.89  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "active"}, "FreezerState": {
+     -13.89  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Socket", {"ControlPID": {"type": "u", "data": 0}, "Result": {"type": "s",
+     -13.89  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "active"}, "FreezerState": {
+     -13.89  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "inactive"}, "FreezerState":
+     -13.89  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "active"}, "FreezerState": {
+     -13.89  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "active"}, "FreezerState": {
+     -13.88  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Service", {"NotifyAccess": {"type": "s", "data": "none"}, "MainPID": {"ty
+     -13.88  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "inactive"}, "FreezerState":
+     -13.88  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Service", {"NotifyAccess": {"type": "s", "data": "none"}, "MainPID": {"ty
+     -13.88  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "inactive"}, "FreezerState":
+     -13.51  [kernel] qcom-msm8953 kernel: PM: suspend entry (s2idle)
+      -0.22  KEY_POWER press
+      -0.03  KEY_POWER release
+      -0.00  [logind] qcom-msm8953 systemd-logind[2117]: Power key pressed short.
+      +0.01  [kernel] qcom-msm8953 kernel: PM: suspend exit
+      +0.02  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.gnome.SessionManager.Presence", {"status": {"type": "u", "data": 0}}, []]
+      +0.02  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Timer", {"NextElapseUSecRealtime": {"type": "t", "data": 0}, "NextElapseU
+      +0.03  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "active"}, "FreezerState": {
+      +0.03  [bus] org.freedesktop.DBus.Properties.Set ["org.gnome.Mutter.DisplayConfig", "PowerSaveMode", {"type": "i", "data": 0}]
+      +0.03  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.gnome.Mutter.DisplayConfig", {"PowerSaveMode": {"type": "i", "data": 0}}, []]
+      +0.04  [logind] qcom-msm8953 systemd-logind[2117]: Operation 'suspend' finished.
+      +0.06  [bus] org.freedesktop.DBus.Properties.Set ["org.gnome.Mutter.DisplayConfig", "PowerSaveMode", {"type": "i", "data": 0}]
+      +0.06  [bus] org.gnome.ScreenSaver.WakeUpScreen []
+      +0.11  dsi=enabled dpms=On bl=160
+      +0.27  [bus] org.gnome.ScreenSaver.ActiveChanged [false]
+      +2.97  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.gnome.SettingsDaemon.Sharing", {"CurrentNetwork": {"type": "s", "data": "27ed6356-ed67-4a06-ba
+      +2.98  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Mount", {"What": {"type": "s", "data": "/dev/loop0p2"}, "Options": {"type
+      +2.98  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "active"}, "FreezerState": {
+      +2.98  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Socket", {"ControlPID": {"type": "u", "data": 0}, "Result": {"type": "s",
+      +2.98  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "active"}, "FreezerState": {
+      +2.98  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "inactive"}, "FreezerState":
+      +2.98  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "active"}, "FreezerState": {
+      +2.99  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "active"}, "FreezerState": {
+      +2.99  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Mount", {"What": {"type": "s", "data": "/dev/loop0p2"}, "Options": {"type
+      +2.99  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "active"}, "FreezerState": {
+      +2.99  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Socket", {"ControlPID": {"type": "u", "data": 0}, "Result": {"type": "s",
+      +2.99  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "active"}, "FreezerState": {
+      +2.99  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "inactive"}, "FreezerState":
+      +2.99  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "active"}, "FreezerState": {
+      +2.99  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "active"}, "FreezerState": {
+      +3.00  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Service", {"NotifyAccess": {"type": "s", "data": "none"}, "MainPID": {"ty
+      +3.00  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "inactive"}, "FreezerState":
+      +3.00  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Service", {"NotifyAccess": {"type": "s", "data": "none"}, "MainPID": {"ty
+      +3.00  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "inactive"}, "FreezerState":
+     +11.22  1-buzz cue
+     +15.01  KEY_POWER press
+     +15.02  [logind] qcom-msm8953 systemd-logind[2117]: Power key pressed short.
+     +15.18  KEY_POWER release
+     +15.51  [bus] org.gnome.ScreenSaver.ActiveChanged [true]
+     +15.51  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.gnome.SessionManager.Presence", {"status": {"type": "u", "data": 3}}, []]
+     +15.52  [bus] org.freedesktop.DBus.Properties.Set ["org.gnome.Mutter.DisplayConfig", "PowerSaveMode", {"type": "i", "data": 3}]
+     +15.52  dsi=disabled dpms=Off bl=160
+     +15.52  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.gnome.Mutter.DisplayConfig", {"PowerSaveMode": {"type": "i", "data": 3}}, []]
+  on after wake: 0.11 s, off again: None s, dark at +8 s: False, extra presses before the buzz: 0, second press: 15.01 s, on and stays 5 s after it: False
+  -> NOT REPRODUCED
+
+round 2: screen at round start (DSI): disabled
+  slept: yes (success 2 -> 3, fail 0 -> 0, asleep 13.3 s by BOOTTIME-MONOTONIC), woken by: key (press)
+  wake press at -0.22 s from resume, held 0.21 s
+  DSI at resume: disabled; timeline from resume (s):
+     -14.77  [logind] qcom-msm8953 systemd-logind[2117]: suspend requested from client PID 23498 ('systemctl') (unit handson-pk-suspend-2-22191.service)...
+     -14.76  [logind] qcom-msm8953 systemd-logind[2117]: The system will suspend now!
+     -14.76  [bus] org.freedesktop.DBus.Properties.Set ["org.gnome.Mutter.DisplayConfig", "PowerSaveMode", {"type": "i", "data": 3}]
+     -14.24  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.gnome.SettingsDaemon.Sharing", {"CurrentNetwork": {"type": "s", "data": ""}, "CurrentNetworkNa
+     -14.24  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Mount", {"What": {"type": "s", "data": "/dev/loop0p2"}, "Options": {"type
+     -14.24  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "active"}, "FreezerState": {
+     -14.24  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Socket", {"ControlPID": {"type": "u", "data": 0}, "Result": {"type": "s",
+     -14.24  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "active"}, "FreezerState": {
+     -14.24  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "inactive"}, "FreezerState":
+     -14.24  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "active"}, "FreezerState": {
+     -14.24  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "active"}, "FreezerState": {
+     -14.24  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Mount", {"What": {"type": "s", "data": "/dev/loop0p2"}, "Options": {"type
+     -14.23  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "active"}, "FreezerState": {
+     -14.23  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Socket", {"ControlPID": {"type": "u", "data": 0}, "Result": {"type": "s",
+     -14.23  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "active"}, "FreezerState": {
+     -14.23  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "inactive"}, "FreezerState":
+     -14.23  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "active"}, "FreezerState": {
+     -14.23  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "active"}, "FreezerState": {
+     -14.23  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Service", {"NotifyAccess": {"type": "s", "data": "none"}, "MainPID": {"ty
+     -14.23  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "inactive"}, "FreezerState":
+     -14.23  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Service", {"NotifyAccess": {"type": "s", "data": "none"}, "MainPID": {"ty
+     -14.23  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "inactive"}, "FreezerState":
+     -14.13  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.gnome.SessionManager", {"SessionIsLocked": {"type": "b", "data": true}}, []]
+     -13.82  [kernel] qcom-msm8953 kernel: PM: suspend entry (s2idle)
+      -0.22  KEY_POWER press
+      -0.02  KEY_POWER release
+      -0.00  [logind] qcom-msm8953 systemd-logind[2117]: Power key pressed short.
+      +0.01  [kernel] qcom-msm8953 kernel: PM: suspend exit
+      +0.01  [bus] org.freedesktop.DBus.Properties.Set ["org.gnome.Mutter.DisplayConfig", "PowerSaveMode", {"type": "i", "data": 0}]
+      +0.01  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.gnome.SessionManager.Presence", {"status": {"type": "u", "data": 0}}, []]
+      +0.02  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.gnome.Mutter.DisplayConfig", {"PowerSaveMode": {"type": "i", "data": 0}}, []]
+      +0.02  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Timer", {"NextElapseUSecRealtime": {"type": "t", "data": 0}, "NextElapseU
+      +0.02  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "active"}, "FreezerState": {
+      +0.04  [logind] qcom-msm8953 systemd-logind[2117]: Operation 'suspend' finished.
+      +0.05  [bus] org.gnome.ScreenSaver.WakeUpScreen []
+      +0.06  [bus] org.freedesktop.DBus.Properties.Set ["org.gnome.Mutter.DisplayConfig", "PowerSaveMode", {"type": "i", "data": 0}]
+      +0.11  dsi=enabled dpms=On bl=160
+      +0.27  [bus] org.gnome.ScreenSaver.ActiveChanged [false]
+      +1.48  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.gnome.SessionManager", {"SessionIsLocked": {"type": "b", "data": false}}, []]
+      +3.03  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.gnome.SettingsDaemon.Sharing", {"CurrentNetwork": {"type": "s", "data": "27ed6356-ed67-4a06-ba
+      +3.04  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Mount", {"What": {"type": "s", "data": "/dev/loop0p2"}, "Options": {"type
+      +3.04  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "active"}, "FreezerState": {
+      +3.04  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Socket", {"ControlPID": {"type": "u", "data": 0}, "Result": {"type": "s",
+      +3.05  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "active"}, "FreezerState": {
+      +3.05  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "inactive"}, "FreezerState":
+      +3.05  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "active"}, "FreezerState": {
+      +3.05  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "active"}, "FreezerState": {
+      +3.06  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Mount", {"What": {"type": "s", "data": "/dev/loop0p2"}, "Options": {"type
+      +3.06  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "active"}, "FreezerState": {
+      +3.06  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Socket", {"ControlPID": {"type": "u", "data": 0}, "Result": {"type": "s",
+      +3.06  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "active"}, "FreezerState": {
+      +3.06  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "inactive"}, "FreezerState":
+      +3.06  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "active"}, "FreezerState": {
+      +3.06  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "active"}, "FreezerState": {
+      +3.06  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Service", {"NotifyAccess": {"type": "s", "data": "none"}, "MainPID": {"ty
+      +3.06  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "inactive"}, "FreezerState":
+      +3.07  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Service", {"NotifyAccess": {"type": "s", "data": "none"}, "MainPID": {"ty
+      +3.07  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "inactive"}, "FreezerState":
+     +11.12  1-buzz cue
+     +15.00  KEY_POWER press
+     +15.01  [logind] qcom-msm8953 systemd-logind[2117]: Power key pressed short.
+     +15.20  KEY_POWER release
+     +15.50  dsi=disabled dpms=Off bl=4095
+     +15.50  [bus] org.gnome.ScreenSaver.ActiveChanged [true]
+     +15.51  [bus] org.freedesktop.DBus.Properties.Set ["org.gnome.Mutter.DisplayConfig", "PowerSaveMode", {"type": "i", "data": 3}]
+     +15.52  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.gnome.SessionManager.Presence", {"status": {"type": "u", "data": 3}}, []]
+     +15.53  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.gnome.Mutter.DisplayConfig", {"PowerSaveMode": {"type": "i", "data": 3}}, []]
+  on after wake: 0.11 s, off again: None s, dark at +8 s: False, extra presses before the buzz: 0, second press: 15.0 s, on and stays 5 s after it: False
+  -> NOT REPRODUCED
+
+round 3: screen at round start (DSI): disabled
+  slept: yes (success 3 -> 4, fail 0 -> 0, asleep 14.9 s by BOOTTIME-MONOTONIC), woken by: key (press)
+  wake press at -0.22 s from resume, held 0.18 s
+  DSI at resume: disabled; timeline from resume (s):
+     -16.26  [logind] qcom-msm8953 systemd-logind[2117]: suspend requested from client PID 24612 ('systemctl') (unit handson-pk-suspend-3-22191.service)...
+     -16.25  [logind] qcom-msm8953 systemd-logind[2117]: The system will suspend now!
+     -16.24  [bus] org.freedesktop.DBus.Properties.Set ["org.gnome.Mutter.DisplayConfig", "PowerSaveMode", {"type": "i", "data": 3}]
+     -16.11  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.gnome.SessionManager", {"SessionIsLocked": {"type": "b", "data": true}}, []]
+     -15.71  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.gnome.SettingsDaemon.Sharing", {"CurrentNetwork": {"type": "s", "data": ""}, "CurrentNetworkNa
+     -15.70  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Mount", {"What": {"type": "s", "data": "/dev/loop0p2"}, "Options": {"type
+     -15.70  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "active"}, "FreezerState": {
+     -15.70  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Socket", {"ControlPID": {"type": "u", "data": 0}, "Result": {"type": "s",
+     -15.70  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "active"}, "FreezerState": {
+     -15.69  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "inactive"}, "FreezerState":
+     -15.69  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "active"}, "FreezerState": {
+     -15.69  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "active"}, "FreezerState": {
+     -15.69  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Mount", {"What": {"type": "s", "data": "/dev/loop0p2"}, "Options": {"type
+     -15.69  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "active"}, "FreezerState": {
+     -15.69  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Socket", {"ControlPID": {"type": "u", "data": 0}, "Result": {"type": "s",
+     -15.69  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "active"}, "FreezerState": {
+     -15.69  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "inactive"}, "FreezerState":
+     -15.68  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "active"}, "FreezerState": {
+     -15.68  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "active"}, "FreezerState": {
+     -15.68  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Service", {"NotifyAccess": {"type": "s", "data": "none"}, "MainPID": {"ty
+     -15.68  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "inactive"}, "FreezerState":
+     -15.68  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Service", {"NotifyAccess": {"type": "s", "data": "none"}, "MainPID": {"ty
+     -15.68  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "inactive"}, "FreezerState":
+     -15.38  [kernel] qcom-msm8953 kernel: PM: suspend entry (s2idle)
+      -0.22  KEY_POWER press
+      -0.04  KEY_POWER release
+      -0.00  [logind] qcom-msm8953 systemd-logind[2117]: Power key pressed short.
+      +0.00  [kernel] qcom-msm8953 kernel: PM: suspend exit
+      +0.02  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.gnome.SessionManager.Presence", {"status": {"type": "u", "data": 0}}, []]
+      +0.02  [bus] org.freedesktop.DBus.Properties.Set ["org.gnome.Mutter.DisplayConfig", "PowerSaveMode", {"type": "i", "data": 0}]
+      +0.02  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Timer", {"NextElapseUSecRealtime": {"type": "t", "data": 0}, "NextElapseU
+      +0.02  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "active"}, "FreezerState": {
+      +0.02  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.gnome.Mutter.DisplayConfig", {"PowerSaveMode": {"type": "i", "data": 0}}, []]
+      +0.06  [logind] qcom-msm8953 systemd-logind[2117]: Operation 'suspend' finished.
+      +0.07  [bus] org.freedesktop.DBus.Properties.Set ["org.gnome.Mutter.DisplayConfig", "PowerSaveMode", {"type": "i", "data": 0}]
+      +0.07  [bus] org.gnome.ScreenSaver.WakeUpScreen []
+      +0.10  dsi=enabled dpms=On bl=4095
+      +0.26  [bus] org.gnome.ScreenSaver.ActiveChanged [false]
+      +1.79  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.gnome.SessionManager", {"SessionIsLocked": {"type": "b", "data": false}}, []]
+      +2.81  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.gnome.SettingsDaemon.Sharing", {"CurrentNetwork": {"type": "s", "data": "27ed6356-ed67-4a06-ba
+      +2.83  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Mount", {"What": {"type": "s", "data": "/dev/loop0p2"}, "Options": {"type
+      +2.83  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "active"}, "FreezerState": {
+      +2.83  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Socket", {"ControlPID": {"type": "u", "data": 0}, "Result": {"type": "s",
+      +2.83  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "active"}, "FreezerState": {
+      +2.83  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "inactive"}, "FreezerState":
+      +2.83  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "active"}, "FreezerState": {
+      +2.84  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "active"}, "FreezerState": {
+      +2.84  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Mount", {"What": {"type": "s", "data": "/dev/loop0p2"}, "Options": {"type
+      +2.84  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "active"}, "FreezerState": {
+      +2.84  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Socket", {"ControlPID": {"type": "u", "data": 0}, "Result": {"type": "s",
+      +2.84  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "active"}, "FreezerState": {
+      +2.84  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "inactive"}, "FreezerState":
+      +2.84  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "active"}, "FreezerState": {
+      +2.84  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "active"}, "FreezerState": {
+      +2.84  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Service", {"NotifyAccess": {"type": "s", "data": "none"}, "MainPID": {"ty
+      +2.84  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "inactive"}, "FreezerState":
+      +2.84  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Service", {"NotifyAccess": {"type": "s", "data": "none"}, "MainPID": {"ty
+      +2.84  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.freedesktop.systemd1.Unit", {"ActiveState": {"type": "s", "data": "inactive"}, "FreezerState":
+     +11.16  1-buzz cue
+     +13.52  KEY_POWER press
+     +13.52  [logind] qcom-msm8953 systemd-logind[2117]: Power key pressed short.
+     +13.69  KEY_POWER release
+     +14.02  dsi=disabled dpms=Off bl=4095
+     +14.02  [bus] org.gnome.ScreenSaver.ActiveChanged [true]
+     +14.03  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.gnome.SessionManager.Presence", {"status": {"type": "u", "data": 3}}, []]
+     +14.04  [bus] org.freedesktop.DBus.Properties.Set ["org.gnome.Mutter.DisplayConfig", "PowerSaveMode", {"type": "i", "data": 3}]
+     +14.05  [bus] org.freedesktop.DBus.Properties.PropertiesChanged ["org.gnome.Mutter.DisplayConfig", {"PowerSaveMode": {"type": "i", "data": 3}}, []]
+  on after wake: 0.1 s, off again: None s, dark at +8 s: False, extra presses before the buzz: 0, second press: 13.52 s, on and stays 5 s after it: False
+  -> NOT REPRODUCED
+
+SET_DISPLAY_OFF -110 lines: 0 | DSI read errors (0 expected once the poller skips actual_brightness): 0 | logind 'Power key pressed short.': 6 | presses recorded: 6
+errors.txt: empty
+marks: start powerkey dry=0; pwrkey node /dev/input/event1; key reader device /dev/input/event1 clock boottime; evtest header 1 lines (0 = buffered, keys.txt is the record); mem_sleep [s2idle]; susp_before success=1 fail=0; round 1 start dsi=disabled irq_pwrkey=0; inhibitors 7; rtc alarm set 75 s (round 1); pccue-after 20 1 press; suspend-request round 1 (logind, in 5 s) g0=66.508 success=1 fail=0 irq_pwrkey=0; woke round 1 after=23 s success=2 fail=0 slept=13.029 presses_since_start=1 key_events=2 irq_up=1 dsi=enabled irq_pwrkey=2; wake-by key round 1 slept=13.029 (presses 1, key events 2, irq up 1); cue 1 press again (round 1); round 1 hands-off done dsi=disabled; round 2 start dsi=disabled irq_pwrkey=4; inhibitors 7; rtc alarm set 75 s (round 2); pccue-after 20 1 press; suspend-request round 2 (logind, in 5 s) g0=79.537 success=2 fail=0 irq_pwrkey=4; woke round 2 after=24 s success=3 fail=0 slept=13.341 presses_since_start=1 key_events=2 irq_up=1 dsi=enabled irq_pwrkey=6; wake-by key round 2 slept=13.341 (presses 1, key events 2, irq up 1); cue 1 press again (round 2); round 2 hands-off done dsi=disabled; round 3 start dsi=disabled irq_pwrkey=8; inhibitors 7; rtc alarm set 75 s (round 3); pccue-after 20 1 press; suspend-request round 3 (logind, in 5 s) g0=92.878 success=3 fail=0 irq_pwrkey=8; woke round 3 after=25 s success=4 fail=0 slept=14.908 presses_since_start=1 key_events=2 irq_up=1 dsi=enabled irq_pwrkey=10; wake-by key round 3 slept=14.908 (presses 1, key events 2, irq up 1); cue 1 press again (round 3); round 3 hands-off done dsi=disabled; susp_after success=4 fail=0; cue 2 done; collected journal lines kernel=66 phosh=1 logind=105 user=157; restored: rtc alarm disabled; end
+screen at round start (DSI): {1: 'disabled', 2: 'disabled', 3: 'disabled'}
+round calls: {1: 'NOT REPRODUCED', 2: 'NOT REPRODUCED', 3: 'NOT REPRODUCED'}
+VERDICT: NOT REPRODUCED on river29 (3 of 3 rounds)
+
+## otg-20261218 (analyser output)
+paths typec=/sys/class/typec/port0 usb_role=/sys/class/usb_role/7000000.usb-role-switch/role regulator=/sys/class/regulator/regulator.9 adc=/sys/bus/iio/devices/iio:device0/in_voltage_usb_in_v_div_16_input
+start-state regulator=disabled usb_uV=4998256 vest_uV=3990642 guard_stop=no
+logger rows: 101 over 110 s
+plug 1: 36/42 s regulator enabled, ADC median 5.02 V, source=True host=True usb_role_host=True orientation=reverse, reg microamps=1000000, battery I -355 mA vs 0 mA before
+   dd: sda rc=0 records=16+0; kernel: 5 new USB device, 1 SCSI disk attached
+plug 2: 35/41 s regulator enabled, ADC median 5.02 V, source=True host=True usb_role_host=True orientation=reverse, reg microamps=1000000, battery I -260 mA vs 0 mA before
+   dd: sda rc=0 records=16+0; kernel: 4 new USB device, 1 SCSI disk attached
+kernel vsafe5v fail: 0
+kernel over-current: 0
+kernel enumeration errors: 0
+return: PC 5 V with regulator disabled 13.7 s after the last cue; roles sink/device, usb_role device
+final cue 2 given 1 time(s)
+after regulator=disabled usb_uV=4880960 usb_role=device power_role=sink data_role=device inhibitors=0
+   restored: sleep inhibitor released
+   restored: udisks-ignore rule removed, udev rules reloaded
+VERDICT: NOT PASSED (orientations reverse/reverse, not one of each)
+
+## compass-a-20261218 (analyser output)
+marks: start compass-a dry=0; kernel 7.1.3-river29-g8437cb0261ec; mmc5603 /sys/bus/iio/devices/iio:device8; scale 0.000062500; temp-raw 125; panel was disabled; win hold-0; win turn-1; cue 1 quarter turn clockwise (1 of 4); win turn-2; cue 1 quarter turn clockwise (2 of 4); win turn-3; cue 1 quarter turn clockwise (3 of 4); win turn-4; cue 1 quarter turn clockwise (4 of 4); win end; cue 2 part over; temp-raw 126; end
+part 6a; samples 372, unreadable lines 0, 0.00625 uT per LSB
+hold-0  n=21 mean (-34.1, -6.7, +51.8) uT spread (+0.4, +0.8, +0.8) uT
+turn-1  n=21 mean (-40.0, -5.7, +52.7) uT spread (+0.5, +0.7, +1.0) uT
+turn-2  n=21 mean (-37.8, -6.1, +52.4) uT spread (+0.5, +0.6, +1.0) uT
+turn-3  n=21 mean (-36.0, -6.0, +52.6) uT spread (+0.4, +0.8, +0.8) uT
+turn-4  n=21 mean (-34.1, -6.3, +52.6) uT spread (+0.4, +0.8, +0.7) uT
+circle: centre x -36.9 y -6.1 uT (518392, 523307 raw), r_x 3.3 r_y 0.7 uT, z peak-to-peak 1.3 uT
+centre against river27: dx -100.9 dy +429.0 uT
+heading steps: -172, +34, -131, -63 total -333 deg
+  ok  rate >= 4 per s (10.5)
+  ok  no read errors (0)
+  ok  holds still (spread <= 3 uT)
+  NOT X and Y peak-to-peak 30-90 uT
+  NOT r_x / r_y in 0.7-1.4
+  ok  Z peak-to-peak <= 10 uT
+  ok  closure <= 3 uT (0.7)
+  NOT steps 90 +- 15, one sign
+  NOT total 360 +- 20
+VERDICT: NOT PASSED (no action seen)
+
+## otg-20261218 second run, other plug side (analyser output)
+paths typec=/sys/class/typec/port0 usb_role=/sys/class/usb_role/7000000.usb-role-switch/role regulator=/sys/class/regulator/regulator.9 adc=/sys/bus/iio/devices/iio:device0/in_voltage_usb_in_v_div_16_input
+start-state regulator=disabled usb_uV=5009680 vest_uV=3984997 guard_stop=no
+logger rows: 99 over 107 s
+plug 1: 35/42 s regulator enabled, ADC median 5.02 V, source=True host=True usb_role_host=True orientation=normal, reg microamps=1000000, battery I -377 mA vs 0 mA before
+   dd: sda rc=0 records=16+0; kernel: 4 new USB device, 1 SCSI disk attached
+plug 2: 37/41 s regulator enabled, ADC median 5.02 V, source=True host=True usb_role_host=True orientation=reverse, reg microamps=1000000, battery I -283 mA vs 0 mA before
+   dd: sda rc=0 records=16+0; kernel: 5 new USB device, 1 SCSI disk attached
+kernel vsafe5v fail: 0
+kernel over-current: 0
+kernel enumeration errors: 1
+return: PC 5 V with regulator disabled 10.0 s after the last cue; roles source/host, usb_role device
+final cue 2 given 1 time(s)
+after regulator=disabled usb_uV=4865392 usb_role=device power_role=sink data_role=device inhibitors=0
+   restored: sleep inhibitor released
+   restored: udisks-ignore rule removed, udev rules reloaded
+VERDICT: NOT PASSED (no clean return to device mode)
+
+## Re-analysis of the same captures with corrected analysers (2026-12-18)
+The first verdicts above came from analysers that judged on whole-window averages, required
+one of each plug orientation in a single run, or needed proximity to confirm the ear. The
+captures were analysed again on the PC; nothing was re-run on the phone.
+voice: frame-based (0.25 s frames, buzzes masked, loud >= +15 dB over the pre-roll median)
+  round 1 bottom (Mic): loud 6.00 s in the speech window (needs 1.5) -> speech seen
+  round 2 top (Mic2):   loud 3.50 s -> speech seen
+  round 3 back (Mic3):  loud 5.25 s -> speech seen
+  VERDICT: PASS
+jack: time map from the line-in start; tone 8.70-19.40 s, gap 19.40-33.25 s, back 33.25-58.75 s
+  unplug +0.58 s after the pull buzz; replug +2.43 s after the push buzz
+  level after reinsertion: +0.02, +0.02 dB; JD1 raw status 0x1886 static (jack detection not ported)
+  VERDICT: PASS; findings: jack detect static
+earpiece-a: VERDICT: PASS (tones seen at the top mic: [1, 2, 3]); typed answer "3 clear"
+earpiece-b: VERDICT: PASS (tones seen at the top mic: [1, 2, 3]; heard: 3 clear); at-ear not verified (proximity dead)
+otg: the first run read orientation=reverse on both plugs; the second run (plug turned over)
+  read plug 1 orientation=normal and plug 2 orientation=reverse, so both plug sides were used.
+  The second run's "no clean return" came from the type-C roles still reading source/host
+  at the return check (usb_role already read device); the final state read sink/device.
+
+## Sitting 6 (desk2, 2026-12-18, river29): analyser outputs
+Rounds in order: hub, vol, sound, sd, btkbd (pairing), btback (off/on), bttype (retry).
+The btkbd round's normal fetch failed on a root-only file; its captures were fetched by hand.
+
+### desk2-hub (analyser output)
+hands run
+settings kbd=1 mouse=1 url=https://speed.cloudflare.com/__down
+paths typec=/sys/class/typec/port0 usb_role=/sys/class/usb_role/7000000.usb-role-switch/role regulator=/sys/class/regulator/regulator.9 adc=/sys/bus/iio/devices/iio:device0/in_voltage_usb_in_v_div_16_input
+control wlan0=up pc_peer=found route_to_pc=wlan0
+ethernet profiles before: 0
+kept profile before: none
+start-state regulator=disabled usb_uV=4994112 vest_uV=3991810 guard_stop=no usbnic=none
+wired profile REDACTED-UUID (in memory; en*/eth* only; metric 2000; IPv6 off)
+logger rows: 87 over 101 s
+     9.4 s  nic eth0 driver=r8152 usb=0bda:8153 speed_usb=480
+    13.5 s  link up speed=1000 duplex=full
+    18.3 s  ipv4 on eth0 prefix=/24 by=river-handson-wired dhcp_gateway=yes
+    18.3 s  route to PC via wlan0 while wired is up; default routes: wlan0/600 eth0/22000 
+    27.9 s  route to PC via wlan0 after the download
+    24.4 s  ping gateway via eth0: sent=5 received=0
+    27.9 s  fetch iface=eth0 bytes=0 secs=3.32 kBps=0 status=- err=OSError:[Errno_113]_Host_is_unreachable
+     9.4 s  hub usb=1-1
+    46.3 s  keyboard Enter seen
+    64.7 s  mouse seen
+    72.3 s  mouse movement and left click seen
+control path: route to the PC on wlan0 in every sample
+hub in: 61 s regulator enabled, ADC median 5.02 V, roles source/host, orientation unknown, battery I -586 mA (min -922) vs 0 mA before
+keyboard: event5 grabbed (Logitech USB Keyboard)
+keyboard: typed 'river<Enter>'
+mouse: event5 grabbed, USB 1-1.3 (hub 1-1) (Logitech USB Optical Mouse)
+return: PC 5 V, regulator off, roles sink/device 20.4 s after the pull cue
+final cue 2 given 1 time(s)
+after regulator=disabled usb_uV=4874736 usb_role=device power_role=sink data_role=device route_to_pc=wlan0 usbnic=none inhibitors=0
+   restored: sleep inhibitor released
+   restored: udisks-ignore rule removed, udev rules reloaded
+   restored: deleted ethernet profile REDACTED-UUID (river-handson-wired)
+   restored: ethernet profiles as before
+   routes (usb0 aside) as before
+kept profile Hub Ethernet: not created (wired test not passed: gateway ping 0 of 5)
+keyboard: PASS
+mouse: PASS (879 movement events, left click)
+VERDICT: NOT PASSED (gateway ping through the wired port: 0/5; download 0.00 MB, error OSError:[Errno_113]_Host_is_unreachable); keyboard PASS; mouse PASS
+
+### desk2-vol (analyser output)
+hands run
+panel was enabled
+start volume 32768 32768 mute=0 sink=alsa_output.platform-sound.HiFi__Headphones__sink
+key reader /dev/input/event2 name=pm8941_resin /dev/input/event0 name=gpio-keys 
+end volume 32768 32768 mute=0 panel=enabled
+up: 3 presses of key 115 from gpio-keys; 0 other presses; volume 50 % -> 68 % in 3 steps
+down: 3 presses of key 114 from pm8941_resin; 0 other presses; volume 68 % -> 50 % in 3 steps
+pactl sink events: 33
+   restored volume alsa_output.platform-sound.HiFi__Headphones__sink 48497 48497 mute=0
+   restored profile HiFi (Headphones, Mic)
+   restored default sink alsa_output.platform-sound.HiFi__Headphones__sink
+   after profile=HiFi (Headphones, Mic) default=alsa_output.platform-sound.HiFi__Headphones__sink volume=48497 48497 mute=0
+finding: up press at +4.7 s: volume changed 0.5 s later
+finding: down press at +3.0 s: volume changed 0.4 s later
+VERDICT: PASS
+
+### desk2-sound (analyser output)
+hands run
+  music b2406947d4e6cb45 26 s peak -14 dBFS audible
+  headphone sink 80 %: sink=52428 raw HPOUT1=96,96 max=120
+  music-running on alsa_output.platform-sound.HiFi__Headphones__sink
+  stream 32 on alsa_output.platform-sound.HiFi__Headphones__sink
+  switch to speaker
+  stream 32 on alsa_output.platform-sound.HiFi__Speaker__sink default=alsa_output.platform-sound.HiFi__Speaker__sink
+  saved speaker volume 39321 39321  mute=0
+  speaker sink 100 %: sink=65536 SPK_Analog_PCM_Volume=8/8 SPK_Digital_PCM_Volume=817/817 
+  switch to headphones
+  stream 32 on alsa_output.platform-sound.HiFi__Headphones__sink default=alsa_output.platform-sound.HiFi__Headphones__sink
+  music-end rc=0
+answer: 'yes'
+line-in: build/handson/results/desk2-sound-20261218/linein.wav (38.2 s)
+  ch0: floor -69.2 dBFS, music -41.3 dBFS (27.9 dB apart)
+  ch1: floor -69.3 dBFS, music -41.3 dBFS (28.0 dB apart)
+  music onset at line-in 9.40 s = phone 12441.94
+  headphones 1: 5.3 s, music at the line-in 100 % of the time
+  speaker: 10.6 s, music at the line-in 0 % of the time
+  headphones 2: 6.1 s, music at the line-in 100 % of the time
+   restored speaker volume 39321 39321  mute=0
+   restored volume alsa_output.platform-sound.HiFi__Headphones__sink 48497 48497 mute=0
+   restored profile HiFi (Headphones, Mic)
+   restored default sink alsa_output.platform-sound.HiFi__Headphones__sink
+   after profile=HiFi (Headphones, Mic) default=alsa_output.platform-sound.HiFi__Headphones__sink volume=48497 48497 mute=0
+VERDICT: PASS
+
+### desk2-sd (analyser output)
+hands run
+  probe: mmcblk0: type=MMC size=122142720 host=mmc0
+  probe: mmcblk0boot0: type= size=8192 host=block
+  probe: mmcblk0boot1: type= size=8192 host=block
+  probe: mmcblk1: type=SD size=249737216 host=mmc1
+  probe: mmc0: of_node=mmc@7824900 props: non-removable
+  probe: mmc1: of_node=mmc@7864900 props: cd-gpios
+  card mmcblk1 size=249737216 modem: state=failed sim=-- 
+  read-before blkread dev=/dev/mmcblk1 bytes=16777216 secs=0.27 sha256=2aab663bed791626 err=-
+  card gone
+  card listed mmcblk1 size=249737216
+  read-after blkread dev=/dev/mmcblk1 bytes=16777216 secs=0.26 sha256=2aab663bed791626 err=-
+  after sd=mmcblk1 modem: state=failed sim=-- 
+  card absent from +2.5 s to +26.4 s after the first cue (47 samples)
+kernel mmc lines: 4
+   12528.215 mmc1: card aaaa removed
+   12552.492 mmc1: new UHS-I speed SDR104 SDXC card at address aaaa
+   12552.494 mmcblk1: mmc1:aaaa WX128 119 GiB
+   12552.502  mmcblk1: p1
+VERDICT: PASS
+
+### desk2-btkbd (analyser output)
+hands run (desk2-btkbd)
+   settings name=given
+   probe busctl=yes hci0=yes powered=yes service=active soft-blocked=no paired-before=0 devices-listed=0
+   agent KeyboardDisplay, scan on
+   picked by=name-exact after 11 s keyboard-type=yes paired-before=no
+   pair attempt 1
+   paired
+   trusted
+   connected after 14 s
+   btkbd-result failed no keyboard input device for it within 20 s (inputs: )
+   final state paired=1,bonded=1,trusted=1,connected=0
+   restored: bluetoothctl closed (agent unregistered), discovery off
+   after paired=1 paired-before=0 earlier-pairings-changed=0 keyboard=paired=1,bonded=1,trusted=1,connected=0 kept=yes discovering=no
+touchpad: not checked (the round did not reach it)
+VERDICT: NOT PASSED (final state lacks connected (final state paired=1,bonded=1,trusted=1,connected=0); no keyboard input device with its address; river and Enter not seen; btkbd-result failed no keyboard input device for it within 20 s (inputs: ))
+
+### desk2-btback (analyser output)
+hands run (desk2-btback)
+   start-state address=known paired=1 bonded=1 trusted=1 connected=0 inputs=
+   off: disconnected, input gone after 1 s
+   back: connected, keyboard input present after 13 s (event5 keyboard )
+   after paired=1,bonded=1,trusted=1,connected=1
+VERDICT: PASS (reconnects by itself, 13 s)
+
+### desk2-bttype (analyser output)
+   start-state paired=1 bonded=1 trusted=1 connected=1 inputs=event5 keyboard 
+   input devices: event5 keyboard 
+   typing: river and Enter seen
+   cue 1 touchpad: move a finger across it, then tap once
+   pccue 1 touchpad: move a finger, then tap once
+   touchpad: moved=yes click=button position_events=173
+   bttype-result ok
+   after paired=1 bonded=1 trusted=1 connected=1
+touchpad: PASS
+VERDICT: PASS (typed river and Enter on the Bluetooth keyboard); touchpad PASS
+
+Note: a tap and a click on the keyboard's touchpad both arrive as BTN_LEFT. At the start of the
+retry the keyboard's input device went away for 3.7 s and came back by itself (key reader:
+"gone event5" at 12945.19, grabbed again at 12948.88).
+Note on the hub round: its ping.txt reads "PING 1 (0.0.0.1)". The gateway was read from the DHCP
+options with a pattern that also matched "requested_routers = 1", which sorts first, so the
+"0/5" above is not a gateway result. The download, bound to eth0, failed with errno 113 after
+3.3 s. The adapter also logged "unable to load firmware patch rtl_nic/rtl8153b-2.fw (-2)" and ran
+at USB 480 Mbit/s behind the hub; NetworkManager listed the eth0 default route at metric 22000
+(2000 asked).
+
+## Sitting 6 check 1 retry, wired network only (analyser output)
+hands run
+settings kbd=0 mouse=0 url=https://speed.cloudflare.com/__down
+paths typec=/sys/class/typec/port0 usb_role=/sys/class/usb_role/7000000.usb-role-switch/role regulator=/sys/class/regulator/regulator.9 adc=/sys/bus/iio/devices/iio:device0/in_voltage_usb_in_v_div_16_input
+control wlan0=up pc_peer=found route_to_pc=wlan0
+ethernet profiles before: 0
+kept profile before: none
+start-state regulator=disabled usb_uV=4863312 vest_uV=3972151 guard_stop=no usbnic=none
+wired profile REDACTED-UUID (in memory; en*/eth* only; metric 2000; IPv6 off)
+logger rows: 37 over 42 s
+     5.8 s  nic eth0 driver=r8152 usb=0bda:8153 speed_usb=480
+    10.0 s  link up speed=1000 duplex=full
+    14.8 s  ipv4 on eth0 prefix=/24 by=river-handson-wired dhcp_gateway=yes gw_from=route gw_same_as_wlan0=yes addr_same_as_wlan0=no
+    14.8 s  route to PC via wlan0 while wired is up; default routes: wlan0/600 eth0/2000 
+    24.5 s  route to PC via wlan0 after the download
+    23.5 s  ping gateway via eth0: sent=5 received=5 target=gw
+    24.5 s  fetch iface=eth0 bytes=4000000 secs=0.42 kBps=9257 status=HTTP/1.1_200_OK err=-
+     5.8 s  hub usb=1-1
+    25.0 s  wired test passed (link, address, gateway ping, download)
+     5.9 s  arp on eth0: ignore=1 announce=2 rp_filter=0->2
+     5.9 s  arp on wlan0 for the round: ignore=0->1 announce=0->2 route_to_pc=wlan0
+     5.9 s  mac eth0 assign_type=0 same_as_wlan0=no
+download: 4.00 MB in 0.42 s (9257 kB/s)
+control path: route to the PC on wlan0 in every sample
+wired diagnosis:
+  routes at the address: default on eth0 yes, prefix route on eth0 yes, wired address same as wlan0's: no, same gateway as wlan0: yes
+  first ping target: the gateway
+    15.2 s  diag wired: prefix route 1, gateway route oif eth0 src own, gateway neighbour REACHABLE, rx 12 tx 28, rx_dropped 0 rx_errors 0, rp_filter 2/all=0, arp_ignore 1 announce 2, promisc 0, NM connectivity full, route to PC wlan0
+    23.9 s  diag ping1: prefix route 1, gateway route oif eth0 src own, gateway neighbour REACHABLE, rx 85 tx 41 (+73 rx, +13 tx since wired), rx_dropped 0 rx_errors 0, rp_filter 2/all=0, arp_ignore 1 announce 2, promisc 0, NM connectivity full, route to PC wlan0
+    24.9 s  diag end: prefix route 1, gateway route oif eth0 src own, gateway neighbour REACHABLE, rx 2982 tx 236 (+2897 rx, +195 tx since ping1), rx_dropped 0 rx_errors 0, rp_filter 2/all=0, arp_ignore 1 announce 2, promisc 0, NM connectivity full, route to PC wlan0
+  raw ARP probe (normal): 3 requests sent (errors 0), gateway replies 3 (to our MAC 3), frames in: host 3, broadcast 30, multicast 0, otherhost 0; kernel ARP out 1
+  ping: 5/5
+  ip monitor: prefix routes on eth0 added 1, deleted 0; gateway neighbour states REACHABLE
+  NetworkManager journal: 1 line(s) on eth0 about conflict/ACD/connectivity/routes/errors
+    [14984.777351] qcom-msm8953 NetworkManager[2137]: <info>  [t+0m00s] dhcp4 (eth0): state changed new lease, address=<own>, acd pending
+hub in: 25 s regulator enabled, ADC median 5.02 V, roles source/host, orientation reverse, battery I -557 mA (min -894) vs -1 mA before
+return: PC 5 V, regulator off, roles sink/device 10.0 s after the pull cue
+final cue 2 given 1 time(s)
+after regulator=disabled usb_uV=4875776 usb_role=device power_role=sink data_role=device route_to_pc=wlan0 usbnic=none inhibitors=0
+   restored: wlan0 arp_ignore=0 arp_announce=0
+   restored: sleep inhibitor released
+   restored: udisks-ignore rule removed, udev rules reloaded
+   restored: deleted ethernet profile REDACTED-UUID (river-handson-wired)
+   restored: ethernet profiles as before
+   routes (usb0 aside) as before
+likely cause: none: the wired port works on the first try
+kept profile Hub Ethernet: created (uuid REDACTED-UUID, saved to disk yes, not active now)
+keyboard: skipped (no USB keyboard)
+mouse: skipped (no USB mouse)
+VERDICT: PASS (Ethernet); keyboard skipped; mouse skipped

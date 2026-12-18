@@ -1,0 +1,231 @@
+# Touch-gauge test kernel with the full module tree: cameras, sensors, Bluetooth controller, Madera IRQ baseline
+
+== media-enumeration.log
+Available cameras:
+1: Internal back camera (/base/soc@0/cci@1b0c000/i2c-bus@0/camera@36)
+2: Internal back camera (/base/soc@0/cci@1b0c000/i2c-bus@1/s5k5e9@2d)
+3: Internal front camera (/base/soc@0/cci@1b0c000/i2c-bus@0/s5k4h7yx@10)
+200f000.spmi:pmic@0:adc@3100
+200f000.spmi:pmic@2:adc@3100
+thermal-sensor-msm
+thermal-sensor-chg
+thermal-sensor-pa
+thermal-sensor-xo
+thermal-sensor-quiet
+
+== camera-stream-smoke.log
+camera 1
+[0:12:59.335933833] [7677]  INFO Camera camera_manager.cpp:340 libcamera v0.8.0
+[0:12:59.395572841] [7680]  WARN CameraSensorProperties camera_sensor_properties.cpp:616 No static properties available for 'ov12a10'
+[0:12:59.395622891] [7680]  WARN CameraSensorProperties camera_sensor_properties.cpp:618 Please consider updating the camera sensor properties database
+[0:12:59.395645703] [7680]  WARN CameraSensor camera_sensor_legacy.cpp:518 'ov12a10 2-0036': No sensor delays found in static properties. Assuming unverified defaults.
+[0:12:59.397133088] [7680]  WARN CameraSensorProperties camera_sensor_properties.cpp:616 No static properties available for 's5k5e9'
+[0:12:59.397192982] [7680]  WARN CameraSensorProperties camera_sensor_properties.cpp:618 Please consider updating the camera sensor properties database
+[0:12:59.397229699] [7680]  WARN CameraSensor camera_sensor_legacy.cpp:518 's5k5e9 3-002d': No sensor delays found in static properties. Assuming unverified defaults.
+[0:12:59.398560580] [7680] ERROR V4L2 v4l2_subdevice.cpp:1192 's5k4h7yx 2-0010': Unable to get rectangle 3 on pad 0/0: Not a tty
+[0:12:59.398585006] [7680]  WARN CameraSensor camera_sensor_legacy.cpp:409 's5k4h7yx 2-0010': The PixelArrayArea property has been defaulted to (0, 0)/3264x2448
+[0:12:59.398601516] [7680] ERROR V4L2 v4l2_subdevice.cpp:1192 's5k4h7yx 2-0010': Unable to get rectangle 2 on pad 0/0: Not a tty
+[0:12:59.398612922] [7680]  WARN CameraSensor camera_sensor_legacy.cpp:418 's5k4h7yx 2-0010': The PixelArrayReadableArea property has been defaulted to (0, 0)/3264x2448
+[0:12:59.398625057] [7680] ERROR V4L2 v4l2_subdevice.cpp:1192 's5k4h7yx 2-0010': Unable to get rectangle 1 on pad 0/0: Not a tty
+[0:12:59.398635421] [7680]  WARN CameraSensor camera_sensor_legacy.cpp:427 's5k4h7yx 2-0010': The PixelArrayActiveAreas property has been defaulted to (0, 0)/3264x2448
+[0:12:59.398646983] [7680] ERROR V4L2 v4l2_subdevice.cpp:1192 's5k4h7yx 2-0010': Unable to get rectangle 0 on pad 0/0: Not a tty
+[0:12:59.398657087] [7680]  WARN CameraSensor camera_sensor_legacy.cpp:436 's5k4h7yx 2-0010': Failed to retrieve the sensor crop rectangle
+[0:12:59.398666409] [7680]  WARN CameraSensor camera_sensor_legacy.cpp:442 's5k4h7yx 2-0010': The sensor kernel driver needs to be fixed
+[0:12:59.398675419] [7680]  WARN CameraSensor camera_sensor_legacy.cpp:444 's5k4h7yx 2-0010': See Documentation/sensor_driver_requirements.rst in the libcamera sources for more information
+[0:12:59.398824059] [7680]  WARN CameraSensorProperties camera_sensor_properties.cpp:616 No static properties available for 's5k4h7yx'
+[0:12:59.398835829] [7680]  WARN CameraSensorProperties camera_sensor_properties.cpp:618 Please consider updating the camera sensor properties database
+[0:12:59.398849995] [7680]  WARN CameraSensor camera_sensor_legacy.cpp:518 's5k4h7yx 2-0010': No sensor delays found in static properties. Assuming unverified defaults.
+[0:12:59.438014134] [7680]  WARN IPAProxy ipa_proxy.cpp:196 Configuration file 'ov12a10.yaml' not found for IPA module 'softisp', falling back to '/usr/share/libcamera/ipa/softisp/uncalibrated.yaml'
+[0:12:59.438146836] [7680]  WARN IPASoftIsp softisp.cpp:108 IPASoftIsp: Failed to create camera sensor helper for ov12a10
+[0:12:59.438362452] [7680]  INFO Awb awb.cpp:213 No AWB algorithm specified, using grey world
+[0:12:59.438384379] [7680]  WARN Awb awb_grey.cpp:49 Failed to parse 'colourGains' parameter from tuning file; manual colour temperature will not work properly
+[0:12:59.438743582] [7680]  INFO Camera camera_manager.cpp:223 Adding camera '/base/soc@0/cci@1b0c000/i2c-bus@0/camera@36' for pipeline handler simple
+[0:12:59.440322787] [7680]  WARN IPAProxy ipa_proxy.cpp:196 Configuration file 's5k5e9.yaml' not found for IPA module 'softisp', falling back to '/usr/share/libcamera/ipa/softisp/uncalibrated.yaml'
+[0:12:59.440451427] [7680]  WARN IPASoftIsp softisp.cpp:108 IPASoftIsp: Failed to create camera sensor helper for s5k5e9
+[0:12:59.440671106] [7680]  INFO Awb awb.cpp:213 No AWB algorithm specified, using grey world
+[0:12:59.440687511] [7680]  WARN Awb awb_grey.cpp:49 Failed to parse 'colourGains' parameter from tuning file; manual colour temperature will not work properly
+[0:12:59.441015049] [7680]  INFO Camera camera_manager.cpp:223 Adding camera '/base/soc@0/cci@1b0c000/i2c-bus@1/s5k5e9@2d' for pipeline handler simple
+[0:12:59.442422178] [7680]  WARN IPAProxy ipa_proxy.cpp:196 Configuration file 's5k4h7yx.yaml' not found for IPA module 'softisp', falling back to '/usr/share/libcamera/ipa/softisp/uncalibrated.yaml'
+[0:12:59.442487956] [7680] ERROR V4L2 v4l2_subdevice.cpp:1192 's5k4h7yx 2-0010': Unable to get rectangle 0 on pad 0/0: Not a tty
+[0:12:59.442522799] [7680]  WARN CameraSensor camera_sensor_legacy.cpp:904 's5k4h7yx 2-0010': The analogue crop rectangle has been defaulted to the active area size
+[0:12:59.442592483] [7680]  WARN IPASoftIsp softisp.cpp:108 IPASoftIsp: Failed to create camera sensor helper for s5k4h7yx
+[0:12:59.442813359] [7680]  INFO Awb awb.cpp:213 No AWB algorithm specified, using grey world
+[0:12:59.442846900] [7680]  WARN Awb awb_grey.cpp:49 Failed to parse 'colourGains' parameter from tuning file; manual colour temperature will not work properly
+[0:12:59.443156210] [7680]  INFO Camera camera_manager.cpp:223 Adding camera '/base/soc@0/cci@1b0c000/i2c-bus@0/s5k4h7yx@10' for pipeline handler simple
+Using camera /base/soc@0/cci@1b0c000/i2c-bus@0/camera@36 as cam0
+[0:12:59.443854878] [7677]  INFO Camera camera.cpp:1216 configuring streams: (0) 640x480-ABGR8888/sRGB
+[0:12:59.444108826] [7680]  INFO SimplePipeline simple.cpp:1617 Input buffer stride ignored by the driver. Requested 1792, got 1600
+[0:12:59.444185489] [7680]  INFO Awb awb_grey.cpp:107 No gains curve defined, unable to interpolate gains to colour temperature
+[0:12:59.444279600] [7680]  INFO SoftwareIsp software_isp.cpp:314 Input 1280x720-RGGB-10-CSI2P stride 1600
+[0:12:59.633008037] [7687]  INFO eGL egl.cpp:409 EGL: EGL_VERSION: 1.5
+[0:12:59.633153344] [7687]  INFO eGL egl.cpp:410 EGL: EGL_VENDOR: Mesa Project
+[0:12:59.633198758] [7687]  INFO eGL egl.cpp:411 EGL: EGL_CLIENT_APIS: OpenGL OpenGL_ES 
+[0:12:59.633236830] [7687]  INFO eGL egl.cpp:412 EGL: EGL_EXTENSIONS: EGL_ANDROID_blob_cache EGL_ANDROID_native_fence_sync EGL_EXT_config_select_group EGL_EXT_create_context_robustness EGL_EXT_image_dma_buf_import EGL_EXT_image_dma_buf_import_modifiers EGL_EXT_query_reset_notification_strategy EGL_EXT_surface_compression EGL_IMG_context_priority EGL_KHR_cl_event2 EGL_KHR_config_attribs EGL_KHR_context_flush_control EGL_KHR_create_context EGL_KHR_create_context_no_error EGL_KHR_fence_sync EGL_KHR_get_all_proc_addresses EGL_KHR_gl_colorspace EGL_KHR_gl_renderbuffer_image EGL_KHR_gl_texture_2D_image EGL_KHR_gl_texture_3D_image EGL_KHR_gl_texture_cubemap_image EGL_KHR_image_base EGL_KHR_no_config_context EGL_KHR_reusable_sync EGL_KHR_surfaceless_context EGL_EXT_pixel_format_float EGL_KHR_wait_sync EGL_MESA_configless_context EGL_MESA_gl_interop EGL_MESA_image_dma_buf_export EGL_MESA_query_driver EGL_MESA_x11_native_visual_id EGL_NV_context_priority_realtime 
+[0:12:59.639723329] [7687]  INFO eGL egl.cpp:448 EGL: GL_RENDERER: FD506
+[0:12:59.639828845] [7687]  INFO eGL egl.cpp:449 EGL: GL_VERSION: OpenGL ES 3.1 Mesa 26.3.1
+cam0: Capture 12 frames
+779.705784 (0.00 fps) cam0-stream0 seq: 000000 bytesused: 1228800
+779.739054 (30.06 fps) cam0-stream0 seq: 000001 bytesused: 1228800
+779.772122 (30.24 fps) cam0-stream0 seq: 000002 bytesused: 1228800
+779.805443 (30.01 fps) cam0-stream0 seq: 000003 bytesused: 1228800
+779.838613 (30.15 fps) cam0-stream0 seq: 000004 bytesused: 1228800
+779.872079 (29.88 fps) cam0-stream0 seq: 000005 bytesused: 1228800
+779.905341 (30.06 fps) cam0-stream0 seq: 000006 bytesused: 1228800
+779.938597 (30.07 fps) cam0-stream0 seq: 000007 bytesused: 1228800
+779.971855 (30.07 fps) cam0-stream0 seq: 000008 bytesused: 1228800
+780.004897 (30.26 fps) cam0-stream0 seq: 000009 bytesused: 1228800
+780.038372 (29.87 fps) cam0-stream0 seq: 000010 bytesused: 1228800
+780.071627 (30.07 fps) cam0-stream0 seq: 000011 bytesused: 1228800
+camera 2
+[0:13:00.375095999] [7690]  INFO Camera camera_manager.cpp:340 libcamera v0.8.0
+[0:13:00.437627117] [7693]  WARN CameraSensorProperties camera_sensor_properties.cpp:616 No static properties available for 'ov12a10'
+[0:13:00.437678312] [7693]  WARN CameraSensorProperties camera_sensor_properties.cpp:618 Please consider updating the camera sensor properties database
+[0:13:00.437703103] [7693]  WARN CameraSensor camera_sensor_legacy.cpp:518 'ov12a10 2-0036': No sensor delays found in static properties. Assuming unverified defaults.
+[0:13:00.439196165] [7693]  WARN CameraSensorProperties camera_sensor_properties.cpp:616 No static properties available for 's5k5e9'
+[0:13:00.439255121] [7693]  WARN CameraSensorProperties camera_sensor_properties.cpp:618 Please consider updating the camera sensor properties database
+[0:13:00.439306838] [7693]  WARN CameraSensor camera_sensor_legacy.cpp:518 's5k5e9 3-002d': No sensor delays found in static properties. Assuming unverified defaults.
+[0:13:00.440755891] [7693] ERROR V4L2 v4l2_subdevice.cpp:1192 's5k4h7yx 2-0010': Unable to get rectangle 3 on pad 0/0: Not a tty
+[0:13:00.440780265] [7693]  WARN CameraSensor camera_sensor_legacy.cpp:409 's5k4h7yx 2-0010': The PixelArrayArea property has been defaulted to (0, 0)/3264x2448
+[0:13:00.440796410] [7693] ERROR V4L2 v4l2_subdevice.cpp:1192 's5k4h7yx 2-0010': Unable to get rectangle 2 on pad 0/0: Not a tty
+[0:13:00.440807816] [7693]  WARN CameraSensor camera_sensor_legacy.cpp:418 's5k4h7yx 2-0010': The PixelArrayReadableArea property has been defaulted to (0, 0)/3264x2448
+[0:13:00.440819638] [7693] ERROR V4L2 v4l2_subdevice.cpp:1192 's5k4h7yx 2-0010': Unable to get rectangle 1 on pad 0/0: Not a tty
+[0:13:00.440830055] [7693]  WARN CameraSensor camera_sensor_legacy.cpp:427 's5k4h7yx 2-0010': The PixelArrayActiveAreas property has been defaulted to (0, 0)/3264x2448
+[0:13:00.440841304] [7693] ERROR V4L2 v4l2_subdevice.cpp:1192 's5k4h7yx 2-0010': Unable to get rectangle 0 on pad 0/0: Not a tty
+[0:13:00.440851408] [7693]  WARN CameraSensor camera_sensor_legacy.cpp:436 's5k4h7yx 2-0010': Failed to retrieve the sensor crop rectangle
+[0:13:00.440860418] [7693]  WARN CameraSensor camera_sensor_legacy.cpp:442 's5k4h7yx 2-0010': The sensor kernel driver needs to be fixed
+[0:13:00.440869324] [7693]  WARN CameraSensor camera_sensor_legacy.cpp:444 's5k4h7yx 2-0010': See Documentation/sensor_driver_requirements.rst in the libcamera sources for more information
+[0:13:00.441023901] [7693]  WARN CameraSensorProperties camera_sensor_properties.cpp:616 No static properties available for 's5k4h7yx'
+[0:13:00.441035931] [7693]  WARN CameraSensorProperties camera_sensor_properties.cpp:618 Please consider updating the camera sensor properties database
+[0:13:00.441050670] [7693]  WARN CameraSensor camera_sensor_legacy.cpp:518 's5k4h7yx 2-0010': No sensor delays found in static properties. Assuming unverified defaults.
+[0:13:00.480667076] [7693]  WARN IPAProxy ipa_proxy.cpp:196 Configuration file 'ov12a10.yaml' not found for IPA module 'softisp', falling back to '/usr/share/libcamera/ipa/softisp/uncalibrated.yaml'
+[0:13:00.480798477] [7693]  WARN IPASoftIsp softisp.cpp:108 IPASoftIsp: Failed to create camera sensor helper for ov12a10
+[0:13:00.481012009] [7693]  INFO Awb awb.cpp:213 No AWB algorithm specified, using grey world
+[0:13:00.481028154] [7693]  WARN Awb awb_grey.cpp:49 Failed to parse 'colourGains' parameter from tuning file; manual colour temperature will not work properly
+[0:13:00.481372827] [7693]  INFO Camera camera_manager.cpp:223 Adding camera '/base/soc@0/cci@1b0c000/i2c-bus@0/camera@36' for pipeline handler simple
+[0:13:00.482833599] [7693]  WARN IPAProxy ipa_proxy.cpp:196 Configuration file 's5k5e9.yaml' not found for IPA module 'softisp', falling back to '/usr/share/libcamera/ipa/softisp/uncalibrated.yaml'
+[0:13:00.482933855] [7693]  WARN IPASoftIsp softisp.cpp:108 IPASoftIsp: Failed to create camera sensor helper for s5k5e9
+[0:13:00.483134264] [7693]  INFO Awb awb.cpp:213 No AWB algorithm specified, using grey world
+[0:13:00.483154471] [7693]  WARN Awb awb_grey.cpp:49 Failed to parse 'colourGains' parameter from tuning file; manual colour temperature will not work properly
+[0:13:00.483454667] [7693]  INFO Camera camera_manager.cpp:223 Adding camera '/base/soc@0/cci@1b0c000/i2c-bus@1/s5k5e9@2d' for pipeline handler simple
+[0:13:00.484964082] [7693]  WARN IPAProxy ipa_proxy.cpp:196 Configuration file 's5k4h7yx.yaml' not found for IPA module 'softisp', falling back to '/usr/share/libcamera/ipa/softisp/uncalibrated.yaml'
+[0:13:00.485049391] [7693] ERROR V4L2 v4l2_subdevice.cpp:1192 's5k4h7yx 2-0010': Unable to get rectangle 0 on pad 0/0: Not a tty
+[0:13:00.485085067] [7693]  WARN CameraSensor camera_sensor_legacy.cpp:904 's5k4h7yx 2-0010': The analogue crop rectangle has been defaulted to the active area size
+[0:13:00.485160637] [7693]  WARN IPASoftIsp softisp.cpp:108 IPASoftIsp: Failed to create camera sensor helper for s5k4h7yx
+[0:13:00.485409324] [7693]  INFO Awb awb.cpp:213 No AWB algorithm specified, using grey world
+[0:13:00.485441719] [7693]  WARN Awb awb_grey.cpp:49 Failed to parse 'colourGains' parameter from tuning file; manual colour temperature will not work properly
+[0:13:00.485777538] [7693]  INFO Camera camera_manager.cpp:223 Adding camera '/base/soc@0/cci@1b0c000/i2c-bus@0/s5k4h7yx@10' for pipeline handler simple
+Using camera /base/soc@0/cci@1b0c000/i2c-bus@1/s5k5e9@2d as cam0
+[0:13:00.486553286] [7690]  INFO Camera camera.cpp:1216 configuring streams: (0) 640x480-ABGR8888/sRGB
+[0:13:00.486825515] [7693]  INFO SimplePipeline simple.cpp:1617 Input buffer stride ignored by the driver. Requested 3328, got 3240
+[0:13:00.486892751] [7693]  INFO Awb awb_grey.cpp:107 No gains curve defined, unable to interpolate gains to colour temperature
+[0:13:00.486980768] [7693]  INFO SoftwareIsp software_isp.cpp:314 Input 2592x1944-GRBG-10-CSI2P stride 3240
+[0:13:00.575408244] [7697]  INFO eGL egl.cpp:409 EGL: EGL_VERSION: 1.5
+[0:13:00.575596466] [7697]  INFO eGL egl.cpp:410 EGL: EGL_VENDOR: Mesa Project
+[0:13:00.575667452] [7697]  INFO eGL egl.cpp:411 EGL: EGL_CLIENT_APIS: OpenGL OpenGL_ES 
+[0:13:00.575733074] [7697]  INFO eGL egl.cpp:412 EGL: EGL_EXTENSIONS: EGL_ANDROID_blob_cache EGL_ANDROID_native_fence_sync EGL_EXT_config_select_group EGL_EXT_create_context_robustness EGL_EXT_image_dma_buf_import EGL_EXT_image_dma_buf_import_modifiers EGL_EXT_query_reset_notification_strategy EGL_EXT_surface_compression EGL_IMG_context_priority EGL_KHR_cl_event2 EGL_KHR_config_attribs EGL_KHR_context_flush_control EGL_KHR_create_context EGL_KHR_create_context_no_error EGL_KHR_fence_sync EGL_KHR_get_all_proc_addresses EGL_KHR_gl_colorspace EGL_KHR_gl_renderbuffer_image EGL_KHR_gl_texture_2D_image EGL_KHR_gl_texture_3D_image EGL_KHR_gl_texture_cubemap_image EGL_KHR_image_base EGL_KHR_no_config_context EGL_KHR_reusable_sync EGL_KHR_surfaceless_context EGL_EXT_pixel_format_float EGL_KHR_wait_sync EGL_MESA_configless_context EGL_MESA_gl_interop EGL_MESA_image_dma_buf_export EGL_MESA_query_driver EGL_MESA_x11_native_visual_id EGL_NV_context_priority_realtime 
+[0:13:00.585553963] [7697]  INFO eGL egl.cpp:448 EGL: GL_RENDERER: FD506
+[0:13:00.585679947] [7697]  INFO eGL egl.cpp:449 EGL: GL_VERSION: OpenGL ES 3.1 Mesa 26.3.1
+cam0: Capture 12 frames
+[0:13:00.654805475] [7697]  INFO Debayer debayer_egl.cpp:552 Importing input DMABuf failed, falling back to upload
+780.646430 (0.00 fps) cam0-stream0 seq: 000000 bytesused: 1228800
+780.679671 (30.08 fps) cam0-stream0 seq: 000001 bytesused: 1228800
+780.713006 (30.00 fps) cam0-stream0 seq: 000002 bytesused: 1228800
+780.746301 (30.03 fps) cam0-stream0 seq: 000003 bytesused: 1228800
+780.779569 (30.06 fps) cam0-stream0 seq: 000004 bytesused: 1228800
+780.812647 (30.23 fps) cam0-stream0 seq: 000005 bytesused: 1228800
+780.879381 (14.98 fps) cam0-stream0 seq: 000006 bytesused: 1228800
+780.912573 (30.13 fps) cam0-stream0 seq: 000007 bytesused: 1228800
+780.945711 (30.18 fps) cam0-stream0 seq: 000008 bytesused: 1228800
+780.978989 (30.05 fps) cam0-stream0 seq: 000009 bytesused: 1228800
+781.012456 (29.88 fps) cam0-stream0 seq: 000010 bytesused: 1228800
+781.045739 (30.05 fps) cam0-stream0 seq: 000011 bytesused: 1228800
+camera 3
+[0:13:01.384717854] [7699]  INFO Camera camera_manager.cpp:340 libcamera v0.8.0
+[0:13:01.446003651] [7702]  WARN CameraSensorProperties camera_sensor_properties.cpp:616 No static properties available for 'ov12a10'
+[0:13:01.446055107] [7702]  WARN CameraSensorProperties camera_sensor_properties.cpp:618 Please consider updating the camera sensor properties database
+[0:13:01.446078960] [7702]  WARN CameraSensor camera_sensor_legacy.cpp:518 'ov12a10 2-0036': No sensor delays found in static properties. Assuming unverified defaults.
+[0:13:01.447542336] [7702]  WARN CameraSensorProperties camera_sensor_properties.cpp:616 No static properties available for 's5k5e9'
+[0:13:01.447596709] [7702]  WARN CameraSensorProperties camera_sensor_properties.cpp:618 Please consider updating the camera sensor properties database
+[0:13:01.447635040] [7702]  WARN CameraSensor camera_sensor_legacy.cpp:518 's5k5e9 3-002d': No sensor delays found in static properties. Assuming unverified defaults.
+[0:13:01.448983004] [7702] ERROR V4L2 v4l2_subdevice.cpp:1192 's5k4h7yx 2-0010': Unable to get rectangle 3 on pad 0/0: Not a tty
+[0:13:01.449006545] [7702]  WARN CameraSensor camera_sensor_legacy.cpp:409 's5k4h7yx 2-0010': The PixelArrayArea property has been defaulted to (0, 0)/3264x2448
+[0:13:01.449023263] [7702] ERROR V4L2 v4l2_subdevice.cpp:1192 's5k4h7yx 2-0010': Unable to get rectangle 2 on pad 0/0: Not a tty
+[0:13:01.449035137] [7702]  WARN CameraSensor camera_sensor_legacy.cpp:418 's5k4h7yx 2-0010': The PixelArrayReadableArea property has been defaulted to (0, 0)/3264x2448
+[0:13:01.449046856] [7702] ERROR V4L2 v4l2_subdevice.cpp:1192 's5k4h7yx 2-0010': Unable to get rectangle 1 on pad 0/0: Not a tty
+[0:13:01.449057064] [7702]  WARN CameraSensor camera_sensor_legacy.cpp:427 's5k4h7yx 2-0010': The PixelArrayActiveAreas property has been defaulted to (0, 0)/3264x2448
+[0:13:01.449068313] [7702] ERROR V4L2 v4l2_subdevice.cpp:1192 's5k4h7yx 2-0010': Unable to get rectangle 0 on pad 0/0: Not a tty
+[0:13:01.449078261] [7702]  WARN CameraSensor camera_sensor_legacy.cpp:436 's5k4h7yx 2-0010': Failed to retrieve the sensor crop rectangle
+[0:13:01.449087219] [7702]  WARN CameraSensor camera_sensor_legacy.cpp:442 's5k4h7yx 2-0010': The sensor kernel driver needs to be fixed
+[0:13:01.449095864] [7702]  WARN CameraSensor camera_sensor_legacy.cpp:444 's5k4h7yx 2-0010': See Documentation/sensor_driver_requirements.rst in the libcamera sources for more information
+[0:13:01.449247472] [7702]  WARN CameraSensorProperties camera_sensor_properties.cpp:616 No static properties available for 's5k4h7yx'
+[0:13:01.449259347] [7702]  WARN CameraSensorProperties camera_sensor_properties.cpp:618 Please consider updating the camera sensor properties database
+[0:13:01.449274190] [7702]  WARN CameraSensor camera_sensor_legacy.cpp:518 's5k4h7yx 2-0010': No sensor delays found in static properties. Assuming unverified defaults.
+[0:13:01.490399172] [7702]  WARN IPAProxy ipa_proxy.cpp:196 Configuration file 'ov12a10.yaml' not found for IPA module 'softisp', falling back to '/usr/share/libcamera/ipa/softisp/uncalibrated.yaml'
+[0:13:01.490534531] [7702]  WARN IPASoftIsp softisp.cpp:108 IPASoftIsp: Failed to create camera sensor helper for ov12a10
+[0:13:01.490762594] [7702]  INFO Awb awb.cpp:213 No AWB algorithm specified, using grey world
+[0:13:01.490780197] [7702]  WARN Awb awb_grey.cpp:49 Failed to parse 'colourGains' parameter from tuning file; manual colour temperature will not work properly
+[0:13:01.491146640] [7702]  INFO Camera camera_manager.cpp:223 Adding camera '/base/soc@0/cci@1b0c000/i2c-bus@0/camera@36' for pipeline handler simple
+[0:13:01.492800112] [7702]  WARN IPAProxy ipa_proxy.cpp:196 Configuration file 's5k5e9.yaml' not found for IPA module 'softisp', falling back to '/usr/share/libcamera/ipa/softisp/uncalibrated.yaml'
+[0:13:01.492923596] [7702]  WARN IPASoftIsp softisp.cpp:108 IPASoftIsp: Failed to create camera sensor helper for s5k5e9
+[0:13:01.493168899] [7702]  INFO Awb awb.cpp:213 No AWB algorithm specified, using grey world
+[0:13:01.493197231] [7702]  WARN Awb awb_grey.cpp:49 Failed to parse 'colourGains' parameter from tuning file; manual colour temperature will not work properly
+[0:13:01.493565601] [7702]  INFO Camera camera_manager.cpp:223 Adding camera '/base/soc@0/cci@1b0c000/i2c-bus@1/s5k5e9@2d' for pipeline handler simple
+[0:13:01.495164439] [7702]  WARN IPAProxy ipa_proxy.cpp:196 Configuration file 's5k4h7yx.yaml' not found for IPA module 'softisp', falling back to '/usr/share/libcamera/ipa/softisp/uncalibrated.yaml'
+[0:13:01.495243551] [7702] ERROR V4L2 v4l2_subdevice.cpp:1192 's5k4h7yx 2-0010': Unable to get rectangle 0 on pad 0/0: Not a tty
+[0:13:01.495281622] [7702]  WARN CameraSensor camera_sensor_legacy.cpp:904 's5k4h7yx 2-0010': The analogue crop rectangle has been defaulted to the active area size
+[0:13:01.495357869] [7702]  WARN IPASoftIsp softisp.cpp:108 IPASoftIsp: Failed to create camera sensor helper for s5k4h7yx
+[0:13:01.495622909] [7702]  INFO Awb awb.cpp:213 No AWB algorithm specified, using grey world
+[0:13:01.495661762] [7702]  WARN Awb awb_grey.cpp:49 Failed to parse 'colourGains' parameter from tuning file; manual colour temperature will not work properly
+[0:13:01.496058724] [7702]  INFO Camera camera_manager.cpp:223 Adding camera '/base/soc@0/cci@1b0c000/i2c-bus@0/s5k4h7yx@10' for pipeline handler simple
+Using camera /base/soc@0/cci@1b0c000/i2c-bus@0/s5k4h7yx@10 as cam0
+[0:13:01.497000612] [7699]  INFO Camera camera.cpp:1216 configuring streams: (0) 640x480-ABGR8888/sRGB
+[0:13:01.497238779] [7702] ERROR V4L2 v4l2_subdevice.cpp:1192 's5k4h7yx 2-0010': Unable to get rectangle 0 on pad 0/0: Not a tty
+[0:13:01.497290339] [7702]  WARN CameraSensor camera_sensor_legacy.cpp:904 's5k4h7yx 2-0010': The analogue crop rectangle has been defaulted to the active area size
+[0:13:01.497371534] [7702]  INFO SimplePipeline simple.cpp:1617 Input buffer stride ignored by the driver. Requested 4096, got 4080
+[0:13:01.497425854] [7702]  INFO Awb awb_grey.cpp:107 No gains curve defined, unable to interpolate gains to colour temperature
+[0:13:01.497515798] [7702]  INFO SoftwareIsp software_isp.cpp:314 Input 3264x2448-GRBG-10-CSI2P stride 4080
+[0:13:01.605394107] [7706]  INFO eGL egl.cpp:409 EGL: EGL_VERSION: 1.5
+[0:13:01.605527226] [7706]  INFO eGL egl.cpp:410 EGL: EGL_VENDOR: Mesa Project
+[0:13:01.605573891] [7706]  INFO eGL egl.cpp:411 EGL: EGL_CLIENT_APIS: OpenGL OpenGL_ES 
+[0:13:01.605612535] [7706]  INFO eGL egl.cpp:412 EGL: EGL_EXTENSIONS: EGL_ANDROID_blob_cache EGL_ANDROID_native_fence_sync EGL_EXT_config_select_group EGL_EXT_create_context_robustness EGL_EXT_image_dma_buf_import EGL_EXT_image_dma_buf_import_modifiers EGL_EXT_query_reset_notification_strategy EGL_EXT_surface_compression EGL_IMG_context_priority EGL_KHR_cl_event2 EGL_KHR_config_attribs EGL_KHR_context_flush_control EGL_KHR_create_context EGL_KHR_create_context_no_error EGL_KHR_fence_sync EGL_KHR_get_all_proc_addresses EGL_KHR_gl_colorspace EGL_KHR_gl_renderbuffer_image EGL_KHR_gl_texture_2D_image EGL_KHR_gl_texture_3D_image EGL_KHR_gl_texture_cubemap_image EGL_KHR_image_base EGL_KHR_no_config_context EGL_KHR_reusable_sync EGL_KHR_surfaceless_context EGL_EXT_pixel_format_float EGL_KHR_wait_sync EGL_MESA_configless_context EGL_MESA_gl_interop EGL_MESA_image_dma_buf_export EGL_MESA_query_driver EGL_MESA_x11_native_visual_id EGL_NV_context_priority_realtime 
+[0:13:01.611999453] [7706]  INFO eGL egl.cpp:448 EGL: GL_RENDERER: FD506
+[0:13:01.612207673] [7706]  INFO eGL egl.cpp:449 EGL: GL_VERSION: OpenGL ES 3.1 Mesa 26.3.1
+cam0: Capture 12 frames
+[0:13:01.715219209] [7706]  INFO Debayer debayer_egl.cpp:552 Importing input DMABuf failed, falling back to upload
+781.699332 (0.00 fps) cam0-stream0 seq: 000000 bytesused: 1228800
+781.738115 (25.78 fps) cam0-stream0 seq: 000001 bytesused: 1228800
+781.777239 (25.56 fps) cam0-stream0 seq: 000002 bytesused: 1228800
+781.816048 (25.77 fps) cam0-stream0 seq: 000003 bytesused: 1228800
+781.854885 (25.75 fps) cam0-stream0 seq: 000004 bytesused: 1228800
+781.932772 (12.84 fps) cam0-stream0 seq: 000005 bytesused: 1228800
+781.971586 (25.76 fps) cam0-stream0 seq: 000006 bytesused: 1228800
+782.010448 (25.73 fps) cam0-stream0 seq: 000007 bytesused: 1228800
+782.049484 (25.62 fps) cam0-stream0 seq: 000008 bytesused: 1228800
+782.088313 (25.75 fps) cam0-stream0 seq: 000009 bytesused: 1228800
+782.127247 (25.68 fps) cam0-stream0 seq: 000010 bytesused: 1228800
+782.166208 (25.67 fps) cam0-stream0 seq: 000011 bytesused: 1228800
+
+== sensor-controller-enumeration.log
+200f000.spmi:pmic@0:adc@3100
+200f000.spmi:pmic@2:adc@3100
+lsm6dsm_accel
+thermal-sensor-msm
+thermal-sensor-chg
+thermal-sensor-pa
+thermal-sensor-xo
+thermal-sensor-quiet
+mmc5603
+tmd3702
+lsm6dsm_gyro
+hci0
+
+== madera-irq-baseline.txt
+7.1.3-river29-touch-gauge-g8437cb0261ec-dirty
+ 75:          0          0          0          0          0          0          0          0  msmgpio  65 Edge      hx83112a
+ 79:          0          0          0          0          0          0          0          0  msmgpio  46 Level     madera IRQ
+ 91:          0          0          0          0          0          0          0          0 madera IRQ  56 Edge      Thermal warning
+ 92:          0          0          0          0          0          0          0          0 madera IRQ  55 Edge      Thermal shutdown
+ 93:          0          0          0          0          0          0          0          0 madera IRQ  22 Edge      ADSP2 Compressed IRQ
+ 0 [rivercs47l35   ]: river - river-cs47l35
+                      river-cs47l35
+

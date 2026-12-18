@@ -1,0 +1,289 @@
+# Touch-gauge test kernel: RAM boots, display cycles, RTC suspend checks
+
+== control-display.log
+cycle 1: DSI off/on, touch bound, input present, IRQ registered
+cycle 2: DSI off/on, touch bound, input present, IRQ registered
+cycle 3: DSI off/on, touch bound, input present, IRQ registered
+cycle 4: DSI off/on, touch bound, input present, IRQ registered
+cycle 5: DSI off/on, touch bound, input present, IRQ registered
+cycle 6: DSI off/on, touch bound, input present, IRQ registered
+cycle 7: DSI off/on, touch bound, input present, IRQ registered
+cycle 8: DSI off/on, touch bound, input present, IRQ registered
+cycle 9: DSI off/on, touch bound, input present, IRQ registered
+cycle 10: DSI off/on, touch bound, input present, IRQ registered
+cycle 11: DSI off/on, touch bound, input present, IRQ registered
+cycle 12: DSI off/on, touch bound, input present, IRQ registered
+cycle 13: DSI off/on, touch bound, input present, IRQ registered
+cycle 14: DSI off/on, touch bound, input present, IRQ registered
+cycle 15: DSI off/on, touch bound, input present, IRQ registered
+cycle 16: DSI off/on, touch bound, input present, IRQ registered
+cycle 17: DSI off/on, touch bound, input present, IRQ registered
+cycle 18: DSI off/on, touch bound, input present, IRQ registered
+cycle 19: DSI off/on, touch bound, input present, IRQ registered
+cycle 20: DSI off/on, touch bound, input present, IRQ registered
+
+== gauge-boot-2.log
+/home/REDACTED/Development/nura/build/overnight/gauge-1/ramboot-7.1.3-river29-touch-gauge-g8437cb0261ec-dirty.img: OK
+river/lk2nd-forcefastboot/lk2nd-23.1-forcefastboot-msm8953.img: OK
+battery: V 3.993 V, I 0 mA, V_est 3.993 V, temp 26.0 C, USB yes (4.97 V), watchdog inactive; gauge 68 % (frozen, not used)
+battery: OK (write)
+7.1.3-river29-touch-gauge-g8437cb0261ec-dirty
+Y
+N: Name="Himax Touchscreen"
+ 80:          0          0          0          0          0          0          0          0  msmgpio  65 Edge      hx83112a
+3947238
+260
+ 0 [rivercs47l35   ]: river - river-cs47l35
+                      river-cs47l35
+0
+N: Name="Himax Touchscreen"
+ 80:          0          0          0          0          0          0          0          0  msmgpio  65 Edge      hx83112a
+0
+ 0 [rivercs47l35   ]: river - river-cs47l35
+battery: V 3.957 V, I -4 mA, V_est 3.958 V, temp 26.1 C, USB yes (4.88 V), watchdog inactive; gauge 66 % (frozen, not used)
+battery: OK (write)
+PASS boot 2
+
+== gauge-boot-3.log
+/home/REDACTED/Development/nura/build/overnight/gauge-1/ramboot-7.1.3-river29-touch-gauge-g8437cb0261ec-dirty.img: OK
+river/lk2nd-forcefastboot/lk2nd-23.1-forcefastboot-msm8953.img: OK
+battery: V 3.965 V, I -28 mA, V_est 3.972 V, temp 26.1 C, USB yes (4.86 V), watchdog inactive; gauge 66 % (frozen, not used)
+battery: OK (write)
+7.1.3-river29-touch-gauge-g8437cb0261ec-dirty
+Y
+N: Name="Himax Touchscreen"
+ 81:          0          0          0          0          0          0          0          0  msmgpio  65 Edge      hx83112a
+3941009
+261
+ 0 [rivercs47l35   ]: river - river-cs47l35
+                      river-cs47l35
+0
+N: Name="Himax Touchscreen"
+ 81:         45          0          0          0          0          0          0          0  msmgpio  65 Edge      hx83112a
+0
+ 0 [rivercs47l35   ]: river - river-cs47l35
+battery: V 3.967 V, I 0 mA, V_est 3.967 V, temp 26.2 C, USB yes (4.91 V), watchdog inactive; gauge 65 % (frozen, not used)
+battery: OK (write)
+PASS boot 3
+
+== gauge-boot-4.log
+/home/REDACTED/Development/nura/build/overnight/thermal-gauge-1/ramboot-7.1.3-river29-touch-gauge-g8437cb0261ec-dirty.img: OK
+river/lk2nd-forcefastboot/lk2nd-23.1-forcefastboot-msm8953.img: OK
+battery: V 3.947 V, I -118 mA, V_est 3.977 V, temp 26.2 C, USB yes (4.86 V), watchdog inactive; gauge 65 % (frozen, not used)
+battery: OK (write)
+7.1.3-river29-touch-gauge-g8437cb0261ec-dirty
+Y
+N: Name="Himax Touchscreen"
+ 62:          0          0          0          0          0          0          0          0  msmgpio  65 Edge      hx83112a
+3935170
+263
+ 0 [rivercs47l35   ]: river - river-cs47l35
+                      river-cs47l35
+0
+N: Name="Himax Touchscreen"
+ 62:          0          0          0          0          0          0          0          0  msmgpio  65 Edge      hx83112a
+0
+ 0 [rivercs47l35   ]: river - river-cs47l35
+battery: V 3.960 V, I -30 mA, V_est 3.968 V, temp 26.4 C, USB yes (4.87 V), watchdog inactive; gauge 64 % (frozen, not used)
+battery: OK (write)
+PASS boot 4
+
+== gauge-boot-5.log
+/home/REDACTED/Development/nura/build/overnight/thermal-gauge-1/ramboot-7.1.3-river29-touch-gauge-g8437cb0261ec-dirty.img: OK
+river/lk2nd-forcefastboot/lk2nd-23.1-forcefastboot-msm8953.img: OK
+battery: V 3.975 V, I 0 mA, V_est 3.975 V, temp 26.4 C, USB yes (4.86 V), watchdog inactive; gauge 64 % (frozen, not used)
+battery: OK (write)
+7.1.3-river29-touch-gauge-g8437cb0261ec-dirty
+Y
+N: Name="Himax Touchscreen"
+ 58:          0          0          0          0          0          0          0          0  msmgpio  65 Edge      hx83112a
+3945291
+266
+ 0 [rivercs47l35   ]: river - river-cs47l35
+                      river-cs47l35
+0
+N: Name="Himax Touchscreen"
+ 58:          0          0          0          0          0          0          0          0  msmgpio  65 Edge      hx83112a
+0
+ 0 [rivercs47l35   ]: river - river-cs47l35
+battery: V 3.948 V, I -87 mA, V_est 3.970 V, temp 26.7 C, USB yes (4.87 V), watchdog inactive; gauge 64 % (frozen, not used)
+battery: OK (write)
+PASS boot 5
+
+== gauge-boot-6.log
+/home/REDACTED/Development/nura/build/overnight/fixed-gauge-1/ramboot-7.1.3-river29-touch-gauge-g8437cb0261ec-dirty.img: OK
+river/lk2nd-forcefastboot/lk2nd-23.1-forcefastboot-msm8953.img: OK
+battery: V 3.954 V, I -98 mA, V_est 3.979 V, temp 26.7 C, USB yes (4.85 V), watchdog inactive; gauge 64 % (frozen, not used)
+battery: OK (write)
+7.1.3-river29-touch-gauge-g8437cb0261ec-dirty
+Y
+N: Name="Himax Touchscreen"
+ 83:          0          0          0          0          0          0          0          0  msmgpio  65 Edge      hx83112a
+3962420
+268
+ 0 [rivercs47l35   ]: river - river-cs47l35
+                      river-cs47l35
+0
+N: Name="Himax Touchscreen"
+ 83:          0          0          0          0          0          0          0          0  msmgpio  65 Edge      hx83112a
+0
+ 0 [rivercs47l35   ]: river - river-cs47l35
+battery: V 3.868 V, I -311 mA, V_est 3.946 V, temp 26.9 C, USB yes (4.86 V), watchdog inactive; gauge 64 % (frozen, not used)
+battery: OK (write)
+PASS boot 6
+
+== gauge-boot-7.log
+/home/REDACTED/Development/nura/build/overnight/fixed-gauge-1/ramboot-7.1.3-river29-touch-gauge-g8437cb0261ec-dirty.img: OK
+river/lk2nd-forcefastboot/lk2nd-23.1-forcefastboot-msm8953.img: OK
+battery: V 3.962 V, I 0 mA, V_est 3.962 V, temp 26.9 C, USB yes (4.89 V), watchdog inactive; gauge 64 % (frozen, not used)
+battery: OK (write)
+7.1.3-river29-touch-gauge-g8437cb0261ec-dirty
+Y
+N: Name="Himax Touchscreen"
+ 65:          0          0          0          0          0          0          0          0  msmgpio  65 Edge      hx83112a
+3966702
+271
+ 0 [rivercs47l35   ]: river - river-cs47l35
+                      river-cs47l35
+0
+N: Name="Himax Touchscreen"
+ 65:          0          0          0          0          0          0          0          0  msmgpio  65 Edge      hx83112a
+0
+ 0 [rivercs47l35   ]: river - river-cs47l35
+battery: V 3.905 V, I -414 mA, V_est 4.009 V, temp 27.2 C, USB yes (4.85 V), watchdog inactive; gauge 64 % (frozen, not used)
+battery: OK (write)
+PASS boot 7
+
+== gauge-boot-8.log
+/home/REDACTED/Development/nura/build/overnight/fixed-gauge-1/ramboot-7.1.3-river29-touch-gauge-g8437cb0261ec-dirty.img: OK
+river/lk2nd-forcefastboot/lk2nd-23.1-forcefastboot-msm8953.img: OK
+battery: V 3.965 V, I 0 mA, V_est 3.965 V, temp 27.1 C, USB yes (4.86 V), watchdog inactive; gauge 64 % (frozen, not used)
+battery: OK (write)
+7.1.3-river29-touch-gauge-g8437cb0261ec-dirty
+Y
+N: Name="Himax Touchscreen"
+ 75:          0          0          0          0          0          0          0          0  msmgpio  65 Edge      hx83112a
+3953466
+273
+ 0 [rivercs47l35   ]: river - river-cs47l35
+                      river-cs47l35
+0
+N: Name="Himax Touchscreen"
+ 75:          0          0          0          0          0          0          0          0  msmgpio  65 Edge      hx83112a
+0
+ 0 [rivercs47l35   ]: river - river-cs47l35
+battery: V 3.937 V, I 0 mA, V_est 3.937 V, temp 27.4 C, USB yes (4.86 V), watchdog inactive; gauge 64 % (frozen, not used)
+battery: OK (write)
+PASS boot 8
+
+== gauge-boot-9.log
+/home/REDACTED/Development/nura/build/overnight/fixed-gauge-1/ramboot-7.1.3-river29-touch-gauge-g8437cb0261ec-dirty.img: OK
+river/lk2nd-forcefastboot/lk2nd-23.1-forcefastboot-msm8953.img: OK
+battery: V 4.086 V, I 0 mA, V_est 4.086 V, temp 24.7 C, USB yes (4.98 V), watchdog inactive; gauge 75 % (frozen, not used)
+battery: OK (write)
+7.1.3-river29-touch-gauge-g8437cb0261ec-dirty
+Y
+N: Name="Himax Touchscreen"
+ 81:          0          0          0          0          0          0          0          0  msmgpio  65 Edge      hx83112a
+4043389
+248
+ 0 [rivercs47l35   ]: river - river-cs47l35
+                      river-cs47l35
+0
+N: Name="Himax Touchscreen"
+ 81:          0          0          0          0          0          0          0          0  msmgpio  65 Edge      hx83112a
+0
+ 0 [rivercs47l35   ]: river - river-cs47l35
+battery: V 4.034 V, I -48 mA, V_est 4.046 V, temp 24.8 C, USB yes (4.86 V), watchdog inactive; gauge 77 % (frozen, not used)
+battery: OK (write)
+PASS boot 9
+
+== gauge-boot-10.log
+/home/REDACTED/Development/nura/build/overnight/fixed-gauge-1/ramboot-7.1.3-river29-touch-gauge-g8437cb0261ec-dirty.img: OK
+river/lk2nd-forcefastboot/lk2nd-23.1-forcefastboot-msm8953.img: OK
+battery: V 4.049 V, I -24 mA, V_est 4.055 V, temp 24.8 C, USB yes (4.86 V), watchdog inactive; gauge 77 % (frozen, not used)
+battery: OK (write)
+7.1.3-river29-touch-gauge-g8437cb0261ec-dirty
+Y
+N: Name="Himax Touchscreen"
+ 75:          0          0          0          0          0          0          0          0  msmgpio  65 Edge      hx83112a
+4035214
+250
+ 0 [rivercs47l35   ]: river - river-cs47l35
+                      river-cs47l35
+0
+N: Name="Himax Touchscreen"
+ 75:          0          0          0          0          0          0          0          0  msmgpio  65 Edge      hx83112a
+0
+ 0 [rivercs47l35   ]: river - river-cs47l35
+battery: V 4.031 V, I -76 mA, V_est 4.050 V, temp 25.0 C, USB yes (4.86 V), watchdog inactive; gauge 74 % (frozen, not used)
+battery: OK (write)
+PASS boot 10
+
+== suspend-rtc-test.log
+0
+counter_uah -539
+counted_ms 31980
+sleep_ms 0
+resumes 0
+rtcwake: assuming RTC uses UTC ...
+rtcwake: wakeup from "freeze" using /dev/rtc0 at Sun Oct 11 t+0m00s 1970
+1
+counter_uah -539
+counted_ms 62281
+sleep_ms 15751
+resumes 1
+N: Name="Himax Touchscreen"
+ 0 [rivercs47l35   ]: river - river-cs47l35
+                      river-cs47l35
+
+== suspend-postwake.log
+Headphone PCM completed after wake
+ 75:          0          0          0          0          0          0          0          0  msmgpio  65 Edge      hx83112a
+wlan0:wifi:connected
+200f000.spmi:pmic@0:adc@3100
+200f000.spmi:pmic@2:adc@3100
+thermal-sensor-msm
+thermal-sensor-chg
+thermal-sensor-pa
+thermal-sensor-xo
+thermal-sensor-quiet
+
+== suspend-kernel-summary.log
+[   58.175852] PM: suspend entry (s2idle)
+[   58.986447] PM: suspend exit
+
+== gap-boot.log
+/home/REDACTED/Development/nura/build/overnight/gap-gauge-1/ramboot-7.1.3-river29-touch-gauge-g8437cb0261ec-dirty.img: OK
+river/lk2nd-forcefastboot/lk2nd-23.1-forcefastboot-msm8953.img: OK
+battery: V 4.079 V, I 0 mA, V_est 4.079 V, temp 26.2 C, USB yes (4.97 V), watchdog inactive; gauge 74 % (frozen, not used)
+battery: OK (write)
+7.1.3-river29-touch-gauge-g8437cb0261ec-dirty
+Y
+N: Name="Himax Touchscreen"
+ 64:          0          0          0          0          0          0          0          0  msmgpio  65 Edge      hx83112a
+4025287
+262
+ 0 [rivercs47l35   ]: river - river-cs47l35
+                      river-cs47l35
+0
+Gauge module checksum matches the new build
+
+== gap-gauge-suspend-120.log
+before suspend_success 0
+counter_uah -447
+counted_ms 62494
+sleep_ms 0
+resumes 0
+errors 0
+rtcwake: assuming RTC uses UTC ...
+rtcwake: wakeup from "freeze" using /dev/rtc0 at Mon Oct 12 t+11h10m 1970
+after suspend_success 1
+counter_uah -447
+counted_ms 203356
+sleep_ms 120739
+resumes 1
+errors 0
+N: Name="Himax Touchscreen"
+ 0 [rivercs47l35   ]: river - river-cs47l35
+
