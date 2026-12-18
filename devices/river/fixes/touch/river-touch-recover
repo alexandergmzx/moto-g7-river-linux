@@ -1,0 +1,28 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# Retry the failed HX83112A probe after the BOE panel has powered up.
+set -eu
+case "$(uname -r)" in
+    7.1.3-river29-g8437cb0261ec) ;;
+    *) exit 0 ;;
+esac
+device=/sys/bus/i2c/devices/1-0048
+driver=/sys/bus/i2c/drivers/Himax-hx83112b-TS
+attempts=0
+remaining=120
+while [ "$remaining" -gt 0 ]; do
+    remaining=$((remaining - 1))
+    [ ! -L "$device/driver" ] || exit 0
+    if [ -e "$driver/bind" ] && [ -r "$device/name" ] &&
+        [ "$(cat "$device/name")" = hx83112a ] &&
+        grep -qsx enabled /sys/class/drm/card*-DSI-*/enabled; then
+        attempts=$((attempts + 1))
+        if echo 1-0048 > "$driver/bind"; then
+            echo "Himax bound after panel enable"
+            exit 0
+        fi
+    fi
+    [ "$attempts" -lt 3 ] || break
+    sleep 2
+done
+[ -L "$device/driver" ]

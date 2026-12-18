@@ -158,3 +158,25 @@ an app that uses it may ask for the PIN once. `greetd-config.toml` belongs to th
 `greetd-phrog`; an upgrade keeps the edited file and writes the new one as `.apk-new`.
 Anyone holding the phone now gets in without the PIN: fine for a test phone without a SIM,
 to be undone before daily use.
+
+## River29 touchscreen recovery (2026-12-16)
+
+After a restart the Himax module was loaded but the HX83112A was unbound.
+A manual bind failed with the display off. Waking the panel and repeating
+the bind restored touch, confirmed by Alexander. The precise original
+probe failure is unknown.
+
+The installed [service](touch/river-touch-recover.service) runs the
+[recovery script](touch/river-touch-recover) on the exact river29 release.
+It checks for an unbound HX83112A while the display is enabled for up to
+four minutes after startup, with at most three bind attempts. The service
+passed the already-bound check on River. Automatic recovery after a real
+failed boot probe still needs verification.
+
+To undo from a root shell on River, run
+
+```sh
+systemctl disable --now river-touch-recover.service
+rm /etc/systemd/system/river-touch-recover.service /usr/local/sbin/river-touch-recover
+systemctl daemon-reload
+```
