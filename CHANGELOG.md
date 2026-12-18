@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Test kernels built, not booted** (2026-12-18): [riverX08](devices/river/approvals/riverX08.md)
+  looks for the cause of the dead proximity sensor; [riverX09](devices/river/approvals/riverX09.md)
+  adds headphone plug detection. Both are river29 plus that one feature.
+- **Upgrade check**: `river-apply-fixes.sh --upgrade-check` reports the boot menu, the kernel
+  hold and pending upgrades, and exits 3 when an upgrade is not safe. Host-tested only.
+- The FM radio scripts restore the sound output that was selected before. Host-tested only.
 - **Desk preparation, not run on the phone** (2026-12-18): the low-battery guard
   `river-lowbatt` (script, systemd units, host tests); charging step 2, the hardware
   cutoff with a charging pulse ([record](devices/river/approvals/river29-watchdog-cutoff.md),

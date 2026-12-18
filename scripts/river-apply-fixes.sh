@@ -4,9 +4,14 @@
 # over SSH, for example after a re-flash. Only files on the root filesystem
 # change; no partition is written and fastboot is never used.
 #
-# Usage: scripts/river-apply-fixes.sh [--check] [--host user@172.16.42.1]
+# Usage: scripts/river-apply-fixes.sh [--check|--upgrade-check] [--host user@172.16.42.1]
 #
-#   --check  read-only: report each fix as present, missing or unknown; no sudo.
+#   --check  read-only: report each fix as present, missing or unknown; no sudo. Then
+#            whether a package upgrade and a reboot are safe: the boot menu still starts
+#            the daily kernel, the kernel package is held, which upgrades are pending.
+#            Exit 0 whatever it found, as long as the phone answered.
+#   --upgrade-check  the same report, but exit 3 when it says STOP. For the drill in
+#            docs/guides/upgrading-river.md; it never upgrades anything.
 #   (none)   for each missing fix: show the exact commands, ask y/N, run them,
 #            then check that fix again. Ends with "reboot needed" if anything changed.
 #
@@ -20,13 +25,14 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 SSH="${SSH:-ssh}"
 die() { echo "ERROR: $*" >&2; exit 1; }
-usage() { sed -n '3,17s/^# \{0,1\}//p' "$0"; }
+usage() { sed -n '3,23s/^# \{0,1\}//p' "$0"; }
 
-check_only=0
+check_only=0 stop_exit=0
 host="user@172.16.42.1"
 while [[ $# -gt 0 ]]; do
   case $1 in
     --check) check_only=1; shift ;;
+    --upgrade-check) check_only=1 stop_exit=3; shift ;;
     --host) [[ $# -ge 2 && -n $2 ]] || die "--host needs user@address"; host=$2; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     *) die "unknown argument '$1' (see --help)" ;;
@@ -155,7 +161,102 @@ echo "river at $host, kernel ${P[uname]}"
 for n in 1 2 3 4; do report "$n"; done
 echo "Note (fix 3): $TQ_UNIT runs only once (it leaves a readwrite_ready marker)."
 echo "              The old manual method was: cp -a /run/msm-firmware-loader/mnt/persist/rfs/msm/mpss/. $TQ_DIR/"
-[[ $check_only == 1 ]] && exit 0
+
+# --- before and after a package upgrade (read-only) ----------------------------------
+# Packages that trigger mkinitfs make boot-deploy write extlinux.conf anew, with only
+# Nura's entry (docs/guides/upgrading-river.md). lk2nd then starts Nura's kernel.
+DAILY=river29                     # label of the daily kernel in the boot menu
+KPKG=linux-postmarketos-qcom-msm8953
+KPKG_VER=7.1.3-r2                 # the version that fix 4's dtb and module belong to
+MENU=/boot/extlinux/extlinux.conf
+
+# Prints key=value like probe_script; "pending" comes once per package.
+upgrade_script() {
+  cat <<EOF
+m=$MENU
+if [ -r \$m ]; then
+  echo "menu=\$(sha256sum \$m | cut -d' ' -f1)"
+  echo "default=\$(awk 'tolower(\$1) == "default" { printf "%s%s", s, \$2; s = " " }' \$m)"
+  echo "label=\$(awk 'tolower(\$1) == "label" && \$2 == "$DAILY"' \$m | grep -c .)"
+elif [ -e \$m ]; then echo menu=unreadable
+else echo menu=missing; fi
+echo "kinst=\$(apk info -e -v $KPKG 2>/dev/null | head -n1)"
+if [ -r /etc/apk/world ]; then
+  echo "kworld=\$(tr -s ' ' '\n' </etc/apk/world | grep '^$KPKG\([^a-z0-9-]\|\$\)' | tr '\n' ' ')"
+else echo kworld=unreadable; fi
+i=\$(ls -t /var/cache/apk/*INDEX* /etc/apk/cache/*INDEX* 2>/dev/null | head -n1)
+[ -n "\$i" ] && echo "index=\$(( (\$(date +%s) - \$(stat -c %Z "\$i")) / 3600 ))"
+if l=\$(apk version -l '<' 2>/dev/null); then
+  echo "\$l" | awk '\$2 == "<" { print \$1, \$3 }' | while read -r p v; do
+    n=\$(echo "\$p" | sed 's/-[0-9][^-]*-r[0-9]*\$//')
+    b=-
+    # the folders that trigger mkinitfs, and so boot-deploy; a new postmarketos-mkinitfs runs
+    # its own trigger, though it owns no file in them
+    [ "\$n" = postmarketos-mkinitfs ] && b=boot
+    apk info -L "\$n" 2>/dev/null </dev/null | grep -qE '^/?((usr/)?lib/firmware|usr/lib/(udev|systemd/boot)|usr/libexec/pmos-tests-initramfs|usr/share/(deviceinfo|kernel|mkinitfs|mkinitfs-triggers|plymouth))/' && b=boot
+    echo "pending=\$n \$p \$v \$b"
+  done
+  echo list=done
+fi
+EOF
+}
+
+# Prints the report; returns 1 when an upgrade or a reboot should not go ahead.
+upgrade_report() {
+  local out k v n p b want bad=0
+  local -a pend=()
+  local -A U=()
+  line() { printf '%-31s %-8s %s\n' "$1" "$2" "$3"; [[ $2 == STOP ]] && bad=1; return 0; }
+  echo
+  echo "Upgrade check (read-only):"
+  if ! out=$(rsh 'sh -s' <<<"$(upgrade_script)"); then
+    line "upgrade check" STOP "the phone did not answer"; return 1
+  fi
+  while IFS='=' read -r k v; do
+    if [[ $k == pending ]]; then pend+=("$v"); elif [[ -n $k ]]; then U[$k]=$v; fi
+  done <<<"$out"
+
+  want=$(sum_of "river/$DAILY/boot/extlinux.conf")
+  case ${U[menu]:-unknown} in
+    missing|unreadable|unknown) line "boot menu default" STOP "$MENU is ${U[menu]:-unknown}" ;;
+    *)
+      if [[ ${U[default]:-} != "$DAILY" ]]; then
+        line "boot menu default" STOP "it is '${U[default]:-none}', want $DAILY: do not reboot, put the menu file back"
+      elif [[ ${U[label]:-0} != 1 ]]; then
+        line "boot menu default" STOP "default $DAILY, but ${U[label]:-0} entries have that label: do not reboot"
+      else line "boot menu default" ok "$DAILY"; fi
+      if [[ -z $want ]]; then line "boot menu content" STOP "artifacts/SHA256SUMS has no sum for $DAILY's menu file"
+      elif [[ ${U[menu]} == "$want" ]]; then line "boot menu content" ok "${want:0:16}"
+      else line "boot menu content" STOP "$MENU is ${U[menu]:0:16}, want ${want:0:16}: do not reboot, put the menu file back"; fi ;;
+  esac
+
+  v=${U[kworld]:-}; v=${v% }
+  if [[ ${U[kinst]:-} != "$KPKG-$KPKG_VER" ]]; then
+    line "kernel package held" STOP "installed: '${U[kinst]:-unknown}', want $KPKG-$KPKG_VER"
+  elif [[ $v == "$KPKG=$KPKG_VER" ]]; then line "kernel package held" ok "$KPKG_VER"
+  else line "kernel package held" STOP "/etc/apk/world has '${v:-no entry}'; hold it: sudo apk add '$KPKG=$KPKG_VER'"; fi
+
+  if [[ ${U[list]:-} != done ]]; then line "pending upgrades" STOP "apk could not list them"
+  elif [[ -z ${U[index]:-} ]]; then line "pending upgrades" STOP "no package index on the phone: sudo apk update"
+  else
+    k=
+    for v in "${pend[@]}"; do [[ $v == linux-postmarketos-* ]] && k+="${k:+, }${v%% *}"; done
+    if [[ -n $k ]]; then line "pending upgrades" STOP "${#pend[@]}, the kernel among them ($k): do not upgrade"
+    else line "pending upgrades" ok "${#pend[@]}, no kernel"; fi
+    for v in "${pend[@]}"; do
+      read -r n p v b <<<"$v"
+      echo "  $p -> $v$([[ $b == boot ]] && echo "   (rewrites the boot menu)")"
+    done
+    (( U[index] < 4 )) || echo "  Note: this list is ${U[index]} h old; 'sudo apk update' refreshes it."
+  fi
+  if [[ $bad == 1 ]]; then echo "Upgrade check: STOP"; return 1; fi
+  echo "Upgrade check: OK"
+}
+
+if [[ $check_only == 1 ]]; then
+  upgrade_report || exit "$stop_exit"
+  exit 0
+fi
 
 # --- apply -----------------------------------------------------------------------
 [[ -r /dev/tty ]] || die "applying fixes needs a terminal for the y/N questions and the PIN"

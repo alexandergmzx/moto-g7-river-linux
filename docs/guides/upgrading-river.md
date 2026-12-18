@@ -3,7 +3,9 @@
 River's Nura system carries four local fixes ([fixes/README.md](../../devices/river/fixes/README.md)).
 Three are files that packages do not own. Fix 4 (touch) is not: it replaces files that the
 kernel package owns or that boot-deploy rewrites. This guide is the routine for `apk upgrade`.
-Upgrading is a write on the phone: Alexander runs it.
+Upgrading is a write on the phone: Alexander runs it. The daily kernel (river29) has its own
+folder in `/boot`, which no package touches, but the boot menu that selects it is rewritten by
+packages: follow the [drill](#upgrade-drill-15-minutes).
 
 ## What can undo fix 4 (checked 2026-12-10)
 
@@ -15,34 +17,84 @@ Upgrading is a write on the phone: Alexander runs it.
 
 So a kernel upgrade breaks touch twice over (stock dtb, module for the old kernel), and the
 other triggers can bring back the stock dtb only if the file in `/boot/dtbs/qcom/` is stock.
-Since 2026-12-10 both dtb copies are patched, so only the kernel package is a risk.
+Since 2026-12-10 both dtb copies are patched, so for fix 4 only the kernel package is a risk.
 
-## Routine
+## What can undo the boot menu
 
-1. List what would change, on the phone:
+`/boot/extlinux/extlinux.conf` starts river29 by its `default river29` line. boot-deploy writes
+that file anew, with Nura's kernel only, at the end of every mkinitfs run: the same triggers as
+above (packages with files in `/lib/firmware`, `/usr/lib/udev`, `/usr/lib/systemd/boot`,
+`/usr/share/deviceinfo`, `/usr/share/kernel`, `/usr/share/mkinitfs*` or `/usr/share/plymouth`),
+and an upgrade of `postmarketos-mkinitfs` itself.
+Nothing says so on the screen; the next reboot simply starts Nura's kernel.
 
-       apk update
-       apk version -l '<'
+## The check
 
-2. If `linux-postmarketos-qcom-msm8953` is in the list, hold it (first time only; it adds a
-   version constraint to `/etc/apk/world`):
+    scripts/river-apply-fixes.sh --upgrade-check
 
+Run it on the desktop, with the phone connected and awake. It only reads. After the four fixes
+it prints these lines and ends with `Upgrade check: OK` or `Upgrade check: STOP` (exit code 3):
+
+| Line | OK when |
+| --- | --- |
+| boot menu default | the default is river29, and the menu has that entry |
+| boot menu content | the file has the sum recorded for river29 in `artifacts/SHA256SUMS` |
+| kernel package held | 7.1.3-r2 is installed, and `/etc/apk/world` holds it at that version |
+| pending upgrades | apk could list them, and no kernel package is among them |
+
+A package marked "rewrites the boot menu" triggers mkinitfs: expect to need step 6 of the drill.
+`--check` prints the same lines, but its exit code stays 0. While river29 runs, fix 4 always
+reads "refused": that fix is for Nura's kernel.
+
+## Upgrade drill (15 minutes)
+
+"Phone" is an SSH session on the phone, "desktop" is this repo. Start on river29, on USB power.
+**Do not reboot between steps 5 and 7.** If a step stops, leave the phone on and look first.
+
+1. Desktop: check the charge:
+
+       scripts/river-battery-check.sh write
+
+2. Phone: refresh the package list, and hold the kernel (first time only; it adds the version
+   to `/etc/apk/world`). apk may act without asking, so simulate first, and run the last
+   line only if the simulation installs, upgrades and removes nothing:
+
+       sudo apk update
+       sudo apk add --simulate 'linux-postmarketos-qcom-msm8953=7.1.3-r2'
        sudo apk add 'linux-postmarketos-qcom-msm8953=7.1.3-r2'
 
-   Undo the hold later with `sudo apk add linux-postmarketos-qcom-msm8953` (no version).
+3. Desktop: `scripts/river-apply-fixes.sh --upgrade-check`. Go on only with `Upgrade check: OK`.
+   If the kernel is among the pending upgrades, the drill ends here, even when it is held: see
+   [When the kernel upgrade is wanted](#when-the-kernel-upgrade-is-wanted).
+4. Phone: keep a copy of the good menu, then read what the upgrade would do. Stop if a
+   `linux-postmarketos` package appears:
 
-3. Upgrade the rest:
+       sudo cp -p /boot/extlinux/extlinux.conf /boot/extlinux/extlinux.conf.river29 && sync
+       sudo apk upgrade --simulate
+
+5. Phone: upgrade, once:
 
        sudo apk upgrade
 
-4. Before rebooting, from the desktop, check the fixes (read-only):
+6. Desktop, before any reboot: `scripts/river-apply-fixes.sh --upgrade-check`. If a boot menu
+   line says STOP, put the copy back on the phone, and run the check again until it says OK:
 
-       scripts/river-apply-fixes.sh --check
+       sudo cp /boot/extlinux/extlinux.conf.river29 /boot/extlinux/extlinux.conf && sync
 
-   If fix 4 shows a stock dtb, re-apply it before the reboot: `scripts/river-apply-fixes.sh`
-   with no option shows the exact commands for each missing fix and asks y/N.
+   If fix 1, 2 or 3 is missing, `scripts/river-apply-fixes.sh` with no option shows the exact
+   commands and asks y/N.
+7. Phone: `sudo systemctl reboot`. Then `uname -r` must say `7.1.3-river29-g8437cb0261ec`. Run the
+   check once more and confirm touch, Wi-Fi and mobile data.
+8. Add the upgraded packages and the result to the timeline in
+   [device.md](../../devices/river/device.md).
 
-5. Reboot, then run `--check` again and confirm touch, Wi-Fi and mobile data.
+If the phone starts Nura's kernel (`uname -r` says `7.1.3-msm8953`), nothing is lost: put the copy
+back as in step 6 and reboot. If it does not start at all, hold **Volume Down only** at power-on
+for lk2nd's fastboot and follow the undo of river29 in
+[fixes/README.md](../../devices/river/fixes/README.md).
+
+Undo the hold, when a kernel upgrade is wanted: `sudo apk add linux-postmarketos-qcom-msm8953`
+(no version).
 
 ## When the kernel upgrade is wanted
 
@@ -50,7 +102,9 @@ Only once the touch driver is in the kernel (Luca Weiss's series upstream and in
 msm8953-mainline) or the module has been rebuilt for the new version
 ([building-the-touch-module.md](building-the-touch-module.md)). Order: build the module for the
 new kernel first, upgrade, re-apply fix 4 (new module plus patched dtb in both places), check,
-reboot. Keep lk2nd fastboot (Volume Down only) as the way back.
+reboot. The new kernel package also rewrites the boot menu, so step 6 of the drill applies. The
+check keeps saying STOP until the versions in `scripts/river-apply-fixes.sh` are updated. Keep
+lk2nd fastboot (Volume Down only) as the way back.
 
 ## 2026-12-10 snapshot
 

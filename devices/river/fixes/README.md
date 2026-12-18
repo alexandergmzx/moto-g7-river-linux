@@ -1,7 +1,7 @@
 # Fixes applied on the running Nura system (river)
 
 All are files on Nura's root and /boot filesystems. No partition is flashed or raw-written.
-`scripts/river-apply-fixes.sh --check` reports which are present; without `--check` it
+`scripts/river-apply-fixes.sh --check` reports which are present and whether a package upgrade is safe ([guide](../../../docs/guides/upgrading-river.md)); without `--check` it
 re-applies missing ones, asking before each.
 
 ## 1. Wi-Fi: WCNSS NV file (2026-12-09)

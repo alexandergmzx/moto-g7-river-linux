@@ -106,8 +106,9 @@ hardware cutoff.
    loads the module **without** `arm`, checks that log and trace reach the PC, and returns to river29.
    It may run before the approval.
 2. Before the sitting: `watchdog-cutoff.sh boot`, then `preflight` (no hands).
-3. Sitting, 15 to 20 min, seated, cable in reach: `watchdog-cutoff.sh go seated`, from a sitting window
-   like step 1's, which is **still to be written**. One pulse, one cable pull on a cue, registers,
+3. Sitting, 15 to 20 min, seated, cable in reach: `watchdog-cutoff.sh go seated`, from the sitting
+   window `build/handson/pc/sitting-cutoff.py`. Look at it first with `--dry`, which reads the
+   records and does not contact the phone. One pulse, one cable pull on a cue, registers,
    restart into river29, registers again.
 4. At the next top-up in Motorola's fastboot: confirm charging by a rise in resting voltage.
 

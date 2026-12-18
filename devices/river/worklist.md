@@ -129,6 +129,9 @@ driver) · **n/a** (not feasible or no hardware).
 - [ ] Low-battery guard `river-lowbatt` (`scripts/river-lowbatt.sh`, `fixes/lowbatt/`): built,
   reviewed and host-tested, not installed. Next: a dry run on the phone, one short suspend
   check, then one live power-off with a raised threshold.
+- [ ] Upgrade drill: read-only check (`scripts/river-apply-fixes.sh --upgrade-check`) and
+  [guide](../../docs/guides/upgrading-river.md) ready and host-tested. Next: a first run on the
+  phone, the kernel hold, then the drill.
 - [ ] **Until a charger driver exists, charge in Motorola's fastboot:** `sudo reboot bootloader`,
   later `fastboot reboot`. The charger driver is now the first daily-use item.
 - [x] Custom kernel built and booted from RAM, 2026-12-10 ([log](logs/2026-12-10-river1-testkernel.txt)):
@@ -212,6 +215,9 @@ driver) · **n/a** (not feasible or no hardware).
 - [ ] UCM2 profile: speaker, earpiece (start quiet), headphones, mics. **config** Installed 2026-12-12 with headphones, three mics and speaker (`fixes/ucm-drafts/mics-spk`); earpiece added the same day (`fixes/ucm-drafts/mics-spk-ep`, [sheet](approvals/river29-quickwins.md)). Earpiece clear at the ear in both rounds on 2026-12-18 ([log](logs/2026-12-18-unplugged-and-handson.txt)); the open audio items are below.
 - [ ] Voice calls: q6voice SLIMbus ports. **dts+drv** (needs the SIM: weekend or later)
 - [ ] Headset jack detection and buttons: port Madera accessory detection. **port**
+  Plug in and out only: test kernel riverX09 built and reviewed 2026-12-18
+  ([record](approvals/riverX09.md)), not booted. Next: the hands-free run, then plug cycles by
+  hand. Microphone and buttons stay open.
 - [ ] Tests without SIM: done: speaker, earpiece (river27, -12 dB cap), headphones,
   bottom/top/back mics. Open: headset mic, 10 min without xruns, suspend/resume with the amp
   loaded, ADSP restart.
@@ -362,6 +368,9 @@ driver) · **n/a** (not feasible or no hardware).
 - [x] Magnetometer MMC5603 (SSC i2c bus 4, 0x30) over i2c-gpio on GPIO 14/15, as sibling phones
   do. **dts** **Reads on Linux 2026-12-12** (river27, [log](logs/2026-12-12-river27.txt)); In the daily kernel river29; calibration in userspace still to do.
 - [ ] Light/proximity TMD3702 (0x49, IRQ GPIO 43): no mainline compatible yet. **new** Local polled driver (river28, 2026-12-12, [log](logs/2026-12-12-river28-light.txt)): chip answers, **proximity and light work** (1280 counts with the room light, 0 dark; [log](logs/2026-12-12-river-therm-and-light.txt)). In the daily kernel river29 since 2026-12-12; Proximity in iio-sensor-proxy since 2026-12-12: the near-level rule is installed and HasProximity reads true ([sheet](approvals/river29-quickwins.md)); the level 150 is provisional. Lux conversion and the final near level still to do. **2026-12-18: proximity does not respond** (97-107 counts covered, uncovered and with a hand at 3 cm; light dropped to 0 when covered): log STATUS/PDATA per read, read back the pulse and LED settings, check the stock device tree for an IR-LED supply before setting any level.
+  Test kernel riverX08 built and reviewed 2026-12-18 ([record](approvals/riverX08.md)), not
+  booted: it tests whether the infrared emitter lacks its `pm8953_l10` supply. Next: the
+  unattended run with the phone face down, then cover and hover rounds if a variant responds.
 - [x] LSM6DSM accel/gyro (SSC SPI, IRQ GPIO 42) over spi-gpio; the GPIO 20-23 mapping is an
   inference to verify. **dts**
   **Done** (river18: bit-banged SPI, mount matrix measured; in the daily kernel river29, and in

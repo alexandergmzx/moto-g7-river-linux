@@ -1,0 +1,138 @@
+#!/usr/bin/env -S python3 -IS
+# SPDX-License-Identifier: MIT
+"""A made-up phone sound card for the tests here: pactl, amixer, sudo, arecord and paplay, chosen
+by the name it is linked to. State is $T/state.json, changes are logged in $T/calls. Each output
+profile has its own sink, as on river; the default sink comes back when its sink does."""
+import json
+import os
+import sys
+from pathlib import Path
+
+T = Path(os.environ["T"])
+NAME, ARGS = Path(sys.argv[0]).name, sys.argv[1:]
+CARD = "alsa_card.platform-sound"
+PROFILES = [f"HiFi ({p})" for p in ("Earpiece, Mic2", "Mic2, Speaker", "Mic, Speaker", "Headphones, Mic3",
+                                    "Headphones, Mic2", "Headphones, Mic")]
+S = json.loads((T / "state.json").read_text())
+
+
+def log(*words):
+    with open(T / "calls", "a") as f:
+        print(NAME, *words, file=f)
+
+
+def save():
+    (T / "state.json").write_text(json.dumps(S))
+
+
+def port():
+    return next((p for p in ("Headphones", "Speaker", "Earpiece") if p in S["profile"]), None)
+
+
+def sink():
+    return f"alsa_output.platform-sound.HiFi__{port()}__sink" if port() else None
+
+
+def source():
+    return "alsa_input.platform-sound.HiFi__Mic__source"
+
+
+def default():
+    return S["default"] if S["default"] == sink() else sink() or "auto_null"
+
+
+def fail(why):
+    print("Failure:", why, file=sys.stderr)
+    sys.exit(1)
+
+
+def pactl():
+    a = ARGS
+    if a[:1] == ["set-card-profile"]:
+        log(*a)
+        if a[1] != CARD or a[2] not in PROFILES + ["off"] or S.get("refuse") == a[2]:
+            fail("No such entity")
+        S["profile"] = a[2]
+        save()
+    elif a == ["list", "cards"]:
+        # a Bluetooth device comes first: its profile is not the sound card's
+        if S.get("bluetooth"):
+            print("Card #0\n\tName: bluez_card.0\n\tProfiles:\n\t\ta2dp-sink: A2DP (available: yes)"
+                  "\n\tActive Profile: a2dp-sink")
+        print(f"Card #1\n\tName: {CARD}\n\tProfiles:")
+        for p in S.get("profiles", PROFILES):
+            print(f"\t\t{p}: {p} (sinks: 1, sources: 1, priority: 8000, available: yes)")
+        print(f"\tActive Profile: {S['profile']}")
+    elif a == ["list", "sinks"]:
+        if sink():
+            print(f"Sink #1\n\tName: {sink()}\n\tActive Port: [Out] {port()}")
+    elif a == ["list", "short", "sinks"]:
+        if sink():
+            print(f"1\t{sink()}\tmodule-alsa-card.c\ts16le 2ch 48000Hz\tIDLE")
+    elif a == ["list", "short", "sources"]:
+        print(f"2\t{sink()}.monitor\tm\ts16le 2ch 48000Hz\tIDLE")
+        print(f"3\t{source()}\tm\ts16le 2ch 48000Hz\t{'SUSPENDED' if S['suspended'] else 'IDLE'}")
+    elif a[:1] == ["suspend-source"]:
+        log(*a)
+        S["suspended"] = a[2] == "1"
+        save()
+    elif a[:1] in (["get-sink-volume"], ["get-sink-mute"], ["set-sink-volume"], ["set-sink-mute"]):
+        if a[1] != sink():
+            fail("No such entity")
+        vol = S["volume"].setdefault(a[1], [52429, 52429])
+        if a[0] == "get-sink-volume":
+            print("Volume: " + ",   ".join(f"{n}: {v} / {round(v * 100 / 65536)}% / -1.00 dB"
+                                           for n, v in zip(("front-left", "front-right"), vol)))
+        elif a[0] == "get-sink-mute":
+            print("Mute: " + ("yes" if S["mute"].get(a[1]) else "no"))
+        else:
+            log(*a)
+            if a[0] == "set-sink-mute":
+                S["mute"][a[1]] = a[2] == "1"
+            else:
+                v = [int(int(x[:-1]) * 65536 / 100 + .5) if x.endswith("%") else int(x) for x in a[2:]]
+                S["volume"][a[1]] = v * 2 if len(v) == 1 else v
+            save()
+    elif a == ["get-default-sink"]:
+        print(default())
+    elif a[:1] == ["set-default-sink"]:
+        log(*a)
+        S["default"] = a[1]
+        save()
+    else:
+        fail(f"fake pactl: unknown {a}")
+
+
+def amixer():
+    a = [x for x in ARGS if x not in ("-q", "-c0")]
+    if a == ["controls"]:
+        for n in S["mixer"]:
+            print(f"numid=1,iface=MIXER,name='{n}'")
+        return
+    name = a[1].removeprefix("name=")
+    if a[0] == "cset":
+        log(*a)
+        S["mixer"][name] = "on" if a[2] in ("1", "on") else "off"
+        save()
+    elif name == "AIF1TX1 Input 1":
+        print("  : values=" + ("34" if port() == "Speaker" else "0"))
+    else:
+        print("  : values=" + S["mixer"].get(name, {"SPK Analog PCM Volume": "8",
+                                                    "SPK Digital PCM Volume": "817"}.get(name, "0")))
+
+
+def sudo():
+    a = ARGS[3:]   # -S -p ''
+    if a[:1] == ["systemctl"]:
+        log(*a)
+        sys.exit(1 if a[1] == "is-active" else 0)
+    sys.exit(1 if a[:1] == ["fuser"] else 0)   # nobody holds the PCM; the kernel log is empty
+
+
+if NAME == "arecord":
+    with open(ARGS[-1], "wb"):
+        os.execvp("sleep", ["sleep", "60"])
+elif NAME == "paplay":
+    sys.stdin.buffer.read()
+else:
+    {"pactl": pactl, "amixer": amixer, "sudo": sudo}[NAME]()

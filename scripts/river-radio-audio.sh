@@ -13,8 +13,11 @@
 # On any exit: arecord stopped and hw:0,1 closed, paplay stopped, then FM unrouted, SLIMBUS_0_TX
 # restored, mic source resumed, card profile restored, then the river-radio daemon stopped (its
 # SIGTERM path disables the receiver). The run also stops if the sink or its port goes away.
-# Output: FM_OUT=headphones (default) or FM_OUT=speaker (Speaker profile switched BEFORE any FM
-# routing, gains checked against the caps). The earphones stay plugged in: they are the antenna.
+# Output: FM_OUT=headphones (default; the Headphones profile is selected first when another output
+# is active) or FM_OUT=speaker (Speaker profile). Either switch comes BEFORE any FM routing, and
+# the speaker gains are checked against the caps. The profile found at the start is restored at
+# the end; it is also kept in profile-before, next to the log, for river-radio-post.sh.
+# The earphones stay plugged in: they are the antenna.
 # Log: /tmp/radio/audio.txt
 # The foreground V4L2 client owns the receiver instead of the legacy daemon.
 owner=${FM_V4L2_PID:-}
@@ -25,6 +28,7 @@ else
 	O=/tmp/radio; mkdir -p "$O"
 fi
 LOG=$O/audio.txt; : > "$LOG"
+rm -f "$O/profile-before"   # an old one must not be restored
 SOCK=/run/river-radio.sock
 export XDG_RUNTIME_DIR=/run/user/$(id -u) DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus
 # The phone's sudo PIN comes from RIVER_PIN (river-radio.py passes it to this unit).
@@ -45,18 +49,35 @@ daemon_ok() {
 OUT=${FM_OUT:-headphones}
 case $OUT in headphones) PORT=Headphones ;; speaker) PORT=Speaker ;; *) echo "FM_OUT: headphones|speaker"; exit 2 ;; esac
 daemon_ok || { say "river-radio daemon not running: stop"; exit 3; }
-PROF0=$(pactl list cards | sed -n 's/^[[:space:]]*Active Profile: //p' | head -1)
+# the sound card only: a Bluetooth device is a card with an active profile too
+PROF0=$(LC_ALL=C pactl list cards | awk '/^Card #/ { f = 0 } $1 == "Name:" && $2 == "alsa_card.platform-sound" { f = 1 } f' \
+	| sed -n 's/^[[:space:]]*Active Profile: //p' | head -1)
+[ -z "$PROF0" ] || printf '%s\n' "$PROF0" > "$O/profile-before"
 PROF0=${PROF0:-HiFi (Headphones, Mic)}
-if [ $OUT = speaker ]; then
-	SP=$(pactl list cards | grep -oE 'HiFi \((Mic, Speaker|Speaker, Mic)\)' | head -1)
-	[ -n "$SP" ] || { say "no Speaker profile"; exit 3; }
+switched=
+restore_profile() {
+	[ -z "$switched" ] || pactl set-card-profile alsa_card.platform-sound "$PROF0" 2>/dev/null \
+		|| say "WARNING: sound output not restored, it was $PROF0"
+}
+want=
+case $OUT:$PROF0 in
+speaker:*) want='Mic, Speaker|Speaker, Mic' ;;
+headphones:*Headphones*) ;;   # already there, with whichever microphone
+headphones:*) want='Headphones, Mic|Mic, Headphones' ;;
+esac
+if [ -n "$want" ]; then
+	SP=$(pactl list cards | grep -oE "HiFi \\(($want)\\)" | head -1)
+	[ -n "$SP" ] || { say "no $PORT profile"; exit 3; }
+	trap 'exit 0' TERM HUP INT
+	trap restore_profile EXIT   # until cleanup takes over below
+	switched=1
 	pactl set-card-profile alsa_card.platform-sound "$SP" || { say "profile switch failed"; exit 3; }
 	sleep 1
 fi
 SINK=$(pactl list short sinks | awk '$2 ~ /platform-sound/ {print $2; exit}')
 pactl list sinks | grep -q "Active Port: .*$PORT" || SINK=
 SRC=$(pactl list short sources | awk '/platform-sound/ && !/monitor/ {print $2; exit}')
-[ -n "$SINK" ] || { say "no $PORT sink (profile?): stop"; [ $OUT = speaker ] && pactl set-card-profile alsa_card.platform-sound "$PROF0"; exit 3; }
+[ -n "$SINK" ] || { say "no $PORT sink (profile?): stop"; exit 3; }
 FIFO=$O/fifo; rm -f "$FIFO"; mkfifo "$FIFO"
 ar=; pp=; saved=; previous_volume=; resumed=; routed=
 
@@ -77,7 +98,7 @@ cleanup() {
 		pactl set-sink-volume "$SINK" $previous_volume
 	fi
 	[ -n "$resumed" ] && pactl suspend-source "$SRC" 0 2>/dev/null
-	[ $OUT = speaker ] && pactl set-card-profile alsa_card.platform-sound "$PROF0" 2>/dev/null
+	restore_profile
 	rm -f "$FIFO"
 	[ "$(g 'MultiMedia2 Mixer INTERNAL_FM_TX')" = off ] || say "WARNING: INTERNAL_FM_TX not off"
 	say "cleanup: INTERNAL_FM_TX=$(g 'MultiMedia2 Mixer INTERNAL_FM_TX') SLIMBUS_0_TX=$(g 'MultiMedia2 Mixer SLIMBUS_0_TX') overruns $(grep -c -i overrun $O/arecord.err 2>/dev/null)"
