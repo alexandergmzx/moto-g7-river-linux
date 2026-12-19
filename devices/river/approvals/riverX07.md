@@ -218,5 +218,10 @@ holds a short louder part at one point: its median is -65 dBFS, its average -55.
 22 dB louder. It has the spectrum and level changes of a programme, no gap longer than 50 ms and no
 overrun. Nobody has listened to it yet. The limit should use the median.
 
+**First endurance run:** 225 of 600 minutes, 6 boots, 24 rounds of five screen cycles and a timed sleep, every
+check passed. It ended when the seventh restart [hung](../worklist.md#shutdown-hang). Two kinds of log
+lines from it are [explained in the worklist](../worklist.md#found-in-the-riverx07-endurance-run);
+neither blocks the install, but a short unplugged run is needed first.
+
 Not covered: microphones. This image lacks `arizona_micsupp`, so recordings made on it are only
 noise (found with [riverX10](riverX10.md#outcome)). Bluetooth and cameras are missing as well.

@@ -15,8 +15,8 @@
 - **Long unplugged run on river29** (2026-12-19): 8.45 hours, 50 of 50 sleeps, about 1.7 % of the
   battery per hour. The gauge reads a steady 30 mA asleep, the battery voltage suggests about 48;
   the true value is open. [Record](devices/river/approvals/river29-long-unplugged-run.md#outcome)
-- **Rare hang while restarting into fastboot** (2026-12-19): seen in about 3 of 100 restarts, on
-  river29 too; the phone recovers by itself. 81 further restarts did not show it, so the cause is
+- **Rare hang while restarting into fastboot** (2026-12-19): seen in about 2 of 100 restarts, on
+  river29 too; the phone recovers by itself. 81 restarts in a row did not show it, the endurance run of riverX07 did; the cause is
   unknown. [Worklist](devices/river/worklist.md#shutdown-hang)
 - **Screen rotation**: likely cause found, not proven. Phosh ignores the sensor while its lock screen
   is up, and the rotation lock is on.

@@ -466,10 +466,28 @@ driver) · **n/a** (not feasible or no hardware).
   no worse than river29 here. This does not clear the fault: at 3 in 100, a run of 81 stays clean
   about 1 time in 12. All but the first were asked about 29 s after boot; the earlier four came in other
   states, so time since boot or what ran before may matter.
+  **Seen a fifth time, 2026-12-19**, in the first endurance run of riverX07: the seventh restart, 44
+  minutes after boot and after four sleeps. USB went away about as usual and river29 was back after 38 s. No recorder ran,
+  but the pmsg record in ramoops survived the hang, so a recorder can show the step. The endurance run was
+  started again with the recorder at every restart; a hang is saved and the run goes on.
   Not known: which step hangs. Suspects: stopping the modem or Wi-Fi processor, the USB gadget
   switch, the display handover. Next: no more restart rounds for their own sake; compare what ran
-  before the four known hangs, and leave the recorder on in restarts that other tests need anyway.
+  before the known hangs, and leave the recorder on in restarts that other tests need anyway.
   Until then: never restart the phone while the charging module is loaded.
+
+### Found in the riverX07 endurance run
+
+- [ ] **Screen-off command fails now and then** (`sending DCS SET_DISPLAY_OFF failed: -110`). Old, also on
+  river29: 9 of 40 shutdowns on each kernel. On riverX07 it hit 7 of 8 suspends and 2 of 40 plain
+  screen-offs with full logs. The command goes out after the video stopped but before the display host is
+  reset; why it only fails sometimes is inferred, not proven. No harm seen: the screen was reported on and touch
+  bound after every cycle; flash, wear and sleep current were not checked. No fix needed before the
+  install. Later: send screen-off and sleep-in from the panel's `disable` step, in its own test kernel.
+- [ ] **Sleeps without gauge readings**: 16 of 28 timed sleeps on USB. Very likely an effect of the cable: at about
+  0 mA the gauge rests and takes a new resting voltage instead, which corrects the percentage. It stayed
+  within one point of the voltage table. On battery the older gauge images booked 14 of 14 sleeps;
+  riverX07 has not slept on battery yet. Next, **before the install**: one short unplugged run of riverX07 with
+  sleeps of 120, 540, 900 and 540 s, saving the gauge's `follow` file around each.
 
 ### Track 5: platform polish
 
