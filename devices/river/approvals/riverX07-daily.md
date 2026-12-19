@@ -104,7 +104,7 @@ line names it, and it then **stays untested**, even if the result is "every chec
   `install.sh undo` starts river29 from RAM (`9f080f04…`) and restores the menu over SSH, from the
   saved copy or, if that is damaged, from the PC's. By hand: the commands on the drill's page
   (`DRILL-SHEET.md`), with `extlinux.conf.river29` as the saved file.
-- **Nothing answers:** a crash restarts after 10 s and may repeat. Hold Power 10-15 s; from off,
+- **Nothing answers:** a crash restarts after 10 s early in the boot, after up to 2 minutes later on, and may repeat. Hold Power 10-15 s; from off,
   hold Power + Volume Down until a fastboot screen shows; then `install.sh undo`. Never both
   volume keys, `set_active` or `fastboot flash`.
 

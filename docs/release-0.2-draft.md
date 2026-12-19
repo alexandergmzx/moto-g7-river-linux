@@ -36,7 +36,8 @@ On the daily kernel river29, unless noted. Details and dates: [device status](..
 
 - **Charging under Linux**, and a battery percentage that follows the charge.
 - Sound in calls; a headset microphone; noticing a headphone plug.
-- Proximity: the chip does not respond to a cover or a hand.
+- Proximity: the sensor's infrared emitter has no supply in the daily kernel. With it on, a
+  [test kernel](../devices/river/approvals/riverX08.md#outcome) gets a clear reading.
 - Screen rotation in Phosh, although the motion sensor follows the turns.
 - A photo from a camera app has not been tried. Autofocus, 12 MP and flash with a photo are missing.
 - GPS has not been tested.

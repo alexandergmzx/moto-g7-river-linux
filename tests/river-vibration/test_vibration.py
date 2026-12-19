@@ -42,9 +42,9 @@ class Clock:
 class FakePhone:
     """The motor, the chip's registers, the sound server and the kernel log."""
 
-    def __init__(self, tau=0.050, detune=2.0, boost=True, gain=True, hold=1.0, noise=1.0, drift=0.0, seed=1):
+    def __init__(self, tau=0.050, detune=2.0, boost=True, gain=True, hold=1.0, noise=1.0, drift=0.0, seed=1, ff=0xFFFF):
         self.tau, self.detune, self.boost, self.gain, self.hold = tau, detune, boost, gain, hold
-        self.noise, self.drift = noise, drift
+        self.noise, self.drift, self.ff = noise, drift, ff        # ff: force-feedback gain of the input device
         self.random = np.random.default_rng(seed)
         self.clock, self.drive, self.events = Clock(), 0, []
         self.log, self.voltage, self.temp = ['[    1.0] boot'], 4000000, 270
@@ -112,7 +112,7 @@ class FakePhone:
                 return magnitude
 
             def event(self, effect, value):
-                fake.events.append((fake.clock.now, value, fake.drive, effect))
+                fake.events.append((fake.clock.now, value, fake.drive, effect * fake.ff // 0xFFFF))
 
             def close(self):
                 fake.closed += 1
@@ -201,6 +201,32 @@ class PhoneScript(Base):
         self.assertEqual((p.drive, p.closed, p.profile, p.sink), (0, 1, 'HiFi (Mic, Speaker)', 'SPK'))
         self.assertEqual(records[-1], {'kind': 'restored', 'problems': []})
         self.assertEqual([r['mic'] for r in records if r['kind'] == 'take'], list(phone.TAKES))
+
+    def test_reference_comes_first(self):
+        p = FakePhone()
+        _, records = p.go(self.dir / 'run')
+        self.assertEqual([r['kind'] for r in records[:6]], ['start', 'reference'] + ['reference-pulse'] * 3 + ['take'])
+        self.assertEqual((records[1]['mic'], records[1]['file']), ('Mic', 'reference.wav'))
+        self.assertTrue((self.dir / 'run/wav/reference.wav').exists())
+        first = p.events[:6]
+        self.assertEqual([r['start'] for r in records[2:5]], [e[0] for e in first[::2]])
+        self.assertEqual({(drive, magnitude) for _, _, drive, magnitude in first}, {(0, phone.FULL)})
+        for (a, *_), (b, *_) in zip(first[::2], first[1::2]):
+            self.assertAlmostEqual(b - a, 0.25, places=3)
+        self.assertEqual(p.events[6][2], 1)     # the first kick comes after it
+
+    def test_no_microphone_supply_plays_nothing(self):
+        p = FakePhone()
+        p.log.append('[   12.7] cs47l35-codec cs47l35-codec: supply MICVDD not found, using dummy regulator')
+        code, records = p.go(self.dir / 'run')
+        self.assertEqual((code, p.events), (3, []))
+        self.assertEqual([r['kind'] for r in records], ['start', 'stop', 'restored'])
+        self.assertIn('MICVDD', analyse.judge(records, self.dir / 'run')[1])
+
+    def test_other_dummy_supplies_are_fine(self):
+        p = FakePhone()
+        p.log.append('[   12.1] cs35l41 0-0040: supply VA not found, using dummy regulator')
+        self.assertEqual(p.go(self.dir / 'run')[0], 0)
 
     def test_pulses_are_short_with_rests(self):
         p = FakePhone()
@@ -345,7 +371,48 @@ class Verdicts(Base):
         self.assertIn("today's level moved", self.verdict(drift=8)[1])
 
     def test_too_noisy(self):
-        self.assertIn('above the noise', self.verdict(noise=60)[1])
+        """The reference is fine, the takes are not."""
+        FakePhone().go(self.dir / 'quiet')
+        _, records = FakePhone(noise=60).go(self.dir / 'run')
+        shutil.copy(self.dir / 'quiet/wav/reference.wav', self.dir / 'run/wav/reference.wav')
+        self.assertRegex(analyse.judge(records, self.dir / 'run')[1], r'take 1 .*above the noise')
+
+    def test_reference_too_noisy(self):
+        _, text, _, rows = self.verdict(noise=60)
+        self.assertRegex(text, r'^INCONCLUSIVE: reference: .*above the noise')
+        self.assertEqual(rows, [])
+
+    def test_reference_missing(self):
+        _, records = FakePhone().go(self.dir / 'run')
+        old = [r for r in records if not r['kind'].startswith('reference')]
+        self.assertIn('no reference', analyse.judge(old, self.dir / 'run')[1])
+        (self.dir / 'run/wav/reference.wav').unlink()
+        self.assertTrue(analyse.judge(records, self.dir / 'run')[1].startswith('INCONCLUSIVE: reference:'))
+
+    def test_common_force_feedback_gain(self):
+        """As on 2026-12-19: 0xC000 gives 11, 6 and 25 instead of 14, 8 and 32."""
+        fake = FakePhone(ff=0xC000)
+        _, records = fake.go(self.dir / 'run')
+        self.assertEqual({s['gain'] for r in records if r['kind'] == 'pulse' for s in r.get('status', [])}, {11, 6, 25})
+        code, text, notes, _ = analyse.judge(records, self.dir / 'run')
+        self.assertEqual((code, text.split(':')[0], len(notes)), (0, 'STRONGER START', 1))
+        self.assertIn('one common force-feedback gain of 75.0% to', notes[0])
+
+    def test_mixed_force_feedback_gains(self):
+        def edit(records):
+            for r in records:
+                if r['kind'] == 'pulse' and r['take'] == 3 and r['name'] == 'today-2' and r.get('status'):
+                    r['status'][1]['gain'] = 11
+        code, text, _, rows = self.verdict(edit=edit)
+        self.assertEqual((code, rows), (1, []))
+        self.assertIn('no common force-feedback gain', text)
+        self.assertIn('take 3 today-2 at 180 ms: gain 0x0b, 0x0e at full gain', text)
+
+    def test_factor_range(self):
+        low, high = analyse.common_factor([(0xFFFF, 14, 11), (0x8000, 14, 6), (0xFFFF, 32, 25)])
+        self.assertTrue(low <= 0xC000 <= high)
+        self.assertEqual(analyse.common_factor([(0xFFFF, 14, 14), (0x8000, 14, 8), (0xFFFF, 32, 32)])[1], 0xFFFF)
+        self.assertIsNone(analyse.common_factor([(0xFFFF, 14, 14), (0xFFFF, 32, 25)]))
 
     def test_wrong_registers(self):
         def edit(records):

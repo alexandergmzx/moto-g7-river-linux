@@ -1,7 +1,7 @@
 # River X10: stronger vibration
 
-Built on 2026-12-18. Release `7.1.3-riverX10-g2c44233ff5d0`. Not booted yet: results are
-pending. It is the daily river29 kernel plus one new driver option, off by default.
+Built on 2026-12-18. Release `7.1.3-riverX10-g2c44233ff5d0`. **Measured on
+2026-12-19: short taps start about 8 dB stronger** ([outcome](#outcome)); the feel check is open. It is the daily river29 kernel plus one new driver option, off by default.
 
 ## Question
 
@@ -94,25 +94,25 @@ Compared with the recorded river29 build:
 | `QCOM_PMIC_SEC_WRITE` gone | Helper selected only by that driver |
 | Modules | The same 845 names. Code and data differ only in `aw8695.ko` |
 | Device tree | Byte-identical |
-| Command line | `panic=10`: a kernel crash restarts the phone after 10 s |
+| Command line | `panic=10`: a crash early in the boot restarts the phone after 10 s |
 
 No compiler warning. The test image leaves out cameras (size limit) and the two bit-banged sensor
 buses, so the light sensor and the compass do not work in it. This test does not need them.
 
 | File under `build/riverX10/` | Bytes | SHA-256 |
 | --- | --- | --- |
-| `out/accept/ramboot-7.1.3-riverX10-g2c44233ff5d0.img`, test image, modules in memory | 32935936 | `278cd51e913bbb3e91ae196abc9156b7ce929d156a4a46737d1f2c276ac43792` |
-| `out/accept/modules.sha256`, its 175 modules | | `dafc255432b86c014c24d73e9beacdaf9e81da4876d52bafb6645dfc41c26464` |
+| `out/accept/ramboot-7.1.3-riverX10-g2c44233ff5d0.img`, test image, modules in memory | 32942080 | `40bb31010ca62a0f2217b2e71d135163609974cc7be4401e19ad33aab823541a` |
+| `out/accept/modules.sha256`, its 176 modules | | `c6348085a501f068f273d85df5836ae708e3b508731e3b638914ba73459b6463` |
 | `out/img/ramboot-7.1.3-riverX10-g2c44233ff5d0.img`, needs installed modules, not used here | 28477440 | `9412d2cb483d2fd0269be7f85f290b9aae59803864dafe4e56a627277d2f37d8` |
 | `out/modules-7.1.3-riverX10-g2c44233ff5d0.tar` | 61409280 | `6a7859807b179492aa87fd4139f568533e5aacaa9cfc49acc5ed645b46afd2f3` |
 | `aw8695.ko` (stripped, in both) | | `292db46598d1bb0371a4c260b66d9baea3513797f1dd9b0d900ebe801ed4d6e6` |
 | `out/build/.config` | | `346d74a2016c83bf7ae6f3dad20ddeef35bdd563db7b09653b8793a969d14886` |
 | `out/build/arch/arm64/boot/dts/qcom/sdm632-motorola-river.dtb` | | `631b0f8996d41932e9adf175f836f45ee778d3a1db196098aeca66407380992e` |
-| `run-vibration.sh` | | `24df1d19cab3fcaa9781a8cfa23871304893472afdf44f551051c8161264191b` |
+| `run-vibration.sh` | | `a2eceb90e9ad593ecbe5fd30e912a92d5ec631adef7477e1c2fa83dd6c229b01` |
 
 Phone script and analyser: `tests/river-vibration/river_vibration_phone.py`
-(`1227a6ba01c3c72e6de8578a91eae59a4764e1aee22a73ba47aeb555539c4ed4`) and `analyse_vibration.py`
-(`b88186c05da2bcd25a5431846f7750eda32efaff686d2014104c598617c5d1ea`).
+(`6473873c239557e1afceb7b27f1eeaf917ec2271845277c5536d1036ce5b23b9`) and `analyse_vibration.py`
+(`30bc6831b50410378762ddefb8110bae9619c2a6ab4fc6c6e8115c332ff926ea`).
 
 ## Host tests, 2026-12-18
 
@@ -121,7 +121,7 @@ Phone script and analyser: `tests/river-vibration/river_vibration_phone.py`
   order, also at probe and after errors. Also checked: register `0x00`, stock's limits, the way
   back to 6.25 V, suspend and removal during a strong start, failed writes, and a failed
   waveform load.
-- `tests/river-vibration/test_vibration.py`, 21 of 21: the phone script and the verdicts against a
+- `tests/river-vibration/test_vibration.py`, 29 of 29: the phone script and the verdicts against a
   simulated motor and microphone, including early stops and the restore after them.
 - The level measurement on two recordings of the real motor from 2026-12-18: it stands 43 dB
   (bottom microphone) and 27 dB (back) above the noise. The motor fades with about 50 ms.
@@ -194,7 +194,7 @@ returns to river29.
 `echo 0` to `/sys/module/aw8695/parameters/aw8691_drive` gives river29's vibration at once. Any
 reboot returns to river29; the script does it by itself, also after a stop, unless `--stay` was
 given (then `run-vibration.sh back`). If the motor ever keeps running, hold Power 10-15 s. A
-kernel crash reboots after 10 s.
+kernel crash reboots by itself after up to 2 minutes (corrected 2026-12-19: the installed system sets `kernel.panic` to 120 s).
 
 The way back handles a restart that stops in Motorola's fastboot (2026-12-19): one
 `fastboot reboot`, then it waits again. Tested against a simulated phone only.
@@ -207,4 +207,27 @@ kernel needs his yes after the feel check and its own record.
 
 ## Outcome
 
-Pending.
+2026-12-19, hands-free part, phone lying screen down.
+
+**Second run: `STRONGER START`.** Level at 203 Hz against today's, median of four recordings, motor
+50 dB above the noise:
+
+| Setting | Start of a tap | Peak of a tap | Long pulse, later |
+| --- | --- | --- | --- |
+| 8 V start | +7.2 dB | +4.0 dB | +0.4 dB |
+| 8.75 V start | +7.9 dB | +4.8 dB | +0.8 dB |
+| Half gain, as a control | -5.4 dB | -5.2 dB | -4.3 dB |
+
+Today's level repeated within 1.4 dB. The back and the bottom microphone agree. So the boost
+voltage and the gain act as assumed, and long vibrations stay as they are.
+
+**First run: unusable, a fault of the test.** The test image lacked `arizona_micsupp`, so the
+microphones had no supply and recorded only noise. The image was repacked with that module (the
+checksums above are the new ones), the script now refuses to measure without the supply and records
+a reference first. The link to the PC also stalled for an unknown time after that run; it did not
+come back in the second.
+
+**Every strength is scaled by 75 to 78 %** by a force-feedback gain set outside the test. It was the
+same in both runs. The sender is not confirmed; feedbackd, Phosh's vibration service, is the likely
+one. If it also applies on river29, part of today's weakness comes from there and needs no kernel
+change.

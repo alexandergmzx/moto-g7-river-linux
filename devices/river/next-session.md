@@ -14,15 +14,15 @@ The last column has to be done first. Battery rules: [records](approvals/README.
 | # | What | Time | First, without hands |
 | --- | --- | --- | --- |
 | 1 | **Charging timer test, step 1.** Charging off, seated, one cable pull. **Approval pending: needs its own yes** ([record](approvals/river29-watchdog-bite.md)) | 8-10 min | rehearsed 2026-12-18; `boot` and `preflight`, 3 min |
-| 2 | Touch and speaker after a wake, on riverX07, the next daily kernel candidate ([record](approvals/riverX07.md)) | 5 min | the acceptance run, about 55 min, has to pass |
+| 2 | Touch and speaker after a wake, on riverX07, the next daily kernel candidate ([record](approvals/riverX07.md)) | 5 min | hands-free part done 2026-12-19, its one open point is not a fault of the kernel |
 | 3 | Screen rotation on river29: rotation lock off, turn the phone left and swipe the lock screen away while it is turned ([worklist](worklist.md#track-3-imu-the-original-goal)) | 1 min | diagnosis done 2026-12-19 |
-| 4 | Headphone plug cycles on riverX09: 2 after a sleep, then 20 ([record](approvals/riverX09.md)) | 6 min | 20 min; both rounds must end with "no action seen" |
-| 5 | Proximity on riverX08: lay the phone face down (10 s); later cover it, then a hand at 3 cm ([record](approvals/riverX08.md)) | 2-3 min | 15 min face down; the cover rounds only if a variant responds |
-| 6 | Vibration feel check on riverX10: 4 pairs of taps, which is stronger ([record](approvals/riverX10.md)) | 1 min | 12 min, it vibrates; only after STRONGER START |
+| 4 | Headphone plug cycles on riverX09: 2 after a sleep, then 20, one with nothing playing ([record](approvals/riverX09.md)) | 6 min | done 2026-12-19, both rehearsals "no action seen" |
+| 5 | Proximity on riverX08: cover it and uncover it, then a hand at 3 cm ([record](approvals/riverX08.md)) | 2-3 min | done 2026-12-19: the sensor responds |
+| 6 | Vibration feel check on riverX10: 4 pairs of taps, which is stronger ([record](approvals/riverX10.md)) | 1 min | done 2026-12-19: STRONGER START |
 | 7 | Louder speaker on riverX11: one typed yes per step, quiet room ([record](approvals/riverX11.md)) | 15 min, plus 4 of boot | `gates` (silent) and `rehearse` (audible), 8 min each |
 | 8 | Review the sitting screen for charging step 2, the cutoff test: `build/handson/pc/sitting-cutoff.py --dry` does not contact the phone ([record](approvals/river29-watchdog-cutoff.md)) | 5 min | nothing; the test itself waits for step 1 and its own yes |
 
-None of the kernels riverX07 to riverX11 has booted yet. At most one new charging step per day.
+RiverX11 has not booted yet; its image was repacked on 2026-12-19 because it lacked the microphone supply. At most one new charging step per day.
 
 ## Where the older notes went
 

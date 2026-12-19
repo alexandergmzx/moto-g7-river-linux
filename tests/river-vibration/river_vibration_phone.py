@@ -9,6 +9,8 @@ devices/river/approvals/riverX10.md.
 The phone records its own motor with the back and the bottom microphone while it plays short
 pulses with rests: 40 ms taps and 250 ms pulses, at today's level, at half of it, with the 8 V
 kick, with the 8.75 V kick, and at today's level again. Nothing is played on the speaker.
+Before that it records three pulses at today's level as a reference (wav/reference.wav): the
+analyser needs them to see that the microphones hear the motor at all.
 Changes: the module parameter aw8691_drive (0 at every exit) and the sound card profile with its
 volume (put back). Nothing is installed and nothing survives a reboot.
 The chip's state is read only through the driver's drive_status file, which leaves out the
@@ -42,6 +44,8 @@ TAPS, LONGS = 8, 3
 TAP_RESTS = (1.10, 1.32, 1.18, 1.40)        # uneven, so that the analyser finds the one right alignment
 LONG_REST = 1.9
 PRE, POST = 3.0, 1.0
+REF_MIC, REF_SECONDS, REF_PRE, REF_RESTS = 'Mic', 8, 2.5, (1.35, 1.65, 0)     # three long pulses, uneven rests
+NO_SUPPLY = 'supply MICVDD not found, using dummy regulator'
 
 
 class Stop(Exception):
@@ -295,6 +299,28 @@ def play_setting(motor, take, name, drive, magnitude, emit):
         raise Stop(f'{name}: kernel: {faults[0]}')
 
 
+def check_microphone_supply():
+    """Without the module arizona-micsupp the microphones record noise only."""
+    if any(NO_SUPPLY in line for line in kernel_log()):
+        raise Stop(f'the microphones have no supply ({NO_SUPPLY}): is arizona-micsupp missing in the image?')
+
+
+def record_reference(motor, mics, out, emit):
+    """Three long pulses at today's level in the bottom microphone."""
+    set_drive(0)
+    power = battery()
+    source, path = mics.select(REF_MIC), out / 'wav/reference.wav'
+    began = mics.start(path, REF_SECONDS, source)
+    emit(kind='reference', mic=REF_MIC, file=path.name, start=began, seconds=REF_SECONDS, battery=power)
+    time.sleep(max(0, began + REF_PRE - boottime()))
+    for rest in REF_RESTS:
+        t, _ = motor.pulse(LONG_MS, FULL)
+        emit(kind='reference-pulse', start=t)
+        time.sleep(rest)
+    mics.finish(max(5, began + REF_SECONDS + 10 - boottime()))
+    print(f'reference ({REF_MIC}) recorded', flush=True)
+
+
 def cmd_run(out):
     preflight()
     out.mkdir(parents=True, exist_ok=False)
@@ -309,7 +335,9 @@ def cmd_run(out):
         try:
             emit(kind='start', release=os.uname().release, battery=battery(), drive=read(DRIVE),
                  status=check_status(drive_status()))
+            check_microphone_supply()
             motor, mics = Motor(), Microphones()
+            record_reference(motor, mics, out, emit)
             # The first kick after a boot loads its waveforms, which takes part of a second:
             # do that before anything is measured.
             set_drive(1)

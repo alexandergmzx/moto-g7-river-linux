@@ -253,9 +253,11 @@ driver) · **n/a** (not feasible or no hardware).
 
 #### Haptics
 
-- [ ] Stronger start for short vibrations: test kernel riverX10 built and reviewed 2026-12-18
-  ([record](approvals/riverX10.md)), not booted. Long vibrations already use stock's level.
-  Next: the hands-free microphone run, then a 1 min feel check.
+- [ ] Stronger start for short vibrations: test kernel riverX10, measured 2026-12-19
+  ([record](approvals/riverX10.md#outcome)): about 8 dB more at the start of a tap. Long vibrations
+  already use stock's level. Next: a 1 min feel check.
+- [ ] All vibrations come out at 75 to 78 % of what is asked: a force-feedback gain set by another
+  program, probably feedbackd (seen on riverX10, not read on river29). Find the sender and its setting.
 - [x] **Chip identified 2026-12-10: Awinic AW8691 at i2c_2 0x5B, ID `0x91`**, once PMI632 GPIO 8
   (its reset) is driven high ([log](logs/2026-12-10-river4-haptics-id.txt)). Earlier plan: identify the chip first: a test dtb enabling i2c_2 with no drivers bound, then single reads
   of register 0x00 at 0x5B (expect 0x91, AW8691) and 0x5A; no full bus scan (the amp, SAR sensor
@@ -446,6 +448,22 @@ driver) · **n/a** (not feasible or no hardware).
 - [ ] libcamera: `cam -l`, captures, gnome-snapshot. **config** `cam` lists and captures all three (river21b, river26 night test 2026-12-12: real scenes after 60 frames). Snapshot is installed and not tried yet; check and one alternative: [guide](../../docs/guides/river-camera-app.md). (libcamera refuses AI-assisted
   contributions; any sensor-helper patch is Alexander's own work.)
 - [ ] Upstream: `Tested-by` on the tissot CAMSS/OV12A10 patches and on sensor drivers when posted.
+
+### Shutdown hang
+
+- [ ] **About 3 in 100 restarts into Motorola's fastboot hang during the shutdown**, found 2026-12-19
+  with [riverX07](approvals/riverX07.md#outcome). The phone is back on the installed kernel by
+  itself after 36-38 s without USB. Seen four times in about 130 such restarts, in the PC's USB log:
+  2026-12-11, 2026-12-12 (river-therm), 2026-12-13 (installed river29) and 2026-12-19 (riverX07).
+  Plain reboots: none seen in about 89, which does not clear them.
+  Known: the last log line is 0.23 s after the request and the USB link drops at about 1.1 s; the
+  file systems were not unmounted (journal recovery at the next boot); no crash record in pstore,
+  which does survive a normal restart. Too fast for a kernel panic (120 s timeout) and no Linux
+  watchdog is built in, so something outside Linux ends the hang, probably firmware.
+  Not known: which step hangs. Suspects: stopping the modem or Wi-Fi processor, the USB gadget
+  switch, the display handover. Next: restart both kernels many times with a recorder that keeps
+  running during the shutdown.
+  Until then: never restart the phone while the charging module is loaded.
 
 ### Track 5: platform polish
 

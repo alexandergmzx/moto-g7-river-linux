@@ -1,7 +1,7 @@
 # River X08: why proximity does not respond
 
 Prepared on 2026-12-18 at the desk. Release `7.1.3-riverX08-ge0cdf57eb7f8`.
-Not booted yet: results are pending.
+**Booted on 2026-12-19: the emitter had no supply, and L10 feeds it.** See the [outcome](#outcome).
 
 ## Question
 
@@ -86,7 +86,7 @@ charger node. No compiler warning.
 | `tmd3702.ko` (stripped, in both) | | `e12090f4ec0931f4352c7dc7502cc7ab16f2acefb8ee1c6ad7934d833adf3da5` |
 | `out/build/.config` | | `fc3f1e42395bc6f2a651f9469e3cb9ebf522e8c9f52b3a06306676bf41956b3a` |
 | `out/build/arch/arm64/boot/dts/qcom/sdm632-motorola-river.dtb` | | `b43311e331340225d8230a9757d56f23053ff3a7134d7e1dd7c693409c9b1b07` |
-| `run-prox.sh` | | `8df984bf58a67f549933d9ae8551e1e79e883e8a8fca7271f05a5597f34468c2` |
+| `run-prox.sh` | | `f09e641c25ce0b3bae44b56f5c4153a4548f36e5a4291afd6fd13da901d6ef4d` |
 
 `build/riverX08/pack-acceptance.sh` packs the test image as for X07, without cameras. It adds
 `i2c_gpio` and `spi_gpio`, the sensors' buses, which that module selection misses.
@@ -147,11 +147,11 @@ and six times the scatter above 2 mA, in both passes. The verdicts:
 
 ## Hands-on part, 2-3 minutes
 
-Only after a verdict with a response. The candidate for daily use is the supply on during each
-reading, so the test runs with that variant:
+Released by the outcome below. The supply stays on once requested, so the test runs with the
+variant that keeps it on:
 
 ```sh
-build/riverX08/run-prox.sh face-down --stay perread-d5
+build/riverX08/run-prox.sh face-down --stay on30-d5
 build/handson/pc/run-round.sh proximity-a 60      # cover and uncover, 25 s, buzz cues
 build/handson/pc/run-round.sh proximity-b 60      # hand at 3 cm
 python3 build/handson/pc/analyse_proximity.py build/handson/results/<folder>
@@ -173,7 +173,7 @@ provisional; the analyser suggests one from the readings. Afterwards a reboot re
 ## Way back
 
 Any reboot returns to river29; the script does it by itself, also after a stop, unless
-`--stay` was given. A kernel crash reboots after 10 s. A silent hang needs Power held 10-15 s.
+`--stay` was given. A kernel crash reboots by itself after up to 2 minutes (corrected 2026-12-19: the installed system sets `kernel.panic` to 120 s). A silent hang needs Power held 10-15 s.
 
 The way back handles a restart that stops in Motorola's fastboot (2026-12-19): one
 `fastboot reboot`, then it waits again. Tested against a simulated phone only.
@@ -185,4 +185,29 @@ RAM boot, module reloads and register reads are covered by the
 
 ## Outcome
 
-Pending.
+2026-12-19, RAM boot, phone face down, 30 variants of 40 readings, no I2C error, returned to
+river29 by itself. The script printed `INCONCLUSIVE: the two passes disagree`. Read by hand, the
+answer is clear: **L10 feeds the infrared emitter, and the emitter works.**
+
+| Face down | L10 off (pass 1, before its first request) | L10 on, 3.0 V |
+| --- | --- | --- |
+| PMIC enable bit of L10 | `0x00` | `0x80` |
+| Drive 0, 2 mA | 101 | 57 |
+| Drive 5, 12 mA (default) | 103 | 780 |
+| Drive 6, 14 mA | 103 | 985 |
+
+- Without the supply the reading ignores the drive current. With it, it follows the current in
+  both passes, with a scatter of about +-15 counts. 2.8 V gives the same as 3.0 V.
+- Longer sample time, calibration and continuous mode change nothing that matters with the supply
+  on; 4x gain gives 3004.
+- **Why the script was not satisfied:** its second pass expected the variants without supply to
+  read low again. L10 never went off after its first request: the PMIC still showed `0x80` after
+  Linux had dropped it, and the "off" variants of pass 2 read 780. Why the power processor keeps
+  the rail on is not known; another processor may hold it. Until a restart, "off" cannot be
+  tested twice.
+- It follows that switching the supply per reading saves nothing here. Stock holds L10 at 3.0 V
+  all the time. Candidate for the daily kernel: supply on while the driver is loaded.
+
+Not shown yet: that the reading falls when nothing is in front of the sensor. The 780 may
+contain light reflected inside the phone's own glass. That is the hands-on part, with variant
+`on30-d5`; the near level follows from it.

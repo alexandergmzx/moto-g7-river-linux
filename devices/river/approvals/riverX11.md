@@ -69,14 +69,14 @@ Compared with the recorded river29 build:
 
 | File under `build/riverX11/` | Bytes | SHA-256 |
 | --- | --- | --- |
-| `out/accept/ramboot-7.1.3-riverX11-g25a044c89629.img`, test image, modules in memory | 32937984 | `de846ece3c62aeb5fe8aa5df37c13ecc79073f19f92026a0eb1cecc41ae46c84` |
-| `out/accept/modules.sha256`, its 175 modules | | `dc182411cd774a5d5fd649a7d12f356e7953e3833a944bfdb4e8b35d6266a9d5` |
+| `out/accept/ramboot-7.1.3-riverX11-g25a044c89629.img`, test image, modules in memory | 32942080 | `112400f3549fa0fa1271d16d85ace5749d4851e77d79d6c37a5e68144aac21be` |
+| `out/accept/modules.sha256`, its 176 modules | | `d4cc6c5a141370b5d15bcf3be411e1befa7ae366d2c2981737e98b29121a4de4` |
 | `out/img/ramboot-7.1.3-riverX11-g25a044c89629.img`, needs installed modules, not used here | 28477440 | `326e0da72a2692e93f22557b9b7796922fe226531c73b043aec93d8b7624765e` |
 | `out/modules-7.1.3-riverX11-g25a044c89629.tar` | 61409280 | `2b119e640860cfe238230140dee640fb0917fc425bc3222620bed855f4b90047` |
 | `snd-soc-river-madera.ko` | | `40aaa587f2bb20ad863b2b0325a580f3515562bf50ab8c008e41cef84ba2ec21` |
 | `out/build/.config` | | `4394cb4bfec3a263e2e6e341fa0bb5ada6ed643d1675b9e3d86db7290a15d302` |
 | `out/build/arch/arm64/boot/dts/qcom/sdm632-motorola-river.dtb` | | `631b0f8996d41932e9adf175f836f45ee778d3a1db196098aeca66407380992e` |
-| `run-speaker.sh` | | `f78bf9e21d93fe03d46f555a8e568251725fc06009330f41217b487d1ed27a89` |
+| `run-speaker.sh` | | `7120e1ea2a683324e5d7b08d1decaa8437069161748225714a26bee83833738b` |
 
 | File under `tests/river-speaker/` | SHA-256 |
 | --- | --- |
@@ -217,7 +217,7 @@ Until then the daily cap stays at 8.5 dB.
 
 Every mode ends with a reboot to river29. Ctrl-C or a closed terminal does not interrupt it. If the
 PC or the cable fails, a sound ends by itself within 6 s, the script on the phone turns the speaker
-path off, and the phone reboots 25 minutes after the test began. A kernel crash reboots after 10 s.
+path off, and the phone reboots 25 minutes after the test began. A kernel crash reboots by itself after up to 2 minutes (corrected 2026-12-19: the installed system sets `kernel.panic` to 120 s).
 A silent hang needs Power held 10-15 s.
 
 The way back handles a restart that stops in Motorola's fastboot (2026-12-19): one

@@ -1,7 +1,7 @@
 # River X09: headphone plug detection
 
-Built on 2026-12-18. Release `7.1.3-riverX09-g0916466ead9f`. Not booted yet: results are
-pending. It is the daily river29 kernel plus one new thing: it notices a plug going into or
+Built on 2026-12-18. Release `7.1.3-riverX09-g0916466ead9f`. **Booted on
+2026-12-19: it sees the plug**; the plug moves by hand are open ([outcome](#outcome)). It is the daily river29 kernel plus one new thing: it notices a plug going into or
 out of the 3.5 mm jack. No microphone, button or impedance detection.
 
 ## Source
@@ -79,7 +79,7 @@ Compared with the recorded river29 build on 2026-12-18:
 - Device tree: byte-identical to river29's.
 - Modules: the same 845 names. Code and data differ only in `snd-soc-river-madera.ko` and
   `irq-madera.ko`, so cameras, sensors and the rest are river29's.
-- Command line: `panic=10` added, so a kernel crash restarts the phone after 10 s.
+- Command line: `panic=10` added, so a crash early in the boot restarts the phone after 10 s.
 - Compiler warnings: none in the changed files.
 - `build/riverX09/superseded-g30350a227e4f/` holds the first build's images. Do not boot them:
   they still contain the unused charger driver.
@@ -165,7 +165,7 @@ codec register by hand. The only codec read is its own register list through `de
 ## Way back
 
 Nothing is flashed or installed, so any reboot returns to river29. The hands-free script does
-this after a stop if it can reach the phone. A kernel crash reboots after 10 s. A silent hang
+this after a stop if it can reach the phone. A kernel crash reboots by itself after up to 2 minutes (corrected 2026-12-19: the installed system sets `kernel.panic` to 120 s). A silent hang
 needs Power held 10-15 s.
 
 The way back handles a restart that stops in Motorola's fastboot (2026-12-19): one
@@ -179,4 +179,21 @@ kernel, needs Alexander's explicit yes and its own record.
 
 ## Outcome
 
-Pending.
+2026-12-19, hands-free part, cable in the jack. `acceptance.sh` ended in `RESULT: FAIL`, for one
+check that cannot be used as written. Three RAM boots, the caps, the 60 s suspend, both rehearsals
+(`no action seen`, no problems) and the way back passed.
+
+| Plug detection with the cable in | Result |
+| --- | --- |
+| Kernel log at boot | `headphone jack: plug in (0x29)`, stock's value for a plug in: **pin and polarity are right** |
+| Control and input switch | 1, also after the sleep |
+| Interrupts | both registered, fired once; none without a plug move in 5 min, with a tone playing |
+| Clamp `0x2c6`, enable `0x2d3` | as stock |
+| `0x1886` through `debugfs`, later | printed `0000`: **failed, twice** |
+
+The last line does not prove a fault: the check printed `0000` also when the register was missing from the file
+or not readable. Which of the two it was is not recorded. The check now tells them apart and has
+not been run again.
+
+Open: the plug moves by hand. With the tone playing the codec is awake; add one move with nothing
+playing, which is the normal case of a phone in a pocket.

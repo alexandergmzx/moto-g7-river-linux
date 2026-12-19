@@ -1,7 +1,8 @@
 # River X07: the next daily kernel as a test candidate
 
 Source assembled and image built on 2026-12-18. Release `7.1.3-riverX07-gf0fabe2762f9`.
-Not booted yet: results are pending.
+**Booted on 2026-12-19: the hands-free part is done** ([outcome](#outcome)). The hands-on part and the
+unplugged runs are open. Not installed.
 
 ## Source
 
@@ -176,7 +177,7 @@ Known limits:
 ## Way back
 
 Nothing is flashed or installed, so any reboot returns to river29. The script does this by
-itself after a stop if it can reach the phone. A kernel crash reboots after 10 s. A silent
+itself after a stop if it can reach the phone. A kernel crash reboots by itself after up to 2 minutes (corrected 2026-12-19: the installed system sets `kernel.panic` to 120 s). A silent
 hang needs Power held 10-15 s.
 
 The way back handles a restart that stops in Motorola's fastboot (2026-12-19): one
@@ -189,4 +190,32 @@ Installing riverX07 as the default needs Alexander's explicit yes and its own re
 
 ## Outcome
 
-Pending.
+2026-12-19, hands-free part, two runs. Nothing was installed and the phone came back to river29
+by itself both times.
+
+**First run: stopped at the ninth repeat boot.** Nine boots passed every check. The restart after
+the ninth did not reach Motorola's fastboot: the phone hung during the shutdown and was back on
+river29 after 38 s. This is an [older fault](../worklist.md#shutdown-hang), seen three times before
+riverX07 existed, once when leaving river29. It is not shown to be more frequent here: one in nine
+says little.
+
+**Second run: every stage passed except `fm-audio`**, so the script says `RESULT: FAIL`.
+
+| Stage | Result |
+| --- | --- |
+| Control boot and ten repeat boots | 11 of 11, sensors and buses each time |
+| Display off and on | 20 of 20, touch bound each time |
+| Suspend 120, 540, 900 s on USB | on time; the gauge booked each resume without an error. In the 540 s sleep it had no current readings: time booked, no charge |
+| Percentage | kernel and UPower agree, 72 % |
+| Volume caps | one step above each cap refused |
+| FM driver | `v4l2-compliance` 48 of 48; module idle afterwards; suspend refused while the receiver is on |
+| FM sound, 97.7 MHz | **failed the script's limit, good by analysis** |
+| Kernel log | no warning at all, also not the known display clock one |
+
+`fm-audio` asks for 15 dB over the silence before it and found 11.6. The 3 s silence recording
+holds a short louder part at one point: its median is -65 dBFS, its average -55. Against the median the programme is
+22 dB louder. It has the spectrum and level changes of a programme, no gap longer than 50 ms and no
+overrun. Nobody has listened to it yet. The limit should use the median.
+
+Not covered: microphones. This image lacks `arizona_micsupp`, so recordings made on it are only
+noise (found with [riverX10](riverX10.md#outcome)). Bluetooth and cameras are missing as well.
