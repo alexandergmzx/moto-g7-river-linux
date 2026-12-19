@@ -12,7 +12,10 @@
 - **Root filesystem backup** over SSH, read-only, with a checked listing:
   `scripts/river-rootfs-backup.sh` ([guide](docs/guides/backups.md)). Tested against a fake phone.
 - **Charging step 3** is prepared and locked
-  ([record](devices/river/approvals/river29-charge-reset.md)). **Charging steps 4 and 5** have a [paper design](docs/research/river-charger-steps-4-5-design.md).
+  ([record](devices/river/approvals/river29-charge-reset.md)). **Charging step 4** has a kit
+  ([record](devices/river/approvals/river29-charge-stops.md)) and **step 5** a
+  [design](docs/research/river-charger-steps-4-5-design.md) and a driver-side
+  [hardware dead-man](docs/research/river-charger-hardware-deadman.md). None has run on the phone.
 - **Upgrade check**: `river-apply-fixes.sh --upgrade-check` reports the boot menu, the kernel
   hold and pending upgrades, and exits 3 when an upgrade is not safe. Host-tested only.
 - The FM radio scripts restore the sound output that was selected before. Host-tested only.

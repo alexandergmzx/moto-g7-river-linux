@@ -405,8 +405,15 @@ for t in "$here/fm-radio/test_cli.py" "$here/publish-guard/test_guard.py" "$here
          "$here/river-vibration/test_vibration.py" "$here/river-rootfs-backup/test_backup.py" \
          "$here/river-charger/charge-reset/test_reset.py" "$here/river-charger/charge-reset/test_analyse.py" \
          "$here/river-charger/charge-reset/test_pc.py" \
-         "$here/river-speaker/test_speaker.py" "$here/river-speaker/test_driver.py"; do
+         "$here/river-speaker/test_speaker.py" "$here/river-speaker/test_driver.py" \
+         "$here/river-charger/charge-stops/test_limits.py" "$here/river-charger/charge-stops/test_phone.py" \
+         "$here/river-charger/charge-stops/test_pc.py"; do
   [[ -x $t ]] || continue
   if "$t"; then :; else suites=$((suites + 1)); fi
 done
+# Needs the local charger kernel tree, which is not part of the repository
+deadman=$here/../build/river-charge5/linux
+if [[ -d $deadman ]]; then
+  python3 -B "$here/river-charger/hw-deadman/test_hw_deadman.py" "$deadman" || suites=$((suites + 1))
+fi
 [[ $fail -eq 0 && $suites -eq 0 ]]

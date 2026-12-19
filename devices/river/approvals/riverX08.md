@@ -86,7 +86,7 @@ charger node. No compiler warning.
 | `tmd3702.ko` (stripped, in both) | | `e12090f4ec0931f4352c7dc7502cc7ab16f2acefb8ee1c6ad7934d833adf3da5` |
 | `out/build/.config` | | `fc3f1e42395bc6f2a651f9469e3cb9ebf522e8c9f52b3a06306676bf41956b3a` |
 | `out/build/arch/arm64/boot/dts/qcom/sdm632-motorola-river.dtb` | | `b43311e331340225d8230a9757d56f23053ff3a7134d7e1dd7c693409c9b1b07` |
-| `run-prox.sh` | | `f35b81819f5ca7b185a308beb4213933c71fcaf41e2b65a0adeee5fef8fdeb00` |
+| `run-prox.sh` | | `8df984bf58a67f549933d9ae8551e1e79e883e8a8fca7271f05a5597f34468c2` |
 
 `build/riverX08/pack-acceptance.sh` packs the test image as for X07, without cameras. It adds
 `i2c_gpio` and `spi_gpio`, the sensors' buses, which that module selection misses.
@@ -174,6 +174,9 @@ provisional; the analyser suggests one from the readings. Afterwards a reboot re
 
 Any reboot returns to river29; the script does it by itself, also after a stop, unless
 `--stay` was given. A kernel crash reboots after 10 s. A silent hang needs Power held 10-15 s.
+
+The way back handles a restart that stops in Motorola's fastboot (2026-12-19): one
+`fastboot reboot`, then it waits again. Tested against a simulated phone only.
 
 ## Approval
 

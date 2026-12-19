@@ -130,9 +130,13 @@ driver) · **n/a** (not feasible or no hardware).
   ([record](approvals/river29-charge-reset.md)): module and tools built and reviewed on the PC.
   Locked until steps 1 and 2 have passed and the record is approved. Open: the rule if step 2
   shows no hardware cutoff.
-- [ ] Charging steps 4 and 5 (temperature and voltage stops, full charge): paper design done
-  ([design](../../docs/research/river-charger-steps-4-5-design.md)). Open before step 5: the
-  present driver refuses a running charger timer, so the hardware dead-man needs a driver change.
+- [ ] Charging step 4, voltage, temperature and cable stops
+  ([record](approvals/river29-charge-stops.md)): kit built, host-tested and reviewed on the PC.
+  Next: steps 1 to 3, the owner's answers in the record, and a rehearsal without charging.
+- [ ] Charging step 5, first full charge ([design](../../docs/research/river-charger-steps-4-5-design.md)):
+  the driver's [hardware dead-man](../../docs/research/river-charger-hardware-deadman.md) is
+  written and host-tested, off by default. It needs the results of steps 1 and 2, and a proof
+  pulse that is not designed yet.
 - [ ] Low-battery guard `river-lowbatt` (`scripts/river-lowbatt.sh`, `fixes/lowbatt/`): built,
   reviewed and host-tested, not installed. Next: a dry run on the phone, one short suspend
   check, then one live power-off with a raised threshold.

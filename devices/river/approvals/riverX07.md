@@ -57,7 +57,7 @@ scripts/river-build-test-kernel.sh build/riverX07/linux -riverX07 "$PWD/build/ri
 | `out/accept/modules.sha256`, its 182 modules | | `de521443aabfca6f1dbd8cab8a0d0708fea8d3fc97c8c0e12784bc6dfc77d21f` |
 | `out/build/.config` | | `fee130c134a5ec43f42f196faebc4618b76d957b53ba1e9d9e60daa778e3a58f` |
 | `out/build/arch/arm64/boot/dts/qcom/sdm632-motorola-river.dtb` | | `d21a3fbb7896bfa44a9ecdd2a467fd0115650d9dd971529e2e08bb543a3fc63c` |
-| `acceptance.sh` | | `cf414d1bb612270f1b689f92400cb24f08ebf86d7caf9cd9178a7383047d6d56` |
+| `acceptance.sh` | | `c2f57167564a4475ae1a34c2642cfc093d87d2d8742eaf52442a30a052e6331c` |
 | `accept-phone.py` | | `f5d13207aa2df105eede72dd63ea8e0417e107b182092cdd89a8a3f549e27624` |
 
 Both images hold the same kernel and device tree. The acceptance image is packed by
@@ -178,6 +178,9 @@ Known limits:
 Nothing is flashed or installed, so any reboot returns to river29. The script does this by
 itself after a stop if it can reach the phone. A kernel crash reboots after 10 s. A silent
 hang needs Power held 10-15 s.
+
+The way back handles a restart that stops in Motorola's fastboot (2026-12-19): one
+`fastboot reboot`, then it waits again. Tested against a simulated phone only.
 
 ## Approval
 

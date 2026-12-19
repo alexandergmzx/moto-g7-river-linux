@@ -108,7 +108,7 @@ buses, so the light sensor and the compass do not work in it. This test does not
 | `aw8695.ko` (stripped, in both) | | `292db46598d1bb0371a4c260b66d9baea3513797f1dd9b0d900ebe801ed4d6e6` |
 | `out/build/.config` | | `346d74a2016c83bf7ae6f3dad20ddeef35bdd563db7b09653b8793a969d14886` |
 | `out/build/arch/arm64/boot/dts/qcom/sdm632-motorola-river.dtb` | | `631b0f8996d41932e9adf175f836f45ee778d3a1db196098aeca66407380992e` |
-| `run-vibration.sh` | | `a24198be7e63c9919e74f2b8c70c98861d5512ae36d7c08e8af789b95f2ebe4c` |
+| `run-vibration.sh` | | `24df1d19cab3fcaa9781a8cfa23871304893472afdf44f551051c8161264191b` |
 
 Phone script and analyser: `tests/river-vibration/river_vibration_phone.py`
 (`1227a6ba01c3c72e6de8578a91eae59a4764e1aee22a73ba47aeb555539c4ed4`) and `analyse_vibration.py`
@@ -195,6 +195,9 @@ returns to river29.
 reboot returns to river29; the script does it by itself, also after a stop, unless `--stay` was
 given (then `run-vibration.sh back`). If the motor ever keeps running, hold Power 10-15 s. A
 kernel crash reboots after 10 s.
+
+The way back handles a restart that stops in Motorola's fastboot (2026-12-19): one
+`fastboot reboot`, then it waits again. Tested against a simulated phone only.
 
 ## Approval
 

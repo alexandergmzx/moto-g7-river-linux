@@ -96,7 +96,7 @@ the camera modules because of its size limit, and the two bit-banged sensor buse
   the analyser with made-up rounds, and the rule that offers the 20 cycles.
 - `tests/madera-irq/test_pm.py`: passes. The suspend fix is identical to its patch.
 
-Not tested: anything on the phone. `acceptance.sh` was only checked for syntax, and the sitting
+Not tested: anything on the phone. `acceptance.sh` ran only against a simulated phone, with stand-ins for the phone checks, and the sitting
 has not been rehearsed.
 
 ## Hands-free part
@@ -167,6 +167,9 @@ codec register by hand. The only codec read is its own register list through `de
 Nothing is flashed or installed, so any reboot returns to river29. The hands-free script does
 this after a stop if it can reach the phone. A kernel crash reboots after 10 s. A silent hang
 needs Power held 10-15 s.
+
+The way back handles a restart that stops in Motorola's fastboot (2026-12-19): one
+`fastboot reboot`, then it waits again. Tested against a simulated phone only.
 
 ## Approval
 
