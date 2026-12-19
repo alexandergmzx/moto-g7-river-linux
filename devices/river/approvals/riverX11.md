@@ -76,12 +76,12 @@ Compared with the recorded river29 build:
 | `snd-soc-river-madera.ko` | | `40aaa587f2bb20ad863b2b0325a580f3515562bf50ab8c008e41cef84ba2ec21` |
 | `out/build/.config` | | `4394cb4bfec3a263e2e6e341fa0bb5ada6ed643d1675b9e3d86db7290a15d302` |
 | `out/build/arch/arm64/boot/dts/qcom/sdm632-motorola-river.dtb` | | `631b0f8996d41932e9adf175f836f45ee778d3a1db196098aeca66407380992e` |
-| `run-speaker.sh` | | `65eb122f4e96e75c01a075591e506bdbf213d6437e14a16dd0cf9a950e1292ff` |
+| `run-speaker.sh` | | `f78bf9e21d93fe03d46f555a8e568251725fc06009330f41217b487d1ed27a89` |
 
 | File under `tests/river-speaker/` | SHA-256 |
 | --- | --- |
 | `river_speaker_phone.py`, on the phone | `ebac6012a6a1ee17a171e17bcabeeb774918ae94ca763e276a0d3d0c69b9856b` |
-| `sitting_speaker.py`, on the PC | `a4775e59629cff580bfb46af8c3bac3b453d8e5ec66d9c81301a5daa92eb78e7` |
+| `sitting_speaker.py`, on the PC | `c6b091293281cafeb68ac7b6c788c02bd548ff8bdec6393e1b2dffcaa3a7d8a5` |
 | `analyse_speaker.py`, sounds and analysis | `8f06242f34fd5d0e67c9a6179c5d55021cd613799866d019ee5cb7b32443cffe` |
 
 `run-speaker.sh` refuses to start if the image or one of these three files differs.
@@ -114,20 +114,44 @@ phone: correct it here before the sitting, not during it.
 build/riverX11/run-speaker.sh sit
 ```
 
-Quiet room, phone on the desk with the screen up, the person at the PC's terminal next to it.
+**Stop now** at the first rattle, buzz, scratching or warmth, or if it is too loud: press Ctrl-C.
+The sound ends and nothing louder plays.
+
+- Before Ready: Sit at the PC's keyboard, next to the phone.
+- Before Ready: Make the room quiet.
+- Before Ready: Take loose things off the desk. They can rattle.
+- Before Ready: Lay the phone on the desk, screen up.
+- Before Ready: Leave the cable in.
+- Before Ready: Touch the phone, front and back. Remember how warm it feels.
+
+The screen shows this list after the boot and then gives one action at a time. Start by typing
+`ready`.
 
 | Step | 8 | 10 | 12 | 13 | 14 | 15 | 16 | 17 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Gain, dB | 8.5 | 10.5 | 12.5 | 13.5 | 14.5 | 15.5 | 16.5 | 17.5 |
 
-Each step:
+Each step, for the person:
 
-1. The person types the step's number. Anything else ends the test.
-2. The card is loaded with exactly that cap, so nothing can play louder than the step.
-3. Seven tones of 0.4 s, quiet ones first: 997 Hz at -15, -9, -6 and -3 dBFS, 600 Hz at -9, -6
-   and -3 dBFS. The top and back microphones record them and the PC judges.
-4. "Were the beeps clean?" Only after a yes: 4 s of pink noise, -15 dBFS RMS, peaks at -3 dBFS.
-5. "Was the noise clean?" and "As cool as before?" where the sound comes out.
+1. Type the step's number. Anything else ends the test.
+2. Hands off the phone. Wait up to half a minute. Listen to 7 short beeps.
+3. "Were the beeps clean?" Type `y` or `n`.
+4. Hands off the phone. Listen to 4 s of noise.
+5. "Was the noise clean?" Type `y` or `n`.
+6. Touch the phone where the sound comes out.
+7. Count to 3.
+8. Take the hand away.
+9. "Is it as cool as before the test?" Type `y` or `n`.
+
+`y` means all is fine. Any other answer ends the test. Answer within a minute: a typed number is
+good for 3 minutes. At the end, leave the cable in until the screen says "river29 is back".
+
+Each step, behind the screen:
+
+- The card is loaded with exactly that cap, so nothing can play louder than the step.
+- The beeps are seven tones of 0.4 s, quiet ones first: 997 Hz at -15, -9, -6 and -3 dBFS, 600 Hz
+  at -9, -6 and -3 dBFS. The top and back microphones record them and the PC judges.
+- The noise plays only after a yes to the beeps: pink, 4 s, -15 dBFS RMS, peaks at -3 dBFS.
 
 The speaker rests 6 s after the tones and 20 s after the noise. No step or repeat starts later
 than 13 minutes after the first. A recording that cannot be judged allows one repeat of the same step, with
@@ -144,7 +168,8 @@ tone file and one noise file. Files louder than -3 dBFS or longer than 7 s are r
 
 Any of these ends the test at once, with the speaker path off and the card back at cap 8:
 
-- The person answers anything but yes to a question, or presses Ctrl-C.
+- The person answers anything but yes to a question, or presses Ctrl-C. The screen then says
+  "STOP NOW. The test is over." and, once the phone confirms it, "The speaker is off."
 - Harmonics 2 to 5 above -30 dB (3.2 %) at 997 Hz or -20 dB (10 %) at 600 Hz. For comparison, the
   [self-test of 2026-12-12](../logs/2026-12-12-river26-spk-selftest.txt) measured -36.7 dB for the
   loudest tone judged clean by ear.
@@ -163,16 +188,20 @@ Not touched: GPIO and pin states, I2C, regmap dumps, charger, partitions. Nothin
 flashed. PulseAudio is held off by a mount in memory and the phone is kept from sleeping; the reboot
 ends both.
 
-## Host tests, 2026-12-18
+## Host tests, 2026-12-18 and 2026-12-19
 
 - `tests/river-speaker/test_driver.py`, 7 of 7: the real cap code of both kernels against a
   stand-in mixer. With the defaults every limit, the component string and the log line equal
   river29's. Each step from 9 to 17 is refused without the switch. At 17 only the analog cap moves.
-- `tests/river-speaker/test_speaker.py`, 37 of 37: the phone script, the sitting and the analyser
+- `tests/river-speaker/test_speaker.py`, 40 of 40: the phone script, the sitting and the analyser
   against a simulated phone, speaker and room. Synthetic rattle, clipping, compression, fading, a
   loud room, a moved phone and a wrong gain are each recognised. Every stop leaves the speaker off.
-- `run-speaker.sh`: syntax check only. It was **not run in any mode**, not even `--desktop`, because
-  the phone was in an unattended run that must not be disturbed.
+- `build/riverX11/test/test_run_speaker.py`, 17 of 17: the real `run-speaker.sh` in every mode
+  against a fake phone, without a network. The sitting ran on a terminal of its own, all eight
+  steps. Covered: the way back from each state, an image that does not start or starts late, a
+  lost phone, a closed terminal, Ctrl-C while river29 reboots, during a sound and again on the way
+  back. Only the image's checksum and the waiting times differ from the real script.
+- `run-speaker.sh --desktop` on the real files: passed. It does not contact the phone.
 
 Not tested: everything that needs the phone, including the boot of this image. The distortion
 limits were tried on synthetic recordings only.
@@ -186,9 +215,15 @@ Until then the daily cap stays at 8.5 dB.
 
 ## Way back
 
-Every mode ends with a reboot to river29. If the PC or the cable fails, a sound ends by itself within
-6 s, the script on the phone turns the speaker path off, and the phone reboots 25 minutes after the
-test began. A kernel crash reboots after 10 s. A silent hang needs Power held 10-15 s.
+Every mode ends with a reboot to river29. Ctrl-C or a closed terminal does not interrupt it. If the
+PC or the cable fails, a sound ends by itself within 6 s, the script on the phone turns the speaker
+path off, and the phone reboots 25 minutes after the test began. A kernel crash reboots after 10 s.
+A silent hang needs Power held 10-15 s.
+
+The way back handles a restart that stops in Motorola's fastboot (2026-12-19): one
+`fastboot reboot`, then it waits again. Tested against a simulated phone only. A reboot by the
+25-minute timer can stop there too. If nothing on the PC is running then, use
+`build/riverX11/run-speaker.sh back`.
 
 ## Approval
 

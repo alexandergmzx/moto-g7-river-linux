@@ -15,19 +15,19 @@
 
 Daily use comes first. Resume PMI632 development, measure power use and
 finish phone functions. Explore Plasma Mobile on Nura before deciding
-whether to port Mobian. Keep the [contribution plan](../devices/river/next-session.md)
+whether to port Mobian. Keep the [contribution plan](upstream/kernel.md#1c-madera-suspend-fix-status)
 for later. The December 10 track order below is historical.
 
-### Milestone tracker (2026-12-17)
+### Milestone tracker (2026-12-19)
 
 | Priority | Milestone | Current evidence and exit criteria |
 | --- | --- | --- |
 | 0 | Autonomous workflow | Standing authorization is in effect |
-| 1 | Native charging | Supervised pulses and both software stops passed. Verify hardware cutoff, temperature protection, termination and recharge |
-| 2 | Battery management | Voltage and current available. Verify capacity tracking and low-battery behavior |
-| 3 | Power management | Verify suspend, wake and standby consumption |
+| 1 | Native charging | Supervised pulses and both software stops passed. Verify hardware cutoff, temperature protection, termination and recharge, in recorded steps: [step 1](../devices/river/approvals/river29-watchdog-bite.md) is rehearsed and waits for approval; steps 2 to 4 are built, not run |
+| 2 | Battery management | Voltage and current available. The candidate [riverX07](../devices/river/approvals/riverX07.md) tracks capacity, not booted; a low-battery guard is host-tested, not installed. Verify both |
+| 3 | Power management | Timed sleeps and one-press wake passed. Standby read 84 mA and 51 mA on a test kernel; [river29 as carried](../devices/river/approvals/river29-long-unplugged-run.md) is pending |
 | 4 | Plasma Mobile | **Dropped 2026-12-17; Phosh stays.** Reached: simulated package transaction, staged package root, nested smoke test under Phosh with software rendering; no native session |
-| 5 | Hardware completion | Verify GPS, cameras, rotation, Bluetooth, media audio and sensors |
+| 5 | Hardware completion | Bluetooth, USB hub, keys and microSD checked 2026-12-18. Open: GPS, a camera app, rotation, proximity ([riverX08](../devices/river/approvals/riverX08.md)), plug detection ([riverX09](../devices/river/approvals/riverX09.md)), compass |
 | 6 | Mobian exploration | **Paused 2026-12-17.** Reached: Debian trixie arm64 root on the TF card boots natively under the touch-gauge test kernel and returns to river29; firmware subset staged. No login, no Mobian interface |
 | 7 | Daily-driver candidate | Verify installation, recovery and stability |
 | 8 | Upstream contributions | Collect validation and evidence for each submission |
@@ -35,7 +35,7 @@ for later. The December 10 track order below is historical.
 | 10 | Fingerprint reader | Investigate the TrustZone route (desk research only, no hardware access). The reader is an Egistec ET516 on TrustZone-owned SPI (GPIO 96-99); matching runs in a closed TrustZone app |
 
 Continue independent work across milestones while a hardware test is waiting.
-See the [current experiment record](../devices/river/next-session.md).
+See the [experiment records](../devices/river/approvals/README.md) and the [next session](../devices/river/next-session.md).
 
 ### 1. Charging and battery reporting
 
@@ -50,7 +50,8 @@ Motorola fastboot as the existing charging route during development.
   clock and GPIO definitions and adding a separate disabled charger node
   compiled with dtc. The decoded tree showed the disabled node linked to
   the JG30 battery. No merged kernel was built or installed.
-- [ ] Reproduce this on a separate development branch. Review the shared
+- [ ] Reproduce this on a separate development branch (done 2026-12-14 with the driver inactive,
+  [record](../devices/river/approvals/river29-watchdog-short.md#the-charger-disabled-image); touch and sound by hand not repeated on it). Review the shared
   power_supply_core changes, preserve gauge tables and compare the compiled
   board tree with river29. Build matching modules, keep the charger out of
   automatic loading and check for regressions with the driver inactive.
@@ -59,10 +60,14 @@ Motorola fastboot as the existing charging route during development.
   zero writes when unarmed, limit encoding, failed reads and writes,
   stale measurements, lost confirmations, cable removal, suspend, teardown
   and restoration failures. Verify a fault cannot silently restart charging.
+  Host tests in `tests/river-charger/` cover much of this; on the phone only the manual and the
+  timeout stop have run.
 - [ ] Review independent thermal and timeout protection, including what
   happens if Linux hangs. Resolve the PMI632 termination workaround and
   recharge behavior before full-cycle testing. Document remaining risks
   and replace the river2 test sheet with a build-specific proposal.
+  The records of steps 1 to 4 and the [design of steps 4 and 5](research/river-charger-steps-4-5-design.md)
+  replace the sheet; the protection itself is not proven.
 - [x] After separate approval, establish a read-only baseline, then run a
   supervised, bounded trial. Compare battery current direction, voltage
   trend and temperature. Verify stop and restoration. A status icon alone
@@ -229,7 +234,7 @@ Needs Alexander: none at the desk (decided 2026-12-12); B5-B7 run unattended and
 judged on the PC. The only needs are daylight and the phone propped up. Expected to stay open: 12 MP stills, colour quality (tuning is weeks and cannot be
 AI-assisted for libcamera), possibly autofocus. Effort: B0-B2 about a week; all of B 3-5 weeks.
 
-## Track C: GPS (this weekend)
+## Track C: GPS (not done yet: the outdoor test needs a SIM in the phone)
 
 - C1, unattended, read-only: `mmcli --location-status`, ModemManager version, memshare lines.
 - C2, outdoors, 40 min, Alexander + unlocked SIM + open sky, battery above 60 %: enable NMEA,
@@ -258,7 +263,7 @@ modem) only as a fallback.
 - D4: interrupt GPIO 42 and the mount matrix. D5: `iio-sensor-proxy`; Phosh rotates
   (Alexander: 10 min turning the phone).
   **D5, 2026-12-18:** the accelerometer and iio-sensor-proxy followed the quarter turns, but
-  Phosh never rotated the screen; cause open ([log](../devices/river/logs/2026-12-18-unplugged-and-handson.txt)).
+  Phosh never rotated the screen; likely cause: it ignores the sensor while its lock screen is up, not yet proven ([log](../devices/river/logs/2026-12-18-unplugged-and-handson.txt)).
 - After D1 and D3, re-run the SLIMbus check: sensors and audio both involve the ADSP.
 
 ## Track E: Vibration
@@ -268,8 +273,9 @@ modem) only as a fallback.
 - E2: node at `i2c_2` 0x5b, reset PMI632 GPIO 8, IRQ PM8953 GPIO 5; pass: ID and an input
   device with rumble. E3: `fftest` pulses (Alexander: 5 min, phone in hand). E4: feedbackd.
 - **E1-E3 done 2026-12-12:** local aw8695 driver with an AW8691 variant; 300 ms and 1 s buzzes
-  heard by the mics at 203 Hz and felt by Alexander (river27); loads at boot in river29. Open:
-  E4 feedbackd (udev has no `FEEDBACKD_TYPE`), strength control (boost).
+  heard by the mics at 203 Hz and felt by Alexander (river27); loads at boot in river29. E4: the udev rule for
+  feedbackd is installed since 2026-12-12. Open: feeling it while typing, and the stronger start
+  ([riverX10](../devices/river/approvals/riverX10.md), built, not booted).
 
 ## Track F: the rest (fillers, after A-E)
 
@@ -293,8 +299,8 @@ delivery through the hub, proximity, wake on call/SMS, voice calls, deep sleep.
 
 Done in Sitting 6 the same day ([record](../devices/river/approvals/river29-desk2.md)): a USB
 keyboard and mouse through the hub, a Bluetooth keyboard paired and kept (typing and touchpad),
-the volume keys in Phosh, microSD hot remove and insert. OTG Ethernet got a link and a DHCP
-address but no download through it (open).
+the volume keys in Phosh, microSD hot remove and insert. Ethernet through the hub
+works too (retry the same day: 4 MB in 0.42 s).
 
 ## Track G: one daily kernel
 
@@ -314,8 +320,8 @@ address but no download through it (open).
 
 ## Track H: housekeeping (notes refreshed 2026-12-10)
 
-Still open, Alexander's own: the Nura v26.12 test report by 2026-12-13 and the Tested-by for
-Luca's series. The original plan:
+Still open, Alexander's own: the Nura v26.12 test report (its testing period ended 2026-12-13) and
+the Tested-by for Luca's series. The original plan:
 
 Refresh the stale notes found by the survey: `devices/river/next-session.md` (rewrite),
 `device.md` "What works" (touch, IMU, GPS rows; add Bluetooth, OTG, keys, haptics),
@@ -332,9 +338,9 @@ work:
 
 - Rotation in Phosh (D5): the sensor follows, Phosh does not rotate (2026-12-18).
 - Camera app, autofocus and 12 MP capture remain open. Timed flash strobe passed on river29. [Strobe results](../devices/river/logs/2026-12-12-river29-strobe.txt)
-- Jack detection (A9); suspend with the amp loaded (A5). The earpiece was clear at the ear on 2026-12-18.
-- Feedbackd (E4); compass calibration (heading test away from the lab's iron). Proximity is in iio-sensor-proxy since 2026-12-12 (near level 150, provisional), but the chip did not respond to a cover or a hand on 2026-12-18.
-- OTG: Ethernet through the hub (link and address, no download yet; keyboard and mouse work since 2026-12-18), then power delivery into the hub.
+- Jack detection (A9; plug in and out only in [riverX09](../devices/river/approvals/riverX09.md), built, not booted); suspend with the amp loaded (A5). The earpiece was clear at the ear on 2026-12-18.
+- Vibration felt while typing (E4); compass calibration (heading test away from the lab's iron). Proximity is in iio-sensor-proxy since 2026-12-12 (near level 150, provisional), but the chip did not respond to a cover or a hand on 2026-12-18.
+- OTG: power delivery into the hub while the phone is host (storage, keyboard, mouse and Ethernet work since 2026-12-18).
 - GPS outdoors (C2, needs the SIM back).
 - Charger development resumed on December 14.
 
@@ -456,4 +462,5 @@ firmware in the installed profile since 2026-12-12), 4 (G3: extlinux boot entry,
   screen; the compass test was inconclusive near the lab's iron and magnets.
 - 2026-12-18: Sitting 6 ([record](../devices/river/approvals/river29-desk2.md)): USB keyboard
   and mouse through the hub, volume keys in Phosh, microSD hot remove and insert, and a
-  Bluetooth keyboard paired and kept all work; Ethernet through the hub gets a link and an address but no download yet.
+  Bluetooth keyboard paired and kept all work; Ethernet through the hub got a link and an address but no
+  download at first; the retry the same day passed.

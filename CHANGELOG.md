@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Docs** (2026-12-19): status pages checked against the records; the next-session page is a
+  short list again, and its older notes moved into their records. A
+  [0.2 draft](docs/release-0.2-draft.md) is written, not released.
+- **Bad-boot drill** ([record](devices/river/approvals/river-bad-boot-drill.md)) and the
+  **install of riverX07** ([record](devices/river/approvals/riverX07-daily.md)) are prepared,
+  approval pending. Tested on the PC only.
 - **Test kernels built, not booted** (2026-12-18): [riverX08](devices/river/approvals/riverX08.md)
   looks for the cause of the dead proximity sensor; [riverX09](devices/river/approvals/riverX09.md)
   adds headphone plug detection; [riverX10](devices/river/approvals/riverX10.md) adds an

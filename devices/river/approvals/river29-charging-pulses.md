@@ -5,7 +5,7 @@ one stopped by the 20-second confirmation timeout, and one more manual pulse to 
 register-write trace. Alexander approved the runs and was at the phone for all of them. The
 first approval covered an image that failed its preflight; he approved the replacement image
 separately. Raw data: [log](../logs/2026-12-15-river29-watchdog-and-pulses.txt). This record was
-moved out of [next-session.md](../next-session.md) on 2026-12-18.
+moved out of the session notes on 2026-12-18.
 
 ## Verified build
 
@@ -104,3 +104,21 @@ The daily kernel river29 still never charges.
 
 Any restart boots river29. A hang or forced power-off runs no stop code and could have left
 charging enabled, which is why the cable stayed within reach.
+
+## Prepared afterwards, not run
+
+Moved here from the session notes on 2026-12-19.
+
+- **Charge command readback.** The next build of the trial module reads the charge command back right
+  after enabling and before each confirmation, and the periodic guard does the same. An unreadable
+  command or a mismatch latches a stop. It also refuses a new session if charging is already on.
+  Host test passed, module `4b08b023bdfdf8c7a3b308b3ef1e372f328937fab568d80bd69d743964dacf15`,
+  never run on the phone. Later builds replaced that file; the driver prepared for step 4 is in its
+  [own record](river29-charge-stops.md).
+- **Why this driver is not used for the cutoff test.** It keeps the hardware timer off and stops on a
+  bark, so its own stop would look like a hardware cutoff. The cutoff test therefore has a module of
+  its own that only counts the bark ([record](river29-watchdog-cutoff.md)). It passes only if the battery
+  current falls before any software stop; a bark or the command register alone proves nothing.
+- **Trace.** [`river-charger-trace-check.sh`](../../../scripts/river-charger-trace-check.sh) passed on
+  river29 with the charger module absent: the trace instance took the filters for map `0-02` and
+  `0x1042` and recorded one read of zero and no write. The write event records successful writes only.

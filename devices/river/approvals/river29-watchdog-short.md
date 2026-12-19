@@ -27,7 +27,7 @@ each with a host test that passes.
 The `short_bark` parameter adds one masked write, `0x1653` bits 3:2 to `00` (`0x8f` to
 `0x83`), before arming, with readback, and its restore to `0x8f` with readback after
 disarming. The window after the reconnect is 35 seconds instead of 150. Everything else is
-as in the [v4 retry](../next-session.md), which observed one bark 129.372 s after a
+as in the [v4 retry](#earlier-runs-2026-12-14-and-2026-12-15), which observed one bark 129.372 s after a
 reconnect with the 128 s setting.
 
 ## Writes, complete
@@ -102,3 +102,54 @@ Restore: `restored control=00`, `restored timeout config=8f`, `bark IRQ masked, 
 postflight registers equal preflight; charge enable `00` throughout. After the reboot river29
 read `1042 00`, `1615 00`, `1651 00`, `1653 8f`. The recovery module was not needed.
 Hardware bite and charge cutoff remain unverified.
+
+## Earlier runs, 2026-12-14 and 2026-12-15
+
+Moved here from the session notes on 2026-12-19. These runs led to the short-bark test. Charge
+enable stayed clear in all of them; Alexander approved each observing run, was at the phone and
+moved the cable. Raw lines: [2026-12-14](../logs/2026-12-14-river29-watchdog.txt),
+[2026-12-15](../logs/2026-12-15-river29-watchdog-and-pulses.txt).
+
+### The charger-disabled image
+
+Worktree `build/river-charger/linux`, branch `river29-charger-disabled`: river29 with the charger
+driver merged, its device-tree node disabled, and the module left out of the image.
+
+1. The first image (`3266567ff463dfe55018f3cd9cd941351ab7bf21573258c24cc099b273b227bf`, in
+   `build/river-charger/ramboot`) reached SSH, but the installed root had no matching modules: no
+   touch, sound or gauge, and nftables, zram swap and tqftpserv failed. Mounting the modules from
+   `/tmp` after SSH brought back touch, gauge and services, but not the sound card: a SLIMbus QMI
+   timeout, and the codec's SLIMbus address never came.
+2. A follow-up image copied the extra modules to a tmpfs at the root handoff. The sound card and
+   touch input appeared; the gauge read 4.010 V once the full module set was mounted.
+3. The image used since then (`2bddb1f9…`, the one above) also carries the gauge's SDAM supplier and
+   the modem memory services: sound, touch input, 3.995 V, zero failed units. Playback and touch
+   by finger were not tested on it.
+
+### Observers v1 to v4
+
+River hands the chip over with control `0x1651` = `00` and timeout `0x1653` = `8f` (128 s bark).
+Until the short-bark test only `0x1651` bits 6 and 1 were written, then restored and read back.
+
+| Run | Module SHA-256 | What was new | Result |
+| --- | --- | --- | --- |
+| v1, 12-14 | `800cbf18dcfbb661f0e6a5cee34c2b4d4d95c6a5e2bcf5d5d253c6befa41ec05` | first arming, one cable cycle | control read `42`; no bark before the timeout |
+| v2, 12-14 | `e54cb6b000ce06f1fb3ba84797d96325575595ee1df38a39c28e2da06433a5a8` | requires USB at the start, logs USB changes, reads live and latched status, 180 s window | USB gone at 67.263 s, back at 70.623 s, no bark by 219.128 s: a missed plug-in is ruled out |
+| v3, 12-14 | `334e9125b8e4f32db2824aae22269814292c89a0eaf40679671b21f67e80f52c` | bark interrupt routed and counted | back at 111.757 s, window over at 220.420 s: 108.663 s, shorter than 128 s; interrupt count 0 |
+| v4, 12-15 | `ab531f9e18a5d7ec77d1523bc12d03d5069026811622f94286da53eefe5b1d70` | up to 120 s for the cable cycle, then 150 s from the reconnect | first attempt: no cable cycle seen. Retry: **one bark, 129.372 s after the reconnect**, live and latched status both 0 at that sample |
+
+- **Why polling probably saw nothing in v2:** the daily kernel leaves the block's interrupt enable byte
+  `0x1615` at `00`, and the observer had not requested the interrupt (the byte was not sampled during
+  the run). Both later barks were counted by the routed interrupt while polling read 0. For v1 the cable
+  times are not in the log, so its window may also have been too short.
+- Routing it adds writes by the kernel's interrupt chip (list above, item 1).
+- After every run: `0x1651` = `00`, `0x1653` = `8f`, `0x1042` = `00`, 0 mA.
+- The register meanings and the sources are in the
+  [register notes](../../../docs/research/river-charger-registers-2026-12-18.md). Two sources that are
+  only named here: a [Qualcomm revision](https://android.googlesource.com/kernel/msm/+/1a4b384857a9b5ec3dceebc060096f7cf88f82ec/drivers/power/supply/qcom/qpnp-smb5.c)
+  that clears the bite's charge stop, and the [direct timer enable](https://android.googlesource.com/kernel/msm/+/1ddf2bd61a91685f279eae990ede23cfd74a03ff%5E2..1ddf2bd61a91685f279eae990ede23cfd74a03ff/)
+  of the SMB1355, another charger chip, which says nothing certain about River.
+
+Modules: `build/river-charger/watchdog-module/` and `-v2`, `-v3`, `-v4`; traces
+`build/river-charger/watchdog-*.txt`. Read-only register reader:
+[`river-charger-baseline.sh`](../../../scripts/river-charger-baseline.sh).

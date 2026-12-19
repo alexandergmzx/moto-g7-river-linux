@@ -13,6 +13,7 @@ judged and asked again, with the warmth of the phone's back. Only then is the ne
 Exit 0 = finished, 1 = no answer, 3 = stopped by a limit or a problem with the phone.
 """
 import json
+import signal
 import subprocess
 import sys
 import termios
@@ -32,15 +33,32 @@ SSH = ('ssh', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=5', '-o', 'ServerAliv
 LAST_START = 13 * 60                    # no step or repeat starts after this, so the sitting ends within 15 min
 REHEARSAL = (8, 8, 8)
 INTRO = """
-Speaker test. About 10 minutes, 15 at most.
+SPEAKER TEST. About 10 minutes, 15 at most.
 
-1. Lay the phone on the desk, screen up. Leave the cable in.
-2. Do not move it while it plays.
-3. Step 8 is today's level. Notice where the sound comes out: that is the place to touch later.
+STOP NOW if you hear a rattle, a buzz or scratching, if you feel warmth, or if it is too loud.
+To stop: press Ctrl-C. The sound ends and nothing louder plays.
 
-Each step is a little louder: first 7 short beeps, then 4 s of noise.
-Rattle, buzz, scratching, warmth, or just too loud: answer "n". The test then ends.
-Ctrl-C ends it at any moment."""
+Before Ready: Sit at this keyboard, next to the phone.
+Before Ready: Make the room quiet.
+Before Ready: Take loose things off the desk. They can rattle.
+Before Ready: Lay the phone on the desk, screen up.
+Before Ready: Leave the cable in.
+Before Ready: Touch the phone, front and back. Remember how warm it feels.
+
+This screen tells you each step. Each step is a little louder.
+Answer y if all is fine. Any other answer ends the test.
+Answer within a minute.
+The phone records the room while it plays. The recordings stay on this PC."""
+LISTEN = {
+    'burst': '7 short beeps are coming. This can take half a minute. Hands off the phone.',
+    'noise': '4 seconds of noise are coming. Hands off the phone.'}
+ALL_CLEAN, FINISHED, TIME_OVER = 'all steps clean', 'finished by the person', 'the time is over'
+CTRL_C = 'Rattle or warmth: STOP NOW, press Ctrl-C.'
+TOUCH = """
+Touch the phone where the sound comes out.
+Count to 3.
+Take your hand away.
+Is it as cool as before the test? y or n:"""
 
 
 class Stopped(Exception):
@@ -108,10 +126,10 @@ class Sitting:
         if self.rehearsal:
             return
         more = ' (today\'s level)' if cap == phone.DEFAULT else ''
-        said = self.answer(f'\nStep {cap}, {cap + 0.5} dB{more}. Type {cap} to play it, anything else to finish:')
+        said = self.answer(f'\nStep {cap}, {cap + 0.5} dB{more}.\nType {cap} to play it. Type s to finish.')
         self.note(kind='confirm', cap=cap, said=said)
         if said != str(cap):
-            raise Stopped('finished by the person')
+            raise Stopped(FINISHED)
         if cap > phone.DEFAULT:
             self.phone('confirm', cap)
 
@@ -127,11 +145,17 @@ class Sitting:
         """Play, fetch and judge one sound. True = OK, False = not judgeable."""
         self.sounds += 1
         name = f'{self.sounds:02d}-cap{cap}-{kind}.wav'
+        if not self.rehearsal:
+            print(f'\n{LISTEN[kind]}\n{CTRL_C}')
+            if cap == phone.DEFAULT and kind == 'burst':
+                print('Notice where the sound comes out. You touch that place later.')
         self.phone('play', cap, f'/tmp/x11/{kind}.wav', f'/tmp/x11/{name}')
         self.link.fetch(name, self.folder / name)
         verdict, reasons, now = analyse.judge(kind, cap, self.folder / name, self.earlier)
-        self.note(kind='sound', sound=kind, cap=cap, file=name, verdict=verdict, reasons=reasons)
-        print(analyse.describe(cap, kind, now) if now else name)
+        numbers = analyse.describe(cap, kind, now) if now else name
+        self.note(kind='sound', sound=kind, cap=cap, file=name, verdict=verdict, reasons=reasons, numbers=numbers)
+        if self.rehearsal:
+            print(numbers)
         print('  microphones:', verdict, *reasons)
         if verdict == 'STOP':
             raise Stopped(f'step {cap}: {reasons[0]}')
@@ -142,23 +166,23 @@ class Sitting:
     def step(self, cap):
         for attempt in (1, 2):
             if self.clock() - self.began > LAST_START:
-                raise Stopped('the time is over')
+                raise Stopped(TIME_OVER)
             self.confirm(cap)
             self.phone('load', cap)
             if self.sound(cap, 'burst'):
-                self.asked(cap, 'Were the beeps clean, no rattle or buzz? y or n:')
+                self.asked(cap, 'Were the beeps clean? y or n:')
                 if self.sound(cap, 'noise'):
-                    self.asked(cap, 'Was the noise clean, no rattle? y or n:')
-                    self.asked(cap, 'Touch the phone where the sound comes out, 3 s, then take the hand away. As cool as before? y or n:')
+                    self.asked(cap, 'Was the noise clean? y or n:')
+                    self.asked(cap, TOUCH)
                     self.earlier[cap], self.clean = self.pending, cap
                     return
             if attempt == 1:
-                print('That could not be judged. Same step once more, in silence and without moving the phone.')
+                print('\nThe microphones could not judge that. The same step comes once more.\nKeep quiet. Do not move the phone.')
         raise Stopped(f'step {cap}: could not be judged twice')
 
     def run(self):
         """Return (exit code, why it ended)."""
-        self.began, why, code = self.clock(), 'all steps clean', 0
+        self.began, why, code = self.clock(), ALL_CLEAN, 0
         try:
             self.phone('prepare')
             for name in ('burst', 'noise'):
@@ -166,12 +190,20 @@ class Sitting:
             for cap in REHEARSAL if self.rehearsal else phone.STEPS:
                 self.step(cap)
         except Stopped as exc:
-            why, code = str(exc), 0 if str(exc) in ('finished by the person', 'the time is over') else 3
+            why, code = str(exc), 0 if str(exc) in (FINISHED, TIME_OVER) else 3
         except (KeyboardInterrupt, OSError, subprocess.SubprocessError) as exc:
             why, code = f'interrupted: {exc!r}', 3
+        # From here on Ctrl-C must not keep the speaker path from being turned off
+        before = signal.signal(signal.SIGINT, signal.SIG_IGN)
+        if code and not self.rehearsal:
+            print('\nSTOP NOW. The test is over. Nothing louder will play.\nHands off the phone.', flush=True)
         ended, result = self.link.call('quiet')
+        signal.signal(signal.SIGINT, before)
         self.note(kind='quiet', code=ended, result=result)
-        if ended != 0:
+        if ended == 0:
+            print('The speaker is off.')
+        else:
+            print('The speaker did not answer "off". A sound ends by itself within 6 s.')
             why, code = why + f'; the speaker was not confirmed quiet: {result}', 3
         self.note(kind='end', why=why, highest_clean=self.clean)
         return code, why
@@ -184,10 +216,10 @@ def finish(sitting, why):
         print('RESULT: no step was clean, today\'s cap stays')
         return 1
     print(f'RESULT: highest clean step {sitting.clean} = {sitting.clean + 0.5} dB, today 8 = 8.5 dB')
-    if not sitting.rehearsal and sitting.clean > phone.DEFAULT:
+    if not (sitting.rehearsal or why.startswith('interrupted')) and sitting.clean > phone.DEFAULT:
         try:
-            said = sitting.answer(f'Take {sitting.clean} as the limit to try for longer sounds next? y or n:')
-        except (Stopped, KeyboardInterrupt):
+            said = sitting.answer(f'Try step {sitting.clean} with longer music another day? y or n:')
+        except (Stopped, KeyboardInterrupt, OSError):
             said = ''
         sitting.note(kind='limit', cap=sitting.clean, said=said)
         print('noted:', said or 'no answer')
@@ -218,13 +250,16 @@ def main(argv):
             return 2
         print(INTRO)
         try:
-            if ask('\nType ready when the phone lies on the desk:') != 'ready':
-                print('not started')
-                return 1
-        except (Stopped, KeyboardInterrupt):
+            while ask('\nType ready when all this is done. To leave, press Ctrl-C.') != 'ready':
+                pass
+        except (Stopped, KeyboardInterrupt, OSError):
+            print('\nNot started. Nothing was played.')
             return 1
     code, why = sitting.run()
-    return max(code, finish(sitting, why))
+    result = finish(sitting, why)
+    if not sitting.rehearsal:
+        print('\nYour part is done. Leave the cable in until this screen says "river29 is back".')
+    return max(code, result)
 
 
 if __name__ == '__main__':

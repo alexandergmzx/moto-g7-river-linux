@@ -137,6 +137,25 @@ from RAM ([log](../../devices/river/logs/2026-12-10-river1-testkernel.txt),
 | Val Packett, QGauge v1 | 5 of 5; 2/5 with `-C1`; one local backport (`devm_kzalloc_obj` → `devm_kzalloc`) | Probes with `monitored-battery`, `nvmem` and a `batt-therm` io-channel. Voltage matches the ADC within a few mV; current 0 on USB (the charger is disabled, see below) and -250 to -390 mA on battery; temperature 24-31 °C; `charge_full` 3047 mAh read from SDAM; upower and Phosh show the battery. Capacity 78-79 % from the power-on OCV and **unchanged after 55 min of s2idle and an hour on battery**: 0 good-ocv interrupts, 1 fifo-done. `voltage_ocv` returns `ENODATA` after 180 s while capacity keeps using that OCV. Without the io-channel: `thermal_zone: Temperature check failed (-19)` |
 | SMB5 v4 (charger) | Binding only; the driver patch needs seven prerequisite commits on 7.1.3 and has no PMI632 entry | Not run. Read-only registers show the PMI632 charger in DISABLE with the enable bit off under Linux |
 
+## 1c. Madera suspend fix, status
+
+Candidate for a first own contribution, separate from FM. Nothing has been sent. The
+[fix and its evidence](../../patches/madera/README.md): X03 warned about an unbalanced interrupt
+enable, X04 passed two RTC wake cycles on USB power without the warning. Interrupts from the codec
+after a resume are not proven yet.
+
+- [x] The host test reproduces the redundant pair and passes the three patched cases.
+- [x] On 2026-12-14 Linux master's `irq-madera.c` was the same file as in X03 and v7.1.3-r0 (Git
+  blob `b32982c11515`).
+- [ ] Look for pending irqchip and Madera patches with the same fix; if one exists, test that first.
+- [ ] Review the IRQ core's ordering and the marker's lifetime on a pinned target commit; build with
+  and without PM sleep; run checkpatch.
+- [ ] Codec interrupts counted awake and after several RTC wakes, with and without the fix, FM
+  unloaded. Stop on a warning or a lost event. The plug detection of
+  [riverX09](../../devices/river/approvals/riverX09.md) carries this fix and gives such an event: its run
+  checks the jack after a suspend. Not booted yet. Wake caused by the codec is recorded only if seen.
+- [ ] Alexander decides on a bug report or a patch, checks the maintainers, writes it and signs off.
+
 ## 2. River board dts in mainline (later)
 
 | Fact | Source |

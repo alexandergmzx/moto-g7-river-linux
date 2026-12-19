@@ -7,6 +7,7 @@ import io
 import json
 import re
 import shutil
+import signal
 import sys
 import tempfile
 import unittest
@@ -385,6 +386,41 @@ class TheSitting(Base):
             clean, code, _ = self.sit(answer=answer)
             self.assertEqual((clean, code), (10, 3))
             self.assert_quiet()
+
+    def test_stop_is_said_clearly_and_only_when_needed(self):
+        for speaker, answer in ((Speaker(rattle_from=12), agreeable), (None, lambda q: 'n' if 'Touch the phone' in q else agreeable(q))):
+            self.setUp()
+            self.sit(speaker, answer)
+            self.assertIn('STOP NOW. The test is over.', self.text)
+            self.assertIn('The speaker is off.', self.text)
+        self.setUp()
+        self.sit(answer=lambda q: 's' if 'Type 10 ' in q else agreeable(q))
+        self.assertNotIn('STOP NOW. The test is over.', self.text)
+        self.assertIn('The speaker is off.', self.text)
+
+    def test_every_sound_is_announced_with_the_way_to_stop(self):
+        self.sit()
+        self.assertEqual(self.text.count(sitting.CTRL_C), len(self.fake.heard))
+
+    def test_more_interrupts_do_not_keep_the_speaker_on(self):
+        asked, real = [], FakeLink.call
+
+        def call(link, *args):
+            if args[0] == 'quiet':
+                signal.raise_signal(signal.SIGINT)
+            return real(link, *args)
+
+        def answer(question):
+            asked.append(question)
+            if 'Type 12 ' in question:
+                raise KeyboardInterrupt
+            return agreeable(question)
+        with mock.patch.object(FakeLink, 'call', call):
+            clean, code, _ = self.sit(answer=answer)
+        self.assertEqual((clean, code), (10, 3))
+        self.assertIn('Type 12 ', asked[-1])            # no more questions after Ctrl-C
+        self.assert_quiet()
+        self.assertIs(signal.getsignal(signal.SIGINT), signal.default_int_handler)
 
     def test_moved_phone_repeats_the_step_once(self):
         clean, code, why = self.sit(Speaker(moved={12: 7}))

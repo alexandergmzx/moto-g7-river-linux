@@ -1,7 +1,9 @@
 # Guides
 
 How-tos distilled from the work on river (Moto G7) since 2026-12-09. Commands that write
-to a phone need Alexander's yes first (lab safety rules).
+to a phone need Alexander's yes first (lab safety rules). Owners of another river: read
+[flashing-river.md](flashing-river.md) and [backups.md](backups.md) first, and compare your panel and
+battery with [device.md](../../devices/river/device.md#identity); this phone has a replacement screen.
 
 | Guide | What it covers |
 | --- | --- |

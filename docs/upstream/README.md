@@ -10,7 +10,7 @@ project's rules before contributing; they change.
 
 | Note | Covers |
 | --- | --- |
-| [kernel.md](kernel.md) | Mainline Linux: Tested-by on Luca Weiss's HX83112A series; river board dts (later) |
+| [kernel.md](kernel.md) | Mainline Linux: Tested-by on Luca Weiss's HX83112A series; the Madera suspend fix; river board dts (later) |
 | [msm8953-mainline.md](msm8953-mainline.md) | The kernel fork Nura builds: river touch dts |
 | [lk2nd.md](lk2nd.md) | Bootloader: BOE panel to touchscreen mapping |
 | [pmaports.md](pmaports.md) | Nura packages: MR mechanics, Wi-Fi NV file route |
@@ -36,13 +36,14 @@ Status values: `idea`, `testing`, `asked`, `sent <link>`, `merged <ref>`, `dropp
 
 | Item | Project | Route | Status | Next action | Deadline |
 | --- | --- | --- | --- | --- | --- |
-| v26.12 river test report | Nura pmaports | Comment on [issue 5102](https://gitlab.nura.eco/nura/pmaports/-/work_items/5102) using the wiki template; written by Alexander | idea | Fill the checklist in [wiki-and-testing.md](wiki-and-testing.md); needs a gitlab.nura.eco account (admin approval, about a day) | 2026-12-13 |
-| Tested-by on Luca Weiss's HX83112A series | Mainline Linux (linux-input) | Plain-text reply-all to patch 2/3 | idea | Build the series on 7.1.3, run the checklist in [kernel.md](kernel.md); set up a plain-text mail client | none (driver patch unanswered since 2026-08-21) |
+| v26.12 river test report | Nura pmaports | Comment on [issue 5102](https://gitlab.nura.eco/nura/pmaports/-/work_items/5102) using the wiki template; written by Alexander | idea | Fill the checklist in [wiki-and-testing.md](wiki-and-testing.md); needs a gitlab.nura.eco account (admin approval, about a day). The testing period is over and no report is recorded here: Alexander decides whether it still helps | 2026-12-13, passed |
+| Tested-by on Luca Weiss's HX83112A series | Mainline Linux (linux-input) | Plain-text reply-all to patch 2/3 | testing | The checklist was run on river on 2026-12-10 and passed, except that a load with the screen off fails silently and the two touch slots were not captured (results in [kernel.md](kernel.md)). Left: look at the thread again, set up a plain-text mail client; Alexander writes the reply | none (driver patch unanswered since 2026-08-21) |
 | River touch dts (Himax node, Novatek disabled) | msm8953-mainline/linux | GitHub PR: FROMLIST picks of Luca's 1/3 and 2/3, then Alexander's dts commits | idea | Ask barni2000 which base branch, and whether he takes the FROMLIST pick with `Assisted-by: Gemini` | none |
 | BOE panel touchscreen mapping | lk2nd | GitHub PR on `main` | idea | Can open after the msm8953-mainline PR; ask to merge after it lands | none |
 | rmtfs A/B slot | Nura pmaports (soc-qcom-msm8953) | Issue first, then MR: `qbootctl` wrapper + `rmtfs.service.d` drop-in in a new modem-systemd subpackage | idea | Test reboots/power-offs for crashdump (rmtfs #38); open the issue tagging barni2000, vipaoL, ValPackett | none (request `backport-to-v26.12`) |
 | tqftpserv populate-readwrite | Nura pmaports (soc-qcom-msm8953) | Same MR as rmtfs, separate commit: `Wants=` drop-in on `tqftpserv.service` | idea | Switch local fix 3 to the shipped unit and test | none |
 | WCNSS NV file | Nura pmaports or msm-firmware-loader | Ask maintainers first: package the file, or vendor fallback in the loader | idea | Ask in the rmtfs issue | none |
+| Madera interrupt fix for suspend | Mainline Linux (irqchip) | Bug report or single patch, Alexander's choice | testing | Open checks in [kernel.md](kernel.md#1c-madera-suspend-fix-status), first a codec interrupt after a resume | none |
 | Wiki river status | Nura wiki | Talk to ValPackett (page maintainer) first | idea | After fixes land; agree on a panel/touch variant table | none |
 | River board dts in mainline | Mainline Linux (linux-arm-msm, devicetree) | Only with Val Packett, its author | idea | Ask Val whether she plans it | later |
 
