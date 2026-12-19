@@ -2,13 +2,31 @@
 
 ## Unreleased
 
+- **riverX07, the next daily candidate, ran from RAM** (2026-12-19): 11 boots, 20 display cycles,
+  timed sleeps, volume caps, the percentage and the FM driver passed. The FM sound check missed the
+  script's limit; the recording is good by analysis. Touch and speaker by hand are open. Not
+  installed. [Record](devices/river/approvals/riverX07.md#outcome)
+- **Three test kernels ran from RAM** (2026-12-19).
+  [riverX08](devices/river/approvals/riverX08.md#outcome): the proximity sensor's infrared emitter had
+  no supply; with it on, the reading rises from 103 to 780 (cover test open).
+  [riverX09](devices/river/approvals/riverX09.md#outcome): the kernel sees a plug in the headphone
+  jack (moving the plug is open). [riverX10](devices/river/approvals/riverX10.md#outcome): short
+  vibrations start about 8 dB stronger, long ones are unchanged (feel check open).
+- **Long unplugged run on river29** (2026-12-19): 8.45 hours, 50 of 50 sleeps, about 1.7 % of the
+  battery per hour. The gauge reads a steady 30 mA asleep, the battery voltage suggests about 48;
+  the true value is open. [Record](devices/river/approvals/river29-long-unplugged-run.md#outcome)
+- **Rare hang while restarting into fastboot** (2026-12-19): seen in about 3 of 100 restarts, on
+  river29 too; the phone recovers by itself. 81 further restarts did not show it, so the cause is
+  unknown. [Worklist](devices/river/worklist.md#shutdown-hang)
+- **Screen rotation**: likely cause found, not proven. Phosh ignores the sensor while its lock screen
+  is up, and the rotation lock is on.
 - **Docs** (2026-12-19): status pages checked against the records; the next-session page is a
   short list again, and its older notes moved into their records. A
   [0.2 draft](docs/release-0.2-draft.md) is written, not released.
 - **Bad-boot drill** ([record](devices/river/approvals/river-bad-boot-drill.md)) and the
   **install of riverX07** ([record](devices/river/approvals/riverX07-daily.md)) are prepared,
   approval pending. Tested on the PC only.
-- **Test kernels built, not booted** (2026-12-18): [riverX08](devices/river/approvals/riverX08.md)
+- **Test kernels built** (2026-12-18; X07 to X10 have run since, see above, X11 has not booted): [riverX08](devices/river/approvals/riverX08.md)
   looks for the cause of the dead proximity sensor; [riverX09](devices/river/approvals/riverX09.md)
   adds headphone plug detection; [riverX10](devices/river/approvals/riverX10.md) adds an
   optional stronger start for short vibrations; [riverX11](devices/river/approvals/riverX11.md)
@@ -16,14 +34,15 @@
   [riverX07](devices/river/approvals/riverX07.md) acceptance image was repacked: the first one
   lacked the sensor buses.
 - **Root filesystem backup** over SSH, read-only, with a checked listing:
-  `scripts/river-rootfs-backup.sh` ([guide](docs/guides/backups.md)). Tested against a fake phone.
+  `scripts/river-rootfs-backup.sh` ([guide](docs/guides/backups.md)). First real backup taken and checked 2026-12-19.
 - **Charging step 3** is prepared and locked
   ([record](devices/river/approvals/river29-charge-reset.md)). **Charging step 4** has a kit
   ([record](devices/river/approvals/river29-charge-stops.md)) and **step 5** a
   [design](docs/research/river-charger-steps-4-5-design.md) and a driver-side
   [hardware dead-man](docs/research/river-charger-hardware-deadman.md). None has run on the phone.
 - **Upgrade check**: `river-apply-fixes.sh --upgrade-check` reports the boot menu, the kernel
-  hold and pending upgrades, and exits 3 when an upgrade is not safe. Host-tested only.
+  hold and pending upgrades, and exits 3 when an upgrade is not safe. First run on the phone
+  2026-12-19: it says STOP, only because the kernel package is not held.
 - The FM radio scripts restore the sound output that was selected before. Host-tested only.
 - **Desk preparation, not run on the phone** (2026-12-18): the low-battery guard
   `river-lowbatt` (script, systemd units, host tests); charging step 2, the hardware

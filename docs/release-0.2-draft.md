@@ -38,7 +38,10 @@ On the daily kernel river29, unless noted. Details and dates: [device status](..
 - Sound in calls; a headset microphone; noticing a headphone plug.
 - Proximity: the sensor's infrared emitter has no supply in the daily kernel. With it on, a
   [test kernel](../devices/river/approvals/riverX08.md#outcome) gets a clear reading.
-- Screen rotation in Phosh, although the motion sensor follows the turns.
+- Screen rotation in Phosh, although the motion sensor follows the turns. Likely cause: the lock screen
+  and the rotation lock, not yet proven.
+- About 3 in 100 restarts into fastboot [hang](../devices/river/worklist.md#shutdown-hang) for about 37
+  seconds; the phone recovers by itself. The cause is unknown.
 - A photo from a camera app has not been tried. Autofocus, 12 MP and flash with a photo are missing.
 - GPS has not been tested.
 
@@ -64,14 +67,19 @@ On the daily kernel river29, unless noted. Details and dates: [device status](..
   kernel: all 50 sleeps worked and the gauge read a steady 30 mA asleep. The battery voltage suggests
   more; the difference is open.
 
+- Four test kernels started from RAM, hands-free part only, none installed:
+  [riverX07](../devices/river/approvals/riverX07.md#outcome), the next daily candidate, with a percentage that
+  follows the charge; [proximity](../devices/river/approvals/riverX08.md#outcome);
+  [plug detection](../devices/river/approvals/riverX09.md#outcome);
+  [stronger short vibrations](../devices/river/approvals/riverX10.md#outcome), about 8 dB at the start.
+- A root filesystem backup script and an upgrade check.
+
 **Built or written, not run on the phone**
 
-- Test kernels: [riverX07](../devices/river/approvals/riverX07.md), the next daily candidate, and one each for
-  [proximity](../devices/river/approvals/riverX08.md), [plug detection](../devices/river/approvals/riverX09.md),
-  [stronger short vibrations](../devices/river/approvals/riverX10.md) and a [louder speaker](../devices/river/approvals/riverX11.md).
+- A test kernel for a [louder speaker](../devices/river/approvals/riverX11.md).
 - Charging steps 1 to 4 as records with limits and stop rules. Step 1 was rehearsed with
   nothing armed ([record](../devices/river/approvals/river29-watchdog-bite.md)).
-- A low-battery guard, a root filesystem backup script and an upgrade check, host-tested only.
+- A low-battery guard, host-tested only.
 - Guides: [fastboot top-up](guides/river-fastboot-topup.md), [camera app](guides/river-camera-app.md),
   [upgrades](guides/upgrading-river.md), [backups](guides/backups.md).
 
@@ -92,7 +100,8 @@ On the daily kernel river29, unless noted. Details and dates: [device status](..
 
 ## Before this can be a release
 
-- [ ] Results of the runs that are pending today, and this page corrected to match them.
+- [ ] Results of the checks by hand and of the riverX07 endurance run, and this page corrected to
+  match them.
 - [ ] Alexander decides: name, date, whether kernel sources or images are part of it.
 - [ ] Changelog section for 0.2; README points to the final page; the word "draft" removed.
 - [ ] `tests/run.sh` and the publishing checks pass, then a separate yes for publishing.

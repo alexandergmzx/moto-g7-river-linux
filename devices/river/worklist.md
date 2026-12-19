@@ -143,22 +143,24 @@ driver) · **n/a** (not feasible or no hardware).
 - [ ] Low-battery guard `river-lowbatt` (`scripts/river-lowbatt.sh`, `fixes/lowbatt/`): built,
   reviewed and host-tested, not installed. Next: a dry run on the phone, one short suspend
   check, then one live power-off with a raised threshold.
-- [ ] Root filesystem backup: `scripts/river-rootfs-backup.sh` tested against a fake phone
-  ([guide](../../docs/guides/backups.md)). Next: `--preflight`, then `--run` on the phone.
+- [x] Root filesystem backup with `scripts/river-rootfs-backup.sh`
+  ([guide](../../docs/guides/backups.md)): **done 2026-12-19**, 1.8 GB, 159,762 entries. Still one copy:
+  a second disk is needed before any install.
 - [ ] Bad-boot drill ([record](approvals/river-bad-boot-drill.md)), then riverX07 as the daily
   kernel ([record](approvals/riverX07-daily.md)): scripts built and tested on the PC, both
-  approvals pending. They wait for a passed riverX07 acceptance run, a fresh root filesystem
-  backup and the second backup copy. lk2nd never tries a second boot entry by itself, so the way
+  approvals pending. The riverX07 run and the root filesystem backup are done
+  (2026-12-19); touch and speaker by hand and the second backup copy are missing. lk2nd never tries a second boot entry by itself, so the way
   back is SSH or river29 from RAM.
 - [ ] Upgrade drill: read-only check (`scripts/river-apply-fixes.sh --upgrade-check`) and
-  [guide](../../docs/guides/upgrading-river.md) ready and host-tested. Next: a first run on the
-  phone, the kernel hold, then the drill.
+  [guide](../../docs/guides/upgrading-river.md) ready. First run on the phone 2026-12-19: boot menu
+  fine, 19 upgrades pending, none a kernel; it says STOP only because the kernel package is not held.
+  Next: the kernel hold, then the drill.
 - [ ] **Until a charger driver exists, charge in Motorola's fastboot:** `sudo reboot bootloader`,
   later `fastboot reboot` ([guide](../../docs/guides/river-fastboot-topup.md)). The charger driver is the first daily-use item.
 - [ ] Next daily kernel, candidate riverX07 ([record](approvals/riverX07.md)): river29 plus FM, the
   Madera suspend fix, touch that follows the panel, and a percentage that follows the current.
-  Built and reviewed 2026-12-18, not booted. Next: the acceptance run, then touch and speaker by
-  hand. Installing it needs its own yes.
+  Hands-free run from RAM passed 2026-12-19 except for the limit of the FM sound check
+  ([outcome](approvals/riverX07.md#outcome)). Next: an endurance run, then touch and speaker by hand. Installing it needs its own yes.
 - [x] Custom kernel built and booted from RAM, 2026-12-10 ([log](logs/2026-12-10-river1-testkernel.txt)):
   branch `river-custom` on `v7.1.3-r0` (QGauge, PMI632 flash, HX83112A, river dts), Ubuntu
   clang 18, release `7.1.3-river1-g29dc0087d85a`; boot image from
@@ -241,9 +243,8 @@ driver) · **n/a** (not feasible or no hardware).
 - [ ] UCM2 profile: speaker, earpiece (start quiet), headphones, mics. **config** Installed 2026-12-12 with headphones, three mics and speaker (`fixes/ucm-drafts/mics-spk`); earpiece added the same day (`fixes/ucm-drafts/mics-spk-ep`, [sheet](approvals/river29-quickwins.md)). Earpiece clear at the ear in both rounds on 2026-12-18 ([log](logs/2026-12-18-unplugged-and-handson.txt)); the open audio items are below. Speaker first in the profile: drafted, not installed; the silent amplifier's battery cost has to be measured first.
 - [ ] Voice calls: q6voice SLIMbus ports. **dts+drv** (needs the SIM; later)
 - [ ] Headset jack detection and buttons: port Madera accessory detection. **port**
-  Plug in and out only: test kernel riverX09 built and reviewed 2026-12-18
-  ([record](approvals/riverX09.md)), not booted. Next: the hands-free run, then plug cycles by
-  hand. Microphone and buttons stay open.
+  Plug in and out only: test kernel riverX09 ran from RAM 2026-12-19 and sees the plug
+  ([outcome](approvals/riverX09.md#outcome)). Next: plug cycles by hand, one with nothing playing. Microphone and buttons stay open.
 - [ ] Louder speaker: test kernel riverX11 built and reviewed 2026-12-18, not booted
   ([record](approvals/riverX11.md)). Cap selectable from 8.5 dB (default) to stock's 17.5 dB.
   Next: the silent gates, a rehearsal at today's level, then the sitting with the owner.
@@ -407,9 +408,9 @@ driver) · **n/a** (not feasible or no hardware).
 - [x] Magnetometer MMC5603 (SSC i2c bus 4, 0x30) over i2c-gpio on GPIO 14/15, as sibling phones
   do. **dts** **Reads on Linux 2026-12-12** (river27, [log](logs/2026-12-12-river27.txt)); In the daily kernel river29; calibration in userspace still to do.
 - [ ] Light/proximity TMD3702 (0x49, IRQ GPIO 43): no mainline compatible yet. **new** Local polled driver (river28, 2026-12-12, [log](logs/2026-12-12-river28-light.txt)): chip answers, **proximity and light work** (1280 counts with the room light, 0 dark; [log](logs/2026-12-12-river-therm-and-light.txt)). In the daily kernel river29 since 2026-12-12; Proximity in iio-sensor-proxy since 2026-12-12: the near-level rule is installed and HasProximity reads true ([sheet](approvals/river29-quickwins.md)); the level 150 is provisional. Lux conversion and the final near level still to do. **2026-12-18: proximity does not respond** (97-107 counts covered, uncovered and with a hand at 3 cm; light dropped to 0 when covered): log STATUS/PDATA per read, read back the pulse and LED settings, check the stock device tree for an IR-LED supply before setting any level.
-  Test kernel riverX08 built and reviewed 2026-12-18 ([record](approvals/riverX08.md)), not
-  booted: it tests whether the infrared emitter lacks its `pm8953_l10` supply. Next: the
-  unattended run with the phone face down, then cover and hover rounds if a variant responds.
+  **Cause found 2026-12-19** with test kernel riverX08 ([outcome](approvals/riverX08.md#outcome)): the
+  infrared emitter lacks its `pm8953_l10` supply; with it on, 103 becomes 780 face down. Next: cover
+  and hover rounds by hand, the near level, then the supply in the daily kernel.
 - [x] LSM6DSM accel/gyro (SSC SPI, IRQ GPIO 42) over spi-gpio; the GPIO 20-23 mapping is an
   inference to verify. **dts**
   **Done** (river18: bit-banged SPI, mount matrix measured; in the daily kernel river29, and in
