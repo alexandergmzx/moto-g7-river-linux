@@ -109,7 +109,8 @@ hardware cutoff.
 3. Sitting, 15 to 20 min, seated, cable in reach: `watchdog-cutoff.sh go seated`, from the sitting
    window `build/handson/pc/sitting-cutoff.py`. Look at it first with `--dry`, which reads the
    records and does not contact the phone. One pulse, one cable pull on a cue, registers,
-   restart into river29, registers again.
+   restart into river29, registers again. After a cable alarm the script gives no unplug
+   or replug cue: the cable stays out, also when the verdict is good.
 4. At the next top-up in Motorola's fastboot: confirm charging by a rise in resting voltage.
 
 ## Results and what they mean

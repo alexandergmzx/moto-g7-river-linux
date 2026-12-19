@@ -177,7 +177,7 @@ def check_flow(root, m):
     del os.environ["QUIET"]
     r = play(m, scratch(root, "early"), go)
     assert "Stopped" in r.last[2] and not r.ui.alarmed
-    # alarms: they stay, and no "plug it back in" follows
+    # alarms: they stay, and no "plug it back in" follows, not even from a script that gets it wrong ("lie")
     r = play(m, scratch(root, "alarm"), go)
     assert r.ui.alarmed and r.last[2] == m.ALARM and r.now.count(m.ALARM) == 1 and r.sounds == ["test"]
     r = play(m, scratch(root, "lie"), go)
@@ -318,6 +318,16 @@ def check_real_flow(root, m, binary):
         t = tree(*records)
         r = play(m, t, "Retry", "Skip this check")
         assert "Nothing was run" in r.last[2] and not (t / "state/calls").exists()
+    # an alarm, then a good verdict: the alarm stays, no cable cue, and the script runs to its end
+    t = tree()
+    (t / "state/run").write_text(subprocess.run([binary, "bite"], check=True, capture_output=True, text=True).stdout)
+    os.environ["GAP"] = "6.5"
+    r = play(m, t, "Heard it, ready")
+    del os.environ["GAP"]
+    words, = [x.read_text() for x in (t / "build/river-charger/watchdog-cutoff").glob("window-*.log")]
+    assert r.ui.alarmed and r.last[2] == m.ALARM and not any("lug it back in" in x or x == "Unplug" for x in r.now), r.now
+    assert "CUTOFF SEEN" in words and "pccue 1" not in words and "back on river29" in words, words
+    assert "Stopped" not in r.now[-1] and "pccue 3 Stopped. Keep the cable out" in words, words
     for name, cut, alarmed in (("bite", None, False), ("plain", None, False), ("stuck", None, True), ("bite", "112000", True)):
         t = tree()
         (t / "state/run").write_text(subprocess.run([binary, name], check=True, capture_output=True, text=True).stdout)

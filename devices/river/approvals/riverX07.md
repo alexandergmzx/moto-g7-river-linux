@@ -25,7 +25,8 @@ Checked against the tree tested on the phone (`river29-touch-gauge`, `d98d88201c
   (22.5 instead of 26.0 % at 3.75 V, 25 C). This combination has not run on the phone.
 
 Other checks: `irq-madera.c` is identical to `river-madera-pm`; no PMI632 charger code or
-device tree node, `CHARGER_QCOM_SMB2` off as in river29; speaker, earpiece, headphone and
+device tree node, `CHARGER_QCOM_SMB2` off as in river29 (for `CHARGER_QCOM_SMBCHG` see the image
+check); speaker, earpiece, headphone and
 microphone caps unchanged from river29.
 
 ## Build
@@ -52,17 +53,38 @@ scripts/river-build-test-kernel.sh build/riverX07/linux -riverX07 "$PWD/build/ri
 | --- | --- | --- |
 | `out/img/ramboot-7.1.3-riverX07-gf0fabe2762f9.img`, normal RAM image, needs installed modules | 28497920 | `3d68160d72d472f1b11e8b4d5b4b51be8fdedb5f690a9331dfa582410ca42fbf` |
 | `out/modules-7.1.3-riverX07-gf0fabe2762f9.tar` | 61952000 | `8a6c581fc1b461dd1b6827cbf8b4e0d5065eae863bec0e6f68d7ffb97ca6ead7` |
-| `out/accept/ramboot-7.1.3-riverX07-gf0fabe2762f9.img`, acceptance image, modules in memory | 33112064 | `e047e3083dfc9a79a29fe77e2a5aa4e439c57b50848fb39ed4c10005092ed420` |
-| `out/accept/modules.sha256`, its 178 modules | | `269c8fdddc51ab7f65a72a94af44efa1d3ba7f95b07bf1455cde58dc9b2bde90` |
+| `out/accept/ramboot-7.1.3-riverX07-gf0fabe2762f9.img`, acceptance image, modules in memory, repacked | 33132544 | `96cbe2b6240e59189fd959bacb0ebffd6ff9688754c30ff792c6c1fd68ca83f3` |
+| `out/accept/modules.sha256`, its 182 modules | | `de521443aabfca6f1dbd8cab8a0d0708fea8d3fc97c8c0e12784bc6dfc77d21f` |
 | `out/build/.config` | | `fee130c134a5ec43f42f196faebc4618b76d957b53ba1e9d9e60daa778e3a58f` |
 | `out/build/arch/arm64/boot/dts/qcom/sdm632-motorola-river.dtb` | | `d21a3fbb7896bfa44a9ecdd2a467fd0115650d9dd971529e2e08bb543a3fc63c` |
-| `acceptance.sh` | | `d7de5e2ec26017ff20dfabedd87ec79c22e7db5c2d925cf26c54736958a2ad39` |
-| `accept-phone.py` | | `18c20a49743d43ca77142f6e54a27e692861737fc1cdd0bc6ba4a2c6892371f9` |
+| `acceptance.sh` | | `cf414d1bb612270f1b689f92400cb24f08ebf86d7caf9cd9178a7383047d6d56` |
+| `accept-phone.py` | | `f5d13207aa2df105eede72dd63ea8e0417e107b182092cdd89a8a3f549e27624` |
 
 Both images hold the same kernel and device tree. The acceptance image is packed by
 `build/riverX07/pack-acceptance.sh` like the touch-gauge images: a hook in the initramfs
 copies its modules into a tmpfs over `/usr/lib/modules`, so nothing is installed. It leaves
 out the camera modules, because with them it exceeds the 32 MiB limit set for these images.
+Other modules that river29 loads are missing too, among them Bluetooth, the video decoder, the
+flash LED and `arizona_micsupp`: the acceptance run says nothing about those.
+
+### Acceptance image repacked, 2026-12-18
+
+The first acceptance image (`e047e3083dfc9a79a29fe77e2a5aa4e439c57b50848fb39ed4c10005092ed420`,
+never booted) had the sensor drivers but not the two buses they sit on, so the motion, compass
+and light/proximity sensors would have been missing. `i2c_gpio` and `spi_gpio` were added, with
+the modules they need (`i2c-algo-bit`, `spi-bitbang`), from the same build; nothing was compiled.
+The old image is in `build/riverX07/out/accept-superseded-no-sensor-buses/`. Do not boot it.
+
+Old and new image compared, unpacked:
+
+- Kernel and device tree: the same bytes, equal to the build output. Command line and load
+  addresses are the same. The header differs only in the ramdisk size and the content checksum.
+- Initramfs: the first archive has the same bytes. In the second, no file was removed. Added: the four
+  modules and their folders. Changed: only the index files `modules.alias`, `modules.dep`
+  and `modules.symbols` with their binary forms; the text forms only gained lines, all for
+  these four modules.
+- All 182 modules match the archive; the 178 old checksums are unchanged. The module index
+  resolves the names of both buses and of the three sensor chips to their drivers.
 
 Image check, 2026-12-18:
 
@@ -71,6 +93,10 @@ Image check, 2026-12-18:
   and `RPMSG_CTRL`.
 - Modules: 860, the same list as X06; river29's 845 plus the FM driver, 13 tuner modules and
   `rpmsg_ctrl`. Every module in the acceptance image matches the archive.
+- `CHARGER_QCOM_SMBCHG` is built in (`=y`), as in river29. It is the PMI8950/8994/8996 charger
+  driver and binds only to `qcom,pmi8950-smbchg`, `qcom,pmi8994-smbchg` or `qcom,pmi8996-smbchg`.
+  River's device tree has no such node, in river29 or here, so the driver never starts. Not
+  worth a rebuild; riverX08 and riverX09 leave it out.
 - Device tree against river29: only the touch `panel` link and the `INT_FM_TX` audio link
   were added. No charger node; `pd-disable` is still set on the USB-C connector.
 - Initramfs: the same file list as X06's image apart from the release name.
@@ -106,6 +132,9 @@ Each boot goes through Motorola's fastboot and the lk2nd force-fastboot build, f
 
 1. Control boot, then ten repeat boots. Each checks the release, modules against the build,
    failed services, touch, sound card, Wi-Fi, modem, gauge, charger absent and the kernel log.
+   After each boot a separate stage checks that the motion, compass, light and proximity sensors
+   are present, and that the last three give a value. A missing sensor is a FAIL but does not
+   end the run. A value from the proximity sensor does not show that it senses anything.
 2. On the last boot: 20 display cycles with touch still bound.
 3. Timed suspends on USB of 120, 540 and 900 s.
 4. `scripts/river-apply-fixes.sh --check`: fixes 1 to 3 present. Fix 4 always reads
@@ -119,20 +148,21 @@ Each boot goes through Motorola's fastboot and the lk2nd force-fastboot build, f
 9. Return to river29.
 
 Logs: `build/riverX07/accept-<date>/`, one per stage, plus `summary.txt` with PASS or FAIL
-lines. The script was rehearsed only against simulated phone answers.
+lines. The script was rehearsed only against simulated phone answers, the sensor stage included.
 
 ## Pass and stop
 
 Pass: every line in `summary.txt` reads PASS. That means zero failed services and touch bound
-on every boot; every sleep wakes within 5 s of its time and is booked in the gauge; no Madera
-warning; no kernel warning except the known display clock one; FM compliance 48 of 48 and
-programme audio in the recording.
+and the sensors present on every boot; every sleep wakes within 5 s of its time and is booked in
+the gauge; no Madera warning; no kernel warning except the known display clock one; FM compliance
+48 of 48 and programme audio in the recording.
 
 Stop: a failed boot, the [battery rule](README.md) (below 3.80 V estimated the script does
 not boot again), a control above its cap, or a UPower critical action. The voltage guard is
 the acting protection, not the percentage; UPower's values are recorded.
 
-Not covered: touch by finger, audible speaker sound, cameras, unplugged use. Sitting B and
+Not covered: touch by finger, audible speaker sound, cameras, Bluetooth, readings of the sensors
+while the phone moves, unplugged use. Sitting B and
 Night 2 cover touch, speaker and unplugged sleep.
 
 Known limits:

@@ -126,6 +126,9 @@ driver) · **n/a** (not feasible or no hardware).
 - [ ] Charging step 2, hardware cutoff with a charging pulse
   ([record](approvals/river29-watchdog-cutoff.md)): module and tools built and reviewed on the
   PC, approval pending. Needs a passed step 1, the sitting window and a rehearsal first.
+- [ ] Charging steps 4 and 5 (temperature and voltage stops, full charge): paper design done
+  ([design](../../docs/research/river-charger-steps-4-5-design.md)). Open before step 5: the
+  present driver refuses a running charger timer, so the hardware dead-man needs a driver change.
 - [ ] Low-battery guard `river-lowbatt` (`scripts/river-lowbatt.sh`, `fixes/lowbatt/`): built,
   reviewed and host-tested, not installed. Next: a dry run on the phone, one short suspend
   check, then one live power-off with a raised threshold.
@@ -224,6 +227,9 @@ driver) · **n/a** (not feasible or no hardware).
 
 #### Haptics
 
+- [ ] Stronger start for short vibrations: test kernel riverX10 built and reviewed 2026-12-18
+  ([record](approvals/riverX10.md)), not booted. Long vibrations already use stock's level.
+  Next: the hands-free microphone run, then a 1 min feel check.
 - [x] **Chip identified 2026-12-10: Awinic AW8691 at i2c_2 0x5B, ID `0x91`**, once PMI632 GPIO 8
   (its reset) is driven high ([log](logs/2026-12-10-river4-haptics-id.txt)). Earlier plan: identify the chip first: a test dtb enabling i2c_2 with no drivers bound, then single reads
   of register 0x00 at 0x5B (expect 0x91, AW8691) and 0x5A; no full bus scan (the amp, SAR sensor

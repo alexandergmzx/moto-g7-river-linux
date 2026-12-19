@@ -78,7 +78,13 @@ elif name == "bite-sudo.py":
         else: (S / "dead").touch()
         (S / "trace").write_text(f"# entries-in-buffer/entries-written: {len(trace)}/{len(trace)}   #P:8\n" + "\n".join(trace) + "\n"
                                  "=== per-CPU statistics\noverrun: 0\ncommit overrun: 0\ndropped events: 0\n")
-        feed("".join(f"6,{n + 2},1,-;{t}\n" for n, t in enumerate(kernel)))
+        log = [f"6,{n + 2},1,-;{t}\n" for n, t in enumerate(kernel)]
+        if "GAP" in os.environ:     # the log stops for GAP seconds after charging went on, then the rest comes
+            on = 1 + next(n for n, t in enumerate(kernel) if "set 1042=01" in t)
+            feed("".join(log[:on])); log = log[on:]
+            if os.fork(): sys.exit(0)
+            time.sleep(float(os.environ["GAP"]))
+        feed("".join(log))
     elif command.endswith(" trace"): print((S / "trace").read_text(), end="")
     elif command == "reboot": (S / "release").write_text("7.1.3-river29-g8437cb0261ec\n")
 elif name == "fastboot": sys.exit(1)
@@ -185,6 +191,16 @@ def test_runs(root, binary):
     got, text, calls = run(t, "go", "seated", CUT="112000", LOST_S="2")
     assert got == 3 and "ALARM: no word from the phone during the pulse" in text and "did not answer again" in text, text
     assert "spd-say pull the cable out and leave it out" in calls and "spd-say unplug" not in calls
+    # the log has a gap during the pulse, then goes on to a good verdict: the cable still stays out
+    for name, code, said in (("bite", 0, "CUTOFF SEEN"), ("plain", 5, "NO CUTOFF")):
+        t = tree(root)
+        (t / "state/run").write_text(log(name))
+        got, text, calls = run(t, "go", "seated", GAP="6.5")
+        assert got == code and said in text and "ALARM: no word from the phone during the pulse" in text, (name, got, text)
+        assert "back on river29" in text and "no cable cues" in text and "leave the cable in" not in text, text
+        after = calls[calls.index("spd-say pull the cable out and leave it out"):]
+        assert "unplug" not in after and "plug it back in" not in after and "pccue 1" not in text, (text, calls)
+        assert "pccue 2" not in text and text.rstrip().endswith("pccue 3 Stopped. Keep the cable out. I will look at it"), text
     # silent before the line that says charging is on: the alarm comes before the search for the phone
     t = tree(root)
     (t / "state/run").write_text(log("bite"))
@@ -263,7 +279,7 @@ def main():
         refused = test_gate(root)
         test_runs(root, test_cutoff.build(root))
     print(f"PASS: cutoff scripts: {refused} refusals without contact, pass used once ({shells} shells), "
-          "ten runs with a made-up phone")
+          "twelve runs with a made-up phone")
 
 
 if __name__ == "__main__":
