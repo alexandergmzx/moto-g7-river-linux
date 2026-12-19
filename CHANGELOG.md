@@ -5,10 +5,14 @@
 - **Test kernels built, not booted** (2026-12-18): [riverX08](devices/river/approvals/riverX08.md)
   looks for the cause of the dead proximity sensor; [riverX09](devices/river/approvals/riverX09.md)
   adds headphone plug detection; [riverX10](devices/river/approvals/riverX10.md) adds an
-  optional stronger start for short vibrations. Each is river29 plus that one feature. The
+  optional stronger start for short vibrations; [riverX11](devices/river/approvals/riverX11.md)
+  makes the speaker cap selectable, 8.5 dB by default. Each is river29 plus that one feature. The
   [riverX07](devices/river/approvals/riverX07.md) acceptance image was repacked: the first one
   lacked the sensor buses.
-- **Charging steps 4 and 5** have a [paper design](docs/research/river-charger-steps-4-5-design.md).
+- **Root filesystem backup** over SSH, read-only, with a checked listing:
+  `scripts/river-rootfs-backup.sh` ([guide](docs/guides/backups.md)). Tested against a fake phone.
+- **Charging step 3** is prepared and locked
+  ([record](devices/river/approvals/river29-charge-reset.md)). **Charging steps 4 and 5** have a [paper design](docs/research/river-charger-steps-4-5-design.md).
 - **Upgrade check**: `river-apply-fixes.sh --upgrade-check` reports the boot menu, the kernel
   hold and pending upgrades, and exits 3 when an upgrade is not safe. Host-tested only.
 - The FM radio scripts restore the sound output that was selected before. Host-tested only.

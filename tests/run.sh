@@ -402,7 +402,10 @@ for t in "$here/fm-radio/test_cli.py" "$here/publish-guard/test_guard.py" "$here
          "$here/river-lowbatt/test_lowbatt.py" "$here/river-upgrade/test_upgrade_check.py" \
          "$here/river-radio/test_output_restore.py" "$here/river-proximity/test_prox.py" \
          "$here/river-proximity/test_driver.py" "$here/river-vibration/test_driver.py" \
-         "$here/river-vibration/test_vibration.py"; do
+         "$here/river-vibration/test_vibration.py" "$here/river-rootfs-backup/test_backup.py" \
+         "$here/river-charger/charge-reset/test_reset.py" "$here/river-charger/charge-reset/test_analyse.py" \
+         "$here/river-charger/charge-reset/test_pc.py" \
+         "$here/river-speaker/test_speaker.py" "$here/river-speaker/test_driver.py"; do
   [[ -x $t ]] || continue
   if "$t"; then :; else suites=$((suites + 1)); fi
 done

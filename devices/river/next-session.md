@@ -403,7 +403,7 @@ Details in the [device timeline](device.md#timeline) and the
 
 1. **Vibration strength:** the driver ignores the stronger gain settings; next step copies
    Android's boost setting (a kernel and a buzz test, measured by the mics).
-2. **Louder speaker (A7c, optional):** raise the 8.5 dB cap toward stock's 18 dB, stepped.
+2. **Louder speaker (A7c, optional):** raise the 8.5 dB cap toward stock's 17.5 dB, stepped ([riverX11](approvals/riverX11.md)).
 
 ## Done at the desk: Sitting 6 (2026-12-18)
 

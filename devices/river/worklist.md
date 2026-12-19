@@ -126,12 +126,18 @@ driver) · **n/a** (not feasible or no hardware).
 - [ ] Charging step 2, hardware cutoff with a charging pulse
   ([record](approvals/river29-watchdog-cutoff.md)): module and tools built and reviewed on the
   PC, approval pending. Needs a passed step 1, the sitting window and a rehearsal first.
+- [ ] Charging step 3, what a reset leaves in charge enable
+  ([record](approvals/river29-charge-reset.md)): module and tools built and reviewed on the PC.
+  Locked until steps 1 and 2 have passed and the record is approved. Open: the rule if step 2
+  shows no hardware cutoff.
 - [ ] Charging steps 4 and 5 (temperature and voltage stops, full charge): paper design done
   ([design](../../docs/research/river-charger-steps-4-5-design.md)). Open before step 5: the
   present driver refuses a running charger timer, so the hardware dead-man needs a driver change.
 - [ ] Low-battery guard `river-lowbatt` (`scripts/river-lowbatt.sh`, `fixes/lowbatt/`): built,
   reviewed and host-tested, not installed. Next: a dry run on the phone, one short suspend
   check, then one live power-off with a raised threshold.
+- [ ] Root filesystem backup: `scripts/river-rootfs-backup.sh` tested against a fake phone
+  ([guide](../../docs/guides/backups.md)). Next: `--preflight`, then `--run` on the phone.
 - [ ] Upgrade drill: read-only check (`scripts/river-apply-fixes.sh --upgrade-check`) and
   [guide](../../docs/guides/upgrading-river.md) ready and host-tested. Next: a first run on the
   phone, the kernel hold, then the drill.
@@ -221,6 +227,9 @@ driver) · **n/a** (not feasible or no hardware).
   Plug in and out only: test kernel riverX09 built and reviewed 2026-12-18
   ([record](approvals/riverX09.md)), not booted. Next: the hands-free run, then plug cycles by
   hand. Microphone and buttons stay open.
+- [ ] Louder speaker: test kernel riverX11 built and reviewed 2026-12-18, not booted
+  ([record](approvals/riverX11.md)). Cap selectable from 8.5 dB (default) to stock's 17.5 dB.
+  Next: the silent gates, a rehearsal at today's level, then the sitting with the owner.
 - [ ] Tests without SIM: done: speaker, earpiece (river27, -12 dB cap), headphones,
   bottom/top/back mics. Open: headset mic, 10 min without xruns, suspend/resume with the amp
   loaded, ADSP restart.

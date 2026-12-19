@@ -8,7 +8,7 @@ to a phone need Alexander's yes first (lab safety rules).
 | [new-phone-before-linux.md](new-phone-before-linux.md) | **Step one for any new phone:** test every feature and capture stock Android's ground truth before unlocking or installing Linux, and why |
 | [flashing-river.md](flashing-river.md) | Both fastboots, DTBO and lk2nd from Motorola's, the rootfs to `userdata` from lk2nd's |
 | [shell-without-touch.md](shell-without-touch.md) | Build an SSH-enabled copy of the official image with `debugfs`, and why the debug shell did not work |
-| [backups.md](backups.md) | `scripts/backup-modem.sh` with `fastboot fetch`, what the 2026-12-09 backup holds, and the no-restore rule |
+| [backups.md](backups.md) | Partitions with `scripts/backup-modem.sh`, the root filesystem with `scripts/river-rootfs-backup.sh`, rebuilding the restore image, and the no-restore rule |
 | [modem-and-sim.md](modem-and-sim.md) | Modem fixes in symptom order, SIM PIN, Telcel data, SMS, bands and 2G/3G/4G results |
 | [building-the-touch-module.md](building-the-touch-module.md) | Building the patched Himax module on the phone against the running kernel |
 | [river9-session.md](river9-session.md) | Session sheet for first sound: river9, codec over SPI, SLIMbus, the tone generator, then playback measured on the PC first |
