@@ -460,9 +460,14 @@ driver) · **n/a** (not feasible or no hardware).
   file systems were not unmounted (journal recovery at the next boot); no crash record in pstore,
   which does survive a normal restart. Too fast for a kernel panic (120 s timeout) and no Linux
   watchdog is built in, so something outside Linux ends the hang, probably firmware.
+  **Tried on purpose, 2026-12-19: 0 hangs in 81 restarts** (riverX07 40, river29 41, alternating, 69
+  minutes, with a recorder running to the end of each shutdown), after 0 in 5 in a trial. riverX07 is
+  no worse than river29 here. This does not clear the fault: at 3 in 100, a run of 81 stays clean
+  about 1 time in 12. All but the first were asked about 29 s after boot; the earlier four came in other
+  states, so time since boot or what ran before may matter.
   Not known: which step hangs. Suspects: stopping the modem or Wi-Fi processor, the USB gadget
-  switch, the display handover. Next: restart both kernels many times with a recorder that keeps
-  running during the shutdown.
+  switch, the display handover. Next: no more restart rounds for their own sake; compare what ran
+  before the four known hangs, and leave the recorder on in restarts that other tests need anyway.
   Until then: never restart the phone while the charging module is loaded.
 
 ### Track 5: platform polish

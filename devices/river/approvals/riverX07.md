@@ -196,8 +196,9 @@ by itself both times.
 **First run: stopped at the ninth repeat boot.** Nine boots passed every check. The restart after
 the ninth did not reach Motorola's fastboot: the phone hung during the shutdown and was back on
 river29 after 38 s. This is an [older fault](../worklist.md#shutdown-hang), seen three times before
-riverX07 existed, once when leaving river29. It is not shown to be more frequent here: one in nine
-says little.
+riverX07 existed, once when leaving river29. A later
+[comparison](../worklist.md#shutdown-hang) of 40 restarts each from riverX07 and river29 had no
+hang on either, so riverX07 is not shown to be worse.
 
 **Second run: every stage passed except `fm-audio`**, so the script says `RESULT: FAIL`.
 

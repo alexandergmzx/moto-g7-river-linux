@@ -191,6 +191,7 @@ are floor values, not the phone's limits.
 | 2026-12-19 | riverX07, the next daily candidate, from RAM, two hands-free runs ([record](approvals/riverX07.md#outcome)). First run stopped by a hang during a restart, an older fault also seen on river29 ([worklist](worklist.md#shutdown-hang)). Second run: 11 boots, 20 display cycles, four timed sleeps, caps and FM driver passed; the FM recording missed the script's limit because of a click in the silence sample and is good by analysis |
 | 2026-12-19 | riverX09 from RAM ([record](approvals/riverX09.md#outcome)): **the kernel sees the plug in the headphone jack**, with stock's register value; one register check unusable, plug moves by hand open |
 | 2026-12-19 | riverX10 from RAM ([record](approvals/riverX10.md#outcome)): **short vibrations start about 8 dB stronger** with stock's boost voltage, long ones unchanged; the first run was unusable because the test image lacked the microphone supply |
+| 2026-12-19 | Shutdown comparison: 81 restarts into Motorola's fastboot in 69 minutes, riverX07 from RAM and the installed river29 in turn, **no hang on either** ([worklist](worklist.md#shutdown-hang)). The rare hang stays unexplained |
 | 2026-12-09 | Decision: the POCO F5 (marble) leaves the lab; the G7 is the development phone |
 
 ## Backups
