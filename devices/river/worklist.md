@@ -300,9 +300,12 @@ driver) · **n/a** (not feasible or no hardware).
 - [x] **Sleep current measured, 2026-12-10: about 30.6 mA in s2idle** (about 1 %/h, four days of
   standby), from the fuel gauge's own samples taken during a 7.5-minute sleep ([log](logs/2026-12-10-river3-sleep-current.txt)). Not a
   deep sleep (a collapsed SoC would be a few mA).
-- [ ] Standby of river29 as carried ([record](approvals/river29-long-unplugged-run.md)): outcome pending.
-  The full system on the touch-gauge kernel booked 84 mA asleep in one run and 51 mA in the next
-  (2026-12-18); the difference is unexplained.
+- [x] Standby of river29 as carried, 2026-12-19 ([record](approvals/river29-long-unplugged-run.md)):
+  30.4 mA asleep by the gauge, steady over 50 sleeps; about 1.7 %/h by rest voltage.
+- [ ] Gauge scale and cell capacity: the rest voltage asks for about 1.44 times the gauge's charge.
+  Compare the gauge with a known load, or discharge further with two hours of rest on both sides.
+- [ ] The touch-gauge kernel booked 84 mA asleep in one run and 51 mA in the next (2026-12-18);
+  river29 was in neither state. Cause unknown.
 - [x] Superseded estimate, 2026-12-10: 55 min of s2idle cost about 54 mV under load, at most
   about 7 %/h (around 200 mA; upper bound, [log](logs/2026-12-10-charging-and-sleep.txt)). s2idle is not a deep sleep here: see the RPM
   statistics item in Track 5.
@@ -418,8 +421,11 @@ driver) · **n/a** (not feasible or no hardware).
   Look at Phosh's accelerometer claim and the lock-screen state, then one check by hand
   (unlocked, rotation lock off in quick settings).
   Likely cause, from the phosh v0.59.0 source (2026-12-18), not yet proven on the phone: Phosh
-  ignores the sensor while its lock screen is up, even a swipe-only one, and every suspend
-  raises it. Next: a read-only diagnosis, then one turn with the lock screen swiped away.
+  ignores the sensor while its lock screen is up, even a swipe-only one. Diagnosis 2026-12-19,
+  read only: after autologin the lock screen is up from the session start, and the rotation lock
+  is on as well (a stored setting, origin unknown); sensor and claim permission are fine. The
+  installed Phosh binary holds the same rule. Next: rotation lock off, turn the phone, and swipe
+  the lock screen away while it is turned; the screen should turn at that moment.
 - [ ] Compass heading test away from the lab: the lab desk has iron and magnets (quarter turns
   moved the reading by only about 3 uT on 2026-12-18). The offset is not fixed: it moved to
   about 62-66 uT total after a magnet exposure. Repeat 6a and 6b elsewhere, near the end of the list.

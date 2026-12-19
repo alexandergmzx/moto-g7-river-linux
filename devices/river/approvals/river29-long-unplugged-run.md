@@ -134,4 +134,39 @@ from the rehearsal.
 
 ## Outcome
 
-Pending.
+2026-12-19. **The run worked and standby is steady, but the two methods disagree by a factor of
+about 1.44, so the true standby current is not established.** 8.45 hours on battery, 50 sleeps,
+no failed suspend, no guard trip.
+
+| | Gauge (scale never checked) | Rest voltage, at 3000 mAh |
+| --- | --- | --- |
+| Asleep | 30.4 mA (30.2 to 30.5 after the first sleep) | 47.7 mA (43.3 to 52.2) |
+| Whole time | 34 to 35 mA | 50.0 mA (46.0 to 53.9) |
+| Charge | 291 to 296 mAh | 422 mAh (388 to 455) |
+
+The voltage fell from 4.0968 to 3.9630 V: 14.1 % on the factory table (12.9 to 15.2), about
+1.7 % per hour. The mAh and mA in the last column are conversions at the design capacity, not
+measurements, and their bounds cover only +-5 mV.
+
+| Criterion | Result |
+| --- | --- |
+| Sleeps on time, no guard trip | Met: 49 within 5 s of 540 s; the 50th ended early with the cable and Power key |
+| 60 minutes of rest at 0 mA on both sides | Met before (72 min); about one minute short after (59.3 min). Neither voltage had settled: -3 and +6 mV per hour at the end |
+| Both methods agree within the voltage's bounds | **Not met** |
+
+What the data say about the difference:
+
+- The gauge record has no gap: every 76.8 s slot of the run was read, and no two reads of one
+  slot differ. One-second samples agree with it, but they come from the same gauge.
+- The difference is also in the voltages during the run (ratio about 1.3 to 1.6), so it is not
+  only a fault of the two rest voltages.
+- Possible causes, not told apart: a cell with less capacity than its design (1.9 to 2.6 Ah if
+  the gauge is right), a gauge that reads low, voltages not settled or on another branch of the
+  table, or a mix. The stored 3047 mAh does not show a healthy cell: it equals the default of
+  the factory profile.
+- The current does not climb with uptime: +0.03 mA per hour.
+- On the same gauge, river29 sleeps like river3 (30.6 mA) and far below the touch-gauge images
+  (51 and 84 mA). Those are separate states, cause unknown; river29 was not in them here.
+
+Next: check the gauge's scale against a known load, and rest at least two hours on both sides of
+the next long run.

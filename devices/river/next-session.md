@@ -4,10 +4,8 @@ Short list for the next time Alexander is available. The plan behind it is the
 [feature roadmap](../../docs/feature-roadmap.md), the full list the [worklist](worklist.md), the
 results are in the [records](approvals/README.md). Replace this file's contents each time.
 
-The phone runs **river29** and is in its [long unplugged run](approvals/river29-long-unplugged-run.md).
-First of all: plug the cable in, press Power once briefly, wait for two buzzes, and leave the
-phone on the cable for an hour. If it is off or does not buzz, follow
-[these steps](approvals/river29-long-unplugged-run.md#found-off-or-no-buzzes).
+The phone runs **river29**. Its [long unplugged run](approvals/river29-long-unplugged-run.md) is
+done; tests from RAM without hands follow while it lies on the cable.
 
 ## Needs hands
 
@@ -17,7 +15,7 @@ The last column has to be done first. Battery rules: [records](approvals/README.
 | --- | --- | --- | --- |
 | 1 | **Charging timer test, step 1.** Charging off, seated, one cable pull. **Approval pending: needs its own yes** ([record](approvals/river29-watchdog-bite.md)) | 8-10 min | rehearsed 2026-12-18; `boot` and `preflight`, 3 min |
 | 2 | Touch and speaker after a wake, on riverX07, the next daily kernel candidate ([record](approvals/riverX07.md)) | 5 min | the acceptance run, about 55 min, has to pass |
-| 3 | Screen rotation on river29: swipe the lock screen away, rotation lock off, turn the phone left and right ([worklist](worklist.md#track-3-imu-the-original-goal)) | 1 min | the read-only diagnosis |
+| 3 | Screen rotation on river29: rotation lock off, turn the phone left and swipe the lock screen away while it is turned ([worklist](worklist.md#track-3-imu-the-original-goal)) | 1 min | diagnosis done 2026-12-19 |
 | 4 | Headphone plug cycles on riverX09: 2 after a sleep, then 20 ([record](approvals/riverX09.md)) | 6 min | 20 min; both rounds must end with "no action seen" |
 | 5 | Proximity on riverX08: lay the phone face down (10 s); later cover it, then a hand at 3 cm ([record](approvals/riverX08.md)) | 2-3 min | 15 min face down; the cover rounds only if a variant responds |
 | 6 | Vibration feel check on riverX10: 4 pairs of taps, which is stronger ([record](approvals/riverX10.md)) | 1 min | 12 min, it vibrates; only after STRONGER START |

@@ -59,6 +59,9 @@ On the daily kernel river29, unless noted. Details and dates: [device status](..
   [second](../devices/river/logs/2026-12-18-unplugged-and-handson.txt)) on a test kernel with a battery guard
   and a charge counter that moves. Asleep it used 84 mA in one run and 51 mA in the other; the
   difference is unexplained.
+- A [run of 8.45 hours](../devices/river/approvals/river29-long-unplugged-run.md) on battery with the daily
+  kernel: all 50 sleeps worked and the gauge read a steady 30 mA asleep. The battery voltage suggests
+  more; the difference is open.
 
 **Built or written, not run on the phone**
 
