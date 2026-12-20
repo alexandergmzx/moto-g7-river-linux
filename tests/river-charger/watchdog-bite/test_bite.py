@@ -110,7 +110,9 @@ static int msleep_interruptible(unsigned int ms)
 {
     assert(ms == 250);
     clock_ms += ms;
-    if (bark_at && clock_ms >= bark_at) { bark_at = 0; handler(19, handler_data); }
+    /* 0x160c reads 01 while the timer counts and 00 from the bark (measured); the bite
+       restarts the count, so it reads 01 again about 8 s later. */
+    if (bark_at && clock_ms >= bark_at) { bark_at = 0; reg[0x160c] = 0; handler(19, handler_data); }
     if (charge_on_at && since() >= charge_on_at) reg[0x1042] = 1;
     if (state_at && since() >= state_at) reg[0x1006] = 0x43;
     if (reset_at && since() >= reset_at) { reg[0x1651] = 0; reg[0x1653] = 0x12; reset_at = 0; }
@@ -124,8 +126,8 @@ checks = r"""
 static struct regmap map;
 static void chip(void)
 {
-    static const int addr[] = { 0x1042, 0x1651, 0x1653, 0x1310, 0x1610, 0x1611, 0x1612, 0x1613, 0x1006 };
-    static const int val[] = { 0, 0, 0x8f, 0x10, 0x08, 0xff, 0xff, 0xdc, 0x47 };
+    static const int addr[] = { 0x1042, 0x1651, 0x1653, 0x1310, 0x1610, 0x1611, 0x1612, 0x1613, 0x1006, 0x160c };
+    static const int val[] = { 0, 0, 0x8f, 0x10, 0x08, 0xff, 0xff, 0xdc, 0x47, 1 };
     memset(reg, 0, sizeof(reg));
     for (unsigned i = 0; i < sizeof(addr) / sizeof(*addr); i++) reg[addr[i]] = val[i];
     fail_read_reg = fail_read_at = fail_write_reg = fail_writes = 0;
@@ -176,6 +178,8 @@ int main(int argc, char **argv)
     /* a visible effect is recorded and does not stop the window */
     chip(); bite_changes_at = 24600; assert(run(true, false) == 0 && at_handover());
     assert(said("1006=40") && disarmed_at - armed_at >= 46400);
+    assert(strstr(logbuf, " t=16500 ") < strstr(logbuf, "160c=00") && strstr(logbuf, "160c=00") < strstr(logbuf, "bark 1"));
+    assert(strstr(logbuf, "160c=00") < strstr(logbuf, "t=24750 ") && strstr(strstr(logbuf, "t=24750 "), "160c=01"));
 
     /* no bark: stop before the earliest second stage counted from a missed bark */
     chip(); no_bark = true; assert(run(true, false) == -ETIMEDOUT && at_handover());

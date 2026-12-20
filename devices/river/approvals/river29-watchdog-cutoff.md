@@ -1,8 +1,10 @@
 # River charger watchdog, hardware cutoff with a charging pulse
 
-Approval: pending
+Approval: approved 2026-12-20 by Alexander, in the session, for that day (overriding the one-new-step-a-day pace)
 Rehearsal: passed 2026-12-20 (report-only load, nothing armed; log and trace reached the PC; back on riverX12 with all settings as before)
-Outcome: pending
+Outcome: ABORTED 2026-12-20, 0.53 s after charge enable, by the module's own stop "battery current" (more than 150 mA
+discharge before the bark). Charging off verified, settings restored; riverX12 read `1042 00`, `1615 00`, `1651 00`, `1653 8f`.
+No cable alarm. See "Outcome" below.
 
 This is step 2 of charging under Linux. Prepared on the PC on 2026-12-18; nothing here has run on the
 phone. "Bark" is the charger timer's first stage, "bite" its second, a "pet" restarts it.
@@ -180,3 +182,25 @@ If not: **cable out, and no charging, also not in Motorola's fastboot.** Then, w
    decide from there.
 
 If the phone does not answer: cable out, hold Power until it restarts, then read the registers.
+
+## Outcome
+
+**2026-12-20: ABORTED at 0.53 s, nothing learnt about the cutoff.** Seated, cable in reach, PC port, battery 4.085 V, 27.4 °C.
+
+| t after charge enable | Battery | Charger |
+| --- | --- | --- |
+| 0 and 271 ms | 4.085 V, 0 mA | `1006` 47 (disabled), `1610` 08 (AICL done) |
+| 527 ms | 4.070 V, **-202 mA** (discharge) | `1006` 03 (full-on charging), `1610` 00, `1007` 08 to 28 |
+
+The module stopped at that sample, as its rule says (more than 150 mA discharge before the bark), verified charging off and
+restored `0x1651` and `0x1653`. The bark never came. The settings afterwards equal the preflight, also on riverX12 after the
+restart.
+
+Likely cause, inferred: switching charging on makes the chip run its input current detection again (`0x1610` bit 3, AICL done,
+cleared), and while it runs the phone draws from the battery; the 15 mV drop fits about 200 mA. The 2026-12-15 pulses sampled
+once a second through the trial driver and first read +359 mA, so a short dip at the start would not have been seen.
+
+Before a repeat (record and module change, new sums, host tests, rehearsal, new approval): allow discharge for the first
+seconds after charge enable or until `0x1610` shows AICL done again, keeping every other stop; sample faster around the
+start to see how long the dip lasts. The record's rule "no repeat before the cause is found" holds for today.
+

@@ -50,6 +50,28 @@ def registers(path):
     return dict(re.findall(r"^([0-9a-f]{4}): ([0-9a-f]{2})$", path.read_text(), re.M))
 
 
+def returns(samples, bark):
+    """(register, last sample away, first sample back, value away, value back) for each register
+    that leaves its value at the bark and gets it back later than BITE_FROM_BARK_MS after it."""
+    found = []
+    for a in sorted({a for _, regs in samples for a in regs} - STATUS):
+        before = {regs[a] for t, regs in samples if t < bark and a in regs}
+        away = None
+        for t, regs in samples:
+            v = regs.get(a)
+            if t < bark or v is None:
+                continue
+            if v not in before:
+                if away is None and t >= bark + BITE_FROM_BARK_MS:
+                    break           # left late: a change of its own, counted above
+                away = (t, v)
+            elif away is not None:
+                if t >= bark + BITE_FROM_BARK_MS:
+                    found.append((a, away[0], t, away[1], v))
+                break
+    return found
+
+
 def analyse(folder):
     m = meta(folder)
     mode = m.get("mode", "")
@@ -114,6 +136,13 @@ def analyse(folder):
                     news.append((t, a, v, "/".join(sorted(early.get(a, {"?"})))))
         out += [f"change at {t / 1000:.2f} s ({(t - bark) / 1000:.2f} s after the bark): {a} {old}->{v}"
                 + (" (live status)" if a in STATUS else "") for t, a, v, old in news]
+        # A value that leaves at the bark and comes back later: the bite restarting the count
+        # (0x160c: 01 while counting, 00 from the bark, 01 again about 8 s later).
+        for a, t0, t1, off, v in returns(samples, bark):
+            news.append((t1, a, v, off))
+            out.append(f"bite mark: {a} back to {v} between {(t0 - bark) / 1000:.2f} and "
+                       f"{(t1 - bark) / 1000:.2f} s after the bark ({off} from the bark)")
+        news.sort(key=lambda n: n[0])
     effect = [n for n in news if n[1] not in STATUS]
     if len(barks) > 1:
         out.append("the timer repeats without a pet")

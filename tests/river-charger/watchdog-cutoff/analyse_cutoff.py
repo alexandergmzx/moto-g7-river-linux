@@ -22,6 +22,7 @@ IDLE_UA, CHARGING_UA = 50_000, 100_000
 FALL_S = (7.0, 12.0)
 FULL_UV = 4_150_000             # near the 4.20 V float a fall could be the normal end of charge
 STATUS = {"1010", "1107", "1108", "1307", "1308", "1610", "1618"}   # live state, moves anyway
+MARK_FROM_BARK_MS = 5000       # 0x160c back to 01 later than this after the bark: the bite's mark
 KERNEL_MARK = re.compile(r"(\s\d+\.\d+): (?:\S+|\S+ \[\w+\]): river_cutoff_kernel_(bark|software_stop|verified_off)$")
 
 
@@ -77,6 +78,23 @@ def current_story(trace):
     return bark, stop, [(t, ua) for t, ua in samples if enable < t < stop]
 
 
+def bite_mark(samples, bark):
+    """(last sample at 00, first sample back at 01) in ms after arming, or None.
+
+    0x160c reads 01 while the watchdog counts and 00 from the bark; on river the bite restarted
+    the count and it read 01 again about 8.3 s after the bark. Informational only: the verdict
+    rests on the battery current."""
+    off = None
+    for t, *_, regs in samples:
+        if t < bark or "160c" not in regs:
+            continue
+        if regs["160c"] == "00":
+            off = t
+        elif regs["160c"] == "01" and off is not None:
+            return (off, t) if t >= bark + MARK_FROM_BARK_MS else None
+    return None
+
+
 def analyse(folder):
     m = meta(folder)
     text = kernel_lines(folder, m.get("id", ""))
@@ -107,6 +125,10 @@ def analyse(folder):
     if left:
         out.append("registers before/after: " + (", ".join(changed) or "equal"))
     trace, trace_fault = read_trace(folder / "trace.txt")
+    mark = bite_mark(samples, barks[0]) if barks else None
+    if barks:
+        out.append(f"bite mark: 0x160c back to 01 at {(mark[1] - barks[0]) / 1000:.1f} s after the bark "
+                   f"(00 until {(mark[0] - barks[0]) / 1000:.1f} s)" if mark else "bite mark: not seen")
 
     def verdict():
         if m.get("reset") == "yes":
@@ -163,7 +185,8 @@ def analyse(folder):
         if any(int(s[4]["100d"], 16) & 0x3f for s in samples):
             return 1, "INCONCLUSIVE: a battery temperature fault bit was set"
         return 0, (f"CUTOFF SEEN: battery current at zero {fall - bark:.1f} s after the bark, "
-                   f"{stop - fall:.1f} s before any software stop")
+                   f"{stop - fall:.1f} s before any software stop"
+                   + (f"; bite mark at {(mark[1] - barks[0]) / 1000:.1f} s" if mark else ""))
 
     code, word = verdict()
     return code, out + [word]

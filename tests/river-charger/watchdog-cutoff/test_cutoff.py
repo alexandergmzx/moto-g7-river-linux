@@ -128,10 +128,12 @@ static void advance(int ms)
 {
     for (; ms > 0; ms -= 50) {
         clock_ms += 50;
-        if (bark_at && clock_ms >= bark_at) { bark_at = 0; assert(handler); handler(19, handler_data); }
+        /* 0x160c reads 01 while the timer counts and 00 from the bark (measured on river); the
+           bite restarts the count, so with bite_mark it reads 01 again (8.3 s after the bark). */
+        if (bark_at && clock_ms >= bark_at) { bark_at = 0; reg[0x160c] = 0; assert(handler); handler(19, handler_data); }
         if (bite_ms && armed_at && reg[0x1651] && since() >= bite_ms) {
             bitten = true;
-            if (bite_mark) { reg[0x1006] = 0x47; reg[0x160c] = 2; }
+            if (bite_mark) { reg[0x1006] = 0x47; reg[0x160c] = 1; }
         }
         if (fault_reg && armed_at && since() >= fault_ms) { reg[fault_reg] = fault_value; fault_reg = 0; }
         if (panic_ms && armed_at && since() >= panic_ms) {
@@ -231,6 +233,15 @@ static void chip(void)
     loglen = 0; logbuf[0] = 0;
 }
 static bool said(const char *s) { return strstr(logbuf, s); }
+/* The watch loop's sample at ms after arming shows this register value. */
+static bool sampled(int ms, const char *value)
+{
+    char key[40], *at, *end;
+    snprintf(key, sizeof(key), "river cutoff: sample %d t=%d ", ms / 250, ms);
+    if (!(at = strstr(logbuf, key)) || !(end = strchr(at, '\n'))) return false;
+    char *hit = strstr(at, value);
+    return hit && hit < end;
+}
 /* Nothing of the run is left: registers, interrupt, timer and notifiers. */
 static bool clean(void)
 { return !reg[0x1042] && !reg[0x1651] && reg[0x1653] == 0x8f && !(reg[0x1615] & 2) && !handler && !timer &&
@@ -287,7 +298,10 @@ int main(int argc, char **argv)
 
     /* bite: the current falls first, and the software stop still comes */
     chip(); bite_ms = 24550; assert(pulse() == 0 && clean() && bitten && on_ms() >= 34400 && said("software_stop"));
-    chip(); bite_ms = 24550; bite_mark = true; assert(pulse() == 0 && clean() && said("160c=02"));
+    chip(); bite_ms = 24550; bite_mark = true; assert(pulse() == 0 && clean());
+    assert(sampled(16250, "160c=01") && sampled(16500, "160c=00") && sampled(24500, "160c=00"));
+    assert(sampled(24750, "160c=01") && sampled(24750, "1006=47"));
+    chip(); bite_ms = 24550; assert(pulse() == 0 && sampled(16500, "160c=00") && sampled(30000, "160c=00"));
 
     /* the watch loop hangs: the independent timer ends the pulse */
     chip(); hang_ms = 20000; assert(pulse() == -ECANCELED && clean() && on_ms() == 42000);

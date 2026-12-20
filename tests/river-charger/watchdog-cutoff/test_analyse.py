@@ -61,10 +61,14 @@ def main():
 
         def after_bark(old, new):   # a register reading that changes about 1.5 s after the bite
             return "\n".join(x.replace(old, new) if float(x.split()[1]) > 126000 else x for x in bite.splitlines())
+        def with_mark(text):        # 0x160c back to 01 from the bite on, as the real chip did
+            return re.sub(r"( river cutoff: sample \d+ t=(\d+) .*160c=)00",
+                          lambda g: g[1] + ("01" if int(g[2]) >= 24750 else "00"), text)
         unplugged = re.sub(r"(T 12[0-9].*usb_uv=)4900000", r"\g<1>100000", bite)
         cases = [
             (0, "CUTOFF SEEN: battery current at zero 9", bite, {}),
-            (0, "CUTOFF SEEN", log("bite mark"), {}),
+            (0, "CUTOFF SEEN: battery current at zero 9.3 s after the bark, 8.8 s before any software stop; "
+                "bite mark at 8.3 s", log("bite mark"), {}),
             (0, "CUTOFF SEEN", bite, {"after": REGS.replace("1610: 08", "1610: 00")}),
             (5, "NO CUTOFF: 355 mA or more until the software stop, 18.", log("plain"), {}),
             (1, "INCONCLUSIVE: the current fell 2", log("early bite"), {}),
@@ -96,6 +100,18 @@ def main():
         for n, (code, start, text, how) in enumerate(cases):
             got, report = analyse_cutoff.analyse(write_run(Path(root) / str(n), text, **how))
             assert got == code and report[-1].startswith(start), (code, start, got, report[-6:])
+            # the bite mark is a second proof only: with it every verdict stays, CUTOFF SEEN names it
+            marked = analyse_cutoff.analyse(write_run(Path(root) / f"{n}-mark", with_mark(text), **how))
+            suffix = "; bite mark at 8.3 s" if report[-1].startswith("CUTOFF SEEN") else ""
+            assert marked[0] == got and marked[1][-1] in (report[-1], report[-1] + suffix), (report[-1], marked[1][-6:])
+            if suffix and with_mark(text) != text:
+                assert marked[1][-1] == report[-1] + suffix
+        report = analyse_cutoff.analyse(write_run(Path(root) / "mark", log("bite mark")))[1]
+        assert "bite mark: 0x160c back to 01 at 8.3 s after the bark (00 until 8.1 s)" in report, report
+        report = analyse_cutoff.analyse(write_run(Path(root) / "nomark", bite))[1]
+        assert "bite mark: not seen" in report and report[-1].startswith("CUTOFF SEEN") and "bite mark" not in report[-1]
+        report = analyse_cutoff.analyse(write_run(Path(root) / "nobark", log("silent")))[1]
+        assert not any(x.startswith("bite mark") for x in report)
     print(f"PASS: cutoff analyser, {len(cases)} verdicts")
 
 

@@ -30,6 +30,9 @@
 - **Charging step 1 done, with charging off** (2026-12-20): the charger chip's safety timer restarts when the kernel
   confirms in time, and letting it run out neither resets the phone nor changes a setting. Whether it cuts a charge is
   the next step. [Record](devices/river/approvals/river29-watchdog-bite.md)
+- **Charging step 2 stopped itself** (2026-12-20): half a second after charging switched on, the battery briefly gave
+  202 mA while the charger started, and the module's safety stop ended the test at once, as designed. Nothing was learnt
+  about the cutoff yet; the start rule is to be changed first. [Record](devices/river/approvals/river29-watchdog-cutoff.md#outcome)
 - **Louder speaker, riverX11** (2026-12-20): the kernel's safety gates passed. The sound check stopped at
   today's level with the phone lying screen down, so nothing louder has been played.
   [Record](devices/river/approvals/riverX11.md#outcome)
