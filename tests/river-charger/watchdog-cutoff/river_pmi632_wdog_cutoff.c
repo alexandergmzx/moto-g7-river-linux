@@ -82,6 +82,15 @@ MODULE_PARM_DESC(recover, "Only write charging off and the watchdog's handover v
 #define BACKSTOP_RETRY_MS	100
 #define CURRENT_DUE_MS		8000	/* charge current must show by then */
 #define STATE_DUE_MS		3000
+/*
+ * Start allowance. On 2026-12-20 the first try stopped 0.53 s after charge enable on -202 mA
+ * (4.070 V, was 4.085 V): 0x1006 went to full-on charging and 0x1610 bit 3 (AICL done)
+ * cleared, so the chip likely ran its input current detection again while the phone drew
+ * from the battery. Until START_GRACE_MS after arming (a few ms before charge enable, so it
+ * never lasts longer than that from the enable) the discharge stop allows down to
+ * START_DISCHARGE_MAX_UA; after it the 150 mA rule holds again.
+ */
+#define START_GRACE_MS		3000
 #define INTERVAL_MS		250
 #define TEMP_EVERY		4	/* loops */
 #define STOP_TRIES		20
@@ -95,6 +104,7 @@ MODULE_PARM_DESC(recover, "Only write charging off and the watchdog's handover v
 #define IDLE_UA			50000
 #define CHARGING_UA		100000
 #define DISCHARGE_MAX_UA	150000
+#define START_DISCHARGE_MAX_UA	700000	/* within START_GRACE_MS */
 #define CHARGE_MAX_UA		700000
 #define TEMP_MIN_DECIC		150
 #define START_TEMP_MAX_DECIC	350
@@ -370,7 +380,7 @@ static const char *river_cutoff_check(struct river_cutoff *c, const unsigned int
 		return "watchdog setting changed before the bark";
 	if (value[TEMPFAULT] & 0x3f)
 		return "battery fault bits";
-	if (c->ua < -DISCHARGE_MAX_UA)
+	if (c->ua < -(ms < START_GRACE_MS ? START_DISCHARGE_MAX_UA : DISCHARGE_MAX_UA))
 		return "battery current";
 	if (ms >= STATE_DUE_MS && (state < 1 || state > 4))
 		return "the charger state is not a charging one";
@@ -383,6 +393,7 @@ static int river_cutoff_watch(struct river_cutoff *c)
 {
 	unsigned int value[SAMPLED];
 	int i, rc, seen, reported = 0;
+	bool grace_over = false;
 	long long now, first_bark = 0;
 	const char *why;
 
@@ -396,6 +407,11 @@ static int river_cutoff_watch(struct river_cutoff *c)
 		rc = river_cutoff_sample(c, "sample", i, now, i % TEMP_EVERY == 0, value);
 		if (rc)
 			return rc;
+		/* Once, so the log shows how long a dip at the start lasted. */
+		if (!grace_over && now >= START_GRACE_MS) {
+			grace_over = true;
+			pr_info("river cutoff: start allowance over at t=%lld, ua=%d\n", now, c->ua);
+		}
 		/* Also a bark during this sample: its readings may already be from after it. */
 		why = river_cutoff_check(c, value, now, seen || atomic_read(&c->barks));
 		if (why) {

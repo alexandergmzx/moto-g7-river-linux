@@ -23,6 +23,7 @@ FALL_S = (7.0, 12.0)
 FULL_UV = 4_150_000             # near the 4.20 V float a fall could be the normal end of charge
 STATUS = {"1010", "1107", "1108", "1307", "1308", "1610", "1618"}   # live state, moves anyway
 MARK_FROM_BARK_MS = 5000       # 0x160c back to 01 later than this after the bark: the bite's mark
+MARK_HOLD = 3                   # and 01 for at least this many samples in a row
 KERNEL_MARK = re.compile(r"(\s\d+\.\d+): (?:\S+|\S+ \[\w+\]): river_cutoff_kernel_(bark|software_stop|verified_off)$")
 
 
@@ -82,16 +83,19 @@ def bite_mark(samples, bark):
     """(last sample at 00, first sample back at 01) in ms after arming, or None.
 
     0x160c reads 01 while the watchdog counts and 00 from the bark; on river the bite restarted
-    the count and it read 01 again about 8.3 s after the bark. Informational only: the verdict
-    rests on the battery current."""
+    the count and it read 01 again about 8.3 s after the bark. Only a clean mark counts: the first
+    sample at or after the bark already reads 00, and the 01 holds for MARK_HOLD samples in a row
+    (a single flicker is not a mark). Informational only: the verdict rests on the battery current."""
+    seen = [(t, regs["160c"]) for t, *_, regs in samples if t >= bark and "160c" in regs]
+    if not seen or seen[0][1] != "00":
+        return None
     off = None
-    for t, *_, regs in samples:
-        if t < bark or "160c" not in regs:
-            continue
-        if regs["160c"] == "00":
+    for n, (t, value) in enumerate(seen):
+        if value == "00":
             off = t
-        elif regs["160c"] == "01" and off is not None:
-            return (off, t) if t >= bark + MARK_FROM_BARK_MS else None
+        elif value == "01":
+            held = len(seen[n:n + MARK_HOLD]) == MARK_HOLD and all(v == "01" for _, v in seen[n:n + MARK_HOLD])
+            return (off, t) if held and t >= bark + MARK_FROM_BARK_MS else None
     return None
 
 

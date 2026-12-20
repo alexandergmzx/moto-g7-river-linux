@@ -70,6 +70,8 @@ def main():
             (0, "CUTOFF SEEN: battery current at zero 9.3 s after the bark, 8.8 s before any software stop; "
                 "bite mark at 8.3 s", log("bite mark"), {}),
             (0, "CUTOFF SEEN", bite, {"after": REGS.replace("1610: 08", "1610: 00")}),
+            # a discharge dip at the start, inside the module's allowance: the verdict as without it
+            (0, "CUTOFF SEEN: battery current at zero 9.3 s after the bark, 8.8 s before", log("bite dip"), {}),
             (5, "NO CUTOFF: 355 mA or more until the software stop, 18.", log("plain"), {}),
             (1, "INCONCLUSIVE: the current fell 2", log("early bite"), {}),
             (1, "INCONCLUSIVE: the battery was near full", near_full, {}),
@@ -110,6 +112,19 @@ def main():
         assert "bite mark: 0x160c back to 01 at 8.3 s after the bark (00 until 8.1 s)" in report, report
         report = analyse_cutoff.analyse(write_run(Path(root) / "nomark", bite))[1]
         assert "bite mark: not seen" in report and report[-1].startswith("CUTOFF SEEN") and "bite mark" not in report[-1]
+        # only a clean mark counts: a flicker of one or two samples, or 01 still read at the first
+        # sample after the bark (bark at 16.40 s, samples every 250 ms), is no mark; three samples are
+        def mark_at(text, rule):
+            return re.sub(r"( river cutoff: sample \d+ t=(\d+) .*160c=)0[01]", lambda g: g[1] + rule(int(g[2])), text)
+        marked = log("bite mark")
+        for n, (rule, seen) in enumerate([
+                (lambda t: "01" if t < 16500 or t == 24750 else "00", False),
+                (lambda t: "01" if t < 16500 or 24750 <= t <= 25000 else "00", False),
+                (lambda t: "01" if t < 16500 or 24750 <= t <= 25250 else "00", True),
+                (lambda t: "01" if t < 16750 or t >= 24750 else "00", False)]):
+            report = analyse_cutoff.analyse(write_run(Path(root) / f"clean-{n}", mark_at(marked, rule)))[1]
+            assert report[-1].startswith("CUTOFF SEEN: battery current at zero 9.3 s"), report[-6:]
+            assert ("bite mark at 8.3 s" in report[-1]) == seen and ("bite mark: not seen" in report) != seen, report
         report = analyse_cutoff.analyse(write_run(Path(root) / "nobark", log("silent")))[1]
         assert not any(x.startswith("bite mark") for x in report)
     print(f"PASS: cutoff analyser, {len(cases)} verdicts")

@@ -15,6 +15,7 @@ import sys
 
 BARK_POSTPONED_MS = 22000       # without a pet the bark comes at 16.4 s, with one at 26.4 s
 BITE_FROM_BARK_MS = 5000        # changes later than this after the bark count as the bite's
+RETURN_HOLD = 3                 # a value back after the bark counts only if it holds this many samples
 STATUS = {"1010", "1107", "1108", "1307", "1308", "1610", "1618"}   # live state, moves anyway
 
 
@@ -52,23 +53,23 @@ def registers(path):
 
 def returns(samples, bark):
     """(register, last sample away, first sample back, value away, value back) for each register
-    that leaves its value at the bark and gets it back later than BITE_FROM_BARK_MS after it."""
+    that has left its value by the first sample at or after the bark and gets it back later than
+    BITE_FROM_BARK_MS after it, holding it for RETURN_HOLD samples in a row (no single flicker)."""
     found = []
     for a in sorted({a for _, regs in samples for a in regs} - STATUS):
         before = {regs[a] for t, regs in samples if t < bark and a in regs}
+        seen = [(t, regs[a]) for t, regs in samples if t >= bark and a in regs]
+        if not seen or seen[0][1] in before:
+            continue                # not away at the bark: a later change is counted elsewhere
         away = None
-        for t, regs in samples:
-            v = regs.get(a)
-            if t < bark or v is None:
-                continue
+        for n, (t, v) in enumerate(seen):
             if v not in before:
-                if away is None and t >= bark + BITE_FROM_BARK_MS:
-                    break           # left late: a change of its own, counted above
                 away = (t, v)
-            elif away is not None:
-                if t >= bark + BITE_FROM_BARK_MS:
-                    found.append((a, away[0], t, away[1], v))
-                break
+                continue
+            held = len(seen[n:n + RETURN_HOLD]) == RETURN_HOLD and all(x == v for _, x in seen[n:n + RETURN_HOLD])
+            if held and t >= bark + BITE_FROM_BARK_MS:
+                found.append((a, away[0], t, away[1], v))
+            break
     return found
 
 

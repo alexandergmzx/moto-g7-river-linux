@@ -1,7 +1,7 @@
 # River charger watchdog, hardware cutoff with a charging pulse
 
-Approval: approved 2026-12-20 by Alexander, in the session, for that day (overriding the one-new-step-a-day pace)
-Rehearsal: passed 2026-12-20 (report-only load, nothing armed; log and trace reached the PC; back on riverX12 with all settings as before)
+Approval: pending (module changed after the first try; the 2026-12-20 approval covered the first module)
+Rehearsal: pending (module changed after the first try)
 Outcome: ABORTED 2026-12-20, 0.53 s after charge enable, by the module's own stop "battery current" (more than 150 mA
 discharge before the bark). Charging off verified, settings restored; riverX12 read `1042 00`, `1615 00`, `1651 00`, `1653 8f`.
 No cable alarm. See "Outcome" below.
@@ -35,7 +35,7 @@ RAM boot only; nothing is written to storage. Release
 | File | SHA-256 |
 | --- | --- |
 | `build/river-charger/supervised-trial/ramboot-panic/ramboot-7.1.3-river29-charger-disabled-g8437cb0261ec-dirty.img` | `059680a6205ab73ace926abffa7b59ab928a9b4e3c8e374407a3b6bfcd3426df` |
-| `build/river-charger/watchdog-module-cutoff/river_pmi632_wdog_cutoff.ko` | `ec63c0df3e1717306096f51f2e0af593290383321a91aaac8cf06d8b914c2420` |
+| `build/river-charger/watchdog-module-cutoff/river_pmi632_wdog_cutoff.ko` | `6d9aabc036f1c573c1e780db9ec40665591a4ae8b0dd988cbadaa24e1d281a5a` |
 | `tests/river-charger/watchdog-cutoff/river-wdog-cutoff-phone.sh` | `917e3b1226299bfeae79608a2226a1ce215d7592f1071853ea661c7f1ac5e467` |
 
 The image is the one of the [2026-12-15 pulses](river29-charging-pulses.md), not the one of step 1. It
@@ -92,7 +92,7 @@ hardware cutoff.
   500 mA, over-voltage bit, cable out, voltage outside 3.40 to 4.20 V, above 700 mA, outside
   15 to 40 °C or 8 °C above the start, an unreadable register or gauge.
 - Until the bark it also ends on: charge enable or the timer setting changed, a temperature fault bit, more than
-  150 mA discharge, no charging state after 3 s, at most 100 mA after 8 s. Later these readings can be the bite's
+  150 mA discharge (700 mA in the first 3 s, see "Change after the first try"), no charging state after 3 s, at most 100 mA after 8 s. Later these readings can be the bite's
   own effect, so they are recorded. No bark by 22 s ends it too.
 - **Cable out at once** when the PC says so: the phone is silent for 4 s during the pulse, the pulse does not
   end in time, charging off is not verified, the phone resets, or charge enable reads set.
@@ -204,3 +204,20 @@ Before a repeat (record and module change, new sums, host tests, rehearsal, new 
 seconds after charge enable or until `0x1610` shows AICL done again, keeping every other stop; sample faster around the
 start to see how long the dip lasts. The record's rule "no repeat before the cause is found" holds for today.
 
+## Change after the first try
+
+Module only; the image and the phone script are unchanged. The first module, SHA-256
+`ec63c0df3e1717306096f51f2e0af593290383321a91aaac8cf06d8b914c2420`, is kept as
+`river_pmi632_wdog_cutoff.ko.first-try`. The new one was built the same way (`M=` against the existing
+kernel output, same release and vermagic); rebuilding the first source that way gave the first module
+bit for bit.
+
+- **Start allowance:** for the first 3 s (`START_GRACE_MS`, counted from arming, a few ms before charge
+  enable) the "battery current" stop fires only below -700 mA (`START_DISCHARGE_MAX_UA`). From 3 s on the
+  150 mA rule holds again, unchanged. Every other stop is unchanged, also inside the 3 s.
+- The charging-state check is due at 3 s, the moment the allowance ends; the charge current check at 8 s.
+- One new log line, `start allowance over at t=..., ua=...`, at the first sample from 3 s, so the trace
+  shows whether the dip was over. Sampling stays every 250 ms.
+- Host tests: a dip of -202 mA from 0.5 to 1.5 s goes on to the normal verdict; -700 mA inside the
+  allowance goes on, -700.001 mA stops; -200 mA after it stops as before; a dip lasting past 3 s stops at
+  the first sample after the allowance.

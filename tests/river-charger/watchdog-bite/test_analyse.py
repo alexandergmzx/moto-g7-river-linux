@@ -54,10 +54,11 @@ REAL_TIMES = [0] + [5 + 256 * n for n in range(1, 56)] + [
 REAL_REGS = "1042=00 1651=42 1653=83 1310=10 1610=00 1618=00 1006=47 1007=08 100d=00 1010=00 1107=0a 110b=95 1340=00"
 
 
-def real_bite(back_ms=24453):
-    """The module's log of that load; back_ms moves the sample where 0x160c reads 01 again."""
+def real_bite(back_ms=24453, until_ms=40325, leave_ms=16197):
+    """The module's log of that load; back_ms moves the sample where 0x160c reads 01 again,
+    until_ms the one where it reads 00 again, leave_ms the first one at 00."""
     def mark(t):
-        return "01" if t < 16197 or back_ms <= t < 40325 else "00"
+        return "01" if t < leave_ms or back_ms <= t < until_ms else "00"
     after = REAL_REGS.replace("1651=42 1653=83", "1651=00 1653=8f")
     lines = [f"river bite: baseline 0 t=0 {after} 160c=01", "river bite: set 1653=83", "river bite: set 1651=42",
              "river bite: armed mode=bite"]
@@ -90,6 +91,12 @@ with tempfile.TemporaryDirectory() as root:
         # back within 5 s of the bark: not counted as the bite's; never back: no mark either
         (0, "NO EFFECT SEEN in window: 30.2 s past the bark at 16.02 s", real_bite(20000), "bite", {}),
         (0, "NO EFFECT SEEN in window", real_bite(99999), "bite", {}),
+        # back for one or two samples only: a flicker, not the mark; three samples count
+        (0, "NO EFFECT SEEN in window: 30.2 s past", real_bite(until_ms=24454), "bite", {}),
+        (0, "NO EFFECT SEEN in window: 30.2 s past", real_bite(until_ms=24453 + 257), "bite", {}),
+        (0, "BITE SEEN: no reset, registers 160c 00->01 at 24.5 s", real_bite(until_ms=24453 + 513), "bite", {}),
+        # still 01 at the first sample after the bark, 00 one sample later: a late leave, no mark
+        (0, "NO EFFECT SEEN in window: 30.2 s past", real_bite(leave_ms=16453), "bite", {}),
         # cut where the phone resets 8.4 s after the bark: the reset verdict wins
         (3, "BITE SEEN: reset, after 24.5 s armed (8.4 s after the bark)", real_bite(), "bite",
          {"reset": "yes", "cut_ms": 24453}),
@@ -125,4 +132,6 @@ with tempfile.TemporaryDirectory() as root:
     report = analyse_bite.analyse(folder(root, log("bite effect"), "bite"))[1]
     assert any(x.startswith("bite mark: 160c back to 01 between 8.00 and 8.25 s") for x in report), report
     assert not any("bite mark" in x for x in analyse_bite.analyse(folder(root, log("bite"), "bite"))[1])
+    for text in (real_bite(until_ms=24454), real_bite(leave_ms=16453)):
+        assert not any("bite mark" in x for x in analyse_bite.analyse(folder(root, text, "bite"))[1])
 print(f"PASS: bite analyser, {len(cases)} verdicts")

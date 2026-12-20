@@ -106,6 +106,9 @@ static long long armed_at, enabled_at, disabled_at, bark_at, change_at;
 static int bite_ms, fail_read_reg, fail_read_from, fault_reg, fault_value, fault_ms, signal_ms, panic_ms, hang_ms;
 static int fail_write_reg, fail_write_value, fail_writes, writes, charge_on_writes;
 static int set_uv, set_decic, hot_ms, late_uv, late_ua, late_ms;     /* a gauge reading from late_ms on */
+/* A dip at the start, as on 2026-12-20: the gauge reads dip_ua from dip_from to dip_to ms after
+   charge enable (the chip re-running its input current detection, inferred). */
+static int dip_ua, dip_from, dip_to;
 static bool bitten, no_bark, no_current, bite_mark;
 static int old_ua, real_ua;
 static long long since(void) { return armed_at ? clock_ms - armed_at : 0; }
@@ -205,6 +208,8 @@ static int power_supply_get_property(struct power_supply *p, enum power_supply_p
     bool late = late_ms && armed_at && since() >= late_ms;
     if (late && late_uv && prop == POWER_SUPPLY_PROP_VOLTAGE_NOW) val->intval = late_uv;
     else if (late && late_ua && prop == POWER_SUPPLY_PROP_CURRENT_NOW) val->intval = late_ua;
+    else if (dip_ua && enabled_at && clock_ms - enabled_at >= dip_from && clock_ms - enabled_at < dip_to &&
+             prop == POWER_SUPPLY_PROP_CURRENT_NOW) val->intval = dip_ua;
     else if (prop == POWER_SUPPLY_PROP_VOLTAGE_NOW) val->intval = set_uv ? set_uv : gauge_ua() ? 4100000 : 4000000;
     else if (prop == POWER_SUPPLY_PROP_CURRENT_NOW) val->intval = gauge_ua();
     else val->intval = hot_ms && armed_at && since() >= hot_ms ? 340 : set_decic;
@@ -227,7 +232,7 @@ static void chip(void)
     clock_ms = 100000; armed_at = enabled_at = disabled_at = bark_at = 0; change_at = -9999;
     bite_ms = fail_read_reg = fail_read_from = fault_reg = signal_ms = panic_ms = hang_ms = hot_ms = 0;
     fail_write_reg = fail_writes = writes = charge_on_writes = 0;
-    set_uv = late_uv = late_ua = late_ms = 0; set_decic = 250;
+    set_uv = late_uv = late_ua = late_ms = 0; set_decic = 250; dip_ua = dip_from = dip_to = 0;
     bitten = no_bark = no_current = bite_mark = false; old_ua = real_ua = 0;
     handler = 0; timer = 0; panic_notifier_list = reboot_chain = 0;
     loglen = 0; logbuf[0] = 0;
@@ -263,6 +268,7 @@ int main(int argc, char **argv)
         if (strstr(s, "hang")) hang_ms = 20000;
         if (strstr(s, "stuck")) { fail_write_reg = 0x1042; fail_write_value = 0; fail_writes = 99; }
         if (strstr(s, "signal")) signal_ms = 20000;
+        if (strstr(s, "dip")) { dip_ua = -202000; dip_from = 500; dip_to = 1500; }
         trace("tracing_mark_write: river_cutoff_begin\n");
         advance(2000);
         if (strstr(s, "report")) run(false); else pulse();
@@ -339,6 +345,34 @@ int main(int argc, char **argv)
     }
     chip(); late_ms = 5000; late_ua = -150001; assert(pulse() == -EBUSY && clean() && said("ABORT battery current"));
     chip(); late_ms = 25000; late_ua = -200000; assert(pulse() == 0 && clean());
+
+    /* the start allowance: a dip like the first try's within 3 s of charge enable goes on */
+    chip(); dip_ua = -202000; dip_from = 500; dip_to = 1500;
+    assert(pulse() == 0 && clean() && on_ms() >= 34400 && said("finished rc=0 barks=1 backstop=0"));
+    assert(sampled(500, " ua=-202000 ") && sampled(1250, " ua=-202000 ") && sampled(1500, " ua=355000 "));
+    assert(said("start allowance over at t=3000, ua=355000\n") && !said("ABORT"));
+    chip(); dip_ua = -700000; dip_from = 250; dip_to = 2750; assert(pulse() == 0 && clean() && on_ms() >= 34400);
+    /* deeper than 700 mA, also inside the allowance: the stop as before */
+    chip(); dip_ua = -700001; dip_from = 500; dip_to = 1500;
+    assert(pulse() == -EBUSY && clean() && said("ABORT battery current") && on_ms() <= 750);
+    assert(!said("start allowance over"));
+    /* after the allowance the 150 mA rule holds again */
+    chip(); dip_ua = -200000; dip_from = 3000; dip_to = 4000;
+    assert(pulse() == -EBUSY && clean() && said("ABORT battery current") && on_ms() <= 3250);
+    chip(); dip_ua = -150001; dip_from = 3500; dip_to = 3800;
+    assert(pulse() == -EBUSY && clean() && said("ABORT battery current") && on_ms() <= 3750);
+    chip(); dip_ua = -150000; dip_from = 3000; dip_to = 8000; assert(pulse() == 0 && clean());
+    /* a dip that lasts past the allowance: stopped at the first sample after it */
+    chip(); dip_ua = -202000; dip_from = 500; dip_to = 3500;
+    assert(pulse() == -EBUSY && clean() && said("ABORT battery current") && on_ms() <= 3250 && on_ms() >= 3000);
+    assert(said("start allowance over at t=3000, ua=-202000\n"));
+    /* the allowance changes no other stop inside it */
+    chip(); dip_ua = -202000; dip_from = 0; dip_to = 3000; late_ms = 1000; late_ua = 700001;
+    assert(pulse() == -EBUSY && clean() && said("ABORT charge current") && on_ms() <= 1250);
+    chip(); dip_ua = -202000; dip_from = 0; dip_to = 3000; fault_reg = 0x1310; fault_value = 0; fault_ms = 1000;
+    assert(pulse() == -EBUSY && clean() && said("cable") && on_ms() <= 1250);
+    chip(); dip_ua = -202000; dip_from = 0; dip_to = 3000; late_ms = 1000; late_uv = 3399999;
+    assert(pulse() == -EBUSY && clean() && said("ABORT battery voltage") && on_ms() <= 1250);
     chip(); no_bark = true; assert(pulse() == -ETIMEDOUT && clean() && on_ms() <= 22250);
     chip(); signal_ms = 3000; assert(pulse() == -EINTR && clean() && on_ms() <= 3250);
     chip(); fail_read_reg = 0x1107; fail_read_from = 9000;
@@ -383,4 +417,4 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as d:
         subprocess.run([build(d)], check=True)
     print("PASS: cutoff module: read-only default, refusals, order of writes, window end, independent timer, "
-          "panic path, limits, read errors, failed writes, recovery")
+          "panic path, limits, start allowance, read errors, failed writes, recovery")
