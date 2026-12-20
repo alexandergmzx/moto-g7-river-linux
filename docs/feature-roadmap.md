@@ -23,7 +23,7 @@ for later. The December 10 track order below is historical.
 | Priority | Milestone | Current evidence and exit criteria |
 | --- | --- | --- |
 | 0 | Autonomous workflow | Standing authorization is in effect |
-| 1 | Native charging | Supervised pulses and both software stops passed. Verify hardware cutoff, temperature protection, termination and recharge, in recorded steps: [step 1](../devices/river/approvals/river29-watchdog-bite.md) is rehearsed and waits for approval; steps 2 to 4 are built, not run |
+| 1 | Native charging | Supervised pulses and both software stops passed. Verify hardware cutoff, temperature protection, termination and recharge, in recorded steps: [step 1](../devices/river/approvals/river29-watchdog-bite.md) passed on 2026-12-20 with charging off; steps 2 to 4 are built, not run |
 | 2 | Battery management | Voltage and current available. The candidate [riverX12](../devices/river/approvals/riverX12.md), [riverX07](../devices/river/approvals/riverX07.md) with one gauge fix, tracks capacity and passed its hands-free run from RAM; riverX07 passed 10 hours of endurance. Not installed; a low-battery guard is host-tested, not installed. Verify both |
 | 3 | Power management | Timed sleeps and one-press wake passed. Standby read 84 mA and 51 mA on a test kernel; [river29 as carried](../devices/river/approvals/river29-long-unplugged-run.md) reads 30.4 mA, steady, over 8.45 hours; the voltage suggests about 48, so the gauge's scale needs a check |
 | 4 | Plasma Mobile | **Dropped 2026-12-17; Phosh stays.** Reached: simulated package transaction, staged package root, nested smoke test under Phosh with software rendering; no native session |

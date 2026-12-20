@@ -79,8 +79,9 @@ On the daily kernel river29, unless noted. Details and dates: [device status](..
 
 - The louder steps of the [louder speaker](../devices/river/approvals/riverX11.md) kernel; only its silent gates
   and one sound check at today's level ran.
-- Charging steps 1 to 4 as records with limits and stop rules. Step 1 was rehearsed with
-  nothing armed ([record](../devices/river/approvals/river29-watchdog-bite.md)).
+- Charging steps 2 to 4 as records with limits and stop rules. Step 1, with charging off,
+  [ran on 2026-12-20](../devices/river/approvals/river29-watchdog-bite.md#outcome): the charger's timer can be restarted,
+  and letting it run out changed nothing.
 - A low-battery guard, host-tested only.
 - Guides: [fastboot top-up](guides/river-fastboot-topup.md), [camera app](guides/river-camera-app.md),
   [upgrades](guides/upgrading-river.md), [backups](guides/backups.md).

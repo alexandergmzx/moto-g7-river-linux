@@ -1,9 +1,20 @@
 # River charger watchdog, second stage ("bite"), charging off
 
-Approval: pending
+Approval: approved 2026-12-20 by Alexander, in the session, at the desk
 Rehearsal: passed 2026-12-18 (two report-only loads, nothing armed; the kernel log reached the PC over
 Wi-Fi and USB; registers on river29 afterwards as before; first read of `0x160c`: 01)
-Outcome: pending
+Outcome: 2026-12-20, complete, no stop rule fired. **A pet postpones the first warning. No effect was seen of the second
+stage.**
+
+| Load | Result |
+| --- | --- |
+| `pet` at 10.00 s | bark at 25.87 s, so the pet restarts the count |
+| `bite`, no pet | barks at 16.02 s and 40.19 s; no reset and no register change in the 30.2 s after the first |
+
+The barks of the second load are 24.2 s apart, not 16: that fits a bite about 8 s after the bark, after which the count
+starts again. This is an inference; nothing read shows the bite itself. After one cable pull and the restart, river29 read
+`1042 00`, `1615 00`, `1651 00`, `1653 8f`, as before. Battery current stayed 0 mA. Still open: whether the second stage stops a
+charge (step 2, own record and approval), and the check that Motorola's fastboot still charges.
 
 This is step 1 of charging under Linux. Charging stays off. "Bark" is the charger timer's first
 stage, "bite" its second, a "pet" restarts it.

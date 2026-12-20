@@ -123,9 +123,9 @@ driver) · **n/a** (not feasible or no hardware).
   in its DISABLE state with the charge-enable bit off from the first seconds of a boot; USB
   only feeds the system. Limits left in the chip: 4.20 V, 1 A, 500 mA input. Motorola's
   fastboot does charge ("Battery OK (Charging)", +44 mV in 10 min).
-- [ ] Charging step 1, the charger timer's second stage with charging off
-  ([record](approvals/river29-watchdog-bite.md)): rehearsed 2026-12-18, approval pending. About 10
-  minutes seated, one cable pull.
+- [x] Charging step 1, the charger timer's second stage with charging off
+  ([record](approvals/river29-watchdog-bite.md)): done 2026-12-20. A pet restarts the count; no reset
+  and no register change when it runs out. Open: the check that Motorola's fastboot still charges.
 - [ ] Charging step 2, hardware cutoff with a charging pulse
   ([record](approvals/river29-watchdog-cutoff.md)): module and tools built and reviewed on the
   PC, approval pending. Needs a passed step 1, the sitting window and a rehearsal first.

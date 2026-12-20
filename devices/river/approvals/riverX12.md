@@ -60,5 +60,8 @@ clean. Together 126 minutes, 4 boots and 14 timed sleeps, no failed check but th
 **Chosen on 2026-12-20 as the candidate for the next daily kernel**, in place of riverX07. The install
 needs its own yes.
 
+**Touch and speaker by hand, 2026-12-20: passed.** Swipe and two-finger pinch after each of two sleeps; music moved
+from the cable to the speaker and back, heard from the speaker ("quietly", as expected at today's cap).
+
 Not shown: sleeps on battery (the short unplugged run), touch and speaker by hand, and what riverX07's record
 lists as not covered.

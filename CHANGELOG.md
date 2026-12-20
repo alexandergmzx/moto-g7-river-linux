@@ -24,6 +24,9 @@
   with one restart hang. It replaces
   riverX07 as the candidate for the next daily kernel. Not installed.
   [Record](devices/river/approvals/riverX12.md)
+- **Charging step 1 done, with charging off** (2026-12-20): the charger chip's safety timer restarts when the kernel
+  confirms in time, and letting it run out neither resets the phone nor changes a setting. Whether it cuts a charge is
+  the next step. [Record](devices/river/approvals/river29-watchdog-bite.md)
 - **Louder speaker, riverX11** (2026-12-20): the kernel's safety gates passed. The sound check stopped at
   today's level with the phone lying screen down, so nothing louder has been played.
   [Record](devices/river/approvals/riverX11.md#outcome)
