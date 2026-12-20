@@ -1,6 +1,6 @@
 # River charger watchdog, hardware cutoff with a charging pulse
 
-Approval: pending (module and phone script changed after the first try; the 2026-12-20 approval covered the first module)
+Approval: approved 2026-12-20 by Alexander for the changed module and phone script (start allowance, start window 3.90 to 4.02 V, screen held off), for one sitting after the drain
 Rehearsal: passed 2026-12-20 with the changed module and phone script (REHEARSAL OK: read only, not armed; panel 4/140 in all 11 readings, sleep blocker held, registers equal before and after, back on the daily kernel with handover values)
 Outcome: ABORTED 2026-12-20, 0.53 s after charge enable, by the module's own stop "battery current" (more than 150 mA
 discharge before the bark). Charging off verified, settings restored; riverX12 read `1042 00`, `1615 00`, `1651 00`, `1653 8f`.
