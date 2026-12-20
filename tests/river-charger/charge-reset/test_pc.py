@@ -28,7 +28,7 @@ import test_reset  # noqa: E402
 SCRIPT = REPO / "build/river-charger/charge-reset.sh"
 CHECK = REPO / "build/river-charger/supervised-trial/check-preflight.py"
 PHONE = HERE / "river-charge-reset-phone.sh"
-REGS, TRIAL, DAILY = test_analyse.REGS, "7.1.3-river29-charger-disabled-g8437cb0261ec-dirty", "7.1.3-river29-g8437cb0261ec"
+REGS, TRIAL, DAILY = test_analyse.REGS, "7.1.3-river29-charger-disabled-g8437cb0261ec-dirty", "7.1.3-riverX12-g91c551eeacd7"
 
 FAKE = r'''#!/usr/bin/env python3
 """ssh, the sudo helper and the rest: one made-up phone, state in $FAKE."""

@@ -86,7 +86,7 @@ elif name == "bite-sudo.py":
             time.sleep(float(os.environ["GAP"]))
         feed("".join(log))
     elif command.endswith(" trace"): print((S / "trace").read_text(), end="")
-    elif command == "reboot": (S / "release").write_text("7.1.3-river29-g8437cb0261ec\n")
+    elif command == "reboot": (S / "release").write_text("7.1.3-riverX12-g91c551eeacd7\n")
 elif name == "fastboot": sys.exit(1)
 '''
 
@@ -180,7 +180,7 @@ def test_runs(root, binary):
         t = tree(root)
         (t / "state/run").write_text(log(name))
         got, text, calls = run(t, "go", "seated")
-        assert got == code and said in text and "back on river29" in text, (name, got, text)
+        assert got == code and said in text and "back on the daily kernel" in text, (name, got, text)
         assert ("ALARM" in text) == pulled and ("spd-say pull the cable out and leave it out" in calls) == pulled, (name, text, calls)
         assert ("spd-say unplug" in calls) == (code in (0, 5))
         assert calls.index("river-cutoff-pass") < calls.index(" pulse\n")
@@ -197,7 +197,7 @@ def test_runs(root, binary):
         (t / "state/run").write_text(log(name))
         got, text, calls = run(t, "go", "seated", GAP="6.5")
         assert got == code and said in text and "ALARM: no word from the phone during the pulse" in text, (name, got, text)
-        assert "back on river29" in text and "no cable cues" in text and "leave the cable in" not in text, text
+        assert "back on the daily kernel" in text and "no cable cues" in text and "leave the cable in" not in text, text
         after = calls[calls.index("spd-say pull the cable out and leave it out"):]
         assert "unplug" not in after and "plug it back in" not in after and "pccue 1" not in text, (text, calls)
         assert "pccue 2" not in text and text.rstrip().endswith("pccue 3 Stopped. Keep the cable out. I will look at it"), text

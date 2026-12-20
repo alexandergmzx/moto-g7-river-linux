@@ -326,7 +326,7 @@ def check_real_flow(root, m, binary):
     del os.environ["GAP"]
     words, = [x.read_text() for x in (t / "build/river-charger/watchdog-cutoff").glob("window-*.log")]
     assert r.ui.alarmed and r.last[2] == m.ALARM and not any("lug it back in" in x or x == "Unplug" for x in r.now), r.now
-    assert "CUTOFF SEEN" in words and "pccue 1" not in words and "back on river29" in words, words
+    assert "CUTOFF SEEN" in words and "pccue 1" not in words and "back on the daily kernel" in words, words
     assert "Stopped" not in r.now[-1] and "pccue 3 Stopped. Keep the cable out" in words, words
     for name, cut, alarmed in (("bite", None, False), ("plain", None, False), ("stuck", None, True), ("bite", "112000", True)):
         t = tree()

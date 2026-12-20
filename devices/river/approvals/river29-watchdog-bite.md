@@ -3,18 +3,23 @@
 Approval: approved 2026-12-20 by Alexander, in the session, at the desk
 Rehearsal: passed 2026-12-18 (two report-only loads, nothing armed; the kernel log reached the PC over
 Wi-Fi and USB; registers on river29 afterwards as before; first read of `0x160c`: 01)
-Outcome: 2026-12-20, complete, no stop rule fired. **A pet postpones the first warning. No effect was seen of the second
-stage.**
+Outcome: passed 2026-12-20 (verdict BITE SEEN: no reset, registers back; row "go on"), complete, no stop rule fired.
+**A pet postpones the first warning, and the second stage leaves a mark in `0x160c`.**
 
 | Load | Result |
 | --- | --- |
 | `pet` at 10.00 s | bark at 25.87 s, so the pet restarts the count |
-| `bite`, no pet | barks at 16.02 s and 40.19 s; no reset and no register change in the 30.2 s after the first |
+| `bite`, no pet | barks at 16.02 s and 40.19 s; no reset, every setting back afterwards |
 
-The barks of the second load are 24.2 s apart, not 16: that fits a bite about 8 s after the bark, after which the count
-starts again. This is an inference; nothing read shows the bite itself. After one cable pull and the restart, river29 read
-`1042 00`, `1615 00`, `1651 00`, `1653 8f`, as before. Battery current stayed 0 mA. Still open: whether the second stage stops a
-charge (step 2, own record and approval), and the check that Motorola's fastboot still charges.
+`0x160c`, sampled every 250 ms, reads 01 while the timer counts and 00 from the bark on. In the bite load it went back to 01
+between 24.17 and 24.45 s, 8.2 to 8.4 s after the bark, and to 00 again at the second bark. That return, and the 24.2 s
+between the barks, both fit a bite about 8 s after the bark that restarts the count. The analysis script printed `NO EFFECT
+SEEN` because it counts a value after the bark only if it had not been seen before the bark; a review of the raw samples
+found the return the same day. Whether `0x160c`'s return is the bite itself is an inference.
+
+After one cable pull and the restart, river29 read `1042 00`, `1615 00`, `1651 00`, `1653 8f`, as before. Battery current
+stayed 0 mA. Motorola's fastboot still charges afterwards: 10 minutes there, the same day after the cable pull, raised the resting
+voltage from 4.066 to 4.094 V. Still open: whether the second stage stops a charge (step 2, own record and approval).
 
 This is step 1 of charging under Linux. Charging stays off. "Bark" is the charger timer's first
 stage, "bite" its second, a "pet" restarts it.

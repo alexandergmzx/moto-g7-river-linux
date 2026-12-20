@@ -1,7 +1,7 @@
 # River charger watchdog, hardware cutoff with a charging pulse
 
 Approval: pending
-Rehearsal: pending
+Rehearsal: passed 2026-12-20 (report-only load, nothing armed; log and trace reached the PC; back on riverX12 with all settings as before)
 Outcome: pending
 
 This is step 2 of charging under Linux. Prepared on the PC on 2026-12-18; nothing here has run on the
@@ -103,13 +103,14 @@ hardware cutoff.
 ## Procedure
 
 1. Rehearsal, no hands: `build/river-charger/watchdog-cutoff.sh rehearse`. It boots the image, runs the preflight,
-   loads the module **without** `arm`, checks that log and trace reach the PC, and returns to river29.
+   loads the module **without** `arm`, checks that log and trace reach the PC, and returns to the installed default kernel
+   (riverX12 since 2026-12-20; river29 is second in the menu).
    It may run before the approval.
 2. Before the sitting: `watchdog-cutoff.sh boot`, then `preflight` (no hands).
 3. Sitting, 15 to 20 min, seated, cable in reach: `watchdog-cutoff.sh go seated`, from the sitting
    window `build/handson/pc/sitting-cutoff.py`. Look at it first with `--dry`, which reads the
    records and does not contact the phone. One pulse, one cable pull on a cue, registers,
-   restart into river29, registers again. After a cable alarm the script gives no unplug
+   restart into the installed default kernel, registers again. After a cable alarm the script gives no unplug
    or replug cue: the cable stays out, also when the verdict is good.
 4. At the next top-up in Motorola's fastboot: confirm charging by a rise in resting voltage.
 
@@ -127,7 +128,16 @@ at full (step 5), or that charging without a person is safe.
 
 ## Open design questions
 
-**Step 1 must answer these before the approval:**
+**Step 1 must answer these before the approval.** Answers from [step 1](river29-watchdog-bite.md), 2026-12-20, with charging
+off:
+
+- 1: no reset. 2: every setting back afterwards; the limits were read before and after only, and here the module stops on a
+  change. 3: bark at 16.02 s with no cable cycle; the 22 s stop keeps about 6 s of margin. 4: `0x160c` goes back from 00
+  to 01 about 8.3 s after the bark, which places the bite inside the 7 to 12 s window. 5: the timer repeats; the second
+  bark came at 40.19 s (the count restarts at the bite), after this window ends at about 34 s. 6: yes, and the bark
+  interrupt went off. 7: yes, after the one cable pull: 10 min there raised the resting voltage from 4.066 to 4.094 V. 8: yes.
+
+The questions:
 
 1. Does a bite reset the phone? If so, this test is the wrong one and step 3 comes first.
 2. Does a bite change or reset registers, above all the limits? The module stops the pulse at a
@@ -155,7 +165,8 @@ at full (step 5), or that charging without a person is safe.
 
 ## Way back
 
-Any restart boots river29. The last step reads the registers there. Expected: `1042 00`, `1615 00`,
+Any restart boots the installed default kernel (riverX12 since 2026-12-20). The last step reads the registers
+there. Expected: `1042 00`, `1615 00`,
 `1651 00`, `1653 8f`, and all settings as before the boot.
 
 If not: **cable out, and no charging, also not in Motorola's fastboot.** Then, with someone present:
