@@ -77,7 +77,8 @@ On the daily kernel river29, unless noted. Details and dates: [device status](..
 
 **Built or written, not run on the phone**
 
-- A test kernel for a [louder speaker](../devices/river/approvals/riverX11.md).
+- The louder steps of the [louder speaker](../devices/river/approvals/riverX11.md) kernel; only its silent gates
+  and one sound check at today's level ran.
 - Charging steps 1 to 4 as records with limits and stop rules. Step 1 was rehearsed with
   nothing armed ([record](../devices/river/approvals/river29-watchdog-bite.md)).
 - A low-battery guard, host-tested only.

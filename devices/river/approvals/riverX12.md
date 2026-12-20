@@ -47,7 +47,7 @@ Covered by the [standing authorization](README.md): RAM boot, no flash, no charg
 
 ## Outcome
 
-**Acceptance run passed, 2026-12-20**, all 33 stages: 11 boots, 20 screen cycles, four timed sleeps, the
+**Acceptance run passed, 2026-12-20**, all 35 stages: 11 boots, 20 screen cycles, four timed sleeps, the
 installed fixes, percentage, volume caps, FM driver and 60 s of a station. The extra condition holds: the 540 s and
 900 s sleeps on USB were both booked as empty, with no error. The 120 s sleep had readings.
 
