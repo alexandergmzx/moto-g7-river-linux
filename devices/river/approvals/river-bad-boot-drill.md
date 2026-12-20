@@ -109,8 +109,11 @@ started".
 
 ## Approval
 
-Approval: pending
+Approval: approved 2026-12-20 by Alexander, in the session, at the desk
 
 ## Outcome
 
-Pending.
+**Passed, 2026-12-20.** With the drill's entry as the default, lk2nd stopped in its own fastboot by itself, 37 s
+after the restart; no key was pressed. River29 started from RAM, the saved menu went back, and river29 started from the
+disk with no failed service. The menu (`d9960f2d…`) and river29's files are unchanged. The first attempt refused before
+contacting the phone because finished sitting windows were still open on the PC.

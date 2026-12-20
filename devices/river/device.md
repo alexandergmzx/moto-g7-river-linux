@@ -196,6 +196,7 @@ are floor values, not the phone's limits.
 | 2026-12-20 | riverX11 from RAM ([record](approvals/riverX11.md#outcome)), phone screen down: silent gates passed; the sound check stopped itself at today's level (997 Hz 1.5 dB short), so nothing louder was played |
 | 2026-12-20 | **riverX12 = riverX07 plus one gauge fix** ([record](approvals/riverX12.md#outcome)): found why long sleeps on the cable looked measured, fixed it, full acceptance run passed from RAM. Not installed. Before it, 60 min of charging in Motorola's fastboot: 4.08 V to 4.10 V |
 | 2026-12-20 | **Charging step 1, charging off** ([record](approvals/river29-watchdog-bite.md#outcome)): the charger timer restarts when the kernel confirms in time; when it runs out, no reset and no register change. riverX12 from RAM: 126 min of endurance with one restart hang, touch and speaker by hand passed, chosen as the next daily candidate |
+| 2026-12-20 | Short unplugged run of riverX12 (45 min, 5 of 5 sleeps on time, about 51 mA asleep, gauge errors 0) and the **bad-boot drill passed** ([record](approvals/river-bad-boot-drill.md#outcome)): lk2nd stopped in its own fastboot by itself; river29 back with its menu unchanged |
 | 2026-12-09 | Decision: the POCO F5 (marble) leaves the lab; the G7 is the development phone |
 
 ## Backups
