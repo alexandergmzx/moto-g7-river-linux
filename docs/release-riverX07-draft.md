@@ -1,7 +1,8 @@
-# Phone Lab 0.2 source preview (DRAFT, not released)
+# River X07 source preview (DRAFT, not released)
 
-**Draft of 2026-12-19.** Nothing here is tagged or published. The name, the date and the contents are
-Alexander's decision. Results come from one phone; "built" and "host-tested" mean that it has
+**Draft of 2026-12-19.** Nothing here is tagged or published. Releases are named after their
+kernel: river01 to river32, then riverX01 to riverX64. This one becomes **River X07** (tag `riverX07`) if
+riverX07 passes and is installed as the daily kernel. The date and the contents are Alexander's decision. Results come from one phone; "built" and "host-tested" mean that it has
 **not** run on the phone.
 
 Like [0.1](release-preview.md), this is source, test tools and hardware results for the Moto G7
@@ -102,8 +103,9 @@ On the daily kernel river29, unless noted. Details and dates: [device status](..
 
 - [ ] Results of the checks by hand and of the riverX07 endurance run, and this page corrected to
   match them.
-- [ ] Alexander decides: name, date, whether kernel sources or images are part of it.
-- [ ] Changelog section for 0.2; README points to the final page; the word "draft" removed.
+- [ ] riverX07 is the installed daily kernel; the tables above then describe it instead of river29.
+- [ ] Alexander decides: date, whether kernel sources or images are part of it.
+- [ ] Changelog section for River X07; README points to the final page; the word "draft" removed.
 - [ ] `tests/run.sh` and the publishing checks pass, then a separate yes for publishing.
 
 Licenses are unchanged ([annotations](../REUSE.toml)). For work that goes to another project, read its

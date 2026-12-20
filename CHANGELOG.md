@@ -22,7 +22,8 @@
   is up, and the rotation lock is on.
 - **Docs** (2026-12-19): status pages checked against the records; the next-session page is a
   short list again, and its older notes moved into their records. A
-  [0.2 draft](docs/release-0.2-draft.md) is written, not released.
+  [River X07 release draft](docs/release-riverX07-draft.md) is written, not released. Releases now carry
+  the name of their kernel; the published 0.1 preview keeps its name.
 - **Bad-boot drill** ([record](devices/river/approvals/river-bad-boot-drill.md)) and the
   **install of riverX07** ([record](devices/river/approvals/riverX07-daily.md)) are prepared,
   approval pending. Tested on the PC only.
