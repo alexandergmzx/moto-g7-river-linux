@@ -20,7 +20,8 @@
   Open before the install: a short unplugged run and the checks by hand.
   [Record](devices/river/approvals/riverX07.md#outcome)
 - **riverX12: riverX07 plus a gauge fix** (2026-12-20): long sleeps on the cable no longer count as measured when
-  the gauge chip was resting. Its full acceptance run from RAM passed. It replaces
+  the gauge chip was resting. Its full acceptance run from RAM passed, and 126 minutes of endurance
+  with one restart hang. It replaces
   riverX07 as the candidate for the next daily kernel. Not installed.
   [Record](devices/river/approvals/riverX12.md)
 - **Louder speaker, riverX11** (2026-12-20): the kernel's safety gates passed. The sound check stopped at

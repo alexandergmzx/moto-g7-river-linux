@@ -160,7 +160,7 @@ driver) · **n/a** (not feasible or no hardware).
 - [ ] Next daily kernel, candidate [riverX12](approvals/riverX12.md), which is [riverX07](approvals/riverX07.md) with one gauge fix: river29 plus FM, the
   Madera suspend fix, touch that follows the panel, and a percentage that follows the current.
   Hands-free run from RAM passed 2026-12-19 except for the limit of the FM sound check
-  ([outcome](approvals/riverX07.md#outcome)). Endurance run of 10 hours passed 2026-12-20 on riverX07; riverX12 passed its acceptance run. Next: a short unplugged run, then touch and speaker by hand. Installing it needs its own yes.
+  ([outcome](approvals/riverX07.md#outcome)). Endurance run of 10 hours passed 2026-12-20 on riverX07; riverX12 passed its acceptance run and 126 minutes of endurance, with one restart hang. Next: a short unplugged run, then touch and speaker by hand. Installing it needs its own yes.
 - [x] Custom kernel built and booted from RAM, 2026-12-10 ([log](logs/2026-12-10-river1-testkernel.txt)):
   branch `river-custom` on `v7.1.3-r0` (QGauge, PMI632 flash, HX83112A, river dts), Ubuntu
   clang 18, release `7.1.3-river1-g29dc0087d85a`; boot image from
@@ -477,7 +477,7 @@ driver) · **n/a** (not feasible or no hardware).
   it.
   **Seen a sixth time, 2026-12-20**, in an endurance run of riverX12: the third restart, after four sleeps, 10 s after the
   last wake, river29 back by itself after about 38 s. No recorder ran. Restarts from riverX07 or riverX12 after such use: 2 hangs
-  in 8 without the recorder, 0 in 15 with it. That hints that the recorder hides the fault, but chance alone gives
+  in 8 without the recorder, 0 in 16 with it. That hints that the recorder hides the fault, but chance alone gives
   this about 1 time in 9. The last sleep's length and the screen-off error do not separate hangs from
   clean restarts. Total now: six hangs in about 245 restarts.
   Not known: which step hangs. Suspects: stopping the modem or Wi-Fi processor, the USB gadget

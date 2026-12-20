@@ -54,6 +54,9 @@ installed fixes, percentage, volume caps, FM driver and 60 s of a station. The e
 every check passed, the 540 s and 900 s sleeps booked as empty. The third restart [hung](../worklist.md#shutdown-hang), the
 older fault that river29 also has; the phone came back to river29 by itself.
 
+**Second endurance run, 2026-12-20: passed, 57 minutes** with the shutdown recorder on: 2 boots, 6 rounds, both restarts
+clean. Together 126 minutes, 4 boots and 14 timed sleeps, no failed check but the one hang.
+
 **Chosen on 2026-12-20 as the candidate for the next daily kernel**, in place of riverX07. The install
 needs its own yes.
 
