@@ -18,10 +18,10 @@ REPO = Path(__file__).resolve().parents[2]
 KPKG = "linux-postmarketos-qcom-msm8953"
 HELD = f"{KPKG}=7.1.3-r2"
 MENU = """timeout 1
-default river29
+default riverX12
 
-label river29
-\tkernel /river29/vmlinuz
+label riverX12
+\tkernel /riverX12/vmlinuz
 
 label postmarketOS
 \tkernel /vmlinuz
@@ -75,7 +75,7 @@ class UpgradeCheck(unittest.TestCase):
         self.put(self.repo / "artifacts/SHA256SUMS",
                  f"{sha('dtb')}  river/sdm632-motorola-river.himax-hx83112a.dtb\n"
                  f"{sha('ko')}  river/himax_hx83112b-{KREL}.ko\n"
-                 f"{sha(MENU)}  river/river29/boot/extlinux.conf\n")
+                 f"{sha(MENU)}  river/riverX12/boot/extlinux.conf\n")
         for name, text in (("ssh", SSH), ("apk", APK), ("systemctl", SYSTEMCTL)):
             self.put(t / "bin" / name, text, 0o755)
         # a phone with the four fixes, the daily menu, the hold and two harmless upgrades
@@ -130,7 +130,7 @@ class UpgradeCheck(unittest.TestCase):
         for n in "1234":
             self.assertRegex(fixes, rf"(?m)^{n}\. .* present *$")
         self.assertTrue(fixes.rstrip().endswith("/var/lib/tqftpserv/"), fixes)
-        self.assertRegex(upgrade, r"boot menu default +ok +river29\n")
+        self.assertRegex(upgrade, r"boot menu default +ok +riverX12\n")
         self.assertRegex(upgrade, rf"boot menu content +ok +{sha(MENU)[:16]}\n")
         self.assertRegex(upgrade, r"kernel package held +ok +7\.1\.3-r2\n")
         self.assertRegex(upgrade, r"pending upgrades +ok +2, no kernel\n")
@@ -146,24 +146,24 @@ class UpgradeCheck(unittest.TestCase):
 
     def test_menu_rewritten_by_boot_deploy(self):
         self.menu.write_text(NURA_MENU)
-        out = self.stops("it is 'postmarketOS', want river29: do not reboot")
+        out = self.stops("it is 'postmarketOS', want riverX12: do not reboot")
         self.assertRegex(out, r"boot menu content +STOP")
 
     def test_menu_default_kept_but_content_changed(self):
-        self.menu.write_text(MENU.replace("/river29/vmlinuz", "/vmlinuz"))
+        self.menu.write_text(MENU.replace("/riverX12/vmlinuz", "/vmlinuz"))
         out = self.stops("boot menu content")
         self.assertRegex(out, r"boot menu default +ok")
         self.assertRegex(out, r"boot menu content +STOP")
 
     def test_menu_default_without_its_entry(self):
-        self.menu.write_text(MENU.replace("label river29", "label other"))
-        self.stops("default river29, but 0 entries")
+        self.menu.write_text(MENU.replace("label riverX12", "label other"))
+        self.stops("default riverX12, but 0 entries")
 
     def test_menu_two_defaults_or_none(self):
         self.menu.write_text(MENU + "default postmarketOS\n")
-        self.stops("it is 'river29 postmarketOS', want river29")
-        self.menu.write_text(MENU.replace("default river29\n", ""))
-        self.stops("it is 'none', want river29")
+        self.stops("it is 'riverX12 postmarketOS', want riverX12")
+        self.menu.write_text(MENU.replace("default riverX12\n", ""))
+        self.stops("it is 'none', want riverX12")
 
     def test_menu_missing(self):
         self.menu.unlink()
