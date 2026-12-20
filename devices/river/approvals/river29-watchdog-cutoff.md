@@ -278,6 +278,8 @@ table under "Build"):
 - Reading (to be checked): the charger itself dropped out of charging and restarted its input detection, which looks like
   an input event (the PC port near its 500 mA limit, or a contact change) rather than the watchdog. The raw USB input
   current sense rose to 200800 uV during the pulse.
+- The cable was moved once before the load (not during it) and never unplugged; the hand rested next to the plug
+  during the pulse. A loose contact is therefore possible but not shown.
 - No same-day start test: the abort gives the start behaviour already; the next step is a desk analysis of `1107`,
   `110b` and `1610` and of the input limit, then a new plan for the pulse.
 
