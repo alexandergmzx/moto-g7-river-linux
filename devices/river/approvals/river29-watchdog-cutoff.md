@@ -2,8 +2,9 @@
 
 Approval: approved 2026-12-20 by Alexander for the changed module and phone script (start allowance, start window 3.90 to 4.02 V, screen held off), for one sitting after the drain
 Rehearsal: passed 2026-12-20 with the changed module and phone script (REHEARSAL OK: read only, not armed; panel 4/140 in all 11 readings, sleep blocker held, registers equal before and after, back on the daily kernel with handover values)
-Outcome: ABORTED 2026-12-20, 0.53 s after charge enable, by the module's own stop "battery current" (more than 150 mA
-discharge before the bark). Charging off verified, settings restored; riverX12 read `1042 00`, `1615 00`, `1651 00`, `1653 8f`.
+Outcome: ABORTED again on the second try 2026-12-20, 5.05 s after charge enable, by the module's own stop "the
+charger state is not a charging one" (first try: 0.53 s, "battery current"). No bark yet, so no cutoff result. Charging off
+verified, settings restored; riverX12 read `1042 00`, `1615 00`, `1651 00`, `1653 8f`.
 No cable alarm. See "Outcome" below.
 
 This is step 2 of charging under Linux. Prepared on the PC on 2026-12-18; nothing here has run on the
@@ -262,3 +263,21 @@ table under "Build"):
   back on and ends the blocker; a screen-off call that fails on the phone ends its blocker at once.
 - **8 min idle after boot.** The preflight's two snapshots wait until the phone has been up 480 s
   (`IDLE_S`), with the screen off and the blocker held, then the settle times as before.
+
+## Second try (2026-12-20)
+
+- Start: drained to 3.965 V at rest (`build/roadmap/drain/`, judged in rest pauses: under about 0.5 to 0.8 A the old
+  battery's voltage dips about 0.38 ohm worth, so a loaded estimate stopped the first drain after 52 s), then 3.996 V
+  on the cable at the load, 27.4 C, screen held off (panel 4/140 in all readings), sleep blocker held.
+- The first boot of the trial image stopped about 8 s in and the phone restarted into riverX12 (journal ends at
+  8.3 s, pstore empty). The second boot came up; the pulse ran from that boot.
+- Pulse: charging from 0.53 s (`1006` 47 -> 03, `1007` 08 -> 28), 380 to 453 mA into the battery, highest 4.128 V.
+  The start allowance ended at 3.19 s with no stop.
+- At 5.05 s, in one sample: `1006` 03 -> 46 (not charging), `1610` 08 -> 00 (AICL done cleared), `1107` 0a -> 00,
+  `110b` 95 -> 13, `1007` 28 -> 08. The module stopped at once. The watchdog had not barked (bark expected near 16 s).
+- Reading (to be checked): the charger itself dropped out of charging and restarted its input detection, which looks like
+  an input event (the PC port near its 500 mA limit, or a contact change) rather than the watchdog. The raw USB input
+  current sense rose to 200800 uV during the pulse.
+- No same-day start test: the abort gives the start behaviour already; the next step is a desk analysis of `1107`,
+  `110b` and `1610` and of the input limit, then a new plan for the pulse.
+
