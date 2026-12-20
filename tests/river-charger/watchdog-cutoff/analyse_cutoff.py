@@ -23,7 +23,7 @@ IDLE_UA, CHARGING_UA = 50_000, 100_000
 # The bite is due about 8 s after the bark (inferred); the gauge may show the fall 2 s late.
 FALL_S = (7.0, 12.0)
 FULL_UV = 4_150_000             # near the 4.20 V float a fall could be the normal end of charge
-STATUS = {"1010", "1107", "1108", "1307", "1308", "1610", "1618"}   # live state, moves anyway
+STATUS = {"1010", "1107", "1108", "110a", "1307", "1308", "1610", "1618"}   # live state, moves anyway
 MARK_FROM_BARK_MS = 5000       # 0x160c back to 01 later than this after the bark: the bite's mark
 MARK_HOLD = 3                   # and 01 for at least this many samples in a row
 PANEL = re.compile(r"river-cutoff-battery .*\bpanel=(\S+)")
@@ -217,6 +217,12 @@ def analyse(folder):
             return 1, "INCONCLUSIVE: the charger reported a finished charge"
         if any(int(s[4]["1340"], 16) & 1 or int(s[4]["110b"], 16) & 0x40 for s in samples):
             return 1, "INCONCLUSIVE: the USB input was suspended"
+        # An input restart (second try, 5.05 s: 1107 00, 110b bit 7 clear) also drops the current to
+        # zero, so it is never taken for the bite. Logs from before 1107 was sampled lack the key.
+        if restart := next((s for s in samples if s[4].get("1107") == "00"
+                            or ("110b" in s[4] and not int(s[4]["110b"], 16) & 0x80)), None):
+            return 1, (f"INCONCLUSIVE: the charger's input restarted or was cut at {restart[0] / 1000:.2f} s "
+                       f"(1107 {restart[4].get('1107')}, 110b {restart[4].get('110b')})")
         if any(int(s[4]["100d"], 16) & 0x3f for s in samples):
             return 1, "INCONCLUSIVE: a battery temperature fault bit was set"
         return 0, (f"CUTOFF SEEN: battery current at zero {fall - bark:.1f} s after the bark, "

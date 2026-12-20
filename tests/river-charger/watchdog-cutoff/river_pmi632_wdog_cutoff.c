@@ -2,15 +2,19 @@
 /*
  * River-only test of one question: does the second stage ("bite") of the PMI632 charger
  * watchdog stop the battery current by itself? It needs the chip's own limits from handover
- * (4.20 V, 1 A, 500 mA input) and never writes them.
+ * (4.20 V, 1 A, 500 mA input). It never writes the float or the input limit; it lowers the
+ * charge current to 300 mA for the pulse only (third try: at 1 A the input sat at its 500 mA
+ * limit and restarted itself 5 s in), and puts 1 A back once charging off is verified.
  *
  *   (no parameter)  read and log only
- *   arm=1           16 s bark selection, timer on, charge enable on, no pet; watch past the
- *                   bite; then a software stop, and everything back
- *   recover=1       charging off, timer off, 128 s bark selection, bark interrupt off
+ *   arm=1           300 mA charge current, 16 s bark selection, timer on, charge enable on, no
+ *                   pet; watch past the bite; then a software stop, and everything back
+ *   recover=1       charging off, timer off, 128 s bark selection, bark interrupt off, and
+ *                   the charge current back to 1 A once charging off is verified
  *
  * Every write is a whole constant, so no write depends on a read and the way back works while
- * reads fail: 0x1042 = 01 then 00, 0x1653 = 83 then 8f, 0x1651 = 42 then 00 (bit 7 stays 0),
+ * reads fail: 0x1061 = 06 then 14 (14 only after charging off is verified; else it stays at the
+ * lower 06), 0x1042 = 01 then 00, 0x1653 = 83 then 8f, 0x1651 = 42 then 00 (bit 7 stays 0),
  * 0x1616 = 02 (recover=1), and through the interrupt chip the bark enable and its trigger.
  *
  * Who can end the pulse in software: the watch loop, on its window end, a limit or a signal;
@@ -47,10 +51,11 @@ MODULE_PARM_DESC(arm, "Run the bounded charging pulse (default: read and log onl
 
 static bool recover;
 module_param(recover, bool, 0400);
-MODULE_PARM_DESC(recover, "Only write charging off and the watchdog's handover values");
+MODULE_PARM_DESC(recover, "Only write charging off, the watchdog's handover values and, once off is verified, the 1 A charge current");
 
 /* --- host test starts here --- */
 #define PMI632_CHARGE_ENABLE	0x1042
+#define PMI632_CHARGE_CURRENT	0x1061	/* FAST_CHARGE_CURRENT_CFG, 50 mA a step */
 #define PMI632_MISC_STATUS	0x1600	/* 16 registers, read only */
 #define PMI632_MISC_IRQ_TYPE	0x1611
 #define PMI632_MISC_IRQ_HIGH	0x1612
@@ -69,7 +74,8 @@ MODULE_PARM_DESC(recover, "Only write charging off and the watchdog's handover v
 #define WATCHDOG_CONFIG_TEST		0x83	/* the same with a 16 s bark */
 
 #define FLOAT_4200_MV		0x3c
-#define CHARGE_1000_MA		0x14
+#define CHARGE_1000_MA		0x14	/* handover */
+#define CHARGE_300_MA		0x06	/* the pulse: below the 500 mA input limit with room */
 #define INPUT_500_MA		0x0a
 
 /*
@@ -105,18 +111,24 @@ MODULE_PARM_DESC(recover, "Only write charging off and the watchdog's handover v
 #define CHARGING_UA		100000
 #define DISCHARGE_MAX_UA	150000
 #define START_DISCHARGE_MAX_UA	700000	/* within START_GRACE_MS */
-#define CHARGE_MAX_UA		700000
+#define CHARGE_MAX_UA		450000	/* 300 mA asked: more means the lower setting did not take */
 #define TEMP_MIN_DECIC		150
 #define START_TEMP_MAX_DECIC	350
 #define TEMP_MAX_DECIC		400
 #define TEMP_RISE_DECIC		80
 
+/*
+ * Read only, every sample. The last three are new for the third try, to tell an input restart
+ * from a stop on the battery side: 0x110a AICL status, 0x1106 and 0x1108 the input limit
+ * maximum and the one the automatic detection found.
+ */
 enum { CHARGE, CONTROL, CONFIG, USB, REALTIME, LATCHED, STATE, FAULT, TEMPFAULT, FLOAT, CURRENT,
-	INPUT, INPUT_NOW, SUSPEND, SAMPLED = 18 };
+	INPUT, INPUT_NOW, SUSPEND, POWER_PATH = 15, SAMPLED = 21 };
 static const unsigned int river_cutoff_regs[SAMPLED] = {
 	0x1042, 0x1651, 0x1653, 0x1310, 0x1610, 0x1618, 0x1006, 0x1007, 0x100d, 0x1070, 0x1061,
-	0x1370, 0x1107, 0x1340, 0x1010, 0x110b, 0x1380, 0x160c,
+	0x1370, 0x1107, 0x1340, 0x1010, 0x110b, 0x1380, 0x160c, 0x110a, 0x1106, 0x1108,
 };
+#define INPUT_SOFT_START_DONE	BIT(7)	/* 0x110b */
 
 struct river_cutoff {
 	struct regmap *map;
@@ -318,10 +330,20 @@ static int river_cutoff_stop(struct river_cutoff *c)
 	return rc ? rc : -EIO;
 }
 
-static bool river_cutoff_limits_ok(const unsigned int *value)
+/* charge: the charge current setting that must be in place now (1 A before, 300 mA in the pulse). */
+static bool river_cutoff_limits_ok(const unsigned int *value, unsigned int charge)
 {
-	return value[FLOAT] == FLOAT_4200_MV && value[CURRENT] == CHARGE_1000_MA &&
+	return value[FLOAT] == FLOAT_4200_MV && value[CURRENT] == charge &&
 	       value[INPUT] == INPUT_500_MA && value[INPUT_NOW] <= INPUT_500_MA;
+}
+
+/*
+ * Signs that the chip dropped its input and is starting it again (second try, 5.05 s: 0x1107
+ * 0a -> 00, 0x110b 95 -> 13, 0x1006 to pause). Used only to name the cause of a stop.
+ */
+static bool river_cutoff_input_restart(const unsigned int *value)
+{
+	return !value[INPUT_NOW] || !(value[POWER_PATH] & INPUT_SOFT_START_DONE);
 }
 
 /* Why the pulse must not start, or NULL. */
@@ -332,7 +354,7 @@ static const char *river_cutoff_refuse(struct river_cutoff *c, const unsigned in
 	if (value[CONTROL] || value[CONFIG] != WATCHDOG_CONFIG_HANDOVER ||
 	    ((value[REALTIME] | value[LATCHED]) & (WATCHDOG_SNARL | WATCHDOG_BARK)))
 		return "watchdog not at handover values";
-	if (!river_cutoff_limits_ok(value))
+	if (!river_cutoff_limits_ok(value, CHARGE_1000_MA))
 		return "limits are not 4.20 V, 1 A, 500 mA";
 	if ((value[FAULT] & BIT(1)) || (value[TEMPFAULT] & 0x3f))
 		return "battery fault bits";
@@ -358,7 +380,7 @@ static const char *river_cutoff_check(struct river_cutoff *c, const unsigned int
 
 	if (value[CONTROL] & WATCHDOG_AFP)
 		return "watchdog AFP bit";
-	if (!river_cutoff_limits_ok(value))
+	if (!river_cutoff_limits_ok(value, CHARGE_300_MA))
 		return "a charge limit changed";
 	if (value[FAULT] & BIT(1))
 		return "battery over-voltage";
@@ -382,8 +404,14 @@ static const char *river_cutoff_check(struct river_cutoff *c, const unsigned int
 		return "battery fault bits";
 	if (c->ua < -(ms < START_GRACE_MS ? START_DISCHARGE_MAX_UA : DISCHARGE_MAX_UA))
 		return "battery current";
+	/*
+	 * Still a stop, also when it is an input restart: the third try keeps aborting on it and
+	 * only names the cause, so a repeat of the second try's event is told apart from the rest.
+	 */
 	if (ms >= STATE_DUE_MS && (state < 1 || state > 4))
-		return "the charger state is not a charging one";
+		return river_cutoff_input_restart(value) ?
+		       "the charger state is not a charging one: input restart (1107 00 or 110b bit 7 clear)" :
+		       "the charger state is not a charging one";
 	if (ms >= CURRENT_DUE_MS && c->ua <= CHARGING_UA)
 		return "no charge current before the bark";
 	return NULL;
@@ -441,27 +469,40 @@ static int river_cutoff_watch(struct river_cutoff *c)
 	}
 }
 
-/* Both registers are tried even if the first one fails. */
-static int river_cutoff_restore(struct river_cutoff *c)
+/*
+ * Every register is tried even if one fails. The charge current goes back to 1 A only when
+ * charging off was verified (off): otherwise it stays at the lower setting.
+ */
+static int river_cutoff_restore(struct river_cutoff *c, bool off)
 {
-	int control, config;
+	int control, config, charge = -EBUSY;
 
 	control = river_cutoff_set(c, PMI632_WATCHDOG_CONTROL, 0, RESTORE_TRIES);
 	config = river_cutoff_set(c, PMI632_WATCHDOG_CONFIG, WATCHDOG_CONFIG_HANDOVER, RESTORE_TRIES);
-	if (control || config) {
+	if (off)
+		charge = river_cutoff_set(c, PMI632_CHARGE_CURRENT, CHARGE_1000_MA, RESTORE_TRIES);
+	else
+		pr_err("river cutoff: 1061 not written back: charging off is not verified\n");
+	if (control || config || charge) {
 		pr_err("river cutoff: COULD NOT VERIFY RESTORATION\n");
-		return control ? control : config;
+		return control ? control : config ? config : charge;
 	}
 	pr_info("river cutoff: restored\n");
 	return 0;
 }
 
-/* Timer first, charge enable last: charging never runs here without the armed timer. */
+/*
+ * The lower charge current first, then the timer, charge enable last: charging never runs here
+ * without the armed timer, nor at more than 300 mA. Writing 0x1061 before arming keeps the time
+ * from arming to charge enable as in the first two tries.
+ */
 static int river_cutoff_pulse(struct river_cutoff *c)
 {
 	int rc, stop_rc, restore_rc;
 
-	rc = river_cutoff_set(c, PMI632_WATCHDOG_CONFIG, WATCHDOG_CONFIG_TEST, 1);
+	rc = river_cutoff_set(c, PMI632_CHARGE_CURRENT, CHARGE_300_MA, 1);
+	if (!rc)
+		rc = river_cutoff_set(c, PMI632_WATCHDOG_CONFIG, WATCHDOG_CONFIG_TEST, 1);
 	if (!rc) {
 		c->armed = ktime_get_boottime();
 		rc = river_cutoff_set(c, PMI632_WATCHDOG_CONTROL, WATCHDOG_ARMED, 1);
@@ -478,7 +519,7 @@ static int river_cutoff_pulse(struct river_cutoff *c)
 	/* Whatever happened above: a write that reported an error may still have arrived. */
 	stop_rc = river_cutoff_stop(c);
 	hrtimer_cancel(&c->backstop);
-	restore_rc = river_cutoff_restore(c);
+	restore_rc = river_cutoff_restore(c, !stop_rc);
 	if (stop_rc)
 		return stop_rc;
 	return restore_rc ? restore_rc : rc;
@@ -566,7 +607,7 @@ static int river_cutoff_recover(struct river_cutoff *c)
 	int rc, other;
 
 	rc = river_cutoff_stop(c);
-	other = river_cutoff_restore(c);
+	other = river_cutoff_restore(c, !rc);
 	if (!rc)
 		rc = other;
 	other = regmap_write(c->map, PMI632_MISC_IRQ_EN_CLR, WATCHDOG_BARK);

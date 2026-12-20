@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import analyse_cutoff  # noqa: E402
 import test_cutoff  # noqa: E402
 
-REGS = "1006: 47\n1010: 00\n1042: 00\n1070: 3c\n1610: 08\n1651: 00\n1653: 8f\nvoltage_now 4000000\n"
+REGS = "1006: 47\n1010: 00\n1042: 00\n1061: 14\n1070: 3c\n1610: 08\n1651: 00\n1653: 8f\nvoltage_now 4000000\n"
 STATS = "=== per-CPU statistics\nentries: 9\noverrun: 0\ncommit overrun: 0\ndropped events: 0\n"
 
 
@@ -89,6 +89,12 @@ def main():
              after_bark("panel=4/160", "panel=0/90").replace("panel=4/160", "panel=0/160"), {}),
             (1, "INCONCLUSIVE: the USB input was suspended", after_bark("110b=95", "110b=d5"), {}),
             (1, "INCONCLUSIVE: the USB input was suspended", after_bark("1340=00", "1340=01"), {}),
+            # an input restart after the bark drops the current too: never a cutoff
+            (1, "INCONCLUSIVE: the charger's input restarted or was cut at 2", after_bark("110b=95", "110b=13"), {}),
+            (1, "INCONCLUSIVE: the charger's input restarted or was cut at 2", after_bark("1107=0a", "1107=00"), {}),
+            # before the bark the module stops on it and names the cause
+            (1, "ABORTED: the charger state is not a charging one: input restart (1107 00 or 110b bit 7 clear); "
+                "charging off, registers restored", log("restart"), {}),
             (1, "INCONCLUSIVE: A software disable attempt", bite, {"edit": early_stop}),
             (1, "INCONCLUSIVE: the trace lost events", bite, {"stats": STATS.replace("overrun: 0", "overrun: 3")}),
             (1, "INCONCLUSIVE: the trace lost events or has no", bite, {"stats": ""}),

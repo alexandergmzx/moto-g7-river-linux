@@ -1,7 +1,12 @@
 # River charger watchdog, hardware cutoff with a charging pulse
 
-Approval: approved 2026-12-20 by Alexander for the changed module and phone script (start allowance, start window 3.90 to 4.02 V, screen held off), for one sitting after the drain
-Rehearsal: passed 2026-12-20 with the changed module and phone script (REHEARSAL OK: read only, not armed; panel 4/140 in all 11 readings, sleep blocker held, registers equal before and after, back on the daily kernel with handover values)
+Approval: pending (third try: the module of "Plan for the third try", 300 mA charge current; not approved yet)
+Rehearsal: pending (third try: the new module has not been loaded on the phone)
+
+History (not the gate's lines):
+- Second try approval: approved 2026-12-20 by Alexander for the changed module and phone script (start allowance, start window 3.90 to 4.02 V, screen held off), for one sitting after the drain
+- Second try rehearsal: passed 2026-12-20 with the changed module and phone script (REHEARSAL OK: read only, not armed; panel 4/140 in all 11 readings, sleep blocker held, registers equal before and after, back on the daily kernel with handover values)
+
 Outcome: ABORTED again on the second try 2026-12-20, 5.05 s after charge enable, by the module's own stop "the
 charger state is not a charging one" (first try: 0.53 s, "battery current"). No bark yet, so no cutoff result. Charging off
 verified, settings restored; riverX12 read `1042 00`, `1615 00`, `1651 00`, `1653 8f`.
@@ -36,12 +41,18 @@ RAM boot only; nothing is written to storage. Release
 | File | SHA-256 |
 | --- | --- |
 | `build/river-charger/supervised-trial/ramboot-panic/ramboot-7.1.3-river29-charger-disabled-g8437cb0261ec-dirty.img` | `059680a6205ab73ace926abffa7b59ab928a9b4e3c8e374407a3b6bfcd3426df` |
-| `build/river-charger/watchdog-module-cutoff/river_pmi632_wdog_cutoff.ko` | `6d9aabc036f1c573c1e780db9ec40665591a4ae8b0dd988cbadaa24e1d281a5a` |
+| `build/river-charger/watchdog-module-cutoff/river_pmi632_wdog_cutoff.ko` (third try, 300 mA) | `efd5752e80f01789ad9e108c50d5ac44b05477577a9f9c28701e726c1148bf85` |
 | `tests/river-charger/watchdog-cutoff/river-wdog-cutoff-phone.sh` | `4f0ee85abe90cad01474bbdfb5bd239fb6cc9c954e2daeed249ab1fd17fa3909` |
 
 The image is the one of the [2026-12-15 pulses](river29-charging-pulses.md), not the one of step 1. It
 has `oops=panic`, so a kernel oops reaches the panic path, which stops charging. The charger driver is
 not in the image and is not used. The module was built alone (`M=`) against the existing kernel output.
+
+Module source for the third try, SHA-256 `35e495e8cf79549ab9f7881018e35b7898b572269a55c0d180f5457c2eddeb96`
+(copied to `build/river-charger/watchdog-module-cutoff/`, built twice, the same module both times). Earlier modules,
+kept and no longer accepted by the gate: `river_pmi632_wdog_cutoff.ko.first-try`
+(`ec63c0df3e1717306096f51f2e0af593290383321a91aaac8cf06d8b914c2420`) and `river_pmi632_wdog_cutoff.ko.second-try`
+(`6d9aabc036f1c573c1e780db9ec40665591a4ae8b0dd988cbadaa24e1d281a5a`). The image and the phone script are unchanged.
 
 Sources: [module](../../../tests/river-charger/watchdog-cutoff/river_pmi632_wdog_cutoff.c),
 [phone script](../../../tests/river-charger/watchdog-cutoff/river-wdog-cutoff-phone.sh),
@@ -51,8 +62,9 @@ Sources: [module](../../../tests/river-charger/watchdog-cutoff/river_pmi632_wdog
 ## What is new against step 1 and the pulses
 
 - The timer runs while charging is on, and nobody pets it.
-- A small module switches charging on, not the trial driver. It writes no limit: the chip must
-  already hold 4.20 V, 1 A and 500 mA input.
+- A small module switches charging on, not the trial driver. It writes no float or input limit: the chip
+  must already hold 4.20 V, 1 A and 500 mA input. From the third try it lowers the charge current to
+  300 mA for the pulse and puts 1 A back afterwards (see "Plan for the third try").
 - The pulse lasts about 35 s instead of about 20 s.
 - The independent stop timer, the one-use pass and the recovery mode.
 
@@ -60,6 +72,7 @@ Sources: [module](../../../tests/river-charger/watchdog-cutoff/river_pmi632_wdog
 
 | Time | Register | Value |
 | --- | --- | --- |
+| before anything else (third try) | `0x1061` | `06`, 300 mA (was `14`, 1 A), read back once; if it does not take, nothing is armed |
 | just before | bark interrupt: `0x1611` to `0x1614`, `0x1616`, `0x1615` bit 1, by the kernel as in step 1 | on |
 | just before | `0x1653` | `83` (was `8f`; 16 s bark, 8 s bite, bite stops charging) |
 | 0 s | `0x1651` | `42` (was `00`; bits 6 and 1; **bit 7 stays 0**) |
@@ -68,9 +81,12 @@ Sources: [module](../../../tests/river-charger/watchdog-cutoff/river_pmi632_wdog
 | about 24.5 s | none | the bite is expected (inferred) |
 | bark + 18 s, about 34.4 s | `0x1042` | `00`, read back, up to 20 tries. Written also if the chip has cut the current |
 | right after | `0x1651`, `0x1653` | `00`, `8f`, each read back, up to 3 tries; bark interrupt off |
+| then, only if charging off was verified (third try) | `0x1061` | `14`, read back, up to 3 tries. If charging off is not verified it stays at `06`, the lower value, and the log says `1061 not written back` |
 
 Every value is a whole constant, never a changed copy of something read, so the way back is written
-even while reads fail. Never written: `0x1061`, `0x1070`, `0x1370`, `0x1090` to `0x10a3`, `0x1643`.
+even while reads fail. Never written: `0x1070`, `0x1370`, `0x1090` to `0x10a3`, `0x1643`, `0x4809`.
+`0x1061` was in this list until the second try; the third try writes it (only `06` and `14`, both at or below the
+1 A ceiling) because at 1 A the input sat at the PC port's 500 mA limit (see "Plan for the third try").
 
 ## Software stops
 
@@ -86,15 +102,18 @@ hardware cutoff.
 
 ## Limits
 
-- Start only with: charging off, limits exactly `3c`, `14`, `0a`, input in use at most 500 mA, no
+- Start only with: charging off, limits exactly `3c`, `14`, `0a` (so `0x1061` at its 1 A handover value; a `06`
+  left from an earlier load is refused), input in use at most 500 mA, no
   fault bits, USB in, battery 3.90 to 4.02 V at rest (see "Change after the first try"), current within 50 mA
   of zero, 15 to 35 °C, the phone's screen off by command and its idle and sleep blocker held. Two
   register snapshots a minute apart must pass the check used for the 2026-12-15 pulses.
-- At any time the pulse ends on: `0x1651` bit 7, a changed charge, float or input limit, input above
-  500 mA, over-voltage bit, cable out, voltage outside 3.40 to 4.20 V, above 700 mA, outside
-  15 to 40 °C or 8 °C above the start, an unreadable register or gauge.
+- At any time the pulse ends on: `0x1651` bit 7, a changed charge, float or input limit (during the pulse
+  `0x1061` must read `06`, the others `3c` and `0a`), input above 500 mA, over-voltage bit, cable out, voltage
+  outside 3.40 to 4.20 V, above 450 mA (was 700 mA up to the second try; with 300 mA asked, more means the
+  lower setting did not take), outside 15 to 40 °C or 8 °C above the start, an unreadable register or gauge.
 - Until the bark it also ends on: charge enable or the timer setting changed, a temperature fault bit, more than
-  150 mA discharge (700 mA in the first 3 s, see "Change after the first try"), no charging state after 3 s, at most 100 mA after 8 s. Later these readings can be the bite's
+  150 mA discharge (700 mA in the first 3 s, see "Change after the first try"), no charging state after 3 s (an input
+  restart is still a stop; the log names it, see "Plan for the third try"), at most 100 mA after 8 s. Later these readings can be the bite's
   own effect, so they are recorded. No bark by 22 s ends it too.
 - **Cable out at once** when the PC says so: the phone is silent for 4 s during the pulse, the pulse does not
   end in time, charging off is not verified, the phone resets, or charge enable reads set.
@@ -171,16 +190,17 @@ The questions:
 
 Any restart boots the installed default kernel (riverX12 since 2026-12-20). The last step reads the registers
 there. Expected: `1042 00`, `1615 00`,
-`1651 00`, `1653 8f`, and all settings as before the boot.
+`1651 00`, `1653 8f`, `1061 14`, and all settings as before the boot.
 
 If not: **cable out, and no charging, also not in Motorola's fastboot.** Then, with someone present:
 
 1. `watchdog-cutoff.sh boot` (the way leads through Motorola's fastboot and needs the cable: short).
 2. `CONFIRM=yes build/river-charger/watchdog-cutoff.sh recover`. It writes `0x1042` = `00`,
-   `0x1651` = `00`, `0x1653` = `8f` and `0x1616` = `02` without reading first, then reads them back.
+   `0x1651` = `00`, `0x1653` = `8f` and `0x1616` = `02` without reading first, then reads them back. With the
+   third-try module it also writes `0x1061` = `14`, but only once charging off is read back as `00`.
    It works also with charge enable found set, which step 1's recovery module refuses.
    It needs `CONFIRM=yes` but no approval of the pulse, because it only switches off.
-3. A changed limit is not put back by this. Keep the cable out, read the registers over Wi-Fi and
+3. Any other changed limit is not put back by this. Keep the cable out, read the registers over Wi-Fi and
    decide from there.
 
 If the phone does not answer: cable out, hold Power until it restarts, then read the registers.
@@ -286,3 +306,67 @@ table under "Build"):
 - No same-day start test: the abort gives the start behaviour already; the next step is a desk analysis of `1107`,
   `110b` and `1610` and of the input limit, then a new plan for the pulse.
 
+## Plan for the third try
+
+Prepared on the PC on 2026-12-20, from the desk analysis of the second try's abort; nothing of it has run on the
+phone. **Approval: pending, Rehearsal: pending** (the lines at the top).
+
+**Reading of the second try (inferred, strong evidence):** at 5.05 s the chip dropped and restarted its own input.
+`0x1006` went to state 6 (pause, not inhibit 0 or terminate 5), `0x1107` (effective input limit) 500 -> 0 mA,
+`0x110b` lost bit 7 (input soft start done), `0x1610` lost bit 3 (AICL done), and the USB voltage jumped to its
+unloaded 5.03 V in the same sample, before the module's stop mark. It came back by itself (`1107` `0a`, `110b` `95`
+in the read afterwards). The raw USB input current sense stayed flat while the battery current moved, so the chip was
+regulating at the PC port's 500 mA input limit for the whole pulse. With the handover setting `0x1380` = `c8`
+(suspend on collapse on, AICL off) a dip there restarts the input instead of lowering the limit. The 2026-12-15
+pulses had `0x1380` = `54` from the trial driver and ran 20 s. Watchdog, inhibit, termination, safety timer,
+temperature and a missing battery are ruled out by the registers. The first try's event at 0.53 s (`1610` bit 3
+falling at charge enable) is probably of the same kind.
+
+**The change: a lower charge current, so the input is no longer at its limit.**
+
+- `0x1061` (fast charge current, 50 mA a step) = `06`, 300 mA, written with readback before anything is armed. Budget
+  (inferred): 500 mA x 4.86 V = 2.43 W available; 300 mA x 4.1 V into the battery plus the screen-off phone and
+  losses is about 1.6 to 2.2 W, so about 0.33 to 0.46 A of input, below the limit.
+- It goes back to `14` (1 A, the handover value) with readback, up to 3 tries, only after charging off is verified.
+  If charging off is not verified it stays at `06`: the lower value is the safer one while charging may be on. The
+  recovery mode does the same. Only the constants `06` and `14` are ever written there; 1 A stays the ceiling.
+- During the pulse every sample must read `0x1061` = `06`; any other value is "a charge limit changed".
+- The PC script's handover check (preflight, before each load, `post`, `recover`) also needs `1061: 14`, so a `06`
+  left behind is reported as "registers not at handover values" and leads to `recover`.
+- Charge current stop at 450 mA instead of 700 mA: with 300 mA asked, more means the setting did not take.
+- Expected: about 300 mA into the battery, the voltage near 4.06 to 4.10 V instead of 4.128 V, further from the
+  analyser's 4.15 V full point and from the 4.10 V inhibit point. The 100 mA "charging" check at 8 s still applies.
+- Unchanged: `0x1070`, `0x1370`, `0x1380`, `0x1362` and everything listed under "Never written" (`0x1090` to `0x10a3`,
+  `0x4809`); the PR #239 charger code is not used. The image and the phone script are unchanged; the start window,
+  the screen held off, the start allowance and every other stop stay as for the second try.
+
+**A brief non-charging state is still an abort (decided).** Before the bark the module keeps stopping on a
+non-charging state from 3 s, also when it is an input restart: tolerating one would mean charging logic that has not
+been tried, and a restart near the bark would blur the verdict. It now names the cause: `ABORT the charger state is
+not a charging one: input restart (1107 00 or 110b bit 7 clear)` when `0x1107` reads 0 or `0x110b` bit 7 is clear, and
+the plain text otherwise. If it still fires at 300 mA, the PC port cannot hold the pulse; the next step is then the
+input settings (`0x1380` = `54` as on 2026-12-15, restored to `c8`), with its own record change, not more tolerance.
+
+**After the bark** the analyser makes any sign of an input restart (`0x1107` = `00` or `0x110b` bit 7 clear in a
+sample) `INCONCLUSIVE`, never `CUTOFF SEEN`, because a restart also drops the current to zero.
+
+**More data per sample:** `0x110a` (AICL status), `0x1106` and `0x1108` (input limit maximum and the one detection
+found) are read and logged with the other registers; read only. Sampling stays every 250 ms: a faster start was left
+out to keep the change small.
+
+**Host tests (PC only, no phone):** `tests/river-charger/watchdog-cutoff/test_cutoff.py` covers the order (`1061=06`
+first, charge enable only with `06` in place, `1061=14` only after charging off is verified), 1061 at `06` refused at
+the start, `14` or `28` during the pulse a stop, 450 mA a stop and 450 mA exactly not, a failed `06` write (nothing
+armed, 1 A back), a failed `14` write (retried; after 3 failures `COULD NOT VERIFY RESTORATION` with `06` left), charging
+off not verified (`06` left), recovery with and without reads, and the input restart named with either sign.
+`test_analyse.py` covers the new `INCONCLUSIVE` after the bark and the named `ABORTED` before it.
+
+**Before the third pulse:**
+
+1. Review of the module change and this section by Alexander.
+2. Rehearsal (`watchdog-cutoff.sh rehearse`, reads only, no hands). The new module loads without `arm`, so it writes
+   nothing; the rehearsal shows the three new registers in the samples. Write the result in the `Rehearsal:` line.
+3. Approval in the `Approval:` line, for one sitting, battery 3.90 to 4.02 V at rest as before.
+4. The PC journal: save `journalctl -k` for the boot window into the run folder (the second try's first boot reset
+   about 13 s in with an empty pstore, inferred not a panic); after any unexpected restart list `/sys/fs/pstore` and
+   `/var/lib/systemd/pstore` on the first boot.
