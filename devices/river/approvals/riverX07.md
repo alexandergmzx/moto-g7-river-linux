@@ -223,5 +223,12 @@ check passed. It ended when the seventh restart [hung](../worklist.md#shutdown-h
 lines from it are [explained in the worklist](../worklist.md#found-in-the-riverx07-endurance-run);
 neither blocks the install, but a short unplugged run is needed first.
 
+**Second endurance run, passed 2026-12-20:** 592 minutes on USB, 16 boots, 64 rounds of five screen cycles and a
+timed sleep (22 of 120 s, 21 of 540 s, 21 of 900 s). No failed check and no top-up. All 16 restarts into
+fastboot were clean, 15 of them from riverX07 after 30 to 44 minutes of use, each with the shutdown recorder on.
+Estimated voltage 4.04 to 4.10 V, battery 25 to 26 °C. After each sleep the percentage was within two points of the
+voltage table; right after a boot it read up to six points higher and then settled. The run was
+on the cable, so it says nothing about standby use.
+
 Not covered: microphones. This image lacks `arizona_micsupp`, so recordings made on it are only
 noise (found with [riverX10](riverX10.md#outcome)). Bluetooth and cameras are missing as well.

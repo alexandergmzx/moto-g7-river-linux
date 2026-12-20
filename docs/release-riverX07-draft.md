@@ -1,7 +1,7 @@
 # River X07 source preview (DRAFT, not released)
 
 **Draft of 2026-12-19.** Nothing here is tagged or published. Releases are named after their
-kernel: river01 to river32, then riverX01 to riverX64. This one becomes **River X07** (tag `riverX07`) if
+kernel: river01 to river32, then riverX01 to riverX64, then riverZ001 onwards. This one becomes **River X07** (tag `riverX07`) if
 riverX07 passes and is installed as the daily kernel. The date and the contents are Alexander's decision. Results come from one phone; "built" and "host-tested" mean that it has
 **not** run on the phone.
 
@@ -41,7 +41,7 @@ On the daily kernel river29, unless noted. Details and dates: [device status](..
   [test kernel](../devices/river/approvals/riverX08.md#outcome) gets a clear reading.
 - Screen rotation in Phosh, although the motion sensor follows the turns. Likely cause: the lock screen
   and the rotation lock, not yet proven.
-- About 3 in 100 restarts into fastboot [hang](../devices/river/worklist.md#shutdown-hang) for about 37
+- About 2 in 100 restarts into fastboot [hang](../devices/river/worklist.md#shutdown-hang) for about 37
   seconds; the phone recovers by itself. The cause is unknown.
 - A photo from a camera app has not been tried. Autofocus, 12 MP and flash with a photo are missing.
 - GPS has not been tested.
@@ -101,8 +101,8 @@ On the daily kernel river29, unless noted. Details and dates: [device status](..
 
 ## Before this can be a release
 
-- [ ] Results of the checks by hand and of the riverX07 endurance run, and this page corrected to
-  match them.
+- [x] riverX07 endurance run: passed, 10 hours ([record](../devices/river/approvals/riverX07.md#outcome)).
+- [ ] Results of the checks by hand and of the short unplugged run, and this page corrected to match them.
 - [ ] riverX07 is the installed daily kernel; the tables above then describe it instead of river29.
 - [ ] Alexander decides: date, whether kernel sources or images are part of it.
 - [ ] Changelog section for River X07; README points to the final page; the word "draft" removed.

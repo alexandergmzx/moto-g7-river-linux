@@ -192,6 +192,7 @@ are floor values, not the phone's limits.
 | 2026-12-19 | riverX09 from RAM ([record](approvals/riverX09.md#outcome)): **the kernel sees the plug in the headphone jack**, with stock's register value; one register check unusable, plug moves by hand open |
 | 2026-12-19 | riverX10 from RAM ([record](approvals/riverX10.md#outcome)): **short vibrations start about 8 dB stronger** with stock's boost voltage, long ones unchanged; the first run was unusable because the test image lacked the microphone supply |
 | 2026-12-19 | Shutdown comparison: 81 restarts into Motorola's fastboot in 69 minutes, riverX07 from RAM and the installed river29 in turn, **no hang on either** ([worklist](worklist.md#shutdown-hang)). The rare hang stays unexplained |
+| 2026-12-20 | **riverX07 passed a 10-hour endurance run** from RAM on USB ([record](approvals/riverX07.md#outcome)): 16 boots, 64 timed sleeps, 320 screen cycles, 16 clean restarts into fastboot, no failed check. A first run on 12-19 ended after 225 minutes when a restart hung. Not installed; river29 stays the daily kernel |
 | 2026-12-09 | Decision: the POCO F5 (marble) leaves the lab; the G7 is the development phone |
 
 ## Backups

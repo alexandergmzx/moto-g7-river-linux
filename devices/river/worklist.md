@@ -160,7 +160,7 @@ driver) · **n/a** (not feasible or no hardware).
 - [ ] Next daily kernel, candidate riverX07 ([record](approvals/riverX07.md)): river29 plus FM, the
   Madera suspend fix, touch that follows the panel, and a percentage that follows the current.
   Hands-free run from RAM passed 2026-12-19 except for the limit of the FM sound check
-  ([outcome](approvals/riverX07.md#outcome)). Next: an endurance run, then touch and speaker by hand. Installing it needs its own yes.
+  ([outcome](approvals/riverX07.md#outcome)). Endurance run of 10 hours passed 2026-12-20. Next: a short unplugged run, then touch and speaker by hand. Installing it needs its own yes.
 - [x] Custom kernel built and booted from RAM, 2026-12-10 ([log](logs/2026-12-10-river1-testkernel.txt)):
   branch `river-custom` on `v7.1.3-r0` (QGauge, PMI632 flash, HX83112A, river dts), Ubuntu
   clang 18, release `7.1.3-river1-g29dc0087d85a`; boot image from
@@ -452,7 +452,7 @@ driver) · **n/a** (not feasible or no hardware).
 
 ### Shutdown hang
 
-- [ ] **About 3 in 100 restarts into Motorola's fastboot hang during the shutdown**, found 2026-12-19
+- [ ] **About 2 in 100 restarts into Motorola's fastboot hang during the shutdown**, found 2026-12-19
   with [riverX07](approvals/riverX07.md#outcome). The phone is back on the installed kernel by
   itself after 36-38 s without USB. Seen four times in about 130 such restarts, in the PC's USB log:
   2026-12-11, 2026-12-12 (river-therm), 2026-12-13 (installed river29) and 2026-12-19 (riverX07).
@@ -469,7 +469,9 @@ driver) · **n/a** (not feasible or no hardware).
   **Seen a fifth time, 2026-12-19**, in the first endurance run of riverX07: the seventh restart, 44
   minutes after boot and after four sleeps. USB went away about as usual and river29 was back after 38 s. No recorder ran,
   but the pmsg record in ramoops survived the hang, so a recorder can show the step. The endurance run was
-  started again with the recorder at every restart; a hang is saved and the run goes on.
+  repeated with the recorder at every restart: **16 of 16 clean** in 10 hours, 15 of them from riverX07 after
+  30 to 44 minutes of use. So neither long uptime nor sleeps alone cause it. The recorder may also hide
+  it. Total now: five hangs in about 240 restarts.
   Not known: which step hangs. Suspects: stopping the modem or Wi-Fi processor, the USB gadget
   switch, the display handover. Next: no more restart rounds for their own sake; compare what ran
   before the known hangs, and leave the recorder on in restarts that other tests need anyway.
@@ -482,10 +484,12 @@ driver) · **n/a** (not feasible or no hardware).
   screen-offs with full logs. The command goes out after the video stopped but before the display host is
   reset; why it only fails sometimes is inferred, not proven. No harm seen: the screen was reported on and touch
   bound after every cycle; flash, wear and sleep current were not checked. No fix needed before the
-  install. Later: send screen-off and sleep-in from the panel's `disable` step, in its own test kernel.
+  install. In the second run it appeared in each of the 16 boots, first at a screen-off in 8 and at a sleep in
+  8; all screen and touch checks still passed. Later: send screen-off and sleep-in from the panel's `disable` step, in its own test kernel.
 - [ ] **Sleeps without gauge readings**: 16 of 28 timed sleeps on USB. Very likely an effect of the cable: at about
   0 mA the gauge rests and takes a new resting voltage instead, which corrects the percentage. It stayed
-  within one point of the voltage table. On battery the older gauge images booked 14 of 14 sleeps;
+  within one point of the voltage table. Second run: 37 of 64, and it depends on the length: 16 of 22 at 120 s,
+  21 of 21 at 540 s, 0 of 21 at 900 s. The reason for that pattern is open. On battery the older gauge images booked 14 of 14 sleeps;
   riverX07 has not slept on battery yet. Next, **before the install**: one short unplugged run of riverX07 with
   sleeps of 120, 540, 900 and 540 s, saving the gauge's `follow` file around each.
 
