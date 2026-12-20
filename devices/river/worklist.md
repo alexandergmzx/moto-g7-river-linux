@@ -245,9 +245,10 @@ driver) · **n/a** (not feasible or no hardware).
 - [ ] Headset jack detection and buttons: port Madera accessory detection. **port**
   Plug in and out only: test kernel riverX09 ran from RAM 2026-12-19 and sees the plug
   ([outcome](approvals/riverX09.md#outcome)). Next: plug cycles by hand, one with nothing playing. Microphone and buttons stay open.
-- [ ] Louder speaker: test kernel riverX11 built and reviewed 2026-12-18, not booted
+- [ ] Louder speaker: test kernel riverX11, silent gates passed 2026-12-20
   ([record](approvals/riverX11.md)). Cap selectable from 8.5 dB (default) to stock's 17.5 dB.
-  Next: the silent gates, a rehearsal at today's level, then the sitting with the owner.
+  The rehearsal at today's level stopped at its linearity limit with the phone screen down; nothing louder was
+  played. Next: the rehearsal again with the phone screen up, then the sitting with the owner.
 - [ ] Tests without SIM: done: speaker, earpiece (river27, -12 dB cap), headphones,
   bottom/top/back mics. Open: headset mic, 10 min without xruns, suspend/resume with the amp
   loaded, ADSP restart.
@@ -489,7 +490,11 @@ driver) · **n/a** (not feasible or no hardware).
 - [ ] **Sleeps without gauge readings**: 16 of 28 timed sleeps on USB. Very likely an effect of the cable: at about
   0 mA the gauge rests and takes a new resting voltage instead, which corrects the percentage. It stayed
   within one point of the voltage table. Second run: 37 of 64, and it depends on the length: 16 of 22 at 120 s,
-  21 of 21 at 540 s, 0 of 21 at 900 s. The reason for that pattern is open. On battery the older gauge images booked 14 of 14 sleeps;
+  21 of 21 at 540 s, 0 of 21 at 900 s. **Explained 2026-12-20:** at every one of these wakes the
+  gauge was at rest (both sample counters zero, a new resting voltage taken), after 900 s too. The driver counts a
+  window longer than its memory as fully sampled, by length alone, so the 900 s sleeps only looked measured. No
+  effect on the percentage so far: the new resting voltage resets the count at the same moment. One-line fix in
+  test kernel [riverX12](approvals/riverX12.md), which passed the full acceptance run the same day. On battery the older gauge images booked 14 of 14 sleeps;
   riverX07 has not slept on battery yet. Next, **before the install**: one short unplugged run of riverX07 with
   sleeps of 120, 540, 900 and 540 s, saving the gauge's `follow` file around each.
 

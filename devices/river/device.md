@@ -193,6 +193,8 @@ are floor values, not the phone's limits.
 | 2026-12-19 | riverX10 from RAM ([record](approvals/riverX10.md#outcome)): **short vibrations start about 8 dB stronger** with stock's boost voltage, long ones unchanged; the first run was unusable because the test image lacked the microphone supply |
 | 2026-12-19 | Shutdown comparison: 81 restarts into Motorola's fastboot in 69 minutes, riverX07 from RAM and the installed river29 in turn, **no hang on either** ([worklist](worklist.md#shutdown-hang)). The rare hang stays unexplained |
 | 2026-12-20 | **riverX07 passed a 10-hour endurance run** from RAM on USB ([record](approvals/riverX07.md#outcome)): 16 boots, 64 timed sleeps, 320 screen cycles, 16 clean restarts into fastboot, no failed check. A first run on 12-19 ended after 225 minutes when a restart hung. Not installed; river29 stays the daily kernel |
+| 2026-12-20 | riverX11 from RAM ([record](approvals/riverX11.md#outcome)), phone screen down: silent gates passed; the sound check stopped itself at today's level (997 Hz 1.5 dB short), so nothing louder was played |
+| 2026-12-20 | **riverX12 = riverX07 plus one gauge fix** ([record](approvals/riverX12.md#outcome)): found why long sleeps on the cable looked measured, fixed it, full acceptance run passed from RAM. Not installed. Before it, 60 min of charging in Motorola's fastboot: 4.08 V to 4.10 V |
 | 2026-12-09 | Decision: the POCO F5 (marble) leaves the lab; the G7 is the development phone |
 
 ## Backups

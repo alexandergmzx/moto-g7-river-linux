@@ -19,6 +19,12 @@
   and 320 screen cycles, every check passed. A first run ended after 225 minutes when a restart hung.
   Open before the install: a short unplugged run and the checks by hand.
   [Record](devices/river/approvals/riverX07.md#outcome)
+- **riverX12: riverX07 plus a gauge fix** (2026-12-20): long sleeps on the cable no longer count as measured when
+  the gauge chip was resting. Its full acceptance run from RAM passed. Not installed.
+  [Record](devices/river/approvals/riverX12.md)
+- **Louder speaker, riverX11** (2026-12-20): the kernel's safety gates passed. The sound check stopped at
+  today's level with the phone lying screen down, so nothing louder has been played.
+  [Record](devices/river/approvals/riverX11.md#outcome)
 - **Rare hang while restarting into fastboot**: five times in about 240 restarts, on river29 too; the phone
   recovers by itself. The last 16 restarts of the endurance run were clean; the cause is
   unknown. [Worklist](devices/river/worklist.md#shutdown-hang)
@@ -31,7 +37,7 @@
 - **Bad-boot drill** ([record](devices/river/approvals/river-bad-boot-drill.md)) and the
   **install of riverX07** ([record](devices/river/approvals/riverX07-daily.md)) are prepared,
   approval pending. Tested on the PC only.
-- **Test kernels built** (2026-12-18; X07 to X10 have run since, see above, X11 has not booted): [riverX08](devices/river/approvals/riverX08.md)
+- **Test kernels built** (2026-12-18; X07 to X10 have run since, see above, X11 since 2026-12-20): [riverX08](devices/river/approvals/riverX08.md)
   looks for the cause of the dead proximity sensor; [riverX09](devices/river/approvals/riverX09.md)
   adds headphone plug detection; [riverX10](devices/river/approvals/riverX10.md) adds an
   optional stronger start for short vibrations; [riverX11](devices/river/approvals/riverX11.md)

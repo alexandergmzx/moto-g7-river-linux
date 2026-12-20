@@ -76,15 +76,17 @@ Compared with the recorded river29 build:
 | `snd-soc-river-madera.ko` | | `40aaa587f2bb20ad863b2b0325a580f3515562bf50ab8c008e41cef84ba2ec21` |
 | `out/build/.config` | | `4394cb4bfec3a263e2e6e341fa0bb5ada6ed643d1675b9e3d86db7290a15d302` |
 | `out/build/arch/arm64/boot/dts/qcom/sdm632-motorola-river.dtb` | | `631b0f8996d41932e9adf175f836f45ee778d3a1db196098aeca66407380992e` |
-| `run-speaker.sh` | | `7120e1ea2a683324e5d7b08d1decaa8437069161748225714a26bee83833738b` |
+| `run-speaker.sh` | | `5a642165630a56ab4d4c2b3dcb33525cfdd21da3b664b599210450077b8cebca` |
 
 | File under `tests/river-speaker/` | SHA-256 |
 | --- | --- |
 | `river_speaker_phone.py`, on the phone | `ebac6012a6a1ee17a171e17bcabeeb774918ae94ca763e276a0d3d0c69b9856b` |
 | `sitting_speaker.py`, on the PC | `c6b091293281cafeb68ac7b6c788c02bd548ff8bdec6393e1b2dffcaa3a7d8a5` |
+| `remote_speaker.py`, on the PC, the steps without a person | `f41d8610adc643108fc0fb34875bbc971062a73af8422bd6c23bf6930d0a2210` |
 | `analyse_speaker.py`, sounds and analysis | `8f06242f34fd5d0e67c9a6179c5d55021cd613799866d019ee5cb7b32443cffe` |
 
-`run-speaker.sh` refuses to start if the image or one of these three files differs.
+`run-speaker.sh` refuses to start if the image or one of these files differs. The fourth
+file was added on 2026-12-20.
 
 ## Hands-free part, 2 x 8 minutes
 
@@ -160,9 +162,28 @@ a new typed yes.
 Result: the last step that was clean for the microphones and for the person, which is one step
 below the one that failed. The person says at the end whether to take it further.
 
+## Steps without a person (added 2026-12-20)
+
+```sh
+build/riverX11/run-speaker.sh remote    # AUDIBLE
+```
+
+Alexander agreed on 2026-12-20, before the run, to 10.5 and 12.5 dB with nobody at the phone: the
+microphones judge the sound, the temperature sensors take the place of the hand. Only these two steps; higher
+ones stay in the sitting. The phone lies screen down, which the limits were not written for.
+
+- `gates` and `rehearse` must have passed before. One audible run, no second try.
+- Steps 8, 10, 12 with the sitting's tones and noise, the same limits for the microphones. A recording
+  that cannot be judged ends the test.
+- The start waits for a steady temperature. After each sound: 60 s of pause with a reading every 10 s. Any
+  board sensor or the battery more than 2 °C above the start ends the test; so does a missing sensor.
+- What this cannot see: the sensors sit on the board, not on the speaker's coil. Short sounds, the
+  pauses and the limit of 12.5 dB are the protection against heat there.
+- A clean result says that short sounds are clean for the microphones. It does not raise the daily cap.
+
 ## Limits and stop rules
 
-**Above 8.5 dB nothing plays without the person.** The phone script itself refuses to load or play
+**Above 8.5 dB nothing plays without the person, except the two steps above.** The phone script itself refuses to load or play
 a higher cap without a confirmation for that same cap. The confirmation lasts 180 s and covers one
 tone file and one noise file. Files louder than -3 dBFS or longer than 7 s are refused.
 
@@ -228,9 +249,27 @@ The way back handles a restart that stops in Motorola's fastboot (2026-12-19): o
 ## Approval
 
 RAM boots, module reloads, the silent part and sounds at today's cap are covered by the
-[standing authorization](README.md). Sounds above 8.5 dB run only in the sitting, each step on the
-typed yes of the person at the phone. Keeping a higher cap needs a separate yes.
+[standing authorization](README.md). Sounds above 8.5 dB run in the sitting, each step on the
+typed yes of the person at the phone, or as the two agreed steps without a person. Keeping a higher cap needs a separate yes.
 
 ## Outcome
 
-Pending.
+**2026-12-20, `gates`: passed.** All five forbidden loads were refused. The card reloaded cleanly with 8, 17 and 8,
+every other cap as written, so unloading and reloading the sound card works on River.
+
+**2026-12-20, `rehearse`: stopped at today's level, so nothing louder was played.** The phone lay screen down; the
+record asks for screen up. One set of tones at 8.5 dB, then the stop: 997 Hz at -3 dBFS came out 1.5 dB weaker than
+its file asks for (limit 1 dB). What the recording shows:
+
+| | Seen | Reading |
+| --- | --- | --- |
+| 997 Hz, -15 to -3 dBFS | 1.5 dB short at the top microphone, 1.7 dB at the back one | not one microphone's fault |
+| 600 Hz, -9 to -3 dBFS | 0.9 dB too strong at the top, 0.3 dB too weak at the back | not plain compression |
+| Level within each 0.4 s tone | steady within 0.15 dB | no sign of heating |
+| Distortion | -38 dB at 997 Hz, -24 dB at 600 Hz | inside the limits (-30 and -20 dB) |
+| Amplifier interrupts | none | |
+
+On 2026-12-12 the same 997 Hz tones at the same gain were linear (17.2 dB for 17 dB) at the top
+microphone. The position on the desk is the likely difference; that is not proven. The limit stays as it is.
+The steps without a person did not run. Next: `rehearse` again with the phone screen up, as written, before
+any louder step.

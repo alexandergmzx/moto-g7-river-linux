@@ -262,6 +262,13 @@ int main(int argc, char **argv)
         good_ocv();
         qcom_qg_resume(&dev);
         show("resumed");
+    } else if (!strcmp(c, "sleep900-rest")) {
+        suspend();
+        now_ms += 900000;
+        fifo(0, 8, 0);      /* S3 as measured 2026-12-20: both counters zero, old slots */
+        good_ocv();
+        qcom_qg_resume(&dev);
+        show("resumed");
     } else if (!strcmp(c, "sleep541-empty")) {
         suspend();
         now_ms += 541000;
@@ -369,6 +376,15 @@ def check_sleep900(s):
     assert delta(s, "suspended", "resumed", "sleep_anchors") == 1
 
 
+def check_rest900(s):
+    """Fails on kernels before riverX12: they count the old slots as 900 s of readings."""
+    got = delta(s, "suspended", "resumed", "sleep_ms")
+    assert got == 0, f"old slots booked as {got} ms of sleep"
+    got = delta(s, "suspended", "resumed", "sleep_empty_ms")
+    assert got == 900000, f"sleep_empty_ms +{got}"
+    assert delta(s, "suspended", "resumed", "anchors") == 1
+
+
 def check_sleep541(s):
     assert delta(s, "suspended", "resumed", "empty") == 1
     assert delta(s, "suspended", "resumed", "sleep_ms") == 0
@@ -400,6 +416,7 @@ def check_ocv_awake(s):
 CHECKS = {
     "sleep120": ("120 s sleep, one fresh slot, no OCV (regression)", check_sleep120),
     "sleep900-ocv": ("900 s sleep, whole FIFO + good OCV: booked, then anchored", check_sleep900),
+    "sleep900-rest": ("900 s sleep with the gauge at rest: empty, not old slots", check_rest900),
     "sleep541-empty": ("541 s sleep with no samples: sleep_empty_ms", check_sleep541),
     "fifo-done-first": ("fifo-done thread before resume: sleep booked once", check_fifo_done),
     "ocv-awake": ("good OCV while awake: anchors rise, sleep fields unchanged", check_ocv_awake),
