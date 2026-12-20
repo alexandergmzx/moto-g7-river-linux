@@ -86,6 +86,9 @@ elif name == "bite-sudo.py":
             time.sleep(float(os.environ["GAP"]))
         feed("".join(log))
     elif command.endswith(" trace"): print((S / "trace").read_text(), end="")
+    elif command.endswith(" sitting-check"):
+        if "SITBAD" in os.environ: print("panel=0/160 blocker=off"); print("the screen is not off", file=sys.stderr); sys.exit(1)
+        print("panel=4/160 blocker=on")
     elif command == "reboot": (S / "release").write_text("7.1.3-riverX12-g91c551eeacd7\n")
 elif name == "fastboot": sys.exit(1)
 '''
@@ -229,6 +232,20 @@ def test_runs(root, binary):
         p.wait(30)
         time.sleep(3)
     assert "ALARM: the PC script was stopped" in (t / "killed").read_text(), (t / "killed").read_text()
+    # the screen came on or the blocker ended since the preflight: no load (the rehearsal's load goes
+    # through the same same_boot check)
+    for args in (["go", "seated"], ["ready"]):
+        t = tree(root)
+        (t / "state/run").write_text(log("bite"))
+        got, text, calls = run(t, *args, SITBAD="1")
+        assert got and "screen is not off or its sleep blocker is gone" in text and " start " not in calls, (args, text)
+    # the battery crept above the start window after the preflight: no load
+    t = tree(root)
+    (t / "state/run").write_text(log("bite"))
+    (t / "state/regs").write_text(REGS.replace("voltage_now 4000000", "voltage_now 4030000"))
+    got, text, calls = run(t, "go", "seated")
+    assert got and "battery 4.0300 V before the load, outside this step's start window 3.900 V to 4.020 V: too high" in text, text
+    assert " start " not in calls and "ALARM" not in text, (text, calls)
     # charging found on before the load: nothing is loaded
     t = tree(root)
     (t / "state/regs").write_text(REGS.replace("1042: 00", "1042: 01"))
@@ -270,16 +287,36 @@ def test_phone(root):
     return len(shells)
 
 
+def test_window(root):
+    """This step's start window in the shared preflight check; the default range stays for the others."""
+    fixture = (CHECK.parent / "preflight-fixture.txt").read_text()
+    window = re.search(r"^start_window=(\d+:\d+)$", SCRIPT.read_text(), re.M)[1]
+    assert window == "3900000:4020000", window
+    for uv, default, step in ((3_899_999, True, False), (3_900_000, True, True), (4_020_000, True, True),
+                              (4_020_001, True, False), (4_085_000, True, False), (4_100_000, False, False)):
+        f = Path(root) / f"window-{uv}.txt"
+        f.write_text(re.sub(r"^voltage_now .*$", f"voltage_now {uv}", fixture, flags=re.M))
+        for extra, ok in (([], default), (["--start-window", window], step)):
+            r = subprocess.run([sys.executable, "-I", CHECK, *extra, f, f], capture_output=True, text=True)
+            assert (r.returncode == 0) == ok, (uv, extra, r.stdout + r.stderr)
+            if extra and not ok:
+                assert "outside this step's start window 3.900 V to 4.020 V" in r.stderr, r.stderr
+    assert "leave the phone unplugged until it reads 4.020 V or lower" in r.stderr, r.stderr
+    r = subprocess.run([sys.executable, "-I", CHECK, "--start-window", "4020000:3900000", f, f], capture_output=True)
+    assert r.returncode == 2
+
+
 def main():
     if not SCRIPT.exists() or not CHECK.exists():
         print("SKIP: build/river-charger/watchdog-cutoff.sh is not in this tree")
         return
     with tempfile.TemporaryDirectory() as root:
+        test_window(root)
         shells = test_phone(root)
         refused = test_gate(root)
         test_runs(root, test_cutoff.build(root))
     print(f"PASS: cutoff scripts: {refused} refusals without contact, pass used once ({shells} shells), "
-          "twelve runs with a made-up phone")
+          "fifteen runs with a made-up phone")
 
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
 # River charger watchdog, hardware cutoff with a charging pulse
 
-Approval: pending (module changed after the first try; the 2026-12-20 approval covered the first module)
-Rehearsal: pending (module changed after the first try)
+Approval: pending (module and phone script changed after the first try; the 2026-12-20 approval covered the first module)
+Rehearsal: passed 2026-12-20 with the changed module and phone script (REHEARSAL OK: read only, not armed; panel 4/140 in all 11 readings, sleep blocker held, registers equal before and after, back on the daily kernel with handover values)
 Outcome: ABORTED 2026-12-20, 0.53 s after charge enable, by the module's own stop "battery current" (more than 150 mA
 discharge before the bark). Charging off verified, settings restored; riverX12 read `1042 00`, `1615 00`, `1651 00`, `1653 8f`.
 No cable alarm. See "Outcome" below.
@@ -36,7 +36,7 @@ RAM boot only; nothing is written to storage. Release
 | --- | --- |
 | `build/river-charger/supervised-trial/ramboot-panic/ramboot-7.1.3-river29-charger-disabled-g8437cb0261ec-dirty.img` | `059680a6205ab73ace926abffa7b59ab928a9b4e3c8e374407a3b6bfcd3426df` |
 | `build/river-charger/watchdog-module-cutoff/river_pmi632_wdog_cutoff.ko` | `6d9aabc036f1c573c1e780db9ec40665591a4ae8b0dd988cbadaa24e1d281a5a` |
-| `tests/river-charger/watchdog-cutoff/river-wdog-cutoff-phone.sh` | `917e3b1226299bfeae79608a2226a1ce215d7592f1071853ea661c7f1ac5e467` |
+| `tests/river-charger/watchdog-cutoff/river-wdog-cutoff-phone.sh` | `4f0ee85abe90cad01474bbdfb5bd239fb6cc9c954e2daeed249ab1fd17fa3909` |
 
 The image is the one of the [2026-12-15 pulses](river29-charging-pulses.md), not the one of step 1. It
 has `oops=panic`, so a kernel oops reaches the panic path, which stops charging. The charger driver is
@@ -86,7 +86,8 @@ hardware cutoff.
 ## Limits
 
 - Start only with: charging off, limits exactly `3c`, `14`, `0a`, input in use at most 500 mA, no
-  fault bits, USB in, battery 3.80 V to below 4.10 V, current within 50 mA of zero, 15 to 35 °C. Two
+  fault bits, USB in, battery 3.90 to 4.02 V at rest (see "Change after the first try"), current within 50 mA
+  of zero, 15 to 35 °C, the phone's screen off by command and its idle and sleep blocker held. Two
   register snapshots a minute apart must pass the check used for the 2026-12-15 pulses.
 - At any time the pulse ends on: `0x1651` bit 7, a changed charge, float or input limit, input above
   500 mA, over-voltage bit, cable out, voltage outside 3.40 to 4.20 V, above 700 mA, outside
@@ -109,7 +110,7 @@ hardware cutoff.
    (riverX12 since 2026-12-20; river29 is second in the menu).
    It may run before the approval.
 2. Before the sitting: `watchdog-cutoff.sh boot`, then `preflight` (no hands).
-3. Sitting, 15 to 20 min, seated, cable in reach: `watchdog-cutoff.sh go seated`, from the sitting
+3. Sitting, 20 to 25 min, seated, hand resting next to the plug: `watchdog-cutoff.sh go seated`, from the sitting
    window `build/handson/pc/sitting-cutoff.py`. Look at it first with `--dry`, which reads the
    records and does not contact the phone. One pulse, one cable pull on a cue, registers,
    restart into the installed default kernel, registers again. After a cable alarm the script gives no unplug
@@ -206,7 +207,7 @@ start to see how long the dip lasts. The record's rule "no repeat before the cau
 
 ## Change after the first try
 
-Module only; the image and the phone script are unchanged. The first module, SHA-256
+The image is unchanged. The first module, SHA-256
 `ec63c0df3e1717306096f51f2e0af593290383321a91aaac8cf06d8b914c2420`, is kept as
 `river_pmi632_wdog_cutoff.ko.first-try`. The new one was built the same way (`M=` against the existing
 kernel output, same release and vermagic); rebuilding the first source that way gave the first module
@@ -221,3 +222,43 @@ bit for bit.
 - Host tests: a dip of -202 mA from 0.5 to 1.5 s goes on to the normal verdict; -700 mA inside the
   allowance goes on, -700.001 mA stops; -200 mA after it stops as before; a dip lasting past 3 s stops at
   the first sample after the allowance.
+
+Added the same day, after the record above and before any new approval (the phone script changed: its
+first SHA-256 was `917e3b1226299bfeae79608a2226a1ce215d7592f1071853ea661c7f1ac5e467`, the new one is in the
+table under "Build"):
+
+- **Start window 3.90 to 4.02 V at rest** (was 3.80 V to below 4.10 V). On USB, switching charging on raises
+  the voltage about 0.1 V, and from 4.15 V on (`FULL_UV` in the analyser) a fall may be the normal end of
+  charge, so the verdict would be `INCONCLUSIVE`. The first try started at 4.085 V. `watchdog-cutoff.sh
+  preflight` passes `--start-window 3900000:4020000` to `check-preflight.py`, which refuses outside it with a
+  plain message; the other steps that share that check keep its default range.
+- **Screen off for the whole sitting.** The preflight starts an idle and sleep blocker on the phone
+  (`systemd-inhibit --what=idle:sleep` in a unit of its own, `river-cutoff-sitting`, 2 h, nothing saved to
+  disk), then switches the screen off by command (`PowerSaveMode` 3, the method of
+  `scripts/river-unplugged.sh`), before its register snapshots. `ready` and every load, also the
+  rehearsal's, read the panel state and refuse unless the screen is off and the blocker holds; the state
+  before the load goes into the run's folder. `post` switches the screen back on (`PowerSaveMode` 0) and
+  ends the blocker before the restart, which clears both anyway. Brightness is not changed. Whether Phosh
+  obeys the blocker is checked hands-free before the sitting.
+- **Sampler additions:** the phone script's once-a-second kernel log line also carries the panel state
+  (`bl_power`/`brightness` of each backlight; never `actual_brightness`, whose read reaches the panel) and
+  the USB input current sense (`in_voltage_usb_in_i_uv`, raw µV, scale unverified on PMI632), always: `none` when there is no
+  backlight, `X` when a file is missing. The trace line is unchanged. A panel state change during the
+  load makes a pulse `INCONCLUSIVE` and fails a rehearsal; a change counts when `bl_power` changes, or
+  the brightness while the backlight is on (`bl_power` 0). A brightness rewrite while `bl_power` is 1 to 4
+  costs nothing and is only reported. Logs without the panel field are judged as before.
+- **The plug:** the hand rests on the desk next to the plug and does not hold it (holding it for 35 s
+  risks a brief loss of contact). During the charging it pulls the plug only at the stop cue (3 chimes),
+  or by the window's rule (window closed, PC stopped or silent). The later planned unplug and replug cues
+  are unchanged.
+- **At the desk:** the Bluetooth keyboard switched off at its own switch; the cable goes directly to the
+  PC's port, no hub and no wall charger; nobody presses the phone's Power key during the pulse (it would
+  switch the screen, a load step, and make the result `INCONCLUSIVE`).
+- **The window again before the load.** On USB with charging off the battery current is 0 and the voltage
+  may creep up after the preflight, so every load (also the rehearsal's) reads the voltage in its own
+  register snapshot right before the load and refuses outside 3.90 to 4.02 V, with the same message.
+- **Undone on a refusal.** The preflight checks the window first, from one snapshot, before any setup, so
+  a battery still too high changes nothing on the phone. A refusal after the setup switches the screen
+  back on and ends the blocker; a screen-off call that fails on the phone ends its blocker at once.
+- **8 min idle after boot.** The preflight's two snapshots wait until the phone has been up 480 s
+  (`IDLE_S`), with the screen off and the blocker held, then the settle times as before.

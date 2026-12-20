@@ -43,7 +43,7 @@ esac
 echo "QUIET=${QUIET:-unset}" >> calls
 alarm() { log "ALARM: $1. Cable out, and it stays out"; echo "pccue 3 pull the cable out and leave it out"; }
 trap 'trap "" TERM; echo warned >> calls; alarm "the PC script was stopped"; exit 1' TERM
-echo "pccue 0 Charging for 35 s now. Hold the cable plug. Pull it only if the PC says so"
+echo "pccue 0 Charging for 35 s now. Rest your hand next to the plug, do not hold it. Pull it only at 3 chimes"
 [[ $(cat case) == early ]] && { echo "pccue 3 Stopped. Leave the phone as it is, nothing to do. I will look at it"; exit 1; }
 log "load: pulse"
 case $(cat case) in

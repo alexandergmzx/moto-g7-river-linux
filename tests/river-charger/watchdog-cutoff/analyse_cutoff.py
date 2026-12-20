@@ -7,6 +7,8 @@ The folder holds meta.txt (key=value lines from the PC), the kernel log as it re
 (kmsg-wifi.txt, kmsg-usb.txt, kmsg-after.txt: "PC-epoch kmsg-record"), trace.txt (the phone's
 trace instance and its statistics) and regs-before.txt / regs-after.txt. The last output line is
 the verdict. The order of events is judged by ../check_cutoff_trace.py.
+The phone's own sampler logs the panel state (bl_power/brightness) about once a second; a change
+during the load makes a pulse INCONCLUSIVE and fails a rehearsal: the phone's own draw changed.
 Exit: 0 the chip cut the current; 5 it did not; 1 aborted or inconclusive; 3 the phone reset or
 did not come back; 4 charging off or the registers not verified.
 """
@@ -24,6 +26,8 @@ FULL_UV = 4_150_000             # near the 4.20 V float a fall could be the norm
 STATUS = {"1010", "1107", "1108", "1307", "1308", "1610", "1618"}   # live state, moves anyway
 MARK_FROM_BARK_MS = 5000       # 0x160c back to 01 later than this after the bark: the bite's mark
 MARK_HOLD = 3                   # and 01 for at least this many samples in a row
+PANEL = re.compile(r"river-cutoff-battery .*\bpanel=(\S+)")
+USB_I = re.compile(r"river-cutoff-battery .*\busb_i=(-?\d+)")
 KERNEL_MARK = re.compile(r"(\s\d+\.\d+): (?:\S+|\S+ \[\w+\]): river_cutoff_kernel_(bark|software_stop|verified_off)$")
 
 
@@ -99,6 +103,27 @@ def bite_mark(samples, bark):
     return None
 
 
+def panel_key(state):
+    """What of a panel state costs power: bl_power, and the brightness only while the backlight is on.
+
+    bl_power 1 to 4 is a powered-down backlight (4 seen on river); a brightness rewrite then draws nothing."""
+    return ",".join(x.split("/")[0] if x.split("/")[0] in ("1", "2", "3", "4") else x for x in state.split(","))
+
+
+def panel_story(text):
+    """(report line or None, the first change as "a -> b" or None) from the phone sampler's lines."""
+    states = [g[1] for t in text if (g := PANEL.match(t))]
+    if not states:
+        return None, None
+    for n, (a, b) in enumerate(zip(states, states[1:])):
+        if panel_key(a) != panel_key(b):
+            return f"panel (bl_power/brightness) changed at reading {n + 2} of {len(states)}: {a} -> {b}", f"{a} -> {b}"
+    if len(set(states)) > 1:
+        return (f"panel (bl_power/brightness): backlight off in all {len(states)} readings; only the brightness "
+                f"changed ({' -> '.join(dict.fromkeys(states))}), which costs nothing while off"), None
+    return f"panel (bl_power/brightness): {states[0]} in all {len(states)} readings", None
+
+
 def analyse(folder):
     m = meta(folder)
     text = kernel_lines(folder, m.get("id", ""))
@@ -123,6 +148,10 @@ def analyse(folder):
         out += [f"change at {b[0] / 1000:.2f} s: {r} {a[4][r]}->{b[4][r]}" + (" (live status)" if r in STATUS else "")
                 for r in b[4] if r in a[4] and a[4][r] != b[4][r]]
     out += [t for t in text if "river cutoff: status" in t or " not verified: " in t] + trouble
+    panel_line, panel_change = panel_story(text)
+    out.append(panel_line or "panel: not logged")
+    if usb_i := [int(g[1]) for t in text if (g := USB_I.match(t))]:
+        out.append(f"USB input current sense: {min(usb_i)} to {max(usb_i)} uV (raw, scale unverified)")
 
     before, left = registers(folder / "regs-before.txt"), registers(folder / "regs-after.txt")
     changed = [f"{a} {before[a]}->{left.get(a, '??')}" for a in sorted(before) if a not in STATUS and before[a] != left.get(a)]
@@ -148,7 +177,7 @@ def analyse(folder):
             ok = (not touched and not trouble and "river cutoff: read only, not armed" in text and not trace_fault
                   and "river_cutoff_kernel_report" in trace and len(re.findall(check_cutoff_trace.SAMPLE, trace)) >= 8
                   and "river_cutoff_end" in trace and not re.search(r"reg=(0x)?1042 ", trace) and left and not changed
-                  and any(re.search(r" exit rc=0$", t) for t in text))
+                  and any(re.search(r" exit rc=0$", t) for t in text) and not panel_change)
             return (0, "REHEARSAL OK: read only, not armed, log and trace reached the PC") if ok \
                 else (1, "REHEARSAL FAILED: see above" + (f" ({trace_fault})" if trace_fault else ""))
         if trouble or not charging or not finished or finished[1] != "0" or finished[2] != "0":
@@ -156,6 +185,8 @@ def analyse(folder):
             return 1, f"ABORTED: {why}" + ("; charging off, registers restored" if touched else "; not armed")
         if not left or changed:
             return 4, "ABORTED: registers differ after the test: " + (", ".join(changed) or "no reading")
+        if panel_change:
+            return 1, f"INCONCLUSIVE: the panel state changed during the pulse ({panel_change}), so the phone's own draw changed"
         if trace_fault:
             return 1, f"INCONCLUSIVE: {trace_fault}"
         story = current_story(trace)

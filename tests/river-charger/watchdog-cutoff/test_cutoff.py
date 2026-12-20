@@ -125,7 +125,8 @@ static void sampler(void)
     if (clock_ms % 250) return;
     trace("tracing_mark_write: river_cutoff_sample current_ua=%d usb_uv=%d\n", gauge_ua(), usb);
     if (++n % 4 == 0)
-        klog("river-cutoff-battery i=%d v=%d temp=250 usb=%d\n", gauge_ua(), real_ua ? 4100000 : 4000000, usb);
+        klog("river-cutoff-battery i=%d v=%d temp=250 usb=%d usb_i=24783 panel=4/160\n", gauge_ua(),
+             real_ua ? 4100000 : 4000000, usb);
 }
 static void advance(int ms)
 {

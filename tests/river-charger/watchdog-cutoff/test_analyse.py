@@ -78,6 +78,15 @@ def main():
             (1, "INCONCLUSIVE: the charger reported a finished charge", finished, {}),
             (1, "INCONCLUSIVE: USB input was lost", unplugged, {}),
             (1, "INCONCLUSIVE: a battery temperature fault", after_bark("100d=00", "100d=08"), {}),
+            # the screen switched on during the pulse (a Power key press, the idle timer): the draw changed
+            (1, "INCONCLUSIVE: the panel state changed during the pulse (4/160 -> 0/160)",
+             after_bark("panel=4/160", "panel=0/160"), {}),
+            (1, "INCONCLUSIVE: the panel state changed", log("plain").replace("panel=4/160", "panel=0/160", 1), {}),
+            (0, "CUTOFF SEEN: battery current at zero 9", bite.replace(" panel=4/160", ""), {}),
+            # the brightness rewritten while the backlight is powered down: no draw changed
+            (0, "CUTOFF SEEN: battery current at zero 9", after_bark("panel=4/160", "panel=4/90"), {}),
+            (1, "INCONCLUSIVE: the panel state changed during the pulse (0/160 -> 0/90)",
+             after_bark("panel=4/160", "panel=0/90").replace("panel=4/160", "panel=0/160"), {}),
             (1, "INCONCLUSIVE: the USB input was suspended", after_bark("110b=95", "110b=d5"), {}),
             (1, "INCONCLUSIVE: the USB input was suspended", after_bark("1340=00", "1340=01"), {}),
             (1, "INCONCLUSIVE: A software disable attempt", bite, {"edit": early_stop}),
@@ -97,6 +106,7 @@ def main():
             (0, "REHEARSAL OK", log("report"), {"mode": "report"}),
             (1, "REHEARSAL FAILED", bite, {"mode": "report"}),
             (1, "REHEARSAL FAILED", log("report"), {"mode": "report", "stats": ""}),
+            (1, "REHEARSAL FAILED", log("report").replace("panel=4/160", "panel=0/160", 1), {"mode": "report"}),
             (1, "ABORTED: the log is incomplete; not armed", log("report"), {}),
         ]
         for n, (code, start, text, how) in enumerate(cases):
@@ -125,6 +135,14 @@ def main():
             report = analyse_cutoff.analyse(write_run(Path(root) / f"clean-{n}", mark_at(marked, rule)))[1]
             assert report[-1].startswith("CUTOFF SEEN: battery current at zero 9.3 s"), report[-6:]
             assert ("bite mark at 8.3 s" in report[-1]) == seen and ("bite mark: not seen" in report) != seen, report
+        report = analyse_cutoff.analyse(write_run(Path(root) / "panel", bite))[1]
+        assert any(x.startswith("panel (bl_power/brightness): 4/160 in all") for x in report), report
+        assert "USB input current sense: 24783 to 24783 uV (raw, scale unverified)" in report, report
+        report = analyse_cutoff.analyse(write_run(Path(root) / "dim", after_bark("panel=4/160", "panel=4/90")))[1]
+        assert any(x.startswith("panel (bl_power/brightness): backlight off in all") and "4/160 -> 4/90" in x
+                   for x in report), report
+        report = analyse_cutoff.analyse(write_run(Path(root) / "nopanel", bite.replace(" panel=4/160", "")))[1]
+        assert "panel: not logged" in report, report
         report = analyse_cutoff.analyse(write_run(Path(root) / "nobark", log("silent")))[1]
         assert not any(x.startswith("bite mark") for x in report)
     print(f"PASS: cutoff analyser, {len(cases)} verdicts")
