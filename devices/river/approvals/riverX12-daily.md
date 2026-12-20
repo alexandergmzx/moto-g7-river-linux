@@ -162,3 +162,10 @@ as seen, not compared. The files are kept in `artifacts/river/riverX12/` with th
 
 Still to do: the checks by hand in the table above, the trial period, and the test tools that expect river29 after a
 restart (each is adapted before its next use).
+
+## Trial period
+
+- Cold boots, 2026-12-20: 5 of 5 passed (`build/handson/contact/cold-boots.sh`, git-ignored). Each round: power off by
+  command, one Power press by hand, then a check about 45 s after boot. Every boot came up on riverX12 with the system
+  state `running`, 0 failed units and the touch screen bound (input device and interrupt present). No second Power press
+  was needed, and no shutdown hang occurred in these five power-offs. Battery 3.995 to 3.998 V on the cable.

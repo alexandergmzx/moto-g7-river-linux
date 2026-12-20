@@ -280,6 +280,9 @@ table under "Build"):
   current sense rose to 200800 uV during the pulse.
 - The cable was moved once before the load (not during it) and never unplugged; the hand rested next to the plug
   during the pulse. A loose contact is therefore possible but not shown.
+- USB contact check afterwards on riverX12 (about 8 readings a second, 30 s each: still, plug pressed, cable moved):
+  USB voltage 4.94 to 5.04 V in every phase, no reading below 4.5 V, no gap over 0.15 s. A loose contact is therefore
+  unlikely; the input limit of the PC port is the leading reading.
 - No same-day start test: the abort gives the start behaviour already; the next step is a desk analysis of `1107`,
   `110b` and `1610` and of the input limit, then a new plan for the pulse.
 
