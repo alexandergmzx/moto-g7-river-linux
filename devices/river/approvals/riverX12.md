@@ -1,8 +1,7 @@
 # River X12: riverX07 with one gauge fix
 
 Built on 2026-12-20. Release `7.1.3-riverX12-g91c551eeacd7`: [riverX07](riverX07.md) plus one changed
-condition in the fuel gauge driver. Runs from RAM only. It does not replace riverX07 as the candidate by
-itself: riverX07 has the 10-hour endurance run.
+condition in the fuel gauge driver. Runs from RAM only. The 10-hour endurance run was on riverX07.
 
 ## Why
 
@@ -50,6 +49,13 @@ Covered by the [standing authorization](README.md): RAM boot, no flash, no charg
 **Acceptance run passed, 2026-12-20**, all 35 stages: 11 boots, 20 screen cycles, four timed sleeps, the
 installed fixes, percentage, volume caps, FM driver and 60 s of a station. The extra condition holds: the 540 s and
 900 s sleeps on USB were both booked as empty, with no error. The 120 s sleep had readings.
+
+**First endurance run, 2026-12-20: 69 of 120 minutes.** 2 boots and 8 rounds of five screen cycles and a timed sleep,
+every check passed, the 540 s and 900 s sleeps booked as empty. The third restart [hung](../worklist.md#shutdown-hang), the
+older fault that river29 also has; the phone came back to river29 by itself.
+
+**Chosen on 2026-12-20 as the candidate for the next daily kernel**, in place of riverX07. The install
+needs its own yes.
 
 Not shown: sleeps on battery (the short unplugged run), touch and speaker by hand, and what riverX07's record
 lists as not covered.

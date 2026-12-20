@@ -157,10 +157,10 @@ driver) · **n/a** (not feasible or no hardware).
   Next: the kernel hold, then the drill.
 - [ ] **Until a charger driver exists, charge in Motorola's fastboot:** `sudo reboot bootloader`,
   later `fastboot reboot` ([guide](../../docs/guides/river-fastboot-topup.md)). The charger driver is the first daily-use item.
-- [ ] Next daily kernel, candidate riverX07 ([record](approvals/riverX07.md)): river29 plus FM, the
+- [ ] Next daily kernel, candidate [riverX12](approvals/riverX12.md), which is [riverX07](approvals/riverX07.md) with one gauge fix: river29 plus FM, the
   Madera suspend fix, touch that follows the panel, and a percentage that follows the current.
   Hands-free run from RAM passed 2026-12-19 except for the limit of the FM sound check
-  ([outcome](approvals/riverX07.md#outcome)). Endurance run of 10 hours passed 2026-12-20. Next: a short unplugged run, then touch and speaker by hand. Installing it needs its own yes.
+  ([outcome](approvals/riverX07.md#outcome)). Endurance run of 10 hours passed 2026-12-20 on riverX07; riverX12 passed its acceptance run. Next: a short unplugged run, then touch and speaker by hand. Installing it needs its own yes.
 - [x] Custom kernel built and booted from RAM, 2026-12-10 ([log](logs/2026-12-10-river1-testkernel.txt)):
   branch `river-custom` on `v7.1.3-r0` (QGauge, PMI632 flash, HX83112A, river dts), Ubuntu
   clang 18, release `7.1.3-river1-g29dc0087d85a`; boot image from
@@ -258,8 +258,10 @@ driver) · **n/a** (not feasible or no hardware).
 - [ ] Stronger start for short vibrations: test kernel riverX10, measured 2026-12-19
   ([record](approvals/riverX10.md#outcome)): about 8 dB more at the start of a tap. Long vibrations
   already use stock's level. Next: a 1 min feel check.
-- [ ] All vibrations come out at 75 to 78 % of what is asked: a force-feedback gain set by another
-  program, probably feedbackd (seen on riverX10, not read on river29). Find the sender and its setting.
+- [x] All vibrations come out at 75 to 78 % of what is asked (seen on riverX10). Very likely source, found
+  2026-12-20: feedbackd, Phosh's vibration service, sets the motor's gain to a fixed 75 % when it opens the
+  device (`src/fbd-dev-vibra.c`, read in its main branch; 0.8.10 is installed). There is no setting for it:
+  `max-haptic-strength` is already 1.0. The stronger start of riverX10 stays the way to more strength.
 - [x] **Chip identified 2026-12-10: Awinic AW8691 at i2c_2 0x5B, ID `0x91`**, once PMI632 GPIO 8
   (its reset) is driven high ([log](logs/2026-12-10-river4-haptics-id.txt)). Earlier plan: identify the chip first: a test dtb enabling i2c_2 with no drivers bound, then single reads
   of register 0x00 at 0x5B (expect 0x91, AW8691) and 0x5A; no full bus scan (the amp, SAR sensor
@@ -472,7 +474,12 @@ driver) · **n/a** (not feasible or no hardware).
   but the pmsg record in ramoops survived the hang, so a recorder can show the step. The endurance run was
   repeated with the recorder at every restart: **16 of 16 clean** in 10 hours, 15 of them from riverX07 after
   30 to 44 minutes of use. So neither long uptime nor sleeps alone cause it. The recorder may also hide
-  it. Total now: five hangs in about 240 restarts.
+  it.
+  **Seen a sixth time, 2026-12-20**, in an endurance run of riverX12: the third restart, after four sleeps, 10 s after the
+  last wake, river29 back by itself after about 38 s. No recorder ran. Restarts from riverX07 or riverX12 after such use: 2 hangs
+  in 8 without the recorder, 0 in 15 with it. That hints that the recorder hides the fault, but chance alone gives
+  this about 1 time in 9. The last sleep's length and the screen-off error do not separate hangs from
+  clean restarts. Total now: six hangs in about 245 restarts.
   Not known: which step hangs. Suspects: stopping the modem or Wi-Fi processor, the USB gadget
   switch, the display handover. Next: no more restart rounds for their own sake; compare what ran
   before the known hangs, and leave the recorder on in restarts that other tests need anyway.

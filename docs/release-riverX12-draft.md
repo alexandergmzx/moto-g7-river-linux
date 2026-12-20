@@ -1,8 +1,8 @@
-# River X07 source preview (DRAFT, not released)
+# River X12 source preview (DRAFT, not released)
 
 **Draft of 2026-12-19.** Nothing here is tagged or published. Releases are named after their
-kernel: river01 to river32, then riverX01 to riverX64, then riverZ001 onwards. This one becomes **River X07** (tag `riverX07`) if
-riverX07 passes and is installed as the daily kernel. The date and the contents are Alexander's decision. Results come from one phone; "built" and "host-tested" mean that it has
+kernel: river01 to river32, then riverX01 to riverX64, then riverZ001 onwards. This one becomes **River X12** (tag `riverX12`) if
+riverX12 passes and is installed as the daily kernel. The date and the contents are Alexander's decision. Results come from one phone; "built" and "host-tested" mean that it has
 **not** run on the phone.
 
 Like [0.1](release-preview.md), this is source, test tools and hardware results for the Moto G7
@@ -68,9 +68,9 @@ On the daily kernel river29, unless noted. Details and dates: [device status](..
   kernel: all 50 sleeps worked and the gauge read a steady 30 mA asleep. The battery voltage suggests
   more; the difference is open.
 
-- Four test kernels started from RAM, hands-free part only, none installed:
-  [riverX07](../devices/river/approvals/riverX07.md#outcome), the next daily candidate, with a percentage that
-  follows the charge; [proximity](../devices/river/approvals/riverX08.md#outcome);
+- Five test kernels started from RAM, hands-free part only, none installed:
+  [riverX07](../devices/river/approvals/riverX07.md#outcome), with a percentage that follows the charge (its
+  successor [riverX12](../devices/river/approvals/riverX12.md#outcome) adds a gauge fix and is the next daily candidate); [proximity](../devices/river/approvals/riverX08.md#outcome);
   [plug detection](../devices/river/approvals/riverX09.md#outcome);
   [stronger short vibrations](../devices/river/approvals/riverX10.md#outcome), about 8 dB at the start.
 - A root filesystem backup script and an upgrade check.

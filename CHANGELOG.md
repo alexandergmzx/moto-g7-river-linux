@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **riverX07, the next daily candidate, ran from RAM** (2026-12-19): 11 boots, 20 display cycles,
+- **riverX07 ran from RAM** (2026-12-19): 11 boots, 20 display cycles,
   timed sleeps, volume caps, the percentage and the FM driver passed. The FM sound check missed the
   script's limit; the recording is good by analysis. Touch and speaker by hand are open. Not
   installed. [Record](devices/river/approvals/riverX07.md#outcome)
@@ -20,19 +20,20 @@
   Open before the install: a short unplugged run and the checks by hand.
   [Record](devices/river/approvals/riverX07.md#outcome)
 - **riverX12: riverX07 plus a gauge fix** (2026-12-20): long sleeps on the cable no longer count as measured when
-  the gauge chip was resting. Its full acceptance run from RAM passed. Not installed.
+  the gauge chip was resting. Its full acceptance run from RAM passed. It replaces
+  riverX07 as the candidate for the next daily kernel. Not installed.
   [Record](devices/river/approvals/riverX12.md)
 - **Louder speaker, riverX11** (2026-12-20): the kernel's safety gates passed. The sound check stopped at
   today's level with the phone lying screen down, so nothing louder has been played.
   [Record](devices/river/approvals/riverX11.md#outcome)
-- **Rare hang while restarting into fastboot**: five times in about 240 restarts, on river29 too; the phone
-  recovers by itself. The last 16 restarts of the endurance run were clean; the cause is
-  unknown. [Worklist](devices/river/worklist.md#shutdown-hang)
+- **Rare hang while restarting into fastboot**: six times in about 245 restarts, on river29 too; the phone
+  recovers by itself. The 16 restarts of riverX07's endurance run were clean, an endurance run of riverX12
+  ended with one after 69 minutes. The cause is unknown. [Worklist](devices/river/worklist.md#shutdown-hang)
 - **Screen rotation**: likely cause found, not proven. Phosh ignores the sensor while its lock screen
   is up, and the rotation lock is on.
 - **Docs** (2026-12-19): status pages checked against the records; the next-session page is a
   short list again, and its older notes moved into their records. A
-  [River X07 release draft](docs/release-riverX07-draft.md) is written, not released. Releases now carry
+  [River X07 release draft](docs/release-riverX12-draft.md) is written, not released. Releases now carry
   the name of their kernel; the published 0.1 preview keeps its name.
 - **Bad-boot drill** ([record](devices/river/approvals/river-bad-boot-drill.md)) and the
   **install of riverX07** ([record](devices/river/approvals/riverX07-daily.md)) are prepared,

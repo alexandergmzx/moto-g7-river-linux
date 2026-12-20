@@ -1,5 +1,7 @@
 # riverX07 as the daily kernel
 
+**Superseded on 2026-12-20 by [riverX12](riverX12-daily.md)**, same plan with one gauge fix. Not to be run.
+
 Prepared on 2026-12-19, not run. [riverX07](riverX07.md) becomes lk2nd's default boot entry,
 river29 the second and Nura's kernel the third. These are writes to `/boot` and
 `/usr/lib/modules`, so they need an explicit yes below. The [bad-boot
@@ -145,7 +147,7 @@ camera, flash LED and Bluetooth part was tested with recorded or invented text.
 
 ## Approval
 
-Approval: pending
+Approval: withdrawn, see riverX12-daily.md
 
 ## Outcome
 

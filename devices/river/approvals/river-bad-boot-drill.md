@@ -1,7 +1,7 @@
 # Bad-boot drill: a boot entry that cannot start, and the way back
 
-Prepared on 2026-12-19, not run. Before riverX07 becomes the daily kernel
-([record](riverX07-daily.md)), this shows once that a bad default entry leaves the phone where the
+Prepared on 2026-12-19, not run. Before riverX12 becomes the daily kernel
+([record](riverX12-daily.md)), this shows once that a bad default entry leaves the phone where the
 PC can repair it.
 
 ## Question
@@ -38,7 +38,7 @@ the last restart and at the end. Nothing is flashed or erased, and the slot does
 
 ## Tools
 
-Local, in `build/roadmap/install-x07/` (not in Git):
+Local, in `build/roadmap/install-x12/` (not in Git):
 
 | File | What |
 | --- | --- |
@@ -50,7 +50,7 @@ Local, in `build/roadmap/install-x07/` (not in Git):
 `run` refuses, without contacting the phone, unless all of these exist:
 
 - an approval line below that starts with "Approval: approved";
-- a complete PASS in the newest riverX07 acceptance run ([record](riverX07.md));
+- a complete PASS in the newest riverX12 acceptance run ([record](riverX12.md));
 - a root filesystem backup at most 3 days old that passes its check;
 - a copy of that backup and of the newest partition backup on a second disk, read back in full.
 
@@ -73,7 +73,7 @@ Pass: step 4 without keys, river29 back from the disk, `extlinux.conf` again `d9
 river29's files unchanged.
 
 If river29 or another system starts in step 3, the script restores the menu over SSH and reports a
-failure: then the reading of lk2nd is wrong and **riverX07 is not installed** until it is
+failure: then the reading of lk2nd is wrong and **riverX12 is not installed** until it is
 understood. `install.sh run` refuses after a failed drill until a later one passes.
 
 ## Way back
