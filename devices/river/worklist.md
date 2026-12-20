@@ -157,7 +157,10 @@ driver) · **n/a** (not feasible or no hardware).
   Next: the kernel hold, then the drill.
 - [ ] **Until a charger driver exists, charge in Motorola's fastboot:** `sudo reboot bootloader`,
   later `fastboot reboot` ([guide](../../docs/guides/river-fastboot-topup.md)). The charger driver is the first daily-use item.
-- [ ] Next daily kernel, candidate [riverX12](approvals/riverX12.md), which is [riverX07](approvals/riverX07.md) with one gauge fix: river29 plus FM, the
+- [x] **riverX12 installed as the daily kernel, 2026-12-20** ([record](approvals/riverX12-daily.md#outcome)), river29
+  second. Open: the checks by hand after the install, the trial period, and adapting the test tools that expect
+  river29 after a restart.
+- [x] Next daily kernel, candidate [riverX12](approvals/riverX12.md), which is [riverX07](approvals/riverX07.md) with one gauge fix: river29 plus FM, the
   Madera suspend fix, touch that follows the panel, and a percentage that follows the current.
   Hands-free run from RAM passed 2026-12-19 except for the limit of the FM sound check
   ([outcome](approvals/riverX07.md#outcome)). Endurance run of 10 hours passed 2026-12-20 on riverX07; riverX12 passed its acceptance run and 126 minutes of endurance, with one restart hang. Next: a short unplugged run, then touch and speaker by hand. Installing it needs its own yes.

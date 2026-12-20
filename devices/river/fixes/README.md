@@ -92,7 +92,7 @@ checklist on this phone ([log](../logs/2026-12-10-hx83112a-luca-v1.txt)); it is 
 mainline will carry, so the local variant is kept only for reference.
 
 Fix 4 is used only when Nura's own kernel (third boot entry) runs. The daily river29 and
-river26 use their in-tree `himax_hx83112b`, and `--check` reports fix 4 as refused there.
+river26 (and riverX12, daily since 2026-12-20) use their in-tree `himax_hx83112b`, and `--check` reports fix 4 as refused there.
 
 Files:
 - `touch/himax_hx83112b.c`, `touch/Kbuild`: the driver with Luca's series applied (his patch

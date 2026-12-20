@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **riverX12 is the daily kernel** (2026-12-20), after its unplugged run (5 of 5 sleeps on battery) and a passed
+  bad-boot drill. river29 stays in the boot menu as the fallback.
+  [Record](devices/river/approvals/riverX12-daily.md#outcome)
 - **riverX07 ran from RAM** (2026-12-19): 11 boots, 20 display cycles,
   timed sleeps, volume caps, the percentage and the FM driver passed. The FM sound check missed the
   script's limit; the recording is good by analysis. Touch and speaker by hand are open. Not

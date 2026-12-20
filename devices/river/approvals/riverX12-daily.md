@@ -148,8 +148,17 @@ camera, flash LED and Bluetooth part was tested with recorded or invented text.
 
 ## Approval
 
-Approval: pending
+Approval: approved 2026-12-20 by Alexander, in the session, at the desk
 
 ## Outcome
 
-Pending.
+**Installed, 2026-12-20; every check passed** (`install.sh run`, RESULT 0, about 4 minutes after the gates). The menu is
+riverX12, river29, postmarketOS (`f97b9c8b…`); river29's files are unchanged. riverX12 passed the checks from RAM with the
+installed modules and again from the disk: `follow_current` Y, no failed service, Bluetooth powered, all three cameras
+10 frames each, flash LED present, the video decoder lists H.264 and seven more formats, microphone supply loaded. The
+camera comparison with river29 was not possible because river29's own reading of them failed; riverX12's streams count
+as seen, not compared. The files are kept in `artifacts/river/riverX12/` with their sums, and
+`scripts/river-apply-fixes.sh` now expects riverX12 as the default.
+
+Still to do: the checks by hand in the table above, the trial period, and the test tools that expect river29 after a
+restart (each is adapted before its next use).

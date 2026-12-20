@@ -17,11 +17,12 @@ patches, device configuration, and hardware testing.
 | Audio | Codec unavailable. | Headphones, loudspeaker, earpiece, and three internal microphones. Calls connect without audio. |
 | Cameras | No streams. | Main, front, and rear depth sensors stream through libcamera. Camera app integration is open. |
 | Sensors and controls | Hardware bring-up pending. | Motion, compass, light, five board thermistors, vibration, torch, and tested strobe. Automatic rotation, proximity, and GPS validation are open. |
-| Battery | No gauge. | Voltage, current, and temperature readings. Battery percentage freezes after boot. The phone does not charge while Linux runs; it charges in Motorola's fastboot ([how](docs/guides/river-fastboot-topup.md)). |
+| Battery | No gauge. | Voltage, current, and temperature readings. Battery percentage follows use on riverX12 (it froze on river29). The phone does not charge while Linux runs; it charges in Motorola's fastboot ([how](docs/guides/river-fastboot-topup.md)). |
 | FM radio | No receiver support. | Experimental on the RAM-boot X06 kernel. V4L2 compliance passed 48/48 checks and packed RDS was verified on two stations. Playback was tested on X03 and X04. |
 
-The current results are from the daily river29 kernel, with the FM experiments
-shown separately in the table. LTE, SMS and calls were tested on Nura's own
+The results are from the river29 kernel, with the FM experiments shown separately in the
+table. Since 2026-12-20 the daily kernel is riverX12: river29 plus FM, a battery percentage that
+follows use, and touch that recovers with the screen ([record](devices/river/approvals/riverX12-daily.md#outcome)). LTE, SMS and calls were tested on Nura's own
 kernel and have not been repeated on river29.
 
 [Device status and evidence](devices/river/device.md#what-works) · [Changelog](CHANGELOG.md)

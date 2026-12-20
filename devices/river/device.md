@@ -197,6 +197,7 @@ are floor values, not the phone's limits.
 | 2026-12-20 | **riverX12 = riverX07 plus one gauge fix** ([record](approvals/riverX12.md#outcome)): found why long sleeps on the cable looked measured, fixed it, full acceptance run passed from RAM. Not installed. Before it, 60 min of charging in Motorola's fastboot: 4.08 V to 4.10 V |
 | 2026-12-20 | **Charging step 1, charging off** ([record](approvals/river29-watchdog-bite.md#outcome)): the charger timer restarts when the kernel confirms in time; when it runs out, no reset and no register change. riverX12 from RAM: 126 min of endurance with one restart hang, touch and speaker by hand passed, chosen as the next daily candidate |
 | 2026-12-20 | Short unplugged run of riverX12 (45 min, 5 of 5 sleeps on time, about 51 mA asleep, gauge errors 0) and the **bad-boot drill passed** ([record](approvals/river-bad-boot-drill.md#outcome)): lk2nd stopped in its own fastboot by itself; river29 back with its menu unchanged |
+| 2026-12-20 | **riverX12 installed as the daily kernel** ([record](approvals/riverX12-daily.md#outcome)): lk2nd menu riverX12, river29, postmarketOS; every check passed from RAM and from the disk. river29 stays second; undo with `build/roadmap/install-x12/install.sh undo`. Writes only to `/boot` and `/usr/lib/modules`, nothing flashed |
 | 2026-12-09 | Decision: the POCO F5 (marble) leaves the lab; the G7 is the development phone |
 
 ## Backups
@@ -224,8 +225,9 @@ boot did not write `modemst1`/`modemst2`.
 ## What works
 
 State on 2026-12-18 (dated notes in the rows). "Nura v26.12" is Nura's own kernel 7.1.3-msm8953 with fixes 1-4, still on `/boot` as the
-third boot entry; since 2026-12-12 the phone boots **river29** by default ([plan](approvals/river29-daily.md); river26 is the second entry), so the
-last column describes the daily system for everything river29 contains. Other test kernels boot from RAM;
+third boot entry; from 2026-12-12 the phone booted **river29** by default ([plan](approvals/river29-daily.md)), and since 2026-12-20 it boots
+**riverX12**, river29 plus FM, the percentage and touch recovery ([record](approvals/riverX12-daily.md#outcome)), with river29 second.
+The last column describes river29's results unless a row says otherwise. Other test kernels boot from RAM;
 each adds only its own module folder under `/usr/lib/modules/` and changes nothing else installed. Plans: [feature roadmap](../../docs/feature-roadmap.md).
 
 | Feature | Stock Android | Nura v26.12 | Test kernels |
