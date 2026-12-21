@@ -105,4 +105,38 @@ early initramfs copies 182 modules into a tmpfs over `/usr/lib/modules`, so noth
   `1380` c8.
 - Back on riverX12 by a restart; the same checks passed there.
 
-Run 3 is the first long charge, with Alexander at the phone; its procedure is added here before it runs.
+## Run 3: the first long charge (prepared 2026-12-21)
+
+Tools (git-ignored): `build/riverX13/charge.sh` (PC, SHA-256 `b9f2db0569aead6a45a173cd255dc72c81ba7e97775f8a6259870de2eac0ed75`) and
+`build/riverX13/charge-phone.sh` (phone, `161a2f983bd1009a09b768e143e6873fdc9267a914116db18a824930be6a658d`).
+
+1. `charge.sh prepare` (no hands): refuses unless the phone is on riverX12 with no charger module loaded and the
+   battery passes the write rule; RAM-boots riverX13, stages the driver, the loop and the register reader with
+   hash compare, waits 4 minutes idle, reads the registers (charge enable must be 00) and runs a 20 s dry slice.
+2. Alexander at the desk, cable in reach, not holding it: `charge.sh go`. It arms the driver
+   (`river_arm=1`; `river_hw_deadman=1` only with `HW_DEADMAN=1`, after a `CUTOFF SEEN` in the cutoff record),
+   then three slices of 180, 600 and up to 2700 s. Each slice is a unit of its own with a sleep blocker; the loop
+   confirms to the driver every 5 s only while every limit holds:
+   battery 3.40-4.20 V, at most 450 mA in, at most 150 mA out after 10 s, 15-40 C and at most +8 C over the
+   start, cable in (`0x1310` bit 4), charge enable 01 while confirmed, more than 100 mA in after 30 s, every
+   reading a number. It never reads the USB input ADC. A slice ends with 0 to the driver and charge enable
+   read back as 00.
+3. Alarm (3 chimes, "pull the cable out"): no sample for 20 s, a slice that does not end in time, `COULD NOT VERIFY`,
+   or charge enable not 00 after a slice. Then nothing restarts the phone and the cable stays out.
+4. `charge.sh back` (also the end of `go`): unload, settings against the preflight, restart into riverX12, charge
+   enable 00 there. No restart while the driver is loaded.
+
+Covered by the driver underneath: the 20 s confirmation dead-man with a 5 s backstop, its own trips, and stops on
+suspend, restart, panic and oops. Not covered without someone at the desk: a hung kernel (the chip's cutoff is
+unproven), hence the cable in reach.
+
+Rehearsals without charging (`charge.sh rehearse`: prepare, one 60 s dry slice through the same unit, log streams
+and alarms, then back): the first one passed every step but the last register read on riverX12 (the reader was
+gone after the restart); after that fix and the review's below, the second **passed** on 2026-12-21.
+An independent review of both scripts found no path where charging goes on without the loop's checks, and eight
+defects, all fixed before the second rehearsal: the register read after a slice refused while the driver was
+loaded; a `COULD NOT VERIFY` in the same poll as the slice end counted as a normal stop; non-numeric readings
+passed the limits; a second stop signal could skip the final charging-off check; refusals and failed loads were
+reported wrongly; a dead link could make the PC wait; and the restart into riverX13 did not check for a loaded
+charger module. Not exercised before the sitting: the armed load, the confirmations, the 01 and the
+charge-current checks, and the unload with the driver loaded.
