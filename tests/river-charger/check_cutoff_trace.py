@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 
 EVENT = re.compile(r"\s(\d+\.\d+): (tracing_mark_write|regmap_reg_write|river_cutoff_update): (.*)$")
-SAMPLE = re.compile(r"river_cutoff_sample current_ua=(-?\d+) usb_uv=(\d+)")
+SAMPLE = re.compile(r"river_cutoff_sample current_ua=(-?\d+) usb_uv=(\d+|X)")  # X: not read (2026-12-21)
 WRITE = re.compile(r"0-02 reg=1042 val=([0-9a-f]+)")
 ATTEMPT = re.compile(r"\([^)]*\) reg=0x1042 mask=0x([0-9a-f]+) val=0x([0-9a-f]+)")
 RECORDS = re.compile(r"entries-in-buffer/entries-written:\s*(\d+)/(\d+)")
@@ -33,7 +33,7 @@ def verify(trace):
                 attempts.append((time, int(update[2], 16) & 1))
         elif kind == "tracing_mark_write":
             if match := SAMPLE.fullmatch(payload):
-                samples.append((time, int(match[1]), int(match[2])))
+                samples.append((time, int(match[1]), None if match[2] == "X" else int(match[2])))
             elif payload.startswith("river_cutoff_"):
                 markers.append((time, payload.removeprefix("river_cutoff_")))
 
@@ -57,7 +57,8 @@ def verify(trace):
     observed = [
         (time, current, usb) for time, current, usb in samples if begin < time < stop
     ]
-    if not observed or any(usb < 4_500_000 for _, _, usb in observed):
+    # Without USB reads (usb_uv=X) the analyser judges the input from the module's 0x1310 instead.
+    if not observed or any(usb is not None and usb < 4_500_000 for _, _, usb in observed):
         raise ValueError("USB input was lost or current samples are missing")
     times = [begin, *(time for time, _, _ in observed), stop]
     if any(not 0 < b - a <= 3 for a, b in zip(times, times[1:])):

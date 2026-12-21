@@ -1,9 +1,10 @@
 # River charger watchdog, hardware cutoff with a charging pulse
 
-Approval: pending (third try: the module of "Plan for the third try", 300 mA charge current; not approved yet)
-Rehearsal: pending (third try: the new module has not been loaded on the phone)
+Approval: approved 2026-12-21 by Alexander's approval of the plan of that day: runs A and B (see "Runs A and B"), at most four pulses in one sitting, within the limits below, with him at the phone
+Rehearsal: pending (runs A and B: the new module and phone script have not been loaded on the phone)
 
 History (not the gate's lines):
+- Third try (300 mA, phone script reading the USB input 4 times a second): never approved or run; replaced on 2026-12-21 by runs A and B after the dropout test
 - Second try approval: approved 2026-12-20 by Alexander for the changed module and phone script (start allowance, start window 3.90 to 4.02 V, screen held off), for one sitting after the drain
 - Second try rehearsal: passed 2026-12-20 with the changed module and phone script (REHEARSAL OK: read only, not armed; panel 4/140 in all 11 readings, sleep blocker held, registers equal before and after, back on the daily kernel with handover values)
 
@@ -41,8 +42,8 @@ RAM boot only; nothing is written to storage. Release
 | File | SHA-256 |
 | --- | --- |
 | `build/river-charger/supervised-trial/ramboot-panic/ramboot-7.1.3-river29-charger-disabled-g8437cb0261ec-dirty.img` | `059680a6205ab73ace926abffa7b59ab928a9b4e3c8e374407a3b6bfcd3426df` |
-| `build/river-charger/watchdog-module-cutoff/river_pmi632_wdog_cutoff.ko` (third try, 300 mA) | `efd5752e80f01789ad9e108c50d5ac44b05477577a9f9c28701e726c1148bf85` |
-| `tests/river-charger/watchdog-cutoff/river-wdog-cutoff-phone.sh` | `4f0ee85abe90cad01474bbdfb5bd239fb6cc9c954e2daeed249ab1fd17fa3909` |
+| `build/river-charger/watchdog-module-cutoff/river_pmi632_wdog_cutoff.ko` (runs A and B, 300 mA) | `b4c75d33b98336c9ae1950800e72d191cb30a806f8837bb17b90a5cffc21f611` |
+| `tests/river-charger/watchdog-cutoff/river-wdog-cutoff-phone.sh` (no USB ADC reads, `pulse-b`) | `c9cda3b4796145aedcd72d814c3f9ad72b027246de8c779bc3c87dc42228687b` |
 
 The image is the one of the [2026-12-15 pulses](river29-charging-pulses.md), not the one of step 1. It
 has `oops=panic`, so a kernel oops reaches the panic path, which stops charging. The charger driver is
@@ -72,6 +73,7 @@ Sources: [module](../../../tests/river-charger/watchdog-cutoff/river_pmi632_wdog
 
 | Time | Register | Value |
 | --- | --- | --- |
+| run B only, first | `0x1362`, then `0x1380` | `08`, then `54` (were `0c`, `c8`), each read back; then 1 s to settle and one sample: an input restart there arms nothing |
 | before anything else (third try) | `0x1061` | `06`, 300 mA (was `14`, 1 A), read back once; if it does not take, nothing is armed |
 | just before | bark interrupt: `0x1611` to `0x1614`, `0x1616`, `0x1615` bit 1, by the kernel as in step 1 | on |
 | just before | `0x1653` | `83` (was `8f`; 16 s bark, 8 s bite, bite stops charging) |
@@ -82,6 +84,7 @@ Sources: [module](../../../tests/river-charger/watchdog-cutoff/river_pmi632_wdog
 | bark + 18 s, about 34.4 s | `0x1042` | `00`, read back, up to 20 tries. Written also if the chip has cut the current |
 | right after | `0x1651`, `0x1653` | `00`, `8f`, each read back, up to 3 tries; bark interrupt off |
 | then, only if charging off was verified (third try) | `0x1061` | `14`, read back, up to 3 tries. If charging off is not verified it stays at `06`, the lower value, and the log says `1061 not written back` |
+| run B only, right after the watchdog's values | `0x1380`, `0x1362` | `c8`, `0c`, each read back, up to 3 tries, also when charging off is not verified (`recover=1` writes them too) |
 
 Every value is a whole constant, never a changed copy of something read, so the way back is written
 even while reads fail. Never written: `0x1070`, `0x1370`, `0x1090` to `0x10a3`, `0x1643`, `0x4809`.
@@ -404,3 +407,67 @@ Consequence: the third try as prepared (300 mA, unchanged phone script) would ve
 another dropout. The plan of 2026-12-21 replaces it with run A (the same module, no USB ADC reads
 in the pulse window) and, only after an input restart, run B (`0x1380` = `54`, `0x1362` = `08`,
 read back and restored), after a read-only dropout test.
+
+## Runs A and B (2026-12-21)
+
+### The dropout test that decided them
+
+Read only, on the installed riverX12, nothing written, no charging: a reader sampled `0x1006`,
+`0x1107`, `0x110b`, `0x1310` and `0x1610` about 187 times a second for 10 minutes per round
+(`build/river-charger/dropout-watch/`, git-ignored; raw files in its `runs/`).
+
+| Round | USB input ADC reads | Dropouts (`0x1107` 00 or `0x110b` not 95) |
+| --- | --- | --- |
+| 1 | none | **0** in 112,061 samples |
+| 2 | USB voltage, 4 a second | **38** in 2389 reads (1.6 %); each began in the same millisecond as a read; 107-129 ms long |
+
+Rounds 3 and 4 (current sense; both at 8 a second) and their repeats: see below when done.
+
+**Result: reading the USB input voltage ADC is what restarts the PMI632's input**, at handover
+settings, with or without charging. The cutoff tries of 2026-12-20 read it four times a second;
+the 2026-12-15 pulses did not. This fits Qualcomm's PMI632-only `USBIN_ADC_WA` in later
+drivers. Registers read for the first time (riverX12, handover): `110a` 00, `1110` 80, `1318` 00,
+`1282` c5, `1360` 08, `1381` 04, `1384` 00, `1661` 02, `1607` 00, `1670` 03.
+
+### What changed
+
+- **Phone script:** the sampler never reads the USB input ADC; `usb=`, `usb_i=` and the trace's
+  `usb_uv=` read `X`. The module's samples carry the input state (`0x1310` plug-in, `0x1107`,
+  `0x110b`, and new `0x1110`). Load mode `pulse-b` for run B, under the same one-use pass.
+- **Module** (source SHA-256 `c21c60a5125d4d297f58fbc6b2dff9867da805d1d9b23d50082219c56552dbee`,
+  built twice in its folder, same module): samples also `0x1110` and `0x1362`; refuses to start
+  unless `0x1380` = `c8` and `0x1362` = `0c`; a change of either during the pulse is a stop. With
+  `motorola_input=1` (run B only) it first writes `0x1362` = `08`, then `0x1380` = `54`, each read
+  back (nothing is armed if either fails), and puts back `c8` and `0c` at the end whatever
+  happened; `recover=1` also writes `c8` and `0c`. Everything else as for the third try: 300 mA
+  (`0x1061` = `06`, back to `14` only after charging off is verified), 16 s bark, no pet, 35 s
+  window, 42 s independent stop, every stop rule above.
+- **After an independent review (same day):** the module refuses to start while `0x1107` reads 00
+  or `0x110b` bit 7 is clear; in run B it waits 1 s after the input writes and arms nothing if the
+  input restarted then. The PC script allows at most four pulses a day and run B only after a run A
+  of the same day ended on an input restart. The sitting window now also recognises run B's pulse
+  (its alarms for a silent or ended PC script were blind to it).
+- **Analyser:** a cable out (`0x1310` plug-in clear) during the pulse makes it `INCONCLUSIVE`;
+  the trace check accepts samples without a USB voltage. **PC script:** start window
+  3.80-4.02 V at rest (3.90 before; the battery rests at 3.88 V and a drain needs hands);
+  `RUN=B` selects run B; the handover check also needs `1362: 0c` and `1380: c8`.
+- Earlier modules, rebuilt from their git sources to the same sums and kept in
+  `build/river-charger/watchdog-module-cutoff-kept/`: first `ec63c0df…`, second `6d9aabc0…`,
+  third `efd5752e…`.
+
+Host tests: `test_cutoff.py` (new: run B's order and way back, failed input writes, input
+settings moved in both runs, leftovers refused, recovery of `54`/`08`, an input restart after run
+B's writes, a start refused mid-restart), `test_analyse.py` (no
+USB reads, cable out after the bark), `test_pc.py` (window 3.80 V, `pulse-b` pass rules),
+`test_sitting.py`: all pass.
+
+### The runs
+
+| Run | When | Module load |
+| --- | --- | --- |
+| A | first | `arm=1` |
+| B | only if A ends on an input restart | `arm=1 motorola_input=1` |
+
+At most four pulses in the sitting (A, a repeat of A after `CUTOFF SEEN`, B, a repeat of B).
+Run B's writes of `0x1380` and `0x1362` are new against the list under "Writes, complete"; they
+are Motorola's own PMI632 values and are read back and restored.

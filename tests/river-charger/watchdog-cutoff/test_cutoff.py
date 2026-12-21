@@ -113,7 +113,7 @@ static int dip_ua, dip_from, dip_to;
 /* An input restart as on the second try (5.05 s): from restart_ms after arming the chip reads
    pause, input limit 0, soft start not done, AICL done cleared. */
 static int restart_ms;
-static bool bitten, no_bark, no_current, bite_mark;
+static bool bitten, no_bark, no_current, bite_mark, aicl_restart;   /* aicl_restart: 0x1380 = 54 restarts the input */
 static int old_ua, real_ua;
 static long long since(void) { return armed_at ? clock_ms - armed_at : 0; }
 static int gauge_ua(void) { return clock_ms - change_at >= 1100 ? real_ua : old_ua; }
@@ -181,8 +181,11 @@ static int regmap_write(struct regmap *m, unsigned int a, unsigned int v)
     (void)m;
     assert((a == 0x1042 && v <= 1) || (a == 0x1651 && (v == 0 || v == 0x42)) ||
            (a == 0x1653 && (v == 0x83 || v == 0x8f)) || (a == 0x1616 && v == 2) ||
-           (a == 0x1061 && (v == 0x06 || v == 0x14)));
+           (a == 0x1061 && (v == 0x06 || v == 0x14)) || (a == 0x1380 && (v == 0x54 || v == 0xc8)) ||
+           (a == 0x1362 && (v == 0x08 || v == 0x0c)));
     writes++;
+    if ((a == 0x1380 && v == 0x54) || (a == 0x1362 && v == 0x08))   /* run B, before anything is armed */
+        assert(!reg[0x1042] && !reg[0x1651] && reg[0x1653] == 0x8f && reg[0x1061] == 0x14);
     if (a == 0x1061) {
         if (v == 0x06) {   /* the lower current before anything is armed */
             assert(!reg[0x1042] && !reg[0x1651] && reg[0x1653] == 0x8f && !current_writes++);
@@ -195,6 +198,7 @@ static int regmap_write(struct regmap *m, unsigned int a, unsigned int v)
         trace("river_cutoff_update: (regmap_write+0x0/0x80) reg=0x1042 mask=0x1 val=0x%x\n", v);
     if ((int)a == fail_write_reg && (int)v == fail_write_value && fail_writes) { fail_writes--; return -EIO; }
     reg[a] = v;
+    if (a == 0x1380 && v == 0x54 && aicl_restart) { reg[0x1107] = 0; reg[0x110b] = 0x13; }
     if (a == 0x1616) reg[0x1615] &= ~v;
     if (a == 0x1042) {
         trace("regmap_reg_write: 0-02 reg=1042 val=%x\n", v);
@@ -244,7 +248,7 @@ static void chip(void)
 {
     static const int v[][2] = { {0x1653, 0x8f}, {0x1310, 0x10}, {0x1610, 8}, {0x1611, 0xff}, {0x1612, 0xff},
         {0x1613, 0xdc}, {0x1006, 0x47}, {0x1007, 8}, {0x1070, 0x3c}, {0x1061, 0x14}, {0x1370, 0x0a},
-        {0x1107, 0x0a}, {0x110b, 0x95}, {0x1380, 0xc8}, {0x160c, 1} };
+        {0x1107, 0x0a}, {0x110b, 0x95}, {0x1380, 0xc8}, {0x1362, 0x0c}, {0x160c, 1}, {0x1110, 0x80} };
     memset(reg, 0, sizeof(reg));
     for (unsigned i = 0; i < sizeof(v) / sizeof(*v); i++) reg[v[i][0]] = v[i][1];
     memset(&c, 0, sizeof(c)); c.map = &map; c.trace = &instance; c.gauge = &gauge;
@@ -252,7 +256,7 @@ static void chip(void)
     bite_ms = fail_read_reg = fail_read_from = fault_reg = signal_ms = panic_ms = hang_ms = hot_ms = 0;
     fail_write_reg = fail_writes = writes = charge_on_writes = current_writes = current_back_writes = restart_ms = 0;
     set_uv = late_uv = late_ua = late_ms = 0; set_decic = 250; dip_ua = dip_from = dip_to = 0;
-    bitten = no_bark = no_current = bite_mark = false; old_ua = real_ua = 0;
+    bitten = no_bark = no_current = bite_mark = aicl_restart = false; old_ua = real_ua = 0;
     handler = 0; timer = 0; panic_notifier_list = reboot_chain = 0;
     loglen = 0; logbuf[0] = 0;
 }
@@ -269,6 +273,7 @@ static bool sampled(int ms, const char *value)
 /* Nothing of the run is left: registers, interrupt, timer and notifiers. */
 static bool clean(void)
 { return !reg[0x1042] && !reg[0x1651] && reg[0x1653] == 0x8f && reg[0x1061] == 0x14 && !(reg[0x1615] & 2) &&
+         reg[0x1380] == 0xc8 && reg[0x1362] == 0x0c &&
          !handler && !timer && !panic_notifier_list && !reboot_chain; }
 static int run(bool start) { return river_cutoff_run(&c, 0, start); }
 static long long on_ms(void) { return disabled_at - enabled_at; }
@@ -306,7 +311,7 @@ int main(int argc, char **argv)
     struct { int r, v; } bad[] = { {0x1042, 1}, {0x1042, 2}, {0x1006, 0x43}, {0x1006, 0x45}, {0x1651, 0x42},
         {0x1651, 0x80}, {0x1653, 0x83}, {0x1653, 0x0f}, {0x1310, 0}, {0x1340, 1}, {0x1618, 2}, {0x1610, 1},
         {0x1070, 0x3d}, {0x1061, 0x15}, {0x1061, 0x06}, {0x1370, 0x0b}, {0x1107, 0x0b}, {0x1007, 2}, {0x100d, 4},
-        {0x1615, 2}, {0x1613, 0xfe} };
+        {0x1615, 2}, {0x1613, 0xfe}, {0x1380, 0x54}, {0x1362, 0x08}, {0x1107, 0x00}, {0x110b, 0x15} };
     for (unsigned i = 0; i < sizeof(bad) / sizeof(*bad); i++) {
         chip(); reg[bad[i].r] = bad[i].v;
         assert(run(true) == -EBUSY && !writes && !handler && said("REFUSED"));
@@ -322,9 +327,38 @@ int main(int argc, char **argv)
     assert(strstr(logbuf, "set 1061=06") < strstr(logbuf, "set 1653=83"));
     assert(strstr(logbuf, "charging off verified") < strstr(logbuf, "set 1061=14"));
     assert(sampled(250, "110a=") && sampled(250, "1106=") && sampled(250, "1108="));
+    assert(sampled(250, "1110=80") && sampled(250, "1362=0c") && sampled(250, "1380=c8") && !said("set 1380") && !said("set 1362"));
+
     assert(on_ms() >= 34400 && on_ms() < 35000 && said("finished rc=0 barks=1 backstop=0"));
     assert(strstr(logbuf, "kernel_software_stop") < strstr(logbuf, "mask=0x1 val=0x0"));
     assert(strstr(logbuf, "mask=0x1 val=0x0") < strstr(logbuf, "kernel_verified_off"));
+
+    /* run B: Motorola's input settings first, each read back, and back to handover at the end */
+    chip(); c.motorola_input = true; assert(pulse() == 0 && clean() && charge_on_writes == 1 && writes == 12);
+    assert(sampled(250, "1380=54") && sampled(250, "1362=08") && sampled(34250, "1380=54"));
+    assert(strstr(logbuf, "set 1362=08") < strstr(logbuf, "set 1380=54"));
+    assert(strstr(logbuf, "set 1380=54") < strstr(logbuf, "set 1061=06"));
+    assert(strstr(logbuf, "charging off verified") < strstr(logbuf, "set 1380=c8"));
+    assert(strstr(logbuf, "set 1380=c8") < strstr(logbuf, "set 1362=0c") && said("restored"));
+    /* the input restarts after 0x1380 = 54: nothing is armed, both go back */
+    chip(); c.motorola_input = true; aicl_restart = true;
+    assert(pulse() == -EBUSY && clean() && !charge_on_writes && !said("set 1061=06"));
+    assert(said("ABORT the input restarted after the input settings") && strstr(logbuf, "settled 0 t=0"));
+    /* a failed input write arms nothing and puts both back */
+    chip(); c.motorola_input = true; fail_write_reg = 0x1380; fail_write_value = 0x54; fail_writes = 1;
+    assert(pulse() == -EIO && clean() && !charge_on_writes && !said("set 1061=06"));
+    chip(); c.motorola_input = true; fail_write_reg = 0x1362; fail_write_value = 0x08; fail_writes = 1;
+    assert(pulse() == -EIO && clean() && !charge_on_writes && !said("set 1380=54"));
+    /* the way back of the input settings fails: said so, charging still off */
+    chip(); c.motorola_input = true; fail_write_reg = 0x1380; fail_write_value = 0xc8; fail_writes = 3;
+    assert(pulse() == -EIO && said("COULD NOT VERIFY RESTORATION") && !reg[0x1042] && reg[0x1380] == 0x54);
+    /* the input settings change during the pulse: a stop in both runs, also after the bark */
+    int moved[][3] = { {0x1380, 0x54, 5000}, {0x1362, 0x08, 25000}, {0x1380, 0xc8, 5000} };
+    for (unsigned i = 0; i < 3; i++) {
+        chip(); c.motorola_input = i == 2; fault_reg = moved[i][0]; fault_value = moved[i][1]; fault_ms = moved[i][2];
+        assert(pulse() == -EBUSY && said("the input settings changed"));
+        assert(!reg[0x1042] && !reg[0x1651] && on_ms() <= moved[i][2] + 250);
+    }
 
     /* bite: the current falls first, and the software stop still comes */
     chip(); bite_ms = 24550; assert(pulse() == 0 && clean() && bitten && on_ms() >= 34400 && said("software_stop"));
@@ -363,10 +397,9 @@ int main(int argc, char **argv)
     assert(said("ABORT the charger state is not a charging one: input restart (1107 00 or 110b bit 7 clear)\n"));
     assert(sampled(5250, "1006=46") && sampled(5250, "1107=00") && sampled(5250, "110b=13"));
     /* only one of the two signs is enough to name it */
-    chip(); reg[0x1107] = 0; fault_reg = 0x1006; fault_value = 0x46; fault_ms = 5000;
-    assert(pulse() == -EBUSY && said("input restart") && clean() && sampled(5000, "110b=95"));
-    chip(); reg[0x110b] = 0x15; fault_reg = 0x1006; fault_value = 0x46; fault_ms = 5000;
-    assert(pulse() == -EBUSY && said("input restart") && clean() && sampled(5000, "1107=0a"));
+    /* either sign already at the start: refused before any write (2026-12-21) */
+    chip(); reg[0x1107] = 0; assert(pulse() == -EBUSY && !writes && said("REFUSED the input is restarting"));
+    chip(); reg[0x110b] = 0x15; assert(pulse() == -EBUSY && !writes && said("REFUSED the input is restarting"));
     chip(); fault_reg = 0x1006; fault_value = 0x46; fault_ms = 4000;
     assert(pulse() == -EBUSY && said("ABORT the charger state is not a charging one\n") && clean());
     /* the same readings after the bark are data, not a stop */
@@ -452,6 +485,7 @@ int main(int argc, char **argv)
 
     /* recovery: whole values without a read first, also with charging found on */
     chip(); reg[0x1042] = 1; reg[0x1651] = 0xc2; reg[0x1653] = 0x03; reg[0x1615] = 2; reg[0x1061] = 0x06; c.trace = 0;
+    reg[0x1380] = 0x54; reg[0x1362] = 0x08;
     assert(river_cutoff_recover(&c) == 0 && clean() && current_back_writes == 1);
     /* reads fail, so charging off is not verified: everything else goes out, 0x1061 stays at 300 mA */
     chip(); reg[0x1042] = 1; reg[0x1651] = 0x42; reg[0x1653] = 0x83; reg[0x1615] = 2; reg[0x1061] = 0x06; fail_read_reg = -1;
@@ -473,5 +507,6 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as d:
         subprocess.run([build(d)], check=True)
     print("PASS: cutoff module: read-only default, refusals, order of writes, window end, independent timer, "
-          "panic path, limits, 300 mA charge current and its way back, input restart named, start allowance, "
+          "panic path, limits, 300 mA charge current and its way back, run B's input settings and their way back, "
+          "input restart named, start allowance, "
           "read errors, failed writes, recovery")

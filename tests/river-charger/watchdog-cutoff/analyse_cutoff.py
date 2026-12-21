@@ -217,6 +217,9 @@ def analyse(folder):
             return 1, "INCONCLUSIVE: the charger reported a finished charge"
         if any(int(s[4]["1340"], 16) & 1 or int(s[4]["110b"], 16) & 0x40 for s in samples):
             return 1, "INCONCLUSIVE: the USB input was suspended"
+        # The phone script no longer reads the USB voltage (2026-12-21): the plug-in bit tells a cable out.
+        if any("1310" in s[4] and not int(s[4]["1310"], 16) & 0x10 for s in samples):
+            return 1, "INCONCLUSIVE: the cable was out (0x1310 plug-in clear) during the pulse"
         # An input restart (second try, 5.05 s: 1107 00, 110b bit 7 clear) also drops the current to
         # zero, so it is never taken for the bite. Logs from before 1107 was sampled lack the key.
         if restart := next((s for s in samples if s[4].get("1107") == "00"

@@ -65,7 +65,7 @@ elif name == "bite-sudo.py":
     elif command.endswith("kmsg-stop"): (S / "stop").touch()
     elif m := re.search(r" mark (\S+) check", command):
         (S / "kmsg").write_text(f"6,1,1,-;river-cutoff-run {m[1]} check\n"); (S / "stop").unlink(missing_ok=True)
-    elif m := re.search(r" start (\S+) (\w+)$", command):
+    elif m := re.search(r" start (\S+) ([\w-]+)$", command):
         if "LOST" in os.environ: (S / "dead").touch(); sys.exit(255)      # sent, but the answer is lost
         if "REFUSE" in os.environ: sys.exit(1)
         lines = (S / "run").read_text().splitlines(); cut = int(os.environ.get("CUT", 10**9))
@@ -188,6 +188,21 @@ def test_runs(root, binary):
         assert ("spd-say unplug" in calls) == (code in (0, 5))
         assert calls.index("river-cutoff-pass") < calls.index(" pulse\n")
         assert ("pccue 2 done" in text) == (code in (0, 5))
+    # run B (2026-12-21): refused without a run A of today that ended on an input restart
+    t = tree(root)
+    (t / "state/run").write_text(log("bite"))
+    got, text, calls = run(t, "go", "seated", RUN="B")
+    assert got and "run B only after a run A of today ended on an input restart" in text and " start " not in calls, text
+    stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
+    (t / f"build/river-charger/watchdog-cutoff/{stamp[:9]}000000Z-pulse").mkdir(parents=True)
+    (t / f"build/river-charger/watchdog-cutoff/{stamp[:9]}000000Z-pulse/result.txt").write_text(
+        "ABORTED: the charger state is not a charging one: input restart (1107 00 or 110b bit 7 clear)\n")
+    got, text, calls = run(t, "go", "seated", RUN="B")
+    assert got == 0 and "pulse-b: CUTOFF SEEN" in text, text
+    for n in range(1, 4):
+        (t / f"build/river-charger/watchdog-cutoff/{stamp[:9]}00000{n}Z-pulse").mkdir()
+    got, text, calls = run(t, "go", "seated")
+    assert got and "four pulses today already" in text and " start " not in calls, text
     # the phone goes silent in the middle of the pulse: the alarm comes, with no answer awaited
     t = tree(root)
     (t / "state/run").write_text(log("bite"))
@@ -244,7 +259,7 @@ def test_runs(root, binary):
     (t / "state/run").write_text(log("bite"))
     (t / "state/regs").write_text(REGS.replace("voltage_now 4000000", "voltage_now 4030000"))
     got, text, calls = run(t, "go", "seated")
-    assert got and "battery 4.0300 V before the load, outside this step's start window 3.900 V to 4.020 V: too high" in text, text
+    assert got and "battery 4.0300 V before the load, outside this step's start window 3.800 V to 4.020 V: too high" in text, text
     assert " start " not in calls and "ALARM" not in text, (text, calls)
     # charging found on before the load: nothing is loaded
     t = tree(root)
@@ -282,6 +297,12 @@ def test_phone(root):
         assert phone("start", "ID", "pulse") and not started.exists()              # the pass works once
         assert phone("load", "OTHER", "pulse") and phone("load", "ID", "pulse")     # and only for its run
         assert not (t / "insmod").exists()
+        # run B (2026-12-21): the same pass rules, and no pass means no load
+        assert phone("start", "ID", "pulse-b") and not started.exists()
+        ticket.write_text("ID boot-1\n")
+        assert phone("start", "ID", "pulse-b") == 0 and started.read_text().rstrip().endswith("load ID pulse-b")
+        started.unlink()
+        assert phone("start", "ID", "pulse-b") and phone("load", "ID", "pulse-b") and not (t / "insmod").exists()
         assert phone("start", "ID", "report") == 0 and started.read_text().rstrip().endswith("load ID report")
         started.unlink()
     return len(shells)
@@ -291,8 +312,8 @@ def test_window(root):
     """This step's start window in the shared preflight check; the default range stays for the others."""
     fixture = (CHECK.parent / "preflight-fixture.txt").read_text()
     window = re.search(r"^start_window=(\d+:\d+)$", SCRIPT.read_text(), re.M)[1]
-    assert window == "3900000:4020000", window
-    for uv, default, step in ((3_899_999, True, False), (3_900_000, True, True), (4_020_000, True, True),
+    assert window == "3800000:4020000", window
+    for uv, default, step in ((3_799_999, False, False), (3_800_000, True, True), (4_020_000, True, True),
                               (4_020_001, True, False), (4_085_000, True, False), (4_100_000, False, False)):
         f = Path(root) / f"window-{uv}.txt"
         f.write_text(re.sub(r"^voltage_now .*$", f"voltage_now {uv}", fixture, flags=re.M))
@@ -300,9 +321,9 @@ def test_window(root):
             r = subprocess.run([sys.executable, "-I", CHECK, *extra, f, f], capture_output=True, text=True)
             assert (r.returncode == 0) == ok, (uv, extra, r.stdout + r.stderr)
             if extra and not ok:
-                assert "outside this step's start window 3.900 V to 4.020 V" in r.stderr, r.stderr
+                assert "outside this step's start window 3.800 V to 4.020 V" in r.stderr, r.stderr
     assert "leave the phone unplugged until it reads 4.020 V or lower" in r.stderr, r.stderr
-    r = subprocess.run([sys.executable, "-I", CHECK, "--start-window", "4020000:3900000", f, f], capture_output=True)
+    r = subprocess.run([sys.executable, "-I", CHECK, "--start-window", "4020000:3800000", f, f], capture_output=True)
     assert r.returncode == 2
 
 

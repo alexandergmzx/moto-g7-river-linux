@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import analyse_cutoff  # noqa: E402
 import test_cutoff  # noqa: E402
 
-REGS = "1006: 47\n1010: 00\n1042: 00\n1061: 14\n1070: 3c\n1610: 08\n1651: 00\n1653: 8f\nvoltage_now 4000000\n"
+REGS = "1006: 47\n1010: 00\n1042: 00\n1061: 14\n1070: 3c\n1362: 0c\n1380: c8\n1610: 08\n1651: 00\n1653: 8f\nvoltage_now 4000000\n"
 STATS = "=== per-CPU statistics\nentries: 9\noverrun: 0\ncommit overrun: 0\ndropped events: 0\n"
 
 
@@ -151,6 +151,14 @@ def main():
         assert "panel: not logged" in report, report
         report = analyse_cutoff.analyse(write_run(Path(root) / "nobark", log("silent")))[1]
         assert not any(x.startswith("bite mark") for x in report)
+        # 2026-12-21: no USB ADC reads in the sampler; the plug-in bit judges the cable instead
+        nousb = re.sub(r"usb_uv=\d+", "usb_uv=X", re.sub(r" usb=\d+ usb_i=\d+", " usb=X usb_i=X", bite))
+        report = analyse_cutoff.analyse(write_run(Path(root) / "nousb", nousb))[1]
+        assert report[-1].startswith("CUTOFF SEEN"), report[-6:]
+        assert not any(x.startswith("USB input current sense") for x in report), report
+        cable = after_bark("1310=10", "1310=00")
+        report = analyse_cutoff.analyse(write_run(Path(root) / "cable", cable))[1]
+        assert report[-1] == "INCONCLUSIVE: the cable was out (0x1310 plug-in clear) during the pulse", report[-6:]
     print(f"PASS: cutoff analyser, {len(cases)} verdicts")
 
 

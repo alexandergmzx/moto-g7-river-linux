@@ -337,6 +337,20 @@ def check_real_flow(root, m, binary):
         assert any(x.startswith("Charging.") for x in r.now), r.now
         assert r.ui.alarmed == alarmed and (r.last[2] == m.ALARM) == alarmed, (name, r.now)
         assert alarmed or "not a result yet" in r.last[2] and "Plug it back in" in r.now, (name, r.now)
+    # run B (2026-12-21): the PC script logs "load: pulse-b"; the window must see the pulse the same way
+    for k in ("CUT", "LOST_S"):     # left set by the last case above
+        os.environ.pop(k, None)
+    for name, alarmed in (("bite", False), ("stuck", True)):
+        t = tree()
+        (t / "state/run").write_text(subprocess.run([binary, name], check=True, capture_output=True, text=True).stdout)
+        prior = t / f"build/river-charger/watchdog-cutoff/{time.strftime('%Y%m%d', time.gmtime())}T000000Z-pulse"
+        prior.mkdir(parents=True)      # run B needs a run A of today that ended on an input restart
+        (prior / "result.txt").write_text("ABORTED: the charger state is not a charging one: input restart\n")
+        os.environ["RUN"] = "B"
+        r = play(m, t, "Heard it, ready")
+        del os.environ["RUN"]
+        assert any(x.startswith("Charging.") for x in r.now), ("run B", name, r.now)
+        assert r.ui.alarmed == alarmed and (r.last[2] == m.ALARM) == alarmed, ("run B", name, r.now)
 
 
 def main():

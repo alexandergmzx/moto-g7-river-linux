@@ -6,8 +6,9 @@
 #   mark TEXT               a line in the kernel log
 #   kmsg NAME SECONDS       stream the kernel log to stdout, at most SECONDS
 #   kmsg-stop               end all streams
-#   start ID MODE           load the module in a unit of its own: report (reads only) or pulse
-#                           (charging). pulse needs a one-use pass for this ID and this boot,
+#   start ID MODE           load the module in a unit of its own: report (reads only), pulse
+#                           (charging, run A) or pulse-b (charging with Motorola's input settings,
+#                           run B). Both pulses need a one-use pass for this ID and this boot,
 #                           which the PC writes only after it has checked the records.
 #   load ID MODE            what the unit runs
 #   trace                   the trace of the last load, then its per-CPU statistics
@@ -65,10 +66,11 @@ powersave() { # 3 = screen off, 0 = on
 }
 blocker_on() { systemctl is-active -q $SIT && systemd-inhibit --list --no-legend 2>/dev/null | grep -q "$SIT"; }
 sampler() { # each reading into the trace; about once a second also into the kernel log
-	# (rate-limited), with the panel state and the USB input current sense (raw uV, scale unverified)
-	u=$(usb_file "$S"/sys/bus/iio/devices/iio:device*/in_voltage_usb_in_v_div_16_input) n=0
-	c=$(usb_file "$S"/sys/bus/iio/devices/iio:device*/in_voltage_usb_in_i_uv_input \
-		"$S"/sys/bus/iio/devices/iio:device*/in_current_usb_in*_input)
+	# (rate-limited), with the panel state. Since 2026-12-21 it never reads the USB input ADC
+	# (voltage or current sense): reads of it are the leading suspect for the short input dropouts
+	# of 2026-12-20, so usb= and usb_i= read X. The module's samples carry the input state instead
+	# (0x1310 plug-in, 0x1107, 0x110b, 0x1110).
+	u=/nonexistent c=/nonexistent n=0
 	while :; do
 		i=$(val $Q/current_now); b=$(val "$u")
 		echo "river_cutoff_sample current_ua=$i usb_uv=$b" > $IN/trace_marker
@@ -128,14 +130,14 @@ kmsg-stop)
 	done
 	exit 0 ;;
 start)
-	case ${3:-} in pulse) pass_ok "$2" || exit 1 ;; report) ;; *) exit 2 ;; esac
+	case ${3:-} in pulse | pulse-b) pass_ok "$2" || exit 1 ;; report) ;; *) exit 2 ;; esac
 	[ ! -d "$S/sys/module/$MOD" ] || { echo "module already loaded" >&2; exit 1; }
 	[ "$3" = report ] || echo "$2" > "$S/run/river-cutoff-armed"
 	exec systemd-run --unit=$UNIT --collect -p RuntimeMaxSec=75 -p TimeoutStopSec=30 \
 		systemd-inhibit --what=sleep:idle --who=river-cutoff --why="charger test" --mode=block \
 		sh "$0" load "$2" "$3" ;;
 load)
-	if [ "$3" = pulse ]; then
+	if [ "$3" != report ]; then
 		got=$(cat "$S/run/river-cutoff-armed" 2>/dev/null); rm -f "$S/run/river-cutoff-armed"
 		[ -n "$got" ] && [ "$got" = "$2" ] || { mark "$2 exit rc=refused"; exit 1; }
 	fi
@@ -147,6 +149,7 @@ load)
 	case $3 in
 	report) insmod $KO; rc=$?; sleep 6 ;;
 	pulse) insmod $KO arm=1; rc=$? ;;
+	pulse-b) insmod $KO arm=1 motorola_input=1; rc=$? ;;
 	esac
 	sleep 3
 	kill $s

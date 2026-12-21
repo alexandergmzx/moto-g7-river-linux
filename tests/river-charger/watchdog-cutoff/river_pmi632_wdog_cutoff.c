@@ -9,13 +9,20 @@
  *   (no parameter)  read and log only
  *   arm=1           300 mA charge current, 16 s bark selection, timer on, charge enable on, no
  *                   pet; watch past the bite; then a software stop, and everything back
- *   recover=1       charging off, timer off, 128 s bark selection, bark interrupt off, and
- *                   the charge current back to 1 A once charging off is verified
+ *   recover=1       charging off, timer off, 128 s bark selection, bark interrupt off, the
+ *                   input settings at handover, and the charge current back to 1 A once
+ *                   charging off is verified
+ *   motorola_input=1 (with arm=1, run B of 2026-12-21) first set the input settings that
+ *                   Motorola's Android uses on PMI632: 0x1380 = 54 (automatic input limit and its
+ *                   rerun on, no input suspend on a collapse) and 0x1362 = 08 (fast-charge
+ *                   negotiation off), each read back; put back to c8 and 0c at the end. Without
+ *                   it (run A) the input settings stay as handed over and must not change.
  *
  * Every write is a whole constant, so no write depends on a read and the way back works while
  * reads fail: 0x1061 = 06 then 14 (14 only after charging off is verified; else it stays at the
  * lower 06), 0x1042 = 01 then 00, 0x1653 = 83 then 8f, 0x1651 = 42 then 00 (bit 7 stays 0),
- * 0x1616 = 02 (recover=1), and through the interrupt chip the bark enable and its trigger.
+ * 0x1616 = 02 (recover=1), 0x1362 = 08 then 0c and 0x1380 = 54 then c8 (motorola_input=1;
+ * recover=1 writes 0c and c8), and through the interrupt chip the bark enable and its trigger.
  *
  * Who can end the pulse in software: the watch loop, on its window end, a limit or a signal;
  * a high-resolution timer that does not need the loop; the panic and the restart notifiers.
@@ -51,11 +58,17 @@ MODULE_PARM_DESC(arm, "Run the bounded charging pulse (default: read and log onl
 
 static bool recover;
 module_param(recover, bool, 0400);
-MODULE_PARM_DESC(recover, "Only write charging off, the watchdog's handover values and, once off is verified, the 1 A charge current");
+MODULE_PARM_DESC(recover, "Only write charging off, the watchdog's and the input's handover values and, once off is verified, the 1 A charge current");
+
+static bool motorola_input;
+module_param(motorola_input, bool, 0400);
+MODULE_PARM_DESC(motorola_input, "With arm=1: Motorola's input settings (0x1380 = 54, 0x1362 = 08) for the pulse");
 
 /* --- host test starts here --- */
 #define PMI632_CHARGE_ENABLE	0x1042
 #define PMI632_CHARGE_CURRENT	0x1061	/* FAST_CHARGE_CURRENT_CFG, 50 mA a step */
+#define PMI632_USBIN_OPTIONS_1	0x1362	/* bit 3 BC1.2 detection, bit 2 HVDCP */
+#define PMI632_AICL_OPTIONS	0x1380	/* bit 7 suspend on collapse, 4 AICL rerun, 3 ADC AICL, 2 AICL */
 #define PMI632_MISC_STATUS	0x1600	/* 16 registers, read only */
 #define PMI632_MISC_IRQ_TYPE	0x1611
 #define PMI632_MISC_IRQ_HIGH	0x1612
@@ -77,6 +90,10 @@ MODULE_PARM_DESC(recover, "Only write charging off, the watchdog's handover valu
 #define CHARGE_1000_MA		0x14	/* handover */
 #define CHARGE_300_MA		0x06	/* the pulse: below the 500 mA input limit with room */
 #define INPUT_500_MA		0x0a
+#define USBIN_OPT_HANDOVER	0x0c
+#define USBIN_OPT_MOTOROLA	0x08	/* qpnp-smb5.c for PMI632: HVDCP off */
+#define AICL_HANDOVER		0xc8
+#define AICL_MOTOROLA		0x54	/* qpnp-smb5.c for PMI632: from c8 under mask 9c, value 14 */
 
 /*
  * Times from arming. Bark: 16.4 s (measured). Bite: about 24.5 s (inferred: 8 s after the
@@ -97,6 +114,7 @@ MODULE_PARM_DESC(recover, "Only write charging off, the watchdog's handover valu
  * START_DISCHARGE_MAX_UA; after it the 150 mA rule holds again.
  */
 #define START_GRACE_MS		3000
+#define INPUT_SETTLE_MS		1000	/* run B: after 0x1380 = 54, before arming */
 #define INTERVAL_MS		250
 #define TEMP_EVERY		4	/* loops */
 #define STOP_TRIES		20
@@ -118,15 +136,16 @@ MODULE_PARM_DESC(recover, "Only write charging off, the watchdog's handover valu
 #define TEMP_RISE_DECIC		80
 
 /*
- * Read only, every sample. The last three are new for the third try, to tell an input restart
- * from a stop on the battery side: 0x110a AICL status, 0x1106 and 0x1108 the input limit
- * maximum and the one the automatic detection found.
+ * Read only, every sample. 0x110a AICL status, 0x1106 and 0x1108 the input limit maximum and
+ * the one the automatic detection found (third try); 0x1110 the switcher's live state (bit 5
+ * input current limiting, bit 7 power OK) and 0x1362 the input options (2026-12-21).
  */
 enum { CHARGE, CONTROL, CONFIG, USB, REALTIME, LATCHED, STATE, FAULT, TEMPFAULT, FLOAT, CURRENT,
-	INPUT, INPUT_NOW, SUSPEND, POWER_PATH = 15, SAMPLED = 21 };
+	INPUT, INPUT_NOW, SUSPEND, POWER_PATH = 15, AICL = 16, USBIN_OPT = 22, SAMPLED = 23 };
 static const unsigned int river_cutoff_regs[SAMPLED] = {
 	0x1042, 0x1651, 0x1653, 0x1310, 0x1610, 0x1618, 0x1006, 0x1007, 0x100d, 0x1070, 0x1061,
-	0x1370, 0x1107, 0x1340, 0x1010, 0x110b, 0x1380, 0x160c, 0x110a, 0x1106, 0x1108,
+	0x1370, 0x1107, 0x1340, 0x1010, 0x110b, 0x1380, 0x160c, 0x110a, 0x1106, 0x1108, 0x1110,
+	0x1362,
 };
 #define INPUT_SOFT_START_DONE	BIT(7)	/* 0x110b */
 
@@ -144,6 +163,7 @@ struct river_cutoff {
 	ktime_t armed;
 	int uv, ua, decic;	/* last gauge readings */
 	int start_decic;
+	bool motorola_input;	/* run B */
 };
 
 /*
@@ -356,10 +376,14 @@ static const char *river_cutoff_refuse(struct river_cutoff *c, const unsigned in
 		return "watchdog not at handover values";
 	if (!river_cutoff_limits_ok(value, CHARGE_1000_MA))
 		return "limits are not 4.20 V, 1 A, 500 mA";
+	if (value[AICL] != AICL_HANDOVER || value[USBIN_OPT] != USBIN_OPT_HANDOVER)
+		return "input settings are not at handover values (1380 c8, 1362 0c)";
 	if ((value[FAULT] & BIT(1)) || (value[TEMPFAULT] & 0x3f))
 		return "battery fault bits";
 	if (!(value[USB] & USB_PLUGIN) || (value[SUSPEND] & BIT(0)))
 		return "no USB input";
+	if (river_cutoff_input_restart(value))
+		return "the input is restarting (1107 00 or 110b bit 7 clear)";
 	if (c->uv < START_VBAT_MIN_UV || c->uv >= START_VBAT_MAX_UV)
 		return "battery voltage outside 3.80 to 4.10 V";
 	if (c->ua > IDLE_UA || c->ua < -IDLE_UA)
@@ -382,6 +406,9 @@ static const char *river_cutoff_check(struct river_cutoff *c, const unsigned int
 		return "watchdog AFP bit";
 	if (!river_cutoff_limits_ok(value, CHARGE_300_MA))
 		return "a charge limit changed";
+	if (value[AICL] != (c->motorola_input ? AICL_MOTOROLA : AICL_HANDOVER) ||
+	    value[USBIN_OPT] != (c->motorola_input ? USBIN_OPT_MOTOROLA : USBIN_OPT_HANDOVER))
+		return "the input settings changed";
 	if (value[FAULT] & BIT(1))
 		return "battery over-voltage";
 	if (!(value[USB] & USB_PLUGIN))
@@ -473,19 +500,24 @@ static int river_cutoff_watch(struct river_cutoff *c)
  * Every register is tried even if one fails. The charge current goes back to 1 A only when
  * charging off was verified (off): otherwise it stays at the lower setting.
  */
-static int river_cutoff_restore(struct river_cutoff *c, bool off)
+static int river_cutoff_restore(struct river_cutoff *c, bool off, bool input)
 {
-	int control, config, charge = -EBUSY;
+	int control, config, charge = -EBUSY, aicl = 0, opt = 0;
 
 	control = river_cutoff_set(c, PMI632_WATCHDOG_CONTROL, 0, RESTORE_TRIES);
 	config = river_cutoff_set(c, PMI632_WATCHDOG_CONFIG, WATCHDOG_CONFIG_HANDOVER, RESTORE_TRIES);
+	/* The handover input settings are safe whether charging is off or not: always back. */
+	if (input) {
+		aicl = river_cutoff_set(c, PMI632_AICL_OPTIONS, AICL_HANDOVER, RESTORE_TRIES);
+		opt = river_cutoff_set(c, PMI632_USBIN_OPTIONS_1, USBIN_OPT_HANDOVER, RESTORE_TRIES);
+	}
 	if (off)
 		charge = river_cutoff_set(c, PMI632_CHARGE_CURRENT, CHARGE_1000_MA, RESTORE_TRIES);
 	else
 		pr_err("river cutoff: 1061 not written back: charging off is not verified\n");
-	if (control || config || charge) {
+	if (control || config || charge || aicl || opt) {
 		pr_err("river cutoff: COULD NOT VERIFY RESTORATION\n");
-		return control ? control : config ? config : charge;
+		return control ? control : config ? config : charge ? charge : aicl ? aicl : opt;
 	}
 	pr_info("river cutoff: restored\n");
 	return 0;
@@ -498,9 +530,27 @@ static int river_cutoff_restore(struct river_cutoff *c, bool off)
  */
 static int river_cutoff_pulse(struct river_cutoff *c)
 {
-	int rc, stop_rc, restore_rc;
+	int rc = 0, stop_rc, restore_rc;
 
-	rc = river_cutoff_set(c, PMI632_CHARGE_CURRENT, CHARGE_300_MA, 1);
+	/* Run B: the input settings before anything else, each read back, or nothing is armed. */
+	if (c->motorola_input) {
+		unsigned int value[SAMPLED];
+
+		rc = river_cutoff_set(c, PMI632_USBIN_OPTIONS_1, USBIN_OPT_MOTOROLA, 1);
+		if (!rc)
+			rc = river_cutoff_set(c, PMI632_AICL_OPTIONS, AICL_MOTOROLA, 1);
+		/* AICL comes on with 54: let it settle, then the input must be up before arming. */
+		if (!rc) {
+			msleep(INPUT_SETTLE_MS);
+			rc = river_cutoff_sample(c, "settled", 0, 0, false, value);
+		}
+		if (!rc && river_cutoff_input_restart(value)) {
+			pr_err("river cutoff: ABORT the input restarted after the input settings\n");
+			rc = -EBUSY;
+		}
+	}
+	if (!rc)
+		rc = river_cutoff_set(c, PMI632_CHARGE_CURRENT, CHARGE_300_MA, 1);
 	if (!rc)
 		rc = river_cutoff_set(c, PMI632_WATCHDOG_CONFIG, WATCHDOG_CONFIG_TEST, 1);
 	if (!rc) {
@@ -519,7 +569,7 @@ static int river_cutoff_pulse(struct river_cutoff *c)
 	/* Whatever happened above: a write that reported an error may still have arrived. */
 	stop_rc = river_cutoff_stop(c);
 	hrtimer_cancel(&c->backstop);
-	restore_rc = river_cutoff_restore(c, !stop_rc);
+	restore_rc = river_cutoff_restore(c, !stop_rc, c->motorola_input);
 	if (stop_rc)
 		return stop_rc;
 	return restore_rc ? restore_rc : rc;
@@ -607,7 +657,7 @@ static int river_cutoff_recover(struct river_cutoff *c)
 	int rc, other;
 
 	rc = river_cutoff_stop(c);
-	other = river_cutoff_restore(c, !rc);
+	other = river_cutoff_restore(c, !rc, true);
 	if (!rc)
 		rc = other;
 	other = regmap_write(c->map, PMI632_MISC_IRQ_EN_CLR, WATCHDOG_BARK);
@@ -626,8 +676,9 @@ static int __init river_cutoff_init(void)
 	struct device_node *node;
 	int rc = -ENODEV;
 
-	if (arm && recover)
+	if ((arm && recover) || (motorola_input && !arm))
 		return -EINVAL;
+	c->motorola_input = motorola_input;
 	if (!of_machine_is_compatible("motorola,river"))
 		return -ENODEV;
 
