@@ -25,8 +25,11 @@
 #               states.log (modules, radios, audio, processors, wakeup sources), rest.txt
 # Without the gauge's follow debugfs (river29) a snapshot holds the raw current FIFO instead:
 # i_fifo_raw, 8 words, LSB 152.588 uA, signed, positive = discharge (as in qcom_qg.c).
-#   FAKE_USB    file; if it exists, its content replaces the USB ADC reading (dry runs only;
-#               the stop hook always reads the real ADC)
+#   FAKE_USB    file whose content replaces the USB ADC reading (dry runs only; the stop
+#               hook always reads the real ADC). A rehearsal also reads the real ADC at every
+#               step and ends with REHEARSAL STOP (exit 1) if the real cable is out or the file
+#               is gone: Wi-Fi and the panel come back on, owed steps are undone, and the stop
+#               hook then powers the phone off if USB is really absent, as after any run.
 USB_TH=4500000
 FLOOR=${FLOOR:-3950000}
 SCHED=${SCHED:-"awake:480 sleep:120 awake:180 sleep:540 awake:180 sleep:900 awake:120"}
@@ -255,11 +258,26 @@ check_sched() { # refuse a schedule with a step this script does not know
 	done
 }
 
+# A simulated unplug can outlive the controlling SSH connection.
+# Check physical input on the phone before waiting or starting another phase.
+check_rehearsal_usb() {
+	[ -n "$FAKE_USB" ] || return 0
+	real_usb=$(adc_real)
+	if ! num "$real_usb" || [ "$real_usb" -lt "$USB_TH" ] || [ ! -r "$FAKE_USB" ]; then
+		mark "REHEARSAL STOP: physical USB absent or unreadable, or simulation file missing"
+		[ -n "$WIFI_CHANGED" ] && wifi on
+		panel on
+		restore
+		exit 1
+	fi
+}
+
 # wait N seconds awake, polling USB every second; return 1 as soon as USB is back
 awake() {
 	alarm $(( $1 + 120 ))
 	t=0
 	while [ $t -lt "$1" ]; do
+		check_rehearsal_usb
 		u=$(adc); num "$u" && [ "$u" -ge $USB_TH ] && [ "$(usb_state)" = present ] && return 1
 		sleep 1; t=$((t + 1))
 	done
@@ -267,8 +285,10 @@ awake() {
 }
 sleep_for() { # timed suspend; return 1 if USB is back after it
 	s0=$(cat $SUSP/success 2>/dev/null); t0=$(now)
+	check_rehearsal_usb
 	snap "before sleep $1"
 	freeze "$1" || mark "rtcwake rc=$?"
+	check_rehearsal_usb
 	snap "after sleep $1"
 	# a non-RTC wake (key, USB or Type-C event) can turn the screen on: keep the windows screen-off
 	grep -qsx enabled /sys/class/drm/card*-DSI-*/enabled && { mark "screen on after wake"; panel off; }
@@ -290,6 +310,7 @@ hold() { # USB back: stay awake (the unit holds the inhibitor) until the PC stop
 			[ $((tick_now - rest_from)) -ge $((REST_MIN * 60)) ] && { mark "REST_DONE"; rest_from=; }
 		fi
 		sleep 5
+		check_rehearsal_usb
 		if [ "$(usb_state)" = absent ]; then mark "USB gone again: park"; panel off; park; return; fi
 	done
 }
@@ -324,11 +345,12 @@ raw_check
 sampler &
 mark "ARMED floor=$FLOOR th=$USB_TH sched=[$SCHED] park=$PARK_AWAKE/$PARK_SLEEP fake=${FAKE_USB:-none}"
 state "ARMED"
-while [ "$(usb_state)" != absent ]; do rest_tick armed; done
+while [ "$(usb_state)" != absent ]; do check_rehearsal_usb; rest_tick armed; done
+check_rehearsal_usb
 mark "T0 unplugged usb=$(adc) vest=$(vest)"
 if [ "$(vest)" -lt "$FLOOR" ]; then
 	mark "below start floor: not started"; buzz 3
-	while [ "$(usb_state)" != present ]; do sleep 1; done
+	while [ "$(usb_state)" != present ]; do check_rehearsal_usb; sleep 1; done
 	mark "USB back after refusal"; exit 0
 fi
 buzz 2
@@ -336,6 +358,7 @@ sleep 3; panel off
 snap "T0"
 state "T0"
 for step in $SCHED; do
+	check_rehearsal_usb
 	kind=${step%%:*} n=${step#*:}
 	mark "phase $kind $n"
 	case $kind in

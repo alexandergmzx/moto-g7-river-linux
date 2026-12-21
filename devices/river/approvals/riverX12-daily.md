@@ -169,3 +169,12 @@ restart (each is adapted before its next use).
   command, one Power press by hand, then a check about 45 s after boot. Every boot came up on riverX12 with the system
   state `running`, 0 failed units and the touch screen bound (input device and interrupt present). No second Power press
   was needed, and no shutdown hang occurred in these five power-offs. Battery 3.995 to 3.998 V on the cable.
+- Long unplugged run, 2026-12-21: **does not count as a normal standby run.** An unannounced rehearsal with a
+  fake "unplugged" reading was running when the real cable came out, so the phone ran the rehearsal schedule (15 s
+  sleeps) for the whole run. Safe: 8.96 h on battery, 1152 of 1152 sleeps successful, no reboot, no guard trip. Rest voltage
+  4.097 V before, 3.878 V settled after, about 23 points on the ATL table; the gauge counted
+  517.6 mAh, 77 % to 60 %. Raw files in `build/overnight/x12-night/` (git-ignored). The script now ends a rehearsal at
+  once if the real cable goes (`scripts/river-unplugged.sh`, REHEARSAL STOP).
+- 2026-12-21: on the cable, the phone suspended after 15 minutes idle (UPower: on battery, because the
+  Type-C supply read offline) and stayed out of reach until a Power press. A temporary sleep blocker keeps it
+  awake since ([fixes](../fixes/README.md#temporary-stay-awake-on-the-pc-cable-2026-12-21)).

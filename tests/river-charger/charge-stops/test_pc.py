@@ -30,7 +30,7 @@ SCRIPT = REPO / "build/river-charge4/charge-stops.sh"
 MODULE = REPO / "build/river-charge4/module/qcom_smbx.ko"
 RECORD = REPO / "devices/river/approvals/river29-charge-stops.md"
 CHECK = REPO / "build/river-charger/supervised-trial/check-preflight.py"
-TRIAL, DAILY = "7.1.3-river29-charger-disabled-g8437cb0261ec-dirty", "7.1.3-river29-g8437cb0261ec"
+TRIAL, DAILY = "7.1.3-river29-charger-disabled-g8437cb0261ec-dirty", "7.1.3-riverX12-g91c551eeacd7"
 OUT = "build/river-charge4/charge-stops"
 
 FAKE = r'''#!/usr/bin/env python3

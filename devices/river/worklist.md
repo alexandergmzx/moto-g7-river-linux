@@ -126,12 +126,12 @@ driver) · **n/a** (not feasible or no hardware).
 - [x] Charging step 1, the charger timer's second stage with charging off
   ([record](approvals/river29-watchdog-bite.md)): done 2026-12-20. A pet restarts the count; no reset
   and no register change when it runs out. Open: the check that Motorola's fastboot still charges.
-- [ ] Charging step 2, hardware cutoff with a charging pulse. **First try 2026-12-20 ABORTED at 0.53 s** by the
-  discharge stop: the battery gave 202 mA while the charger started (likely its input detection, AICL). Needs a
-  start allowance in the module, then a new rehearsal and approval.
-  Was:
-  ([record](approvals/river29-watchdog-cutoff.md)): module and tools built and reviewed on the
-  PC, approval pending. Needs a passed step 1, the sitting window and a rehearsal first.
+- [ ] Charging step 2, hardware cutoff with a charging pulse ([record](approvals/river29-watchdog-cutoff.md)).
+  **Both tries of 2026-12-20 ABORTED before the bark**: at 0.53 s (202 mA from the battery at the start) and at
+  5.05 s (charger paused and restarted its input after 380-453 mA into the battery). Fact-check 2026-12-21: the
+  same short input dropouts appear with charging off, likely provoked by the test's own USB ADC reads (not
+  proven). Next: read-only dropout test, then run A (300 mA, no USB reads in the pulse window) and, only after an
+  input restart, run B (Motorola's input settings), in the sitting of 2026-12-22.
 - [ ] Charging step 3, what a reset leaves in charge enable
   ([record](approvals/river29-charge-reset.md)): module and tools built and reviewed on the PC.
   Locked until steps 1 and 2 have passed and the record is approved. Open: the rule if step 2

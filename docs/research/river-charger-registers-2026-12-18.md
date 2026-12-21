@@ -106,9 +106,12 @@ It should restart the count, which is the usual meaning of a pet **(inferred)**.
 
 ### `0x1610` to `0x1618`, interrupts of this block
 
-Bits, from the interrupt list in [D]: 0 snarl, 1 bark, 2 AICL fail, 3 AICL done (AICL = automatic
-input current limit), 4 high duty cycle, 5 input current limiting, 6 temperature change,
-7 switcher power OK. **There is no bite interrupt.**
+Bits, from the PMI632 interrupt list (`misc@1600` in Motorola's `pmi632.dtsi`, lines 452-459,
+corrected 2026-12-21): 0 snarl, 1 bark, 2 AICL fail, 3 AICL done (AICL = automatic input
+current limit), 4 smb-en, 5 imp-trigger, 6 temperature change, 7 temperature change (smb).
+**There is no bite interrupt.** High duty cycle, input current limiting and switcher power OK
+are bits 4, 5 and 7 of `0x1110` (`dcdc@1100`, lines 364-371); an earlier version of this note
+gave the older chip's names here. On riverX12 `0x1110` read `80` (switcher power OK) on 2026-12-21.
 
 | Register | River | Meaning |
 | --- | --- | --- |
@@ -205,7 +208,9 @@ What this means for a full charge **(inferred)**:
   soon as charging stops, so recharge could start again after three samples, over and over. The
   current test driver latches a stop at the first "terminated" reading, which hides this. A driver
   that stays on must set a lower recharge point. Android on river would use a
-  percentage instead: `qcom,auto-recharge-soc = <98>` gives `0x107d` = `f9` and bits 2:1 = `11`.
+  percentage instead: Motorola's common overlay sets `qcom,auto-recharge-soc = <99>` (over the
+98 of `pmi632.dtsi`), which gives `0x107d` = `fc` and bits 2:1 = `11` (corrected 2026-12-21; this
+note said 98 and `f9`).
 
 ### The PMI632 workaround for overcharging [L]
 

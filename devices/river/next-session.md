@@ -1,28 +1,38 @@
-# River next session (2026-12-19)
+# River next session (2026-12-22)
 
 Short list for the next time Alexander is available. The plan behind it is the
 [feature roadmap](../../docs/feature-roadmap.md), the full list the [worklist](worklist.md), the
 results are in the [records](approvals/README.md). Replace this file's contents each time.
 
-The phone runs **river29**. Its [long unplugged run](approvals/river29-long-unplugged-run.md) is
-done; tests from RAM without hands follow while it lies on the cable.
+The installed default is **riverX12** with current tracking; river29 is second in the menu.
+The phone stays on the PC cable and awake (a temporary sleep blocker, see
+[fixes](fixes/README.md#temporary-stay-awake-on-the-pc-cable-2026-12-21)). Nothing charges
+under Linux without Alexander at the phone. Battery rules: [records](approvals/README.md#battery-rule-since-2026-12-12).
 
-## Needs hands
+## Needs hands: one sitting, two parts
 
-The last column has to be done first. Battery rules: [records](approvals/README.md#battery-rule-since-2026-12-12).
+Everything is booted, checked and rehearsed before the sitting; each seated moment is about
+3 minutes, with 1/2/3 buzz or chime cues. Keep USB in until the unplug cue.
 
 | # | What | Time | First, without hands |
 | --- | --- | --- | --- |
-| 1 | **Charging timer test, step 1.** Charging off, seated, one cable pull. **Approval pending: needs its own yes** ([record](approvals/river29-watchdog-bite.md)) | 8-10 min | rehearsed 2026-12-18; `boot` and `preflight`, 3 min |
-| 2 | Touch and speaker after a wake, on riverX07, the next daily kernel candidate ([record](approvals/riverX07.md)) | 5 min | hands-free part done 2026-12-19, its one open point is not a fault of the kernel |
-| 3 | Screen rotation on river29: rotation lock off, turn the phone left and swipe the lock screen away while it is turned ([worklist](worklist.md#track-3-imu-the-original-goal)) | 1 min | diagnosis done 2026-12-19 |
-| 4 | Headphone plug cycles on riverX09: 2 after a sleep, then 20, one with nothing playing ([record](approvals/riverX09.md)) | 6 min | done 2026-12-19, both rehearsals "no action seen" |
-| 5 | Proximity on riverX08: cover it and uncover it, then a hand at 3 cm ([record](approvals/riverX08.md)) | 2-3 min | done 2026-12-19: the sensor responds |
-| 6 | Vibration feel check on riverX10: 4 pairs of taps, which is stronger ([record](approvals/riverX10.md)) | 1 min | done 2026-12-19: STRONGER START |
-| 7 | Louder speaker on riverX11: one typed yes per step, quiet room ([record](approvals/riverX11.md)) | 15 min, plus 4 of boot | `gates` (silent) and `rehearse` (audible), 8 min each |
-| 8 | Review the sitting screen for charging step 2, the cutoff test: `build/handson/pc/sitting-cutoff.py --dry` does not contact the phone ([record](approvals/river29-watchdog-cutoff.md)) | 5 min | nothing; the test itself waits for step 1 and its own yes |
+| 1 | [Charging cutoff](approvals/river29-watchdog-cutoff.md), 300 mA: run A, run B only if A ends on an input restart, at most four pulses | 3 min each, about 15 min apart | read-only dropout test (2026-12-21), new module and phone script, gate, rehearsal |
+| 2 | First long charge on riverX13, at the desk, cable in reach: 3 min, 10 min, then up to 45 min | up to about 1 h | riverX13 built from commits, control boot and unarmed load from RAM |
 
-RiverX11 has not booted yet; its image was repacked on 2026-12-19 because it lacked the microphone supply. At most one new charging step per day.
+Part 2 moves to the next sitting if its preparation is not reviewed in time.
+
+## Later, also with hands
+
+| What | Time | Note |
+| --- | --- | --- |
+| Rotation on riverX12: rotation lock off, turn the phone, swipe the lock screen away while turned ([worklist](worklist.md#track-3-imu-the-original-goal)) | 1 min | diagnosis done 2026-12-19 |
+| Headphone plug cycles on riverX09 ([record](approvals/riverX09.md)) | 6 min | run script still expects river29 as home: adapt first |
+| Proximity on riverX08 ([record](approvals/riverX08.md)) | 2-3 min | same |
+| Vibration feel check on riverX10 ([record](approvals/riverX10.md)) | 1 min | same |
+| Louder speaker on riverX11, screen up, quiet room ([record](approvals/riverX11.md)) | 15 min | `gates` passed 2026-12-20; `rehearse` stopped at its linearity limit with the screen down |
+| riverX12 trial period ([record](approvals/riverX12-daily.md)): two normal long unplugged runs, 10 warm restarts with someone at the desk | runs of about 9 h; 15 min | the long-run script must be rehearsed for riverX12 first |
+
+Touch and speaker after a wake on riverX12 passed on 2026-12-20 ([record](approvals/riverX12.md)).
 
 ## Where the older notes went
 

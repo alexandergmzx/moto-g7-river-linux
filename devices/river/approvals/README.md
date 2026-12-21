@@ -24,6 +24,16 @@ speaker limits and the river29 recovery path. Stop an unsafe run and recover
 when possible. Diagnose and continue independent work. Resume only once its
 stop condition has cleared, within the original authorized scope.
 
+## Charging runs: Alexander's decision of 2026-12-21
+
+No separate yes per charging run and no daily cap. Approving a plan approves the
+supervised charging runs it lists, inside the limits it states; the only wait is for
+Alexander to plug, unplug or be at the phone. Charge enable under Linux stays on only
+while he is at the phone with the cable in reach, until the chip's cutoff or the reset
+fallback is proven. Raising a limit beyond the approved plan, unattended charging,
+installs and pushes still need their own yes. The records keep their `Approval:` lines;
+they name the plan that approved them.
+
 The older approval sheets record their original scope and results. New
 routine work uses experiment records under this policy.
 

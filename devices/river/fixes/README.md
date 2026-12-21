@@ -180,3 +180,24 @@ systemctl disable --now river-touch-recover.service
 rm /etc/systemd/system/river-touch-recover.service /usr/local/sbin/river-touch-recover
 systemctl daemon-reload
 ```
+
+## Temporary: stay awake on the PC cable (2026-12-21)
+
+On 2026-12-21 the phone suspended on the PC cable after 15 minutes idle: the Type-C supply
+read offline, so UPower reported "on battery" and gnome-settings-daemon's battery rule
+applied. Asleep, the phone is out of reach over USB and Wi-Fi. Until a charger supply
+reports line power, two temporary settings keep it awake:
+
+- `sleep-inactive-battery-type` = `nothing` (user `user`, dconf; survives restarts).
+- A sleep blocker in the transient unit `river-awake` (`systemd-inhibit --what=sleep
+  --mode=block`, `RuntimeMaxSec=48h`; gone after a restart).
+
+The screen still blanks. With the cable out the phone no longer suspends when idle, so the
+battery drains at awake rate: unplugged runs set their own schedule as before.
+
+Undo, as `user` in the session and as root:
+
+```sh
+gsettings set org.gnome.settings-daemon.plugins.power sleep-inactive-battery-type suspend
+systemctl stop river-awake
+```

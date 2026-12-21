@@ -370,3 +370,37 @@ off not verified (`06` left), recovery with and without reads, and the input res
 4. The PC journal: save `journalctl -k` for the boot window into the run folder (the second try's first boot reset
    about 13 s in with an empty pstore, inferred not a panic); after any unexpected restart list `/sys/fs/pstore` and
    `/var/lib/systemd/pstore` on the first boot.
+
+## Fact-check of the second try (2026-12-21)
+
+A desk review of the raw files of both tries, step 1 and the contact check changes the
+reading under "Plan for the third try":
+
+- **The input limit was reached; a collapse is not shown.** The USB current sense read
+  200.6-200.8 mV during the pulse, 0.50 A at Qualcomm's 0.4 V/A for PMI632 (inferred: scale not
+  calibrated on river). The USB voltage stayed at 4.853-4.865 V until the sample before the
+  event, and the live collapse and under-voltage bits (`0x1310` bits 0 and 2) read 0. A dip
+  shorter than one sample (0.26 s) is not excluded; the latched `0x1318` was not read.
+- **The same short input dropout happens with charging off.** Step 1's pet load
+  (the pet run in `build/river-charger/watchdog-bite/`, charge enable 0) shows `0x1610` 08 -> 00 with the USB
+  voltage at its unloaded 5.046 V; a read-only rehearsal cleared `0x1610` too. The contact
+  check of 2026-12-21 judged USB voltage only: in 16 of its 710 samples the input current sense
+  read 0-129 uV while the USB voltage stood at 5.03 V, which is the same mark, in four clusters,
+  none while the cable was moved. So that check does not clear the input either.
+- **Leading lead (not proven):** the phone script reads the USB input ADC four times a second;
+  the 2026-12-15 pulse script never read it. Qualcomm's later driver has a PMI632-only workaround
+  (`USBIN_ADC_WA`) around exactly the USB voltage read. A read-only test decides it, before any
+  pulse.
+- `0x1380` = `54` on 2026-12-15 is computed from the trial module's write table (also Motorola's
+  Android value), never read back; on 2026-12-20 `c8` is read back in every sample.
+- `0x110b` bit 7 "input soft start done" is the older chip's name; the PMI632 header does not name
+  it. `95` -> `13` also changes the power-path field (bits 2:1).
+- **The record is wrong about the rehearsal's window:** `watchdog-cutoff.sh rehearse` uses
+  3.80-4.10 V (the last rehearsal ran at 4.0825 V), not 3.90-4.02 V.
+- One boot of the trial image on 2026-12-21 fell back to riverX12 after about 8 s;
+  unexplained.
+
+Consequence: the third try as prepared (300 mA, unchanged phone script) would very likely meet
+another dropout. The plan of 2026-12-21 replaces it with run A (the same module, no USB ADC reads
+in the pulse window) and, only after an input restart, run B (`0x1380` = `54`, `0x1362` = `08`,
+read back and restored), after a read-only dropout test.

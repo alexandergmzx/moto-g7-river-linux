@@ -172,6 +172,20 @@ class UnpluggedRun(unittest.TestCase):
             for acts, log in self.each("stop-hook", [(0, 5_000_000)], env={"FAKE_USB": fake.name}):
                 self.assertEqual(acts, [])
 
+    def test_rehearsal_stops_on_real_disconnect(self):
+        with tempfile.TemporaryDirectory() as folder:
+            fake = Path(folder) / "fake"
+            for initial, disconnect in (("5000000", 5), ("0", 9), ("0", 30)):
+                fake.write_text(initial)
+                env = {"FAKE_USB": str(fake), "SCHED": "awake:20,sleep:15"}
+                result = {}
+                for actions, log in self.each("run", [(0, 5_000_000), (disconnect, 0)],
+                                              env=env, limit=90, files=result):
+                    self.assertEqual(result["rc"], 1)
+                    self.assertIn("REHEARSAL STOP", log)
+                    self.assertNotIn("measurement done: park", log)
+                    self.assertLessEqual(actions.count("freeze 15"), 1)
+
     def test_dry_run_with_fake_usb(self):
         with tempfile.TemporaryDirectory() as t:
             fake = Path(t) / "fake"

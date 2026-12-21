@@ -11,25 +11,49 @@
   is no Mobian interface.
 - **Fingerprint reader** added as the last milestone, desk research only.
 
-## Priority update, 2026-12-14
+## Priority update, 2026-12-21
+
+The first release should charge automatically from a PC USB port during
+normal Phosh use, including screen blanking. Keep Linux awake during
+charging, inhibit charging before system sleep and recheck inputs on
+wake. Treat 80% stop and 75% resume as provisional targets. Use
+independent voltage, temperature, current and timeout limits, and
+keep fault stops latched. A gauge percentage alone cannot authorize
+charging. Verify source type, stable input, real battery current,
+hardware cutoff, thermal protection, termination and replug behavior
+before enabling an installed charger. Keep wall charging and fast
+charging outside the first release. Decide the 80 % stop and the 75 %
+resume by estimated rest voltage (about 4.13 V and 4.08 V on the ATL
+table at 25 C); the gauge percentage is shown, not trusted.
+
+Approvals from 2026-12-21: no separate yes per run and no daily cap for
+the supervised charging runs of the approved plan; charging under Linux
+still only with Alexander at the phone and the cable in reach until a
+hardware cutoff or the reset fallback is proven.
+
+The order changed on 2026-12-21 after a fact-check of both cutoff tries:
+short input dropouts appear also with charging off, so a read-only
+dropout test comes before the third pulse.
+
+### Priority update, 2026-12-14 (history)
 
 Daily use comes first. Resume PMI632 development, measure power use and
 finish phone functions. Explore Plasma Mobile on Nura before deciding
 whether to port Mobian. Keep the [contribution plan](upstream/kernel.md#1c-madera-suspend-fix-status)
 for later. The December 10 track order below is historical.
 
-### Milestone tracker (2026-12-19)
+### Milestone tracker (2026-12-21)
 
 | Priority | Milestone | Current evidence and exit criteria |
 | --- | --- | --- |
 | 0 | Autonomous workflow | Standing authorization is in effect |
-| 1 | Native charging | Supervised pulses and both software stops passed. Verify hardware cutoff, temperature protection, termination and recharge, in recorded steps: [step 1](../devices/river/approvals/river29-watchdog-bite.md) passed on 2026-12-20 with charging off; steps 2 to 4 are built, not run |
-| 2 | Battery management | Voltage and current available. The candidate [riverX12](../devices/river/approvals/riverX12.md), [riverX07](../devices/river/approvals/riverX07.md) with one gauge fix, tracks capacity and passed its hands-free run from RAM; riverX07 passed 10 hours of endurance. Not installed; a low-battery guard is host-tested, not installed. Verify both |
+| 1 | Native charging | Both software stops (manual and 20 s timeout) passed on 2026-12-15; the longest charge under Linux is 20 s. [Step 1](../devices/river/approvals/river29-watchdog-bite.md) passed with charging off. Both [cutoff trials](../devices/river/approvals/river29-watchdog-cutoff.md) aborted before the bark, on short input dropouts that also occur with charging off. Next: read-only dropout test, the cutoff pulse at 300 mA, a first long charge on riverX13, then the reset and temperature stops. |
+| 2 | Battery management | [riverX12](../devices/river/approvals/riverX12-daily.md) is installed with current tracking. Verify low-battery handling and two ordinary long unplugged runs. |
 | 3 | Power management | Timed sleeps and one-press wake passed. Standby read 84 mA and 51 mA on a test kernel; [river29 as carried](../devices/river/approvals/river29-long-unplugged-run.md) reads 30.4 mA, steady, over 8.45 hours; the voltage suggests about 48, so the gauge's scale needs a check |
 | 4 | Plasma Mobile | **Dropped 2026-12-17; Phosh stays.** Reached: simulated package transaction, staged package root, nested smoke test under Phosh with software rendering; no native session |
 | 5 | Hardware completion | Bluetooth, USB hub, keys and microSD checked 2026-12-18. Cause found for proximity ([riverX08](../devices/river/approvals/riverX08.md#outcome)), likely cause for rotation; a plug is detected on [riverX09](../devices/river/approvals/riverX09.md#outcome); short vibrations are stronger on [riverX10](../devices/river/approvals/riverX10.md#outcome). All four wait for a short check by hand. Open: GPS, a camera app, compass |
 | 6 | Mobian exploration | **Paused 2026-12-17.** Reached: Debian trixie arm64 root on the TF card boots natively under the touch-gauge test kernel and returns to river29; firmware subset staged. No login, no Mobian interface |
-| 7 | Daily-driver candidate | [Install of riverX12](../devices/river/approvals/riverX12-daily.md) and [bad-boot drill](../devices/river/approvals/river-bad-boot-drill.md) prepared, approvals pending. A [rare hang](../devices/river/worklist.md#shutdown-hang) when restarting into fastboot is unexplained. Verify installation, recovery and stability |
+| 7 | Daily-driver candidate | [riverX12](../devices/river/approvals/riverX12-daily.md) is the default. Five cold starts passed. Check warm restart reliability (a [rare hang](../devices/river/worklist.md#shutdown-hang) when restarting into fastboot is unexplained) and recovery to river29. |
 | 8 | Upstream contributions | Collect validation and evidence for each submission |
 | 9 | Voice calls | Defer two-way audio and live network testing until SIM credit is available |
 | 10 | Fingerprint reader | Investigate the TrustZone route (desk research only, no hardware access). The reader is an Egistec ET516 on TrustZone-owned SPI (GPIO 96-99); matching runs in a closed TrustZone app |
