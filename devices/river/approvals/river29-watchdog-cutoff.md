@@ -1,7 +1,7 @@
 # River charger watchdog, hardware cutoff with a charging pulse
 
 Approval: approved 2026-12-21 by Alexander's approval of the plan of that day: runs A and B (see "Runs A and B"), at most four pulses in one sitting, within the limits below, with him at the phone
-Rehearsal: pending (runs A and B: the new module and phone script have not been loaded on the phone)
+Rehearsal: passed 2026-12-21 for runs A and B's module and phone script (REHEARSAL OK: read only, not armed, nothing refused, panel 4/160 in all 11 readings, registers equal before and after, back on riverX12 with all settings as before the boot). Run B's writes cannot be rehearsed without arming
 
 History (not the gate's lines):
 - Third try (300 mA, phone script reading the USB input 4 times a second): never approved or run; replaced on 2026-12-21 by runs A and B after the dropout test
@@ -419,11 +419,16 @@ Read only, on the installed riverX12, nothing written, no charging: a reader sam
 | Round | USB input ADC reads | Dropouts (`0x1107` 00 or `0x110b` not 95) |
 | --- | --- | --- |
 | 1 | none | **0** in 112,061 samples |
-| 2 | USB voltage, 4 a second | **38** in 2389 reads (1.6 %); each began in the same millisecond as a read; 107-129 ms long |
+| 2 | USB voltage, 4 a second | **38** in 2400 reads (1.6 %); each began in the same millisecond as a read; 107-129 ms long |
+| 3 | USB current sense, 4 a second | **0** in 2400 reads |
+| 4 | both, 8 a second each | **134**, every one right after a voltage read (2.8 % of 4800) |
+| 1b | none (repeat) | **0** in 112,071 samples |
+| 4b | both (repeat) | **106**, every one right after a voltage read (2.2 %) |
 
-Rounds 3 and 4 (current sense; both at 8 a second) and their repeats: see below when done.
+Reader `watch.py` SHA-256 `fea13d3b4181dd64668797a1a6cfa5ee6cec7565761b1dfe549280690eeeea00`, rounds
+`rounds.sh` `852c4e9bec339aa8913bac6aa67a398287975e44ab052024ce06586952f43e08`.
 
-**Result: reading the USB input voltage ADC is what restarts the PMI632's input**, at handover
+**Result: reading the USB input voltage ADC is what restarts the PMI632's input** (278 of 278 dropouts; the current sense never), at handover
 settings, with or without charging. The cutoff tries of 2026-12-20 read it four times a second;
 the 2026-12-15 pulses did not. This fits Qualcomm's PMI632-only `USBIN_ADC_WA` in later
 drivers. Registers read for the first time (riverX12, handover): `110a` 00, `1110` 80, `1318` 00,

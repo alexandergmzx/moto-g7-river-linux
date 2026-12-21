@@ -1,0 +1,108 @@
+# River X13: riverX12 with the PMI632 charger driver
+
+Approval: approved by the plan of 2026-12-21 for runs 1 and 2 (no hands); run 3 needs the owner at the phone
+
+Draft, built on 2026-12-21. Release `7.1.3-riverX13-g5d3b9cbe9efd`: the daily kernel [riverX12](riverX12.md) plus the
+PMI632 charger series of `river-charge5`, for a supervised charging trial. Runs from RAM only; the kernel is
+not installed, and any restart boots riverX12 again.
+
+## Build
+
+Branch `river-testX13` in `src/linux-msm8953`, worktree `build/riverX13/linux`:
+
+| Commit | What |
+| --- | --- |
+| `91c551eeacd7` | riverX12, the base |
+| `2ff4c3e7d694` | merge of `river-charge5` (`6708a349716d`), its commits after `8437cb0261ec` |
+| `d87a41269a27` | charger node on, 300 mA charge current |
+| `5d3b9cbe9efd` | no USB input ADC reads on PMI632 |
+
+Built with `build/riverX13/build.sh` (output `build/riverX13/out3/`): riverX12's recorded build options
+(`build/riverX12/build.sh`) plus `-m CHARGER_QCOM_SMB2`, `--blacklist radio_wcnss_fm,qcom_smbx` and
+`--cmdline-extra "qcom_qg.follow_current=1 oops=panic"`. The image's command line ends in
+`oops=panic panic=10 modprobe.blacklist=qcom_stats,radio_wcnss_fm,qcom_smbx` (`panic=10` added by
+`scripts/river-ramboot-image.sh`), so `panic_on_oops` is 1 without a configuration change. `qcom_smbx` is
+not in the image's initramfs and is blacklisted: it loads only by name.
+
+| File under `build/riverX13/` | SHA-256 |
+| --- | --- |
+| `out3/img/ramboot-7.1.3-riverX13-g5d3b9cbe9efd.img`, RAM boot image | `f9201d42ac116aa292035ddfa2bc697e3c4535d4c6e21412f9722c9f66d6c2d2` |
+| `out3/modules-7.1.3-riverX13-g5d3b9cbe9efd.tar`, all modules | `3d048ba2e045e4ad85676a15b1109b37e115514ac2e7ac683987ad8ce0f6ebb2` |
+| `out3/modstage/lib/modules/7.1.3-riverX13-g5d3b9cbe9efd/kernel/drivers/power/supply/qcom_smbx.ko` | `01fa902b1fb8af20fc9d622665a02749c649c5790d9ca1bf65824871ae51dde8` |
+| `out3/build/arch/arm64/boot/dts/qcom/sdm632-motorola-river.dtb` | `7691d07d98bbbf3975d559c61e113c5502c940a2f50b0a365c3dc7ca628ea360` |
+
+All sums are also in `build/riverX13/SHA256SUMS`. Patches: `src/patches/river-testX13/`, the 17 commits of
+the series as `git format-patch 91c551eeacd7..river-testX13` writes them. Patch 0010 does not apply on
+riverX12 by itself (the device tree file changed on both sides); `merge-2ff4c3e7d694-against-riverX12.diff`
+followed by 0016 and 0017 rebuilds the branch's tree exactly from `91c551eeacd7` (checked).
+
+## New against riverX12
+
+- `drivers/power/supply/qcom_smbx.c` and the core's registration callback, as in `6708a349716d`:
+  the PMI632 entry, armed only by `river_arm=1` (without it the probe returns before any register access),
+  the 20 s confirmation dead-man (`river_confirm_s`), the safety stops, save and restore of the charger
+  registers, and the PMIC watchdog dead-man (`river_hw_deadman`, off by default, not proven: step 2 has
+  no result yet).
+- One change to that driver, for the PMI632 entry only: the charger supply offers no `current_now` and no
+  `voltage_now`, and the USB input ADC channels are never converted (the read helper returns "no data"
+  first). Why: a read-only test on 2026-12-21 found that a conversion of the USB input voltage channel can
+  drop the charger input for 107 to 129 ms (38 of 2389 reads at 4 Hz; no dropout in 10 minutes without
+  reads); the current channel is treated as suspect too. Without the properties, the uevent that every
+  `power_supply_changed()` sends (plug, input-limit change, overvoltage, watchdog bark, status work) no
+  longer converts them. The hw-deadman host test (`tests/river-charger/hw-deadman/`) passes unchanged
+  against `f2fc5248913d` and `6708a349716d`; its stub does not exercise uevents, so it does not cover this
+  change.
+- `pmi632.dtsi`: the charger node at `0x1000`, with the USB input current and voltage ADC channels.
+- `sdm632-motorola-river.dts`: charger node `okay`, battery float 4.20 V (`constant-charge-voltage-max-microvolt`),
+  charge current 300 mA. Battery design capacity and OCV tables equal riverX12's (checked with `fdtget`);
+  otherwise the decompiled device tree differs from riverX12's only by the charger node and renumbered phandles.
+- Unchanged from riverX12: `qcom_qg.c`, `himax_hx83112b.c` (byte-identical), the touch-follows-panel node.
+- Configuration: differs from riverX12's (`artifacts/river/riverX12/config-7.1.3-riverX12-g91c551eeacd7`)
+  in `CONFIG_LOCALVERSION` and `CONFIG_CHARGER_QCOM_SMB2=m` only. Build warnings: the same three as riverX12.
+
+The merge had no conflict; its device tree equals the resolution reviewed earlier for `riverX12-charge`.
+
+## Runs
+
+1. **Control boot from RAM, `qcom_smbx` not loaded.** Gauge, touch, sound and the list of failed units,
+   compared with riverX12. Pass: no difference but the release name.
+2. **`insmod qcom_smbx.ko` without `river_arm`.** It must write nothing: the charger registers read before
+   and after are equal, and the log shows "not armed (river_arm=1 not given); charger not touched". Unload
+   after.
+3. **Later, with the owner at the desk:** a supervised long charge at 300 mA, in slices of at most 45 minutes,
+   each held by the driver's 20 s confirmation dead-man. The procedure and phone script get their own
+   section here before the run.
+
+## Limits and stops
+
+- Float 4.20 V, charge current 300 mA, input limit 500 mA (as the driver sets it).
+- Stop at a battery voltage below 3.40 V or at 4.20 V, a battery temperature outside 15 to 40 C, or any failed
+  read. The driver's own trips are wider (3.00 V to float + 50 mV, 10 to 45 C); the tighter stops belong to
+  the phone script.
+- The battery rule of the [README](README.md#battery-rule-since-2026-12-12) applies to runs 1 and 2.
+
+## Way back
+
+Any restart boots riverX12 from storage. The kernel runs from RAM; `qcom_smbx.ko` for run 2 is loaded from
+`/tmp`.
+
+Modules for runs 1 and 2: the image packed by `build/riverX13/pack-acceptance.sh` (as for riverX12), whose
+early initramfs copies 182 modules into a tmpfs over `/usr/lib/modules`, so nothing is written to the phone:
+`out3/accept/ramboot-7.1.3-riverX13-g5d3b9cbe9efd.img`, SHA-256
+`edcefb8e736d90a0213658b5c21c124288707bad603c91481dd31261a6ce4252` (module list sums `56ecbe25…` in
+`out3/accept/SHA256SUMS`). `qcom_smbx.ko` is not in it; run 2 copies it to `/tmp`.
+
+## Outcome
+
+**2026-12-21, runs 1 and 2: passed** (`build/riverX13/run12.sh run`; files in `build/riverX13/runs/`, git-ignored).
+
+- Run 1: riverX13 came up from RAM; system `running`, no failed unit, touch bound, sound card present, Wi-Fi up,
+  gauge reading (3.880 V, 0 mA, 26.7-27.0 C) and `follow_current` Y, as on riverX12 just before. Differences: the
+  release, the charger node (`okay`), and 105 modules loaded against 142 (the RAM pack leaves the cameras out,
+  as riverX12's acceptance image did).
+- Run 2: `insmod qcom_smbx.ko` without `river_arm` returned 0 and logged "not armed (river_arm=1 not given); charger
+  not touched"; every charger setting read the same before the load and after the unload, `1042` 00, `1362` 0c,
+  `1380` c8.
+- Back on riverX12 by a restart; the same checks passed there.
+
+Run 3 is the first long charge, with Alexander at the phone; its procedure is added here before it runs.
