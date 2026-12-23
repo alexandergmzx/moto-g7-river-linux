@@ -8,7 +8,8 @@
 - **The charger chip stops by itself** (2026-12-23): with its timer left alone, it cut the battery current 8.4 to
   8.6 s after the warning stage, in two of two runs, before any software stop.
   [Record](devices/river/approvals/river29-watchdog-cutoff.md#runs-of-2026-12-23)
-- **Automatic charge control, first version** (2026-12-23): written and tested on the PC only, not installed. It charges
+- **Automatic charge control, first version** (2026-12-23): not installed, has never charged. On the phone, without charging, it
+  recognised the PC port and switched off after a kill and after a hang ([record](devices/river/approvals/riverX13-controller.md)). It charges
   from a PC port below about 75 %, stops at about 76 to 78 % for now, and stays off after a fault.
   [Design](docs/research/river-charge-controller-design.md)
 - **Charging was off after a crash and after a restart** (2026-12-23), one run each, with the cable pulled right after the reset.

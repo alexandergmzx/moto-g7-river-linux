@@ -1,7 +1,7 @@
 # River: automatic charging from a PC USB port (2026-12-23)
 
-Design and a first version, tested on the PC only. **Nothing here is installed, nothing ran on the phone, and there is
-no approval record for it.** No text here is meant for submission. **(assumed)** marks what was not seen on river.
+Design and a first version. **Nothing here is installed and it has never charged.** The program first
+ran on the phone on 2026-12-23, without a driver ([record](../../devices/river/approvals/riverX13-controller.md)). No text here is meant for submission. **(assumed)** marks what was not seen on river.
 
 | Part | Where |
 | --- | --- |
