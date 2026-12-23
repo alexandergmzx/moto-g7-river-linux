@@ -14,7 +14,10 @@
 #   get ID NAME      samples, trace or kernel
 #   cleanup          remove the module and an unused pass. The run files go with the next restart
 # Every stop of the loop writes 0 to river_confirm and reads charge enable back. The driver's own
-# 20 s dead-man, its checks every 5 s and the unload stop charging without this script.
+# 20 s dead-man, its checks every 5 s and the unload stop charging without this script, and with
+# river_hw_deadman=1 (always given here) the chip's own timer does if the kernel hangs.
+# USB presence is register 0x1310 bit 4. Nothing here reads the USB input ADC: on 2026-12-21 its
+# reads were found to interrupt the charger's input.
 # RIVER_ROOT is for the host test only.
 set -u
 S=${RIVER_ROOT:-}
@@ -29,9 +32,10 @@ MAP=$S/sys/kernel/debug/regmap/0-02/registers
 CTL=$S/sys/class/power_supply/pmi632-charger/device/river_confirm
 KMSG=$S/dev/kmsg
 
-# The loop's normal limits, as on 2026-12-15. Runs 1 to 3 can only lower them.
-V_MIN=3400000 V_MAX=4230000 I_MIN=-150000 I_MAX=700000 T_MIN=150 T_MAX=400 RISE=80 ICL_MAX=10
-USB_IN=4500000
+# The loop's normal limits, as in riverX13's first long charge. Runs 1 to 3 can only lower them.
+V_MIN=3400000 V_MAX=4200000 I_MIN=-150000 I_MAX=450000 T_MIN=150 T_MAX=400 RISE=80 ICL_MAX=10
+REST_MIN=3800000 REST_MAX=4020000     # start window; charging adds about 0.1 V
+UP_MIN=90          # before that the start-up load distorts the battery readings
 PULL_S=40          # run 4: at most this long until the cable pull
 GONE_S=8           # run 4: the driver must stop well before this, counted from the pull
 
@@ -43,11 +47,9 @@ reg() { # ADDRESS: two hex digits, or a failure
 	line=$(dd if="$MAP" bs=9 skip=$((0x$1)) count=1 2>/dev/null)
 	case $line in "$1: "[0-9a-f][0-9a-f]) echo "${line#*: }" ;; *) return 1 ;; esac
 }
-usb_uv() {
-	for f in "$S"/sys/bus/iio/devices/iio:device*/in_voltage_usb_in_v_div_16_input; do
-		[ -r "$f" ] && { val "$f"; return; }
-	done
-	echo X
+usb() { # 1 = the cable is in, 0 = out
+	p=$(reg 1310) || { echo X; return; }
+	echo $((0x$p >> 4 & 1))
 }
 pass_ok() { # ID RUN: one use, this run, this boot, and a kernel whose oops runs the panic stop
 	want="$1 $2 $(cat "$S/proc/sys/kernel/random/boot_id")"
@@ -57,7 +59,7 @@ pass_ok() { # ID RUN: one use, this run, this boot, and a kernel whose oops runs
 }
 
 sample() { # one line "s UPTIME V I T ENABLE INPUT-LIMIT STATE USB"; fails if anything does not read
-	u=$(usb_uv); v=$(val "$Q/voltage_now"); i=$(val "$Q/current_now"); t=$(val "$Q/temp")
+	u=$(usb); v=$(val "$Q/voltage_now"); i=$(val "$Q/current_now"); t=$(val "$Q/temp")
 	en=$(reg 1042) || en=X
 	icl=$(reg 1107) || icl=X
 	st=$(reg 1006) || st=X
@@ -79,7 +81,7 @@ judge() { # the last sample against this run's limits; sets why
 	[ -z "$why" ]
 }
 min() { if [ "$1" -lt "$2" ]; then echo "$1"; else echo "$2"; fi; }
-state() { echo "state $(cat "$CTL" 2>/dev/null)"; }
+state() { echo "state $(tr '\n' ' ' < "$CTL" 2>/dev/null)"; }
 confirm() { # 0 only if the driver took it and charges
 	echo "confirm $(up)"
 	touched=1
@@ -135,12 +137,14 @@ trace_on() { # every register write on the power chip's map, not only the charge
 	echo "river-charge-stops $id begin" > "$I/trace_marker"
 }
 rest() { # three readings without charging; the last one is the run's start
+	now=$(up)
+	[ "${now%.*}" -ge $UP_MIN ] || { echo "refused: up for only $now s, the battery is not at rest"; return 1; }
 	for n in 1 2 3; do
 		sample || { echo "refused: a reading failed"; return 1; }
-		if [ "$v" -lt 3800000 ] || [ "$v" -ge 4100000 ]; then echo "refused: $v uV is outside 3.80 to 4.10 V"; return 1; fi
+		if [ "$v" -lt $REST_MIN ] || [ "$v" -gt $REST_MAX ]; then echo "refused: $v uV is outside 3.80 to 4.02 V"; return 1; fi
 		if [ "$i" -lt -50000 ] || [ "$i" -gt 50000 ]; then echo "refused: $i uA is not at rest"; return 1; fi
 		if [ "$t" -lt $T_MIN ] || [ "$t" -gt 350 ]; then echo "refused: temperature $t"; return 1; fi
-		if [ "$u" -lt $USB_IN ]; then echo "refused: no USB power"; return 1; fi
+		if [ "$u" != 1 ]; then echo "refused: no USB power"; return 1; fi
 		[ "$en" = 00 ] || { echo "refused: charge enable is $en"; return 1; }
 		sleep 1
 	done
@@ -164,16 +168,21 @@ pulse() {
 		0) [ $n -lt 7 ] || { switch_off "by hand"; return 0; } ;;
 		4)
 			# The driver looks every 5 s: a shorter pull can pass unseen, and then this run shows nothing.
-			if [ "$u" -lt $USB_IN ]; then
+			if [ "$u" != 1 ]; then
 				[ $gone != 0 ] || gone=${now%.*}
 				[ $((${now%.*} - gone)) -lt $GONE_S ] || { switch_off "the driver did not stop at the cable pull"; return 1; }
 			elif [ $gone != 0 ]; then switch_off "the cable came back too soon"; return 1
 			elif [ $((${now%.*} - began)) -ge $PULL_S ]; then switch_off "no cable pull seen"; return 1; fi
-			if [ $n -gt 0 ] && [ $((n % 5)) = 0 ]; then
-				# The state comes first: a confirmation after a pause would charge again.
+			# A confirmation makes the driver look too, and would then hide that its own 5 s check is dead:
+			# none with the cable out, and the cable is read again right before. The last one is then at
+			# most about 6 s old, so the 20 s hold does not come before GONE_S.
+			if [ $n -gt 0 ] && [ $((n % 5)) = 0 ] && [ "$u" = 1 ] && [ "$(usb)" = 1 ]; then
+				# Then the state: a confirmation after a pause would charge again.
 				grep -q 'charging=1' "$CTL" || { echo "driver-off $(up)"; return 0; }
 				confirm || return 0
 			fi ;;
+		# Past the driver's second check at 10 s: a short dip can hide the voltage from the first.
+		5) [ $n -lt 12 ] || { switch_off "the limit was not reached"; return 1; } ;;
 		*) [ $n -lt 10 ] || { switch_off "the limit was not reached"; return 1; } ;;
 		esac
 		n=$((n + 1))
@@ -186,7 +195,7 @@ replug() { # run 4: no confirmation here. 30 s with the cable back, and nothing 
 	while [ $back -lt 30 ]; do
 		sample || { echo "a reading failed"; return 1; }
 		[ "$en" = 00 ] || { switch_off "CHARGING AGAIN without a confirmation"; return 1; }
-		if [ "$u" -ge $USB_IN ]; then
+		if [ "$u" = 1 ]; then
 			[ $back != 0 ] || echo "back $(up)"
 			back=$((back + 1))
 		else back=0; fi
@@ -214,8 +223,8 @@ load() { # ID RUN
 	trace_on || { echo "refused: no write trace"; exit 1; }
 	if [ "$run" = report ]; then
 		sample
-		insmod "$KO" river_test_vbat_max_uv=4060000 river_test_temp_max_decic=265 || { echo "refused: insmod"; exit 1; }
-		param river_arm N && param river_test_vbat_max_uv 4060000 && param river_test_temp_max_decic 265 || exit 1
+		insmod "$KO" river_hw_deadman=1 river_test_vbat_max_uv=4060000 river_test_temp_max_decic=265 || { echo "refused: insmod"; exit 1; }
+		param river_arm N && param river_hw_deadman Y && param river_test_vbat_max_uv 4060000 && param river_test_temp_max_decic 265 || exit 1
 		[ ! -e "$CTL" ] || { echo "refused: the driver is bound without river_arm"; exit 1; }
 		for n in 1 2 3 4 5; do sleep 1; sample || exit 1; done
 		exit 0
@@ -230,11 +239,11 @@ load() { # ID RUN
 	6) drv_t=$((t0 - 10)) ;;
 	esac
 	echo "limits v_max=$v_max t_max=$t_max rise=$rise driver_v=$drv_v driver_t=$drv_t"
-	insmod "$KO" river_arm=1 river_test_vbat_max_uv=$drv_v river_test_temp_max_decic=$drv_t || { echo "refused: insmod"; exit 1; }
+	insmod "$KO" river_arm=1 river_hw_deadman=1 river_test_vbat_max_uv=$drv_v river_test_temp_max_decic=$drv_t || { echo "refused: insmod"; exit 1; }
 	sleep 3     # the driver's first status work is done
-	param river_arm Y && param river_test_vbat_max_uv $drv_v && param river_test_temp_max_decic $drv_t &&
+	param river_arm Y && param river_hw_deadman Y && param river_test_vbat_max_uv $drv_v && param river_test_temp_max_decic $drv_t &&
 		param river_confirm_s 20 || exit 1
-	for want in 1042:00 1061:14 1070:3c 1370:0a 1651:00; do
+	for want in 1042:00 1061:06 1070:3c 1370:0a 1651:00 1653:8f; do
 		[ "$(reg ${want%:*})" = "${want#*:}" ] || { echo "refused: register ${want%:*} is not ${want#*:}"; exit 1; }
 	done
 	grep -q 'charging=0 latched=0 disable_failed=0' "$CTL" || { echo "refused: driver state"; state; exit 1; }
@@ -257,7 +266,6 @@ regs)
 		echo "$a: $x"
 	done
 	for p in voltage_now current_now temp health capacity; do echo "$p $(val "$Q/$p")"; done
-	echo "usb_uv $(usb_uv)"
 	echo "uptime $(up)" ;;
 start)
 	case ${3:-} in [0-6]) pass_ok "$2" "$3" || exit 1 ;; report) ;; *) exit 2 ;; esac

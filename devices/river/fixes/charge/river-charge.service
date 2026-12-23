@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: MIT
+# NOT INSTALLED. The driver must already be loaded by hand; this unit never loads or unloads it.
+[Unit]
+Description=Charge River from a PC USB port, up to about 80 percent
+After=sys-kernel-debug.mount
+StartLimitIntervalSec=600
+StartLimitBurst=5
+
+[Service]
+Type=notify
+SyslogIdentifier=river-charge
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/usr/local/sbin/river-charge run
+# However it ended, also after a kill: charging off within the driver's 20 s
+ExecStopPost=/usr/local/sbin/river-charge-off
+# A hung controller is killed before the driver's own 20 s stop, which would need a reload
+WatchdogSec=12
+TimeoutStopSec=5
+Restart=on-failure
+RestartSec=10
+StateDirectory=river-charge
+RuntimeDirectory=river-charge
+RuntimeDirectoryPreserve=yes
+
+[Install]
+WantedBy=multi-user.target

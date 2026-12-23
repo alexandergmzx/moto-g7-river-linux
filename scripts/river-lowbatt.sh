@@ -1,15 +1,23 @@
 #!/bin/sh
 # SPDX-License-Identifier: MIT
 # Low-battery guard for daily use of river (runs on the phone as root, from systemd).
-# Nothing else powers the phone off in time: on river29 the gauge freezes the percentage, and
-# on riverX12, where it moves, upower only suspends at a critical level.
+# Nothing else is known to power the phone off in time. On riverX12, the installed kernel, the
+# percentage moves, but near empty the phone was suspended by upower, not powered off (seen once,
+# record of 2026-12-21 to 23). On river29, the second boot entry, the percentage stays frozen.
 # river-lowbatt.timer wakes the phone and starts one short check every 30 minutes:
 #   V_est = V + |I| x 0.25 ohm
-#   V_est < 3.65 V twice, 5 s apart, gauge readable, USB voltage readable and absent, not
+#   V_est < 3.65 V twice, 5 s apart, gauge readable, plug-in bit readable and clear, not
 #   charging: power off.  Anything else, failed reads included, only logs.
+# USB power is the charger's plug-in bit (PMI632 0x1310 bit 4, through regmap debugfs), never the
+# USB input ADC: reading that one restarts the charger's input (2026-12-21). The bit follows the
+# voltage on the cable, not the plug: a cable in a port without power should read as no USB. It does
+# not say that the battery charges: on riverX12 a powered cable only feeds the phone.
+# No reading in the first 90 s after a start: the startup load distorts the voltage.
 # It stands down while a hold exists or a test's own guard (river-batt-guard.sh) runs.
 # After the check, river-lowbatt-sleep.service suspends the phone again, but only if this
-# timer is what woke it and no key was pressed since.
+# timer is what woke it and no key was pressed since. With the cable in it does so too, unless
+# river-usb-awake.service runs and the battery is at that script's floor or above: then that
+# script is about to take its sleep blocker. Without it nothing would put the phone back to sleep.
 # Usage:
 #   river-lowbatt check      one check (river-lowbatt.service)
 #   river-lowbatt resleep    suspend again after an own wake (river-lowbatt-sleep.service)
@@ -24,9 +32,11 @@
 # Log: journalctl -t river-lowbatt
 SYS=/sys PROC=/proc RUN=/run ETC=/etc
 DEF_UV=3650000
-USB_TH=4500000
+AWAKE_FLOOR=3700000        # FLOOR_UV of river-usb-awake.sh
+MIN_UP=90                  # seconds after the start before a reading counts
 GAP=5                      # seconds between the two readings
 Q=$SYS/class/power_supply/qcom-qg
+MAP=$SYS/kernel/debug/regmap/0-02/registers   # 9 bytes a line: "1310: 10"
 HOLD=$RUN/river-lowbatt.hold
 D=$RUN/river-lowbatt       # state: started, before, resumed, poweroff
 
@@ -58,13 +68,12 @@ stand_down() { # prints the reason; 1 = nothing to stand down for
 	fi
 	return 1
 }
-usb_uv() { # -1 = unknown
-	for f in "$SYS"/bus/iio/devices/iio:device*/in_voltage_usb_in_v_div_16_input; do
-		[ -r "$f" ] || continue
-		u=$(rd "$f")
-		num "${u#-}" && { echo "$u"; return; }
-	done
-	echo -1
+usb() { # in, out or unknown
+	reg=$(timeout 2 dd if="$MAP" bs=9 skip=$((0x1310)) count=1 2>/dev/null)
+	case $reg in
+	"1310: "[0-9a-f][0-9a-f]) if [ $((0x${reg#1310: } & 0x10)) -ne 0 ]; then echo in; else echo out; fi ;;
+	*) echo unknown ;;
+	esac
 }
 irqs() { # interrupts so far on the lines whose name matches $1; nothing if there is no line
 	awk -v re="$1" 'tolower($0) ~ re { found = 1
@@ -74,7 +83,7 @@ irqs() { # interrupts so far on the lines whose name matches $1; nothing if ther
 keys() { irqs 'pwrkey|resin|volume|gpio-keys'; }   # power and volume keys
 alarms() { irqs 'rtc_alarm'; }
 judge() { # one reading into $line; 0 = low, 1 = not low or not certain
-	v=$(rd $Q/voltage_now) i=$(rd $Q/current_now) u=$(usb_uv)
+	v=$(rd $Q/voltage_now) i=$(rd $Q/current_now) u=$(usb)
 	line="V=${v:--} I=${i:--} USB=$u"
 	if ! num "$v" || ! num "${i#-}"; then line="read failed: $line"; return 1; fi
 	# a gauge that answers nonsense (0 V, 100 A) is not a readable gauge
@@ -84,8 +93,11 @@ judge() { # one reading into $line; 0 = low, 1 = not low or not certain
 	vest=$((v + ${i#-} / 4))
 	line="V_est=$vest $line"
 	[ "$vest" -lt "$thr" ] || { line="ok: $line"; return 1; }
-	[ "$u" -ge 0 ] || { line="low, USB unknown: $line"; return 1; }
-	[ "$u" -lt $USB_TH ] || { line="low, USB present: $line"; return 1; }
+	case $u in
+	out) ;;
+	in) line="low, USB present: $line"; return 1 ;;
+	*) line="low, USB unknown: $line"; return 1 ;;
+	esac
 	[ "$i" -le 0 ] || { line="low, charging: $line"; return 1; }
 	line="LOW: $line"
 }
@@ -95,6 +107,10 @@ check() {
 	rm -f "$D/poweroff"
 	uptime_s > "$D/started"
 	why=$(stand_down) && { note "stand down: $why"; return; }
+	up=$(uptime_s)
+	if ! num "$up" || [ "$up" -lt $MIN_UP ]; then
+		note "no reading: up ${up:--} s, less than $MIN_UP s"; return
+	fi
 	judge; rc=$?
 	note "$line threshold=$thr dry=$dry"
 	[ $rc = 0 ] || return
@@ -140,14 +156,19 @@ own_wake() { # the alarm ended a suspend together with the start of this check; 
 	[ "$(keys)" = "$k0" ] || { why="key pressed"; return 1; }
 	why="own wake (alarm interrupts $a0 to $a1)"
 }
+usb_awake() { # the condition under which river-usb-awake.sh holds its blocker, or soon will
+	[ "$(usb)" = in ] || return 1
+	timeout 3 systemctl is-active --quiet river-usb-awake.service || return 1
+	v=$(rd $Q/voltage_now)
+	num "$v" && [ "$v" -ge $AWAKE_FLOOR ]
+}
 can_sleep() { # sets $why
 	[ ! -e "$D/poweroff" ] || { why="powering off"; return 1; }
 	why=$(stand_down) && { why="stand down: $why"; return 1; }
 	# never sleep without the next wake armed (also covers a timer stopped meanwhile)
 	[ "$(timeout 3 systemctl show river-lowbatt.timer -p SubState --value 2>/dev/null)" = waiting ] ||
 		{ why="timer not waiting"; return 1; }
-	u=$(usb_uv)
-	[ "$u" -lt $USB_TH ] || { why="USB present"; return 1; }
+	usb_awake && { why="USB present, river-usb-awake keeps the phone awake"; return 1; }
 	b=$(timeout 3 busctl get-property org.freedesktop.login1 /org/freedesktop/login1 \
 		org.freedesktop.login1.Manager BlockInhibited 2>/dev/null) ||
 		{ why="inhibitors unknown"; return 1; }

@@ -3,9 +3,11 @@
 """A made-up phone for test_phone.py and test_pc.py: sim.py ROOT COMMAND [ARGUMENTS]
 
 Holds simulated time, the battery, the cable and a stand-in for the charger driver (its documented
-behaviour: check at a confirmation and every 5 s, 20 s dead-man, pause on cable loss, latch). The
+behaviour: check at a confirmation and every 5 s, 20 s dead-man, pause on cable loss, latch, the
+chip's timer on before charge enable and off after it). The
 real driver check is tested in test_limits.py. Writes the files the phone script reads.
-$SIM holds faults, for example "pull=12 back=20 stuck".
+$SIM holds faults, for example "pull=12 back=20 stuck". dip=A:B lowers the charge current and the
+battery voltage from A to B s after the start; tight makes a loop turn a little under its sleep; pullconfirm=N pulls the cable during confirmation N, for 12 s.
 """
 import json
 import os
@@ -33,8 +35,8 @@ class Phone:
     def __init__(self):
         self.file = ROOT / "sim.json"
         self.s = json.loads(self.file.read_text()) if self.file.exists() else {
-            "now": 100.0, "v0": 4010000, "t0": int(FAULTS.get("t0", 275)), "regs": {f"{k:04x}": v for k, v in REGS.items()}, "loaded": False, "on": None,
-            "confirmed": 0, "next": None, "latched": 0, "vlim": 0, "tlim": 0, "since_off": 99, "start": None, "cable": True}
+            "now": float(FAULTS.get("up", 100)), "v0": 3889000, "t0": int(FAULTS.get("t0", 275)), "regs": {f"{k:04x}": v for k, v in REGS.items()}, "loaded": False, "on": None,
+            "confirmed": 0, "next": None, "latched": 0, "vlim": 0, "tlim": 0, "hw": False, "since_off": 99, "start": None, "cable": True}
 
     def log(self, text):
         with open(ROOT / "dev/kmsg", "a") as f:
@@ -52,8 +54,10 @@ class Phone:
             self.trace(f"regmap_reg_write: 0-02 reg={reg} val={value:x}")
 
     def usb(self):
-        if (ROOT / "cable-out").exists():       # pulled by hand, in test_pc.py
+        if self.s.get("pulled"):                # by hand, in test_pc.py
             return False
+        if (at := self.s.get("pullat")) is not None:
+            return not at <= self.s["now"] < at + 12
         began = self.s["start"]
         if began is None or "pull" not in FAULTS:
             return True
@@ -65,14 +69,22 @@ class Phone:
         if self.s["on"] is None and self.s["since_off"] < 1:
             flowing = True                      # the first gauge sample after a stop is old
         flat = "flat" in FAULTS
-        v = self.s["v0"] + (0 if flat or not flowing else 100000)
-        i = 355000 if flowing and self.usb() and "nocurrent" not in FAULTS else 0 if self.usb() else -240000
+        v = self.s["v0"] + (0 if flat or not flowing else 84000)
+        i = 290000 if flowing and self.usb() and "nocurrent" not in FAULTS else 0 if self.usb() else -240000
+        if "dip" in FAULTS and flowing and self.s["on"] is not None:
+            first, last = map(float, FAULTS["dip"].split(":"))
+            if first <= self.s["now"] - self.s["on"] <= last:
+                v, i = v - 50000, i - 147000        # more than the largest dip of 2026-12-23 (39 mV, 147 mA)
         return v, i, self.s["t0"]
 
     def switch(self, on):
         if not on and "stuck" in FAULTS:
             return False
+        if on and self.s["hw"]:
+            self.write("1651", 0x42)
         self.write("1042", int(on))
+        if not on and self.s["hw"] and "timerleft" not in FAULTS:
+            self.write("1651", 0)
         if self.s["on"] is not None and not on:
             self.s["since_off"] = 0
         self.s["on"] = self.s["now"] if on else None
@@ -130,7 +142,7 @@ class Phone:
         s = self.s
         v, i, t = self.measure()
         regs = dict(s["regs"])
-        regs["1006"] = 0x43 if s["on"] is not None else 0x47
+        regs["1006"] = 0x47 if s.get("idle_state") else 0x43 if s["on"] is not None or "chargeson" in FAULTS and s["start"] else 0x47
         if not self.usb():
             regs.update({"1107": 0, "110b": 0, "1310": 0})
         if "lostreg" in FAULTS and s["loaded"] and s["start"] and s["now"] - s["start"] > 3:
@@ -141,7 +153,6 @@ class Phone:
         put(f"{PSY}/qcom-qg/temp", "" if "lostgauge" in FAULTS and s["start"] and s["now"] - s["start"] > 3 else t)
         put(f"{PSY}/qcom-qg/health", "Good")
         put(f"{PSY}/qcom-qg/capacity", 67)
-        put("sys/bus/iio/devices/iio:device0/in_voltage_usb_in_v_div_16_input", 4900000 if self.usb() else 12000)
         block = "".join(f"{a:04x}: {regs.get(f'{a:04x}', 0):02x}\n" if regs.get(f"{a:04x}", 0) < 256 else f"{a:04x}: XX\n" for a in range(0x1000, 0x1700))
         (ROOT / DBG).parent.mkdir(parents=True, exist_ok=True)
         with open(ROOT / DBG, "wb") as f:
@@ -149,7 +160,8 @@ class Phone:
             f.write(block.encode())
         if s["loaded"] == "armed":
             put(f"{PSY}/pmi632-charger/device/river_confirm",
-                f"charging={int(s['on'] is not None)} latched={s['latched']} disable_failed={int('stuck' in FAULTS and s['on'] is not None)} confirm_age_ms=-1 timeout_ms=20000")
+                f"charging={int(s['on'] is not None)} latched={s['latched']} disable_failed={int('stuck' in FAULTS and s['on'] is not None)} confirm_age_ms=-1 timeout_ms=20000\n"
+                f"hw_deadman=1 wdog_armed={int(s['regs'].get('1651', 0) == 0x42)}")
         self.file.write_text(json.dumps(s))
 
 
@@ -158,6 +170,8 @@ def main():
     p = Phone()
     s = p.s
     rc = 0
+    if command != "ctl":        # the driver never sees more than the register file shows; pullconfirm is the race
+        s["pulled"] = (ROOT / "cable-out").exists()
     if command == "init":
         for name in ("tmp", "run", "dev", "sys/module", "sys/kernel/tracing/instances"):
             (ROOT / name).mkdir(parents=True, exist_ok=True)
@@ -166,7 +180,7 @@ def main():
         put("proc/sys/kernel/panic_on_oops", 1)
         s["v0"] = int(FAULTS.get("v0", s["v0"]))
     elif command == "sleep":
-        p.advance(float(args[0]) * 1.12)        # the work around a sleep takes time too
+        p.advance(float(args[0]) * (0.99 if "tight" in FAULTS else 1.12))     # the work around a sleep takes time too
         if s["start"] and s["now"] - s["start"] > 3:
             if "freeze" in FAULTS and not (ROOT / "frozen").exists():
                 (ROOT / "frozen").touch()
@@ -182,8 +196,9 @@ def main():
         given = dict(x.split("=") for x in args[1:])
         s["start"] = None
         s.update(loaded="armed" if given.get("river_arm") == "1" else "idle", latched=0,
-                 vlim=int(given.get("river_test_vbat_max_uv", 0)), tlim=int(given.get("river_test_temp_max_decic", 0)))
-        for name, value in (("river_arm", "Y" if s["loaded"] == "armed" else "N"), ("river_confirm_s", 20),
+                 vlim=int(given.get("river_test_vbat_max_uv", 0)), tlim=int(given.get("river_test_temp_max_decic", 0)),
+                 hw=given.get("river_hw_deadman") == "1")
+        for name, value in (("river_arm", "Y" if s["loaded"] == "armed" else "N"), ("river_confirm_s", 20), ("river_hw_deadman", "Y" if s["hw"] else "N"),
                             ("river_test_vbat_max_uv", s["vlim"]), ("river_test_temp_max_decic", s["tlim"])):
             put(f"sys/module/qcom_smbx/parameters/{name}", value)
         if s["loaded"] == "armed":
@@ -191,14 +206,17 @@ def main():
             s["saved"] = dict(s["regs"])
             p.write("1366", 2)
             p.write("1380", 0x9c)
+            p.write("1061", 0x14 if "oneamp" in FAULTS else 0x06)
             if "badwrite" in FAULTS:
                 p.write("1094", 0x20)
         else:
             p.log("LOCAL TEST ONLY: not armed (river_arm=1 not given); charger not touched")
     elif command == "rmmod":
+        if "keepmod" in FAULTS:
+            sys.exit(1)
         if s["loaded"] == "armed":
             p.latch("driver unbind")
-            for reg in ("1366", "1380"):
+            for reg in ("1366", "1380", "1061"):
                 if "norestore" not in FAULTS:
                     p.write(reg, s["saved"][reg])
         s["loaded"] = False
@@ -207,6 +225,9 @@ def main():
         shutil.rmtree(ROOT / PSY / "pmi632-charger", ignore_errors=True)
     elif command == "ctl":
         value = args[0]
+        s["asked"] = s.get("asked", 0) + (value == "1")
+        if value == "1" and str(s["asked"]) == FAULTS.get("pullconfirm"):
+            s["pullat"] = s["now"]
         p.advance(0.02)
         if s["latched"] or "deny" in FAULTS:
             rc = 1
@@ -216,6 +237,8 @@ def main():
             rc = 1
         else:
             s["confirmed"] = s["now"]
+            if s["on"] is not None and s["hw"]:
+                p.trace("regmap_reg_write: 0-02 reg=1643 val=1")
             if s["on"] is None:
                 p.switch(True)
                 s["next"] = s["now"] + 5

@@ -8,6 +8,13 @@
 - **The charger chip stops by itself** (2026-12-23): with its timer left alone, it cut the battery current 8.4 to
   8.6 s after the warning stage, in two of two runs, before any software stop.
   [Record](devices/river/approvals/river29-watchdog-cutoff.md#runs-of-2026-12-23)
+- **Automatic charge control, first version** (2026-12-23): written and tested on the PC only, not installed. It charges
+  from a PC port below about 75 %, stops at about 76 to 78 % for now, and stays off after a fault.
+  [Design](docs/research/river-charge-controller-design.md)
+- **Restart and safety-stop tests ready** (2026-12-23): both kits updated and rehearsed on the phone without charging.
+  [Restart](devices/river/approvals/river29-charge-reset.md), [stops](devices/river/approvals/river29-charge-stops.md)
+- **The low-battery guard no longer reads the USB voltage** (2026-12-23), which can restart the charger's input. Host-tested, not
+  installed. [Trial plan](docs/research/river-lowbatt-phone-trial.md)
 - **The stay-awake script follows USB power on the phone** (2026-12-23): it let the phone sleep again when the cable
   came out and took hold when it came back. Its own suspend after 15 minutes is not tested on the phone yet.
   [Fixes](devices/river/fixes/README.md#temporary-stay-awake-on-the-pc-cable-2026-12-21)

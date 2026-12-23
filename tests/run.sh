@@ -408,7 +408,9 @@ for t in "$here/fm-radio/test_cli.py" "$here/publish-guard/test_guard.py" "$here
          "$here/river-charger/charge-reset/test_pc.py" \
          "$here/river-speaker/test_speaker.py" "$here/river-speaker/test_driver.py" \
          "$here/river-charger/charge-stops/test_limits.py" "$here/river-charger/charge-stops/test_phone.py" \
-         "$here/river-charger/charge-stops/test_pc.py"; do
+         "$here/river-charger/charge-stops/test_pc.py" \
+         "$here/river-charge-controller/test_controller.py" "$here/river-charge-controller/test_process.py" \
+         "$here/river-charge-controller/test_driver_pause.py"; do
   [[ -x $t ]] || continue
   if "$t"; then :; else suites=$((suites + 1)); fi
 done

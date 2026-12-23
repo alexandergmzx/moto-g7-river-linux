@@ -14,12 +14,15 @@ import sys
 NAMES = {"report": "rehearsal without arm", "0": "control", "1": "loop, voltage", "2": "loop, temperature",
          "3": "loop, temperature rise", "4": "cable pull", "5": "driver, voltage", "6": "driver, temperature"}
 STEP_V, STEP_T = 50_000, 10                             # rest + 50 mV, start - 1.0 degC
+# river_hw_deadman: the chip's timer (1651: 42 on before charge enable, 00 off after it) and its pet
+TIMER, PET = 0x1651, 0x1643
 # What the driver may write while it is loaded: its init list, its three limits, the source
 # detection command and charge enable. Interrupt registers go through the interrupt controller.
-ALLOWED = {0x1362, 0x1366, 0x1342, 0x1365, 0x1651, 0x1380, 0x1070, 0x1061, 0x1370, 0x1341, 0x1042}
+ALLOWED = {0x1362, 0x1366, 0x1342, 0x1365, 0x1651, 0x1380, 0x1070, 0x1061, 0x1370, 0x1341, 0x1042, PET}
 # The Type-C port driver shares the map: it looks for a partner again after a cable pull (run 4).
 TYPEC = {0x1544, 0x1546, 0x1552}
-FIXED = {0x1070: 0x3c, 0x1061: 0x14, 0x1370: 0x0a}      # 4.20 V, 1 A, 500 mA
+# 4.20 V, 300 mA while loaded and 1 A as found, 500 mA input, timer on and off, pet
+VALUES = {0x1070: {0x3c}, 0x1061: {0x06, 0x14}, 0x1370: {0x0a}, TIMER: {0x42, 0x00}, PET: {0x01}}
 CHIP_LIMITS = range(0x1090, 0x10a4)
 # Live status, and what the cable moves. Everything else must be as before the load.
 LIVE = {"1006", "1010", "1106", "1107", "1108", "110b", "1307", "1308", "1310", "1610"}
@@ -69,17 +72,26 @@ def check_trace(text, run, ident):
     if any(int(n) for n in lost):
         raise Verdict(3, "NO RESULT: the write trace lost events")
     charger = [w for w in writes(text) if 0x1000 <= w[1] < 0x1700 and w[1] not in TYPEC]
+    on = timer = 0
     for _, reg, value in charger:
         if reg in CHIP_LIMITS:
             failed(f"the chip's own limit register {reg:04x} was written ({value:02x})")
         if reg not in ALLOWED:
             failed(f"unexpected write {reg:04x} = {value:02x}")
-        if reg in FIXED and value != FIXED[reg]:
-            failed(f"{reg:04x} written as {value:02x}, not {FIXED[reg]:02x}")
-        if reg == 0x1651 and value & 0x83:
-            failed(f"the chip's timer setting 1651 was written as {value:02x}")
+        if reg in VALUES and value not in VALUES[reg]:
+            failed(f"{reg:04x} written as {value:02x}, allowed {', '.join(f'{v:02x}' for v in sorted(VALUES[reg]))}")
         if run == "report":
             failed(f"the unarmed load wrote {reg:04x} = {value:02x}")
+        if reg == 0x1042:
+            on = value & 1
+            if on and timer != 0x42:
+                failed("charge enable was set without the chip's timer")
+        elif reg == TIMER:
+            timer = value
+        if on and (reg == TIMER or reg == 0x1061 and value != 0x06):
+            failed(f"{reg:04x} = {value:02x} was written while charge enable was on")
+    if timer:
+        failed("the chip's timer was left on")
     return [(t, v & 1) for t, reg, v in charger if reg == 0x1042]
 
 
@@ -99,7 +111,7 @@ def analyse(d):
         failed("charging off was not verified")
     if f"run {ident} {run}" not in lines or not re.search(r"^exit rc=", text, re.M):
         raise Verdict(3, "NO RESULT: the sample log is incomplete")
-    if "MISMATCH" in kernel or "not restored" in kernel or re.search(r"WARNING:|BUG:|COULD NOT DISABLE|backstop:", kernel):
+    if "MISMATCH" in kernel or "not restored" in kernel or re.search(r"WARNING:|BUG:|COULD NOT DISABLE|could not be stopped|backstop:", kernel):
         failed("the kernel log has a mismatch, a warning or a failed disable")
     if f"river-charge-stops-run {ident} start run={run}" not in kernel or f"river-charge-stops-run {ident} exit " not in kernel:
         raise Verdict(3, "NO RESULT: the kernel log is incomplete")
@@ -118,7 +130,7 @@ def analyse(d):
     samples = [(float(x[0]), *map(int, x[1:4]), x[4], x[6], int(x[7])) for x in (y.split() for y in said["s"]) if "X" not in x]
     v0, t0 = map(int, said["rest"][0].split())
     limits = dict(x.split("=") for x in said["limits"][0].split())
-    want = {"v_max": min(4_230_000, v0 + STEP_V) if run == "1" else 4_230_000,
+    want = {"v_max": min(4_200_000, v0 + STEP_V) if run == "1" else 4_200_000,
             "t_max": min(400, t0 - STEP_T) if run == "2" else 400, "rise": -STEP_T if run == "3" else 80,
             "driver_v": v0 + STEP_V if run == "5" else 0, "driver_t": t0 - STEP_T if run == "6" else 0}
     if {k: int(v) for k, v in limits.items()} != want:
@@ -137,7 +149,7 @@ def analyse(d):
     if any(b[0] - a[0] > 3 for a, b in zip(samples, samples[1:]) if a[0] > on - 0.5 and b[0] <= off + 8):
         raise Verdict(3, "NO RESULT: a gap of more than 3 s between two samples")
     checks = re.findall(r"safety check: (.*)", kernel)
-    unplugged = [s[0] for s in during if s[6] < 4_500_000]
+    unplugged = [s[0] for s in during if s[6] == 0]
     if reason == "the driver did not stop at the cable pull" or reason == "the cable came back too soon" and unplugged and unplugged[-1] - unplugged[0] > 6.5:
         failed("the cable was out for more than 6.5 s, and the driver did not stop")
     if reason in ("the limit was not reached", "no cable pull seen", "the cable came back too soon"):
@@ -153,6 +165,7 @@ def analyse(d):
     # 2. who stopped, and why
     after_on = off - on
     proven = sum(s[2] > 50_000 for s in during)
+    unsure = ""         # a stop that shows less than it should; judged last, so that it hides no fault
     kernel_stop = re.findall(r": (stop \(.*?\)|charging disabled: .*)", kernel)
     first = kernel_stop[0] if kernel_stop else "nothing"
     if run in "0123":
@@ -167,9 +180,12 @@ def analyse(d):
         if first != "charging disabled: no USB input" or checks or reason:
             raise Verdict(1, f"ABORTED: stopped for another reason: {reason or first}; {'; '.join(checks)}")
         if gone is None:     # seen between two samples
-            gone = max((s[0] for s in during if s[6] >= 4_500_000), default=on)
+            gone = max((s[0] for s in during if s[6] == 1), default=on)
         low, high, after_on = -0.1, 6.5, off - gone
         what = "the driver stopped it at the cable pull (no USB input)"
+        # The driver also looks when the loop confirms: such a stop does not show its own 5 s check.
+        if "refused" in said or any(float(x) > s[0] > on for x in said["confirm"] for s in samples if s[6] == 0):
+            unsure = "a confirmation of the loop met the missing cable, so the driver's own check was not shown"
         if "watched" not in said or not good_end:
             raise Verdict(5, "INCONCLUSIVE: the 30 s with the cable back were not seen")
         if any(s[4] != "00" for s in samples if s[0] > off + 0.5):
@@ -180,6 +196,11 @@ def analyse(d):
         if not m or int(m[1]) <= want["driver_v" if run == "5" else "driver_t"] or first != "stop (safety check failed)" or reason:
             raise Verdict(1, f"ABORTED: stopped for another reason: {reason or first}; {'; '.join(checks)}")
         low, high = 4.5, 6.5
+        # One short current dip lowers the voltage by up to about 40 mV (2026-12-23), more than what is to spare.
+        # If the first check falls into it, the second one, 10 s after the start, must stop. The temperature has no such dips.
+        if run == "5" and 9.5 <= after_on <= 11.5:
+            low, high = 9.5, 11.5
+            unsure = f"the driver stopped only at its second check, {after_on:.1f} s after the start; a short dip can hide the voltage from the first"
         what = f"the driver stopped it ({checks[0]})"
     if not low <= after_on <= high:
         failed(f"{what}, but {after_on:.1f} s after the {'pull' if run == '4' else 'start'}; expected {max(low, 0):g} to {high:g} s")
@@ -191,18 +212,26 @@ def analyse(d):
     if run == "4":
         if any(s[2] > 50_000 for s in late[1:]):        # the first gauge sample after a stop can be old
             failed("current into the battery after the stop")
-        quiet = [s for s in late if s[6] >= 4_500_000][-10:]
+        quiet = [s for s in late if s[6] == 1][-10:]
         if len(quiet) < 10 or not any(abs(a[2]) <= 50_000 and abs(b[2]) <= 50_000 for a, b in zip(quiet, quiet[1:])):
             failed("the current does not settle with the cable back")
     elif not any(abs(a[2]) <= 50_000 and abs(b[2]) <= 50_000 and b[0] <= off + 5 for a, b in zip(late, late[1:])):
         failed("no two current samples within 50 mA of zero in the 5 s after the stop")
 
+    # The charge state says it too: 1042 alone does not (2026-12-23)
+    if any(int(s[5], 16) & 7 in (1, 2, 3, 4) for s in late if s[6] == 1 and s[0] > off + 2):
+        failed("the charger state still reads charging 2 s after the stop")
+
     # 4. the driver's own state
     latched = int(run in "56")
     if not said.get("state") or not said["state"][-1].startswith(f"charging=0 latched={latched} disable_failed=0"):
         failed(f"driver state: {said.get('state', ['not read'])[-1]}")
+    if "wdog_armed=0" not in said["state"][-1]:
+        failed("the driver does not report the chip's timer as off")
     if not good_end:
         raise Verdict(1, "ABORTED: the phone script ended with an error")
+    if unsure:
+        raise Verdict(5, f"INCONCLUSIVE: {unsure}")
     top = max((s[2] for s in during), default=0)
     return (f"PASSED, run {run} ({NAMES[run]}): {what} {after_on:.1f} s after the {'pull' if run == '4' else 'start'}; "
             f"up to {top // 1000} mA before, latched={latched}, registers as before")

@@ -132,20 +132,26 @@ driver) · **n/a** (not feasible or no hardware).
   stopped by the test's own USB ADC reads.
 - [x] First long charge under Linux ([record](approvals/riverX13.md#outcome-of-run-3-2026-12-23)): **passed 2026-12-23**
   on riverX13 from RAM, 58 min at about 292 mA, 3.814 V to 3.889 V at rest, no stop.
-- [ ] Short current dips while charging (five single samples in 45 min, down to 145 mA): find the cause.
+- [ ] Short current dips while charging (single samples, down to 145 mA): most likely short peaks in the phone's own draw at the
+  500 mA input limit, not proven. Settle it with a faster read-only log during the next supervised charge.
 - [ ] Charging step 3, what a reset leaves in charge enable
   ([record](approvals/river29-charge-reset.md)): module and tools built and reviewed on the PC.
-  Steps 1 and 2 have passed; next: check the kit against what step 2 taught, approval line, rehearsal.
+  Updated for riverX12 and 300 mA, reviewed, and rehearsed on the phone without charging on 2026-12-23. Next: the
+  approval, then one sitting (control, crash, reboot; about 20 min).
 - [ ] Charging step 4, voltage, temperature and cable stops
-  ([record](approvals/river29-charge-stops.md)): kit built, host-tested and reviewed on the PC.
-  Next: steps 1 to 3, the owner's answers in the record, and a rehearsal without charging.
+  ([record](approvals/river29-charge-stops.md)): kit moved to riverX13's driver, reviewed, and
+  rehearsed on the phone without charging on 2026-12-23. Next: step 3 passed, the approval, then one sitting (runs 0, 4, 5, 6;
+  about 8 min).
 - [ ] Charging step 5, first full charge ([design](../../docs/research/river-charger-steps-4-5-design.md)):
   the driver's [hardware dead-man](../../docs/research/river-charger-hardware-deadman.md) is
   written and host-tested, off by default. It needs the results of steps 1 and 2, and a proof
   pulse that is not designed yet.
-- [ ] Low-battery guard `river-lowbatt` (`scripts/river-lowbatt.sh`, `fixes/lowbatt/`): built,
-  reviewed and host-tested, not installed. Next: a dry run on the phone, one short suspend
-  check, then one live power-off with a raised threshold.
+- [ ] Automatic charge control ([design](../../docs/research/river-charge-controller-design.md)): first version written, reviewed and
+  tested on the PC against a made-up phone (2026-12-23). Never run on the phone. It needs steps 3 and 4 first. On an awake PC the phone's
+  USB state reads as the design expects; a sleeping PC and a wall charger are still to be checked.
+- [ ] Low-battery guard `river-lowbatt` (`scripts/river-lowbatt.sh`, `fixes/lowbatt/`): since 2026-12-23 it reads the charger's
+  plug-in bit instead of the USB voltage; reviewed and host-tested, not installed. Next: the
+  [phone trial](../../docs/research/river-lowbatt-phone-trial.md), about 45 min with hands for its second part.
 - [x] Root filesystem backup with `scripts/river-rootfs-backup.sh`
   ([guide](../../docs/guides/backups.md)): **done 2026-12-19**, 1.8 GB, 159,762 entries. Still one copy:
   a second disk is needed before any install.

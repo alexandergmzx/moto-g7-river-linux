@@ -6,6 +6,8 @@ No phone and no system call: /sys, /proc, /run and /etc point at a temporary fol
 systemctl, busctl, systemd-inhibit, sync and sleep are replaced by recorders.
 """
 from pathlib import Path
+import hashlib
+import os
 import re
 import subprocess
 import tempfile
@@ -14,8 +16,13 @@ import unittest
 REPO = Path(__file__).resolve().parents[2]
 SCRIPT = REPO / "scripts/river-lowbatt.sh"
 UNITS = REPO / "devices/river/fixes/lowbatt"
+AWAKE = REPO / "devices/river/fixes/awake/river-usb-awake.sh"
+TRIAL = REPO / "tests/river-lowbatt/river-lowbatt-trial.sh"
+PAGE = REPO / "docs/research/river-lowbatt-phone-trial.md"
+MAP = "sys/kernel/debug/regmap/0-02/registers"
 SHELLS = (["dash"], ["busybox", "sh"])
 ROOTS = "SYS=/sys PROC=/proc RUN=/run ETC=/etc\n"
+IN = "1310: 10\n"
 OFF = "systemctl poweroff"
 FORCE = "systemctl poweroff --force"
 SUSPEND = "systemctl suspend"
@@ -41,6 +48,7 @@ busctl() { [ ! -e "$T/no-logind" ] && cat "$T/inhibited"; }
 systemctl() {
     case "$*" in
     "is-active --quiet river-battguard.service") [ -e "$T/battguard" ]; return ;;
+    "is-active --quiet river-usb-awake.service") [ -e "$T/usb-awake" ]; return ;;
     "is-enabled --quiet river-lowbatt.timer") return 0 ;;
     "is-active river-lowbatt.timer") echo active; return ;;
     "show river-lowbatt.timer -p SubState --value") cat "$T/timer"; return ;;
@@ -71,15 +79,23 @@ class Phone:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(str(text))
 
-    def gauge(self, v=4_000_000, i=-100_000, usb=0, where=""):
+    def gauge(self, v=4_000_000, i=-100_000, usb="1310: 00\n", where=""):
         for name, value in (
                 ("sys/class/power_supply/qcom-qg/voltage_now", v),
-                ("sys/class/power_supply/qcom-qg/current_now", i),
-                ("sys/bus/iio/devices/iio:device0/in_voltage_usb_in_v_div_16_input", usb)):
+                ("sys/class/power_supply/qcom-qg/current_now", i)):
             if value is None:
                 (self.base / where / name).unlink(missing_ok=True)
             else:
                 self.put(Path(where) / name, value)
+        self.register(usb, where)
+
+    def register(self, line, where=""):
+        """The 9-byte line of register 0x1310, at its real offset; None = no register file."""
+        path = self.base / where / MAP
+        path.unlink(missing_ok=True)
+        if line is not None:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b"\0" * (9 * 0x1310) + line.encode())
 
     def run(self, *args, errors=False):
         source = SCRIPT.read_text()
@@ -138,16 +154,49 @@ class CheckTests(Base):
                    setup=lambda p: p.gauge(v=3_700_000, where="second"))
 
     def test_usb_or_charging_prevents_power_off(self):
-        self.check([], "USB present", v=3_500_000, usb=5_000_000)
-        self.check([], "USB present", v=3_500_000, usb=4_500_000)
-        self.check([], "USB unknown", v=3_500_000, usb=None)
-        self.check([], "USB unknown", v=3_500_000, usb="")
+        for line in (IN, "1310: 1c\n", "1310: ff\n"):
+            self.check([], "USB present", v=3_500_000, usb=line)
         self.check([], "charging", v=3_500_000, i=100_000)
         self.check([OFF], "LOW", v=3_500_000, i=0)
 
+    def test_usb_present_while_discharging_does_not_power_off(self):
+        self.check([], "USB present", v=3_500_000, i=-300_000, usb=IN)
+
+    def test_other_register_bits_are_not_usb(self):
+        # a cable in a port without power reads like no cable: only bit 4 counts
+        for line in ("1310: 00\n", "1310: 05\n", "1310: ef\n"):
+            self.check([OFF], "USB=out", v=3_500_000, usb=line)
+
+    def test_unknown_plug_in_bit_never_powers_off(self):
+        # missing file, end of file, failed read, wrong register, other line width, cut short
+        for line in (None, "", "1310: XX\n", "1311: 00\n", "01310: 00\n", "1310: 0"):
+            self.check([], "USB unknown", v=3_500_000, usb=line)
+
+    def test_unknown_plug_in_bit_at_the_second_reading(self):
+        self.check([], "second reading: low, USB unknown", v=3_500_000,
+                   setup=lambda p: p.gauge(v=3_500_000, usb="1310: XX\n", where="second"))
+
+    def test_never_reads_the_usb_adc(self):
+        for phone in self.phones():
+            # a fifo without a writer: any read would hang the script until the test's time limit
+            node = phone.base / "sys/bus/iio/devices/iio:device0/in_voltage_usb_in_v_div_16_input"
+            node.parent.mkdir(parents=True)
+            os.mkfifo(node)
+            phone.gauge(v=3_500_000)
+            for verb in ("status", "check", "resleep"):
+                phone.run(verb)
+        code = "\n".join(re.sub(r"(^|\s)#.*", "", x) for x in SCRIPT.read_text().splitlines())
+        self.assertNotRegex(code, r"iio|in_voltage")
+
+    def test_no_reading_in_the_first_90_seconds(self):
+        for up, expected, text in (("89.99 1.0", [], "no reading: up 89 s"),
+                                   ("", [], "no reading"),
+                                   ("90.00 1.0", [OFF], "LOW")):
+            self.check(expected, text, v=3_500_000, setup=lambda p: p.put("proc/uptime", up))
+
     def test_usb_plugged_between_readings(self):
         self.check([], "second reading: low, USB present", v=3_500_000,
-                   setup=lambda p: p.gauge(v=3_500_000, usb=5_000_000, where="second"))
+                   setup=lambda p: p.gauge(v=3_500_000, usb=IN, where="second"))
 
     def test_failed_reads_only_log(self):
         for bad in ({"v": None}, {"v": ""}, {"v": "abc"}, {"i": None}, {"i": "-"}):
@@ -200,7 +249,7 @@ class CheckTests(Base):
         self.check([OFF], "threshold=4300000", v=4_100_000,
                    setup=lambda p: p.put("run/river-lowbatt.conf", raised))
         # USB still prevents it, and /run wins over /etc
-        self.check([], "USB present", v=4_100_000, usb=5_000_000,
+        self.check([], "USB present", v=4_100_000, usb=IN,
                    setup=lambda p: p.put("run/river-lowbatt.conf", raised))
 
         def both(phone):
@@ -273,7 +322,30 @@ class ResleepTests(Base):
                 ("no-logind", "", "inhibitors unknown"),
                 ("run/river-lowbatt/poweroff", "", "powering off")):
             self.resleep([], reason, lambda p: p.put(name, text))
-        self.resleep([], "USB present", lambda p: p.gauge(usb=5_000_000))
+
+    def test_cable_in_leaves_the_phone_to_river_usb_awake(self):
+        def cable(running, **gauge):
+            def setup(phone):
+                phone.gauge(usb=IN, **gauge)
+                if running:
+                    phone.put("usb-awake", "")
+            return setup
+        self.resleep([], "river-usb-awake keeps the phone awake", cable(True))
+        self.resleep([], "river-usb-awake keeps the phone awake", cable(True, v=3_700_000))
+        # below its floor, or with an unreadable gauge, it lets the phone sleep
+        self.resleep([SUSPEND], "own wake", cable(True, v=3_699_999))
+        self.resleep([SUSPEND], "own wake", cable(True, v=""))
+        # without it nothing would put the phone back to sleep
+        self.resleep([SUSPEND], "own wake", cable(False))
+
+    def test_unknown_plug_in_bit_does_not_keep_the_phone_awake(self):
+        def setup(phone):
+            phone.put("usb-awake", "")
+            phone.register(None)
+        self.resleep([SUSPEND], "own wake", setup)
+
+    def test_blocker_of_river_usb_awake_counts_without_the_bit(self):
+        self.resleep([], "sleep is inhibited", lambda p: p.put("inhibited", 's "sleep"'))
 
     def test_dry_run_does_not_suspend(self):
         self.resleep([], "DRY RUN: would suspend",
@@ -318,6 +390,16 @@ class UnitTests(unittest.TestCase):
         self.assertEqual(len(limits), 4)
         self.assertLessEqual(sum(limits), 30)
 
+    def test_agrees_with_river_usb_awake(self):
+        guard, awake = SCRIPT.read_text(), AWAKE.read_text()
+        floor = re.search(r"^AWAKE_FLOOR=(\d+)", guard, re.M).group(1)
+        self.assertIn(f"\nFLOOR_UV={floor}\n", awake)
+        self.assertGreater(int(floor), int(re.search(r"^DEF_UV=(\d+)", guard, re.M).group(1)))
+        for text in ("/kernel/debug/regmap/0-02/registers", "bs=9 skip=$((0x1310)) count=1"):
+            self.assertIn(text, guard)
+            self.assertIn(text, awake)
+        self.assertIn("--unit=river-usb-awake ", awake)
+
     def test_sleep_unit_follows_every_end_of_the_check(self):
         unit = self.text("river-lowbatt.service")
         for key in ("OnSuccess", "OnFailure"):
@@ -329,6 +411,151 @@ class UnitTests(unittest.TestCase):
         drop_in = self.text("suspend-resumed.conf")
         self.assertIn("ExecStartPre=-timeout 3 /usr/local/sbin/river-lowbatt suspending", drop_in)
         self.assertIn("ExecStartPost=-timeout 3 /usr/local/sbin/river-lowbatt resumed", drop_in)
+
+
+class TrialTests(unittest.TestCase):
+    """river-lowbatt-trial.sh, the copy under /run for the trial on the phone."""
+    ROOTS = "RUN=/run ETC=/etc USR=/usr\n"
+
+    def run_trial(self, shell, base, *args, code=0):
+        source = TRIAL.read_text()
+        self.assertEqual(source.count(self.ROOTS), 1)
+        mocks = (f"T='{base}'\nRUN=$T/run ETC=$T/etc USR=$T/usr FROM=$T/from\n"
+                 'systemctl() { echo "systemctl $*" >> "$T/calls"; '
+                 '[ "$1" != show ] || cat "$T/timer"; }\n'
+                 'timeout() { shift; "$@"; }\n'
+                 'busctl() { [ ! -e "$T/no-logind" ] && cat "$T/inhibited"; }\n')
+        # a hyphen in a function name is a syntax error in dash
+        source = source.replace(self.ROOTS, mocks).replace("systemd-run ", "echo RUN ")
+        result = subprocess.run([*shell, "-s", "--", *args], input=source, text=True,
+                                capture_output=True, timeout=20)
+        self.assertEqual(result.returncode, code, result)
+        return result.stdout + result.stderr
+
+    def trials(self):
+        for shell in SHELLS:
+            with tempfile.TemporaryDirectory() as directory:
+                base = Path(directory)
+                for name in ("run", "etc", "usr", "from"):
+                    (base / name).mkdir()
+                for source in (SCRIPT, *UNITS.iterdir()):
+                    (base / "from" / source.name).write_text(source.read_text())
+                (base / "timer").write_text("dead\n")
+                (base / "inhibited").write_text('s "handle-power-key"\n')
+                yield shell, base
+
+    def test_setup_is_dry_and_undo_leaves_nothing(self):
+        for shell, base in self.trials():
+            self.run_trial(shell, base, "setup")
+            self.assertEqual((base / "run/river-lowbatt.conf").read_text(),
+                             "LOWBATT_DRY=1\nLOWBATT_UV=3650000\n")
+            self.assertEqual((base / "run/river-lowbatt-trial/river-lowbatt").read_text(),
+                             SCRIPT.read_text())
+            units = [x for x in (base / "run/systemd/system").rglob("*") if x.is_file()]
+            self.assertEqual(len(units), 4)
+            text = "".join(x.read_text() for x in units)
+            self.assertNotIn("/usr/local", text)
+            self.assertEqual(text.count("/bin/sh /run/river-lowbatt-trial/river-lowbatt "), 4)
+            self.assertIn("\nOnUnitInactiveSec=3min\n", text)
+            self.assertEqual((base / "calls").read_text(), "systemctl daemon-reload\n")
+            self.run_trial(shell, base, "undo")
+            self.assertEqual([x for x in (base / "run").rglob("*") if x.is_file()], [])
+
+    def test_refusals(self):
+        for shell, base in self.trials():
+            self.assertIn("not armed", self.run_trial(shell, base, "sleep", code=1))
+            (base / "timer").write_text("waiting\n")
+            out = self.run_trial(shell, base, "sleep")
+            self.assertIn("RUN --quiet --on-active=3 --timer-property=AccuracySec=1s ", out)
+            self.assertIn("systemctl suspend", out)
+            for bad in (("2", "4300000"), ("0", "430000"), ("0", "")):
+                self.run_trial(shell, base, "conf", *bad, code=1)
+            self.assertFalse((base / "run/river-lowbatt.conf").exists())
+            self.run_trial(shell, base, "conf", "0", "4300000")
+            self.assertEqual((base / "run/river-lowbatt.conf").read_text(),
+                             "LOWBATT_DRY=0\nLOWBATT_UV=4300000\n")
+            (base / "usr/local/sbin").mkdir(parents=True)
+            (base / "usr/local/sbin/river-lowbatt").write_text("x")
+            self.assertIn("installed", self.run_trial(shell, base, "setup", code=1))
+
+    def test_sleep_refuses_while_a_sleep_blocker_is_held(self):
+        for shell, base in self.trials():
+            (base / "timer").write_text("waiting\n")
+            (base / "inhibited").write_text('s "sleep:handle-power-key"\n')
+            out = self.run_trial(shell, base, "sleep", code=1)
+            self.assertIn("sleep blocker is held", out)
+            self.assertNotIn("RUN", out)
+            (base / "inhibited").write_text('s "handle-power-key"\n')
+            (base / "no-logind").write_text("")
+            out = self.run_trial(shell, base, "sleep", code=1)
+            self.assertIn("cannot read the sleep blockers", out)
+            self.assertNotIn("RUN", out)
+
+    def test_a_suspend_refused_later_reaches_the_log(self):
+        """The suspend runs detached: its refusal must show under the guard's log name."""
+        for shell, base in self.trials():
+            (base / "timer").write_text("waiting\n")
+            out = self.run_trial(shell, base, "sleep")
+            self.assertIn("-p SyslogIdentifier=river-lowbatt ", out)
+            command = re.search(r"sh -c (.*)", out).group(1)
+            for code, seen in ((0, False), (1, True)):
+                result = subprocess.run([*shell, "-c", f"systemctl() {{ return {code}; }}\n{command}"],
+                                        text=True, capture_output=True, timeout=20)
+                self.assertEqual("trial suspend refused" in result.stdout, seen, result)
+
+    def test_dry_run_says_that_it_does_not_protect(self):
+        for shell, base in self.trials():
+            for args in (("setup",), ("conf", "1", "3650000")):
+                self.assertIn("does not protect the battery", self.run_trial(shell, base, *args))
+            self.assertNotIn("protect", self.run_trial(shell, base, "conf", "0", "3650000"))
+
+
+class PageTests(unittest.TestCase):
+    """The order of the commands on the trial page, where a wrong order can empty the battery."""
+
+    def setUp(self):
+        self.page = PAGE.read_text()
+
+    def section(self, start, end=None):
+        text = self.page[self.page.index(start):]
+        return text[:text.index(end, 1)] if end else text
+
+    def test_part_1_ends_without_a_dry_copy(self):
+        part = self.section("## Part 1", "## Part 2")
+        self.assertGreater(part.rfind('R "$T undo"'), part.rfind('R "$T sleep"'))
+        self.assertGreater(part.rfind("systemd-run --unit=river-usb-awake"), part.rfind('R "$T undo"'))
+        part = self.section("## Part 2")
+        self.assertLess(part.index('R "$T setup"'), part.index('R "$T conf'))
+        self.assertLess(part.index("systemctl start river-lowbatt.timer"), part.index('R "$T conf'))
+
+    def test_pc_off_check_runs_a_guard_that_protects(self):
+        part = self.section("## Separate check: PC switched off")
+        modes = re.findall(r"\$T conf (\d \d+)", part)
+        self.assertEqual(modes, ["0 3650000"])
+        order = [part.index(x) for x in ('$T conf 0', "stop river-usb-awake", '$T sleep', '$T undo')]
+        self.assertEqual(order, sorted(order))
+        self.assertIn("3.80 V", part)
+
+    def test_wait_between_the_last_pull_and_the_suspend(self):
+        # river-usb-awake can keep its blocker for one round after the cable is out
+        every = int(re.search(r"EVERY_S:-(\d+)", AWAKE.read_text()).group(1))
+        step = self.section("\n6. ", "\n7. ")
+        self.assertGreater(int(re.findall(r"[Ww]ait \**(\d+) s", step)[-1]), every)
+        self.assertGreater(step.rfind("ait "), step.rfind("Pull it out"))
+
+    def test_time_of_part_2_covers_its_waits(self):
+        part = self.section("## Part 2", "## Separate check")
+        seconds = sum(int(n) * (60 if unit == "min" else 1) for n, unit in
+                      re.findall(r"\*\*(\d+) (min|s)\*\*", part))
+        stated = re.search(r"written waits add up to about (\d+) minutes; plan for (\d+)", part)
+        self.assertLess(abs(int(stated.group(1)) - seconds / 60), 1)
+        self.assertGreaterEqual(int(stated.group(2)), int(stated.group(1)) + 10)
+        self.assertIn(f"about {stated.group(2)} minutes", part.splitlines()[0])
+
+    def test_checksums(self):
+        for path in (SCRIPT, TRIAL):
+            digest = hashlib.sha256(path.read_bytes()).hexdigest()
+            self.assertTrue(f"{digest}  {path.name}" in self.page, f"{path.name} is now {digest}")
 
 
 if __name__ == "__main__":

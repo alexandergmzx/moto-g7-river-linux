@@ -7,9 +7,10 @@ names, the structures and the PMI632 entry are cut out of the driver source as t
 Checked: the voltage and temperature comparisons at and around every limit, negative values,
 every failed read, the two test limits (they can only lower a limit, and only while charging is
 on), and whole sessions through a confirmation and the periodic check. Then the comparisons are
-broken on purpose, one at a time, and the same test must fail each time.
+broken on purpose, one at a time, and the same test must fail each time. The sessions run with the
+chip's timer off and on (river_hw_deadman): every write to it is checked, and a stop ends it.
 
-Usage: test_limits.py [KERNEL TREE]     default: build/river-charge4/linux
+Usage: test_limits.py [KERNEL TREE]     default: build/riverX13-stops/linux
 """
 from pathlib import Path
 import re
@@ -18,7 +19,8 @@ import sys
 import tempfile
 
 REPO = Path(__file__).resolve().parents[3]
-FUNCTIONS = """smb_local_is_latched smb_get_prop_usb_online smb_local_check_watchdog smb_local_disable smb_local_latch
+FUNCTIONS = """smb_local_is_latched smb_get_prop_usb_online smb_local_wdog_verify smb_local_wdog_arm
+smb_local_wdog_disarm smb_local_check_watchdog smb_local_disable smb_local_latch
 smb_local_restore smb_local_stop smb_local_pause smb_local_read smb_local_read_gauge smb_local_check_charge_state
 smb_local_upper_limit smb_local_check smb_local_verify_enable smb_local_guard smb_local_confirm_ms
 smb_local_check_work river_confirm_store river_confirm_show""".split()
@@ -71,6 +73,7 @@ union power_supply_propval { int intval; };
 enum power_supply_property { POWER_SUPPLY_PROP_VOLTAGE_NOW, POWER_SUPPLY_PROP_TEMP };
 #define dev_get_drvdata(dev) ((dev)->chip)
 #define sysfs_emit(buf, ...) sprintf(buf, __VA_ARGS__)
+#define sysfs_emit_at(buf, at, ...) sprintf((buf) + (at), __VA_ARGS__)
 
 static char klog[1 << 16];
 __attribute__((format(printf, 2, 3))) static void say(struct device *dev, const char *fmt, ...)
@@ -92,7 +95,7 @@ __attribute__((format(printf, 2, 3))) static void say(struct device *dev, const 
 /* The fake chip and gauge */
 static unsigned int regs[0x700];
 static int bad_reg = -1, gauge_missing, bad_prop = -1, gets, puts_, vbat, temp;
-static int enable_writes, disable_writes, other_writes, scheduled, backstop;
+static int enable_writes, disable_writes, other_writes, pets, scheduled, backstop;
 static s64 now;
 static struct power_supply gauge;
 
@@ -116,6 +119,20 @@ static int regmap_update_bits(struct regmap *map, unsigned int addr, unsigned in
 	else
 		disable_writes++;
 	regs[addr - 0x1000] = (regs[addr - 0x1000] & ~mask) | (val & mask);
+	return 0;
+}
+/* Whole-byte writes: only the chip's timer, 42 on, 00 off, and its pet; never bit 7 */
+static int regmap_write(struct regmap *map, unsigned int addr, unsigned int val)
+{
+	(void)map;
+	if (addr == 0x1643) {
+		assert(val == 1 && regs[0x651] == 0x42);
+		pets++;
+		return 0;
+	}
+	assert(addr == 0x1651 && (val == 0x42 || val == 0x00));
+	assert(!(regs[0x042] & 1));	/* on before charge enable, off only after it */
+	regs[addr - 0x1000] = val;
 	return 0;
 }
 static struct power_supply *power_supply_get_by_name(const char *name)
@@ -151,13 +168,14 @@ static struct regmap map;
 static struct device dev;
 static struct smb_chip chip;
 static struct device_attribute attr;
+static bool hw;
 
 static void reset(void)
 {
 	memset(regs, 0, sizeof(regs));
 	regs[0x006] = 0x40 | SMB5_FULLON_CHARGE;
 	regs[0x007] = 0x08;
-	regs[0x061] = 0x14;
+	regs[0x061] = 0x06;
 	regs[0x070] = 0x3c;
 	regs[0x107] = 0x0a;
 	regs[0x10b] = 0x95;
@@ -173,14 +191,15 @@ static void reset(void)
 	chip.icl_step_ua = pmi632_match_data.icl_step_ua;
 	chip.icl_status = pmi632_match_data.icl_status;
 	chip.local_fv_sel = 0x3c;
-	chip.local_fcc_sel = 0x14;
+	chip.local_fcc_sel = 0x06;
+	river_hw_deadman = hw;
 	vbat = 4010000;
 	temp = 275;
 	river_test_vbat_max_uv = river_test_temp_max_decic = 0;
 	smb_local_tripped.counter = 0;
 	bad_reg = bad_prop = -1;
 	gauge_missing = 0;
-	enable_writes = disable_writes = other_writes = scheduled = backstop = 0;
+	enable_writes = disable_writes = other_writes = pets = scheduled = backstop = 0;
 	now = 1000000;
 	klog[0] = 0;
 }
@@ -217,6 +236,7 @@ static void pulse(int v0, int t0, int v1, int t1)
 	assert(!chip.local_charging);
 	confirm("1", 1);
 	assert(chip.local_charging && regs[0x042] == 1 && enable_writes == 1);
+	assert(regs[0x651] == (hw ? 0x42 : 0) && !pets);
 	assert(scheduled == 5000 && backstop == 25000);
 	vbat = v1;
 	temp = t1;
@@ -227,6 +247,7 @@ static void pulse(int v0, int t0, int v1, int t1)
 static void stopped_for_good(void)
 {
 	assert(!chip.local_charging && chip.local_latched && !regs[0x042] && !chip.local_disable_failed);
+	assert(!regs[0x651] && !chip.local_wdog_armed);
 	SAID("stop (safety check failed): charging disabled until the module is reloaded");
 	vbat = 4010000;
 	temp = 275;
@@ -371,7 +392,7 @@ int main(void)
 	reset(); regs[0x651] = 0x01; assert(smb_local_check(&chip) == -EBUSY);
 	reset(); regs[0x651] = 0x02; assert(smb_local_check(&chip) == -EBUSY);
 	reset(); regs[0x070] = 0x3d; assert(smb_local_check(&chip) == -EIO);
-	reset(); regs[0x061] = 0x15; assert(smb_local_check(&chip) == -EIO);
+	reset(); regs[0x061] = 0x07; assert(smb_local_check(&chip) == -EIO);
 	reset(); regs[0x370] = 0x0b; assert(smb_local_check(&chip) == -EIO);
 	reset(); regs[0x107] = 0x0b; assert(smb_local_check(&chip) == -EIO);
 	reset(); regs[0x007] = 0x0a; assert(smb_local_check(&chip) == -EIO);
@@ -380,7 +401,8 @@ int main(void)
 	}
 	reset(); regs[0x00d] = 0x30; assert(smb_local_check(&chip) == 0);	/* soft bits only */
 
-	/* Sessions: no test limit, then each of them */
+	/* Sessions: no test limit, then each of them; all with the chip's timer off, then on */
+	for (hw = false;; hw = true) {
 	reset();
 	pulse(4010000, 275, 4120000, 280);
 	assert(chip.local_charging && regs[0x042] && scheduled == 5000 && !disable_writes);
@@ -444,7 +466,20 @@ int main(void)
 		now += 1000;
 		smb_local_check_work(&chip.local_check_work.work);
 	}
-	assert(enable_writes == 1 && !regs[0x042]);
+	assert(enable_writes == 1 && !regs[0x042] && !regs[0x651]);
+
+	reset();				/* run 4 confirms every 5 s: each one restarts the chip's count */
+	confirm("1", 1);
+	for (i = 0; i < 3; i++) {
+		now += 5000;
+		confirm("1", 1);
+	}
+	assert(pets == (hw ? 3 : 0) && regs[0x651] == (hw ? 0x42 : 0));
+	confirm("0", 1);
+	assert(!regs[0x042] && !regs[0x651] && !chip.local_latched && !other_writes);
+	if (hw)
+		break;
+	}
 	return 0;
 }
 """
@@ -484,6 +519,7 @@ def program(source):
     parts = [cut(source, r"^enum smb_generation \{.*?(?=^static_assert)", "register names and limits")]
     for name in ("river_confirm_s", "river_test_vbat_max_uv", "river_test_temp_max_decic"):
         parts.append(cut(source, rf"^static unsigned int {name}\b.*?;", name))
+    parts.append(cut(source, r"^static bool river_hw_deadman;", "river_hw_deadman"))
     parts += [cut(source, r"^static atomic_t smb_local_tripped;", "latch"),
               cut(source, r"^enum smb5_charger_status \{.*?^\};", "charger states")]
     for name in ("smb_init_register", "smb_saved_reg", "smb_match_data"):
@@ -511,10 +547,10 @@ def check(source, directory, name):
 
 
 def main():
-    tree = Path(sys.argv[1]) if len(sys.argv) > 1 else REPO / "build/river-charge4/linux"
+    tree = Path(sys.argv[1]) if len(sys.argv) > 1 else REPO / "build/riverX13-stops/linux"
     driver = tree / "drivers/power/supply/qcom_smbx.c"
     if not driver.exists():
-        print("SKIP: no charger driver tree here (build/river-charge4/linux)")
+        print("SKIP: no charger driver tree here (build/riverX13-stops/linux)")
         return
     source = driver.read_text()
     for name in ("river_test_vbat_max_uv", "river_test_temp_max_decic"):      # read-only after loading, off by default
@@ -528,7 +564,7 @@ def main():
             if check(source.replace(old, new), directory, f"mutant{n}").returncode == 0:
                 raise SystemExit(f"FAIL: the test does not notice: {name}")
     print(f"PASS: the charger driver's own voltage and temperature check: limits, signs, failed reads, test limits, "
-          f"sessions; {len(MUTANTS)} broken comparisons all noticed")
+          f"sessions with the chip's timer off and on; {len(MUTANTS)} broken comparisons all noticed")
 
 
 if __name__ == "__main__":

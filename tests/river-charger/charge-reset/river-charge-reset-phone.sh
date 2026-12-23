@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: MIT
 # Phone side of the charge-reset test (root, BusyBox ash). The PC drives it; see
 # devices/river/approvals/river29-charge-reset.md.
-#   regs                    charger registers, battery and USB voltage, one read each
+#   regs                    charger registers and battery, one read each. Never the USB voltage: that
+#                           read restarts the charger's input; 0x1310 bit 4 shows the cable
 #   pon                     raw power-on/reset reason bytes of both power chips (reads only)
 #   pstore ID               this run's lines from the saved kernel logs, after a reset
 #   mark TEXT               a line in the kernel log
@@ -14,6 +15,11 @@
 #                           after it has checked the records.
 #   load ID KIND            what the unit runs
 #   cleanup                 remove the module
+#   sitting-on SECONDS      as in step 2 (watchdog cutoff): an idle and sleep blocker for SECONDS (a
+#                           unit of its own, nothing saved to disk), then the screen off by command
+#   sitting-check           panel state and blocker; fails unless the screen is off and the
+#                           blocker holds
+#   sitting-off             screen back on, blocker ended (a restart also clears both)
 # RIVER_ROOT is for the host test only.
 set -u
 S=${RIVER_ROOT:-}
@@ -28,13 +34,31 @@ KMSG=$S/dev/kmsg
 
 mark() { echo "river-charge-reset-run $*" > "$KMSG"; }
 val() { x=$(cat "$1" 2>/dev/null); echo "${x:-X}"; }
-usb_uv() {
-	for f in "$S"/sys/bus/iio/devices/iio:device*/in_voltage_usb_in_v_div_16_input; do
-		[ -r "$f" ] && { val "$f"; return; }
-	done
-	echo X
-}
 reg() { dd if="$MAPS/$1/registers" bs=9 skip=$((0x$2)) count=1 2>/dev/null; }     # MAP ADDRESS
+panel_state() { # bl_power/brightness of each backlight, comma-separated; "none" without one.
+	# Never actual_brightness: reading it reaches the panel and caused display errors.
+	p=""
+	for b in "$S"/sys/class/backlight/*; do
+		[ -d "$b" ] || continue
+		p="$p${p:+,}$(val "$b/bl_power")/$(val "$b/brightness")"
+	done
+	echo "${p:-none}"
+}
+panel_off() { # at least one backlight, and every one powered down (bl_power 1 to 4; 4 seen on river)
+	st=$(panel_state)
+	[ "$st" != none ] || return 1
+	for x in $(echo "$st" | tr , ' '); do
+		case ${x%%/*} in [1-4]) ;; *) return 1 ;; esac
+	done
+}
+SIT=river-reset-sitting
+powersave() { # 3 = screen off, 0 = on, in the user's graphical session
+	runuser -u user -- env XDG_RUNTIME_DIR=/run/user/10000 \
+		DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/10000/bus timeout 10 \
+		busctl --user set-property org.gnome.Mutter.DisplayConfig /org/gnome/Mutter/DisplayConfig \
+		org.gnome.Mutter.DisplayConfig PowerSaveMode i "$1"
+}
+blocker_on() { systemctl is-active -q $SIT && systemd-inhibit --list --no-legend 2>/dev/null | grep -q "$SIT"; }
 pass_ok() { # ID KIND: one use, this run, this boot, and a kernel whose oops runs the panic stop
 	want="$1 $2 $(cat "$S/proc/sys/kernel/random/boot_id")"
 	got=$(cat "$PASS" 2>/dev/null); rm -f "$PASS"
@@ -58,7 +82,6 @@ regs)
 		esac
 	done
 	for p in voltage_now current_now temp health capacity; do echo "$p $(val $Q/$p)"; done
-	echo "usb_uv $(usb_uv)"
 	echo "uptime $(cut -d' ' -f1 "$S/proc/uptime" 2>/dev/null)" ;;
 pon) # evidence only: not decoded here, and a byte that does not read is no error
 	for m in 0-00 0-02; do
@@ -111,5 +134,25 @@ cleanup)
 	if systemctl is-active -q $UNIT; then echo "still running" >&2; exit 1; fi
 	[ ! -d "$S/sys/module/$MOD" ] || rmmod $MOD || exit 1
 	rm -f "$PASS" "$ARMED" ;;
+sitting-on)
+	case ${2:-} in '' | *[!0-9]*) echo "sitting-on needs SECONDS" >&2; exit 2 ;; esac
+	systemctl stop $SIT 2> /dev/null
+	systemd-run --unit=$SIT --collect -p RuntimeMaxSec=$(($2 + 30)) \
+		systemd-inhibit --what=idle:sleep --who=$SIT --why="charging step 3 sitting" --mode=block \
+		sleep "$2" || { echo "the blocker did not start" >&2; exit 1; }
+	powersave 3 || { systemctl stop $SIT 2> /dev/null; echo "the screen-off call failed; blocker ended" >&2; exit 1; }
+	sleep 2
+	echo "panel=$(panel_state)" ;;
+sitting-check)
+	if blocker_on; then k=on; else k=off; fi
+	echo "panel=$(panel_state) blocker=$k"
+	panel_off || { echo "the screen is not off" >&2; exit 1; }
+	[ $k = on ] || { echo "the idle and sleep blocker is not held" >&2; exit 1; } ;;
+sitting-off)
+	powersave 0; r=$?
+	systemctl stop $SIT 2> /dev/null
+	sleep 2
+	echo "panel=$(panel_state)"
+	exit $r ;;
 *) echo "usage: see the header" >&2; exit 2 ;;
 esac

@@ -10,6 +10,7 @@ pass works once, for one run and one boot. Nothing here can reach a phone.
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -75,10 +76,17 @@ class Tree:
 
 CASES = [     # run, faults, status, words in the verdict
     ("report", "", 0, "REHEARSAL OK"),
-    ("0", "", 0, "PASSED, run 0"), ("1", "", 0, "voltage 4110000 above 4060000"), ("2", "", 0, "temperature 275 above 265"),
+    ("0", "", 0, "PASSED, run 0"), ("1", "", 0, "voltage 3973000 above 3939000"), ("2", "", 0, "temperature 275 above 265"),
     ("3", "", 0, "temperature rise to 275, start 275, allowed -10"), ("4", "pull=12 back=22", 0, "no USB input"),
     ("4", "pull=14.5 back=19", 0, "no USB input"),
-    ("5", "", 0, "battery at 4110000 uV, allowed 3000000 to 4060000 uV"), ("6", "", 0, "battery temperature 275, allowed 100 to 265"),
+    # A pull near a confirmation of the loop: the driver's own check must be what stops it
+    *(("4", f"pull={p} back={p + 12}", 0, "no USB input") for p in (10.5, 11, 13, 14, 15)),
+    *(("4", f"pull={p} back={p + 12} hung", 4, "the driver did not stop") for p in (10.5, 11, 12, 13, 14, 15)),
+    ("4", "pullconfirm=3", 5, "a confirmation of the loop met the missing cable"), ("4", "pullconfirm=3 hung", 5, "a confirmation of the loop met"),
+    # One short current dip at the driver's check 5 s after the start
+    ("5", "dip=4.7:5.3", 5, "second check"), ("5", "dip=4.7:5.3 tight", 5, "second check"), ("5", "dip=4.7:5.3 deaf", 4, "the driver did not stop"), ("6", "dip=4.7:5.3", 0, "PASSED, run 6"),
+    ("5", "dip=7:7.5", 0, "PASSED, run 5"),
+    ("5", "", 0, "battery at 3973000 uV, allowed 3000000 to 3939000 uV"), ("6", "", 0, "battery temperature 275, allowed 100 to 265"),
     ("1", "flat", 5, "INCONCLUSIVE: the limit was not reached"), ("5", "flat", 5, "INCONCLUSIVE"),
     ("5", "deaf", 4, "past the driver's test limit, and the driver did not stop"), ("6", "deaf", 4, "the driver did not stop"),
     ("6", "hung", 4, "the driver did not stop"),
@@ -87,7 +95,9 @@ CASES = [     # run, faults, status, words in the verdict
     ("4", "pull=12 back=22 again", 4, "FAILED"),
     ("0", "nocurrent", 5, "current was never seen"), ("0", "stuck", 4, "charge enable is not 00"),
     ("1", "lostgauge flat", 1, "a reading failed"), ("0", "lostreg", 1, "a reading failed"),
-    ("0", "deny", 1, "never set"), ("0", "v0=4100000", 1, "outside 3.80 to 4.10 V"), ("0", "v0=3799999", 1, "outside 3.80"),
+    ("0", "deny", 1, "never set"), ("0", "v0=4020001", 1, "outside 3.80 to 4.02 V"), ("0", "v0=3799999", 1, "outside 3.80"),
+    ("0", "up=80", 1, "the battery is not at rest"), ("0", "oneamp", 1, "register 1061 is not 06"),
+    ("0", "timerleft", 4, "FAILED"), ("0", "chargeson", 4, "FAILED"),
     ("0", "t0=149", 1, "before charging: temperature 149"), ("0", "t0=351", 1, "before charging: temperature 351"),
     ("0", "badwrite", 4, "1094"), ("0", "norestore", 4, "SETTINGS DIFFER"), ("0", "lost", 3, "lost events"),
 ]
@@ -136,16 +146,25 @@ def test_evidence(root):
     write = off.split(": regmap")[0] + ": regmap_{}: 0-02 reg={} val={}\n"
     cases = [
         (1, "kernel", lambda s: "\n".join(x.replace("safety check failed", "no confirmation from userspace") for x in s.splitlines() if "safety check: " not in x)),
-        (1, "kernel", lambda s: s.replace("allowed 3000000 to 4060000", "allowed 3000000 to 4250000")),
+        (1, "kernel", lambda s: s.replace("allowed 3000000 to 3939000", "allowed 3000000 to 4250000")),
         (4, "kernel", lambda s: s + "qcom-smbx-charger x: 0x1366 = 0x02, expected 0x03: MISMATCH\n"),
-        (4, "kernel", lambda s: s.replace("battery 4060000 uV,", "battery 0 uV,")),
-        (4, "samples", lambda s: s.replace("driver_v=4060000", "driver_v=4100000")),
+        (4, "kernel", lambda s: s.replace("battery 3939000 uV,", "battery 0 uV,")),
+        (4, "samples", lambda s: s.replace("driver_v=3939000", "driver_v=4000000")),
         (4, "samples", lambda s: s.replace("latched=1", "latched=0")),
         (4, "samples", lambda s: "\n".join(x.replace(" 0 275 00 ", " 300000 275 00 ") if x.startswith("s ") and float(x.split()[1]) > when else x for x in s.splitlines())),
         (3, "samples", lambda s: "\n".join(x for n, x in enumerate(s.splitlines()) if not x.startswith("s ") or not when - 4 < float(x.split()[1]) < when)),
         (4, "trace", lambda s: s.replace(f"{when:.6f}", f"{when + 4:.6f}")),
         (4, "trace", lambda s: s + write.format("reg_write", "1042", "1")),
         (4, "trace", lambda s: s + write.format("reg_write", "1651", "82")),
+        (4, "trace", lambda s: s + write.format("reg_write", "1651", "c2")),
+        (4, "trace", lambda s: s + write.format("reg_write", "1651", "42")),      # the timer left on
+        (4, "trace", lambda s: "\n".join(x for x in s.splitlines() if "reg=1651 val=42" not in x)),
+        (4, "trace", lambda s: s.replace(off, off.replace("reg=1042", "reg=1651") + "\n" + off)),      # timer off first
+        (4, "trace", lambda s: s.replace(off, off.replace("1042 val=0", "1061 val=14") + "\n" + off)),  # 1 A while on
+        (4, "trace", lambda s: s + write.format("reg_write", "1643", "3")),
+        (4, "trace", lambda s: s + write.format("reg_write", "1653", "83")),
+        (4, "samples", lambda s: s.replace("wdog_armed=0", "wdog_armed=1")),
+        (4, "samples", lambda s: "\n".join(x.replace(" 47 1", " 43 1") if x.startswith("s ") and float(x.split()[1]) > when else x for x in s.splitlines())),
         (4, "trace", lambda s: s + write.format("reg_write", "1070", "3d")),
         (4, "trace", lambda s: s + write.format("bulk_write", "108f", "00 1b")),
         (0, "trace", lambda s: s + write.format("reg_write", "3140", "ff")),      # the ADC on the same chip
@@ -167,25 +186,66 @@ def test_evidence(root):
     return len(cases) + 1
 
 
+def test_unsure(root):
+    """What makes a run INCONCLUSIVE never hides a fault: run 5 stopped at the second check, run 4 with a late confirmation."""
+    def judge(d, name, text):
+        old = (d / name).read_text()
+        assert text != old
+        (d / name).write_text(text)
+        r = subprocess.run([sys.executable, "-I", CHECK, d], capture_output=True, text=True)
+        (d / name).write_text(old)
+        return r.returncode, r.stdout
+    t = Tree(root, SHELLS[0], "dip=4.7:5.3")
+    assert t.run("5")[0] == 5
+    d = t.t / "evidence"
+    samples, trace = (d / "samples.txt").read_text(), (d / "trace.txt").read_text()
+    off = next(x for x in trace.splitlines() if x.endswith("reg=1042 val=0"))
+    when = float(off.split(": regmap")[0].split()[-1])
+    assert judge(d, "samples.txt", samples.replace("latched=1", "latched=0"))[0] == 4
+    assert judge(d, "samples.txt", "\n".join(x.replace(" 47 1", " 43 1") if x.startswith("s ") and float(x.split()[1]) > when else x for x in samples.splitlines()))[0] == 4
+    assert judge(d, "trace.txt", trace.replace(f"{when:.6f}", f"{when - 2:.6f}"))[0] == 4      # neither the first nor the second check
+    assert judge(d, "trace.txt", trace.replace(f"{when:.6f}", f"{when + 2:.6f}"))[0] == 4
+    t = Tree(root, SHELLS[0], "pull=12 back=24")
+    assert t.run("4")[0] == 0
+    d = t.t / "evidence"
+    samples = (d / "samples.txt").read_text()
+    gone = next(x for x in samples.splitlines() if x.startswith("s ") and x.endswith(" 0"))
+    late = f"{gone}\nconfirm {float(gone.split()[1]) + 0.1:.2f}"
+    assert judge(d, "samples.txt", samples.replace(gone, late))[0] == 5
+    return 5
+
+
 def test_words():
     """The messages that the checker looks for are the driver's own."""
-    driver = REPO / "build/river-charge4/linux/drivers/power/supply/qcom_smbx.c"
+    driver = REPO / "build/riverX13-stops/linux/drivers/power/supply/qcom_smbx.c"
     if not driver.exists():
         return "driver source not here, its messages not compared"
     text = driver.read_text()
     for words in ("safety check: battery at %d uV, allowed %d to %d uV", "safety check: battery temperature %d, allowed %d to %d (0.1 degC)",
                   "test limits while charging (0 = off): battery %u uV, temperature %u (0.1 degC)", '"stop (%s): charging disabled until',
                   '"charging disabled: %s\\n"', '"no USB input"', '"river_confirm 0"', '"safety check failed"', "not armed (river_arm=1 not given)",
-                  "charging=%d latched=%d disable_failed=%d ", "COULD NOT DISABLE CHARGING", '"backstop: '):
+                  "charging=%d latched=%d disable_failed=%d ", "COULD NOT DISABLE CHARGING", "could not be stopped", "hw_deadman=1 wdog_armed=%d", '"backstop: '):
         assert words in text, words
     return "messages as in the driver"
 
 
+def test_no_adc():
+    """Neither script reads the USB input ADC; the module loads always ask for the chip's timer."""
+    text = PHONE.read_text()
+    assert "usb_in" not in text and "/iio" not in text
+    # From the power supplies it takes only the gauge's battery values and the driver's control file
+    assert set(re.findall(r"power_supply/(\S+)", text)) == {"qcom-qg", "pmi632-charger/device/river_confirm"}
+    assert set(re.findall(r"\$Q/(\w+|\$p)", text)) == {"voltage_now", "current_now", "temp", "$p"} and "for p in voltage_now current_now temp health capacity; do" in text
+    loads = [x for x in text.splitlines() if 'insmod "$KO"' in x]
+    assert len(loads) == 2 and all("river_hw_deadman=1" in x for x in loads)
+
+
 def main():
     assert SHELLS
+    test_no_adc()
     words = test_words()
     with tempfile.TemporaryDirectory() as root, ThreadPoolExecutor(8) as pool:
-        changed = test_evidence(root)
+        changed = test_evidence(root) + test_unsure(root)
         refused = sum(test_pass(root, shell) for shell in SHELLS)
         jobs = [pool.submit(one, root, shell, case) for shell in SHELLS for case in CASES]
         wrong = [job.result() for job in jobs if job.result()]

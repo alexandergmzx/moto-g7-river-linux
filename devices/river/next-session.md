@@ -16,12 +16,12 @@ Passed on 2026-12-23: the [hardware cutoff](approvals/river29-watchdog-cutoff.md
 
 | # | What | Hands | First |
 | --- | --- | --- | --- |
-| 1 | [Reset test](approvals/river29-charge-reset.md): what a restart leaves in charge enable | at the phone, cable in reach | check the kit against step 2's results, approval line, rehearsal |
-| 2 | [Voltage, temperature and cable stops](approvals/river29-charge-stops.md) | same | the open answers in the record, rehearsal |
+| 1 | [Reset test](approvals/river29-charge-reset.md): what a restart leaves in charge enable | about 7 min in a 20 min sitting, cable in reach (estimate) | rehearsed 2026-12-23; approval line |
+| 2 | [Voltage, temperature and cable stops](approvals/river29-charge-stops.md) | about 8 min, one cable pull (estimate); can follow 1 if that passes | rehearsed 2026-12-23; the answers and approval line in the record |
 | 3 | One supervised charge to the ceiling, with termination | same, longer | 1 and 2 |
-| 4 | Controller: stop near 80 %, resume below 75 %, by rest voltage | none to build it | design in the [roadmap](../../docs/feature-roadmap.md) |
+| 4 | Controller: stop near 80 %, resume below 75 %, by rest voltage | first trial at the phone, after 1 and 2 | first version [written](../../docs/research/river-charge-controller-design.md), host-tested only |
 
-Without hands: the cause of the short current dips while charging. Still to see on the phone: the stay-awake script
+Also ready: the low-battery guard's [phone trial](../../docs/research/river-lowbatt-phone-trial.md), about 45 min with hands. Still to see on the phone: the stay-awake script
 suspending it after 15 minutes without USB power.
 
 ## Later, also with hands
