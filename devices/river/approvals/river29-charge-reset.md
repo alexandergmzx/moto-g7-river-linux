@@ -1,6 +1,6 @@
 # River: what a reset leaves in charge enable
 
-Approval: pending
+Approval: approved 2026-12-23 by Alexander: one sitting with control, `crash` and `reboot`, 300 mA, about 5 s of charging each, with him at the phone; `power` is not part of it
 Rehearsal: passed 2026-12-23 without charging (REHEARSAL OK: read only, not armed, screen held off, the log reached the PC, settings equal before and after, back on riverX12 with charge enable 00)
 Outcome: pending
 

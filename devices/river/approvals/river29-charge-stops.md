@@ -1,6 +1,6 @@
 # River: temperature, voltage and cable stops while charging
 
-Approval: pending
+Approval: approved 2026-12-23 by Alexander: runs 0, 4, 5 and 6 in one sitting, only if step 3 passes, 300 mA, with him at the phone; runs 1 to 3 are left out
 Rehearsal: passed 2026-12-23 without charging (REHEARSAL OK: loaded without arm, log and trace arrive, the charger not touched, settings equal before and after, back on riverX12 with charge enable 00)
 Outcome: pending
 
