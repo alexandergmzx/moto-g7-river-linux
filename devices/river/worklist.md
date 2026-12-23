@@ -134,20 +134,17 @@ driver) · **n/a** (not feasible or no hardware).
   on riverX13 from RAM, 58 min at about 292 mA, 3.814 V to 3.889 V at rest, no stop.
 - [ ] Short current dips while charging (single samples, down to 145 mA): most likely short peaks in the phone's own draw at the
   500 mA input limit, not proven. Settle it with a faster read-only log during the next supervised charge.
-- [ ] Charging step 3, what a reset leaves in charge enable
-  ([record](approvals/river29-charge-reset.md)): module and tools built and reviewed on the PC.
-  Updated for riverX12 and 300 mA, reviewed, and rehearsed on the phone without charging on 2026-12-23. Next: the
-  approval, then one sitting (control, crash, reboot; about 20 min).
-- [ ] Charging step 4, voltage, temperature and cable stops
-  ([record](approvals/river29-charge-stops.md)): kit moved to riverX13's driver, reviewed, and
-  rehearsed on the phone without charging on 2026-12-23. Next: step 3 passed, the approval, then one sitting (runs 0, 4, 5, 6;
-  about 8 min).
+- [x] Charging step 3, what a reset leaves in charge enable ([record](approvals/river29-charge-reset.md#outcome-of-2026-12-23)), 2026-12-23: off after a crash and after a
+  restart, one run each, cable pulled right after the reset.
+- [ ] Repeat of the restart run, and a restart with the cable left in: not covered by step 3.
+- [x] Charging step 4, voltage, temperature and cable stops ([record](approvals/river29-charge-stops.md#outcome-of-2026-12-23)), 2026-12-23: the driver stopped the charge in
+  each case, with lowered limits.
 - [ ] Charging step 5, first full charge ([design](../../docs/research/river-charger-steps-4-5-design.md)):
   the driver's [hardware dead-man](../../docs/research/river-charger-hardware-deadman.md) is
   written and host-tested, off by default. It needs the results of steps 1 and 2, and a proof
   pulse that is not designed yet.
 - [ ] Automatic charge control ([design](../../docs/research/river-charge-controller-design.md)): first version written, reviewed and
-  tested on the PC against a made-up phone (2026-12-23). Never run on the phone. It needs steps 3 and 4 first. On an awake PC the phone's
+  tested on the PC against a made-up phone (2026-12-23). Never run on the phone. Steps 3 and 4 have passed. On an awake PC the phone's
   USB state reads as the design expects; a sleeping PC and a wall charger are still to be checked.
 - [ ] Low-battery guard `river-lowbatt` (`scripts/river-lowbatt.sh`, `fixes/lowbatt/`): since 2026-12-23 it reads the charger's
   plug-in bit instead of the USB voltage; reviewed and host-tested, not installed. Next: the

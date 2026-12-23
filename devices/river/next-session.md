@@ -5,21 +5,22 @@ Short list for the next time Alexander is available. The plan behind it is the
 results are in the [records](approvals/README.md). Replace this file's contents each time.
 
 The installed default is **riverX12** with current tracking; river29 is second in the menu.
-The battery read 3.889 V, about 57 %, after the charge of 2026-12-23. On the PC cable the phone is kept
+The battery read 3.891 V at rest, about 57 %, after a top-up following the sitting. On the PC cable the phone is kept
 awake only while USB power is present ([fixes](fixes/README.md#temporary-stay-awake-on-the-pc-cable-2026-12-21)).
 Nothing charges under Linux without Alexander at the phone. Battery rules: [records](approvals/README.md#battery-rule-since-2026-12-12).
 
 ## Charging: what is next
 
-Passed on 2026-12-23: the [hardware cutoff](approvals/river29-watchdog-cutoff.md#runs-of-2026-12-23) and the
-[first long charge](approvals/riverX13.md#outcome-of-run-3-2026-12-23).
+Passed on 2026-12-23: the [hardware cutoff](approvals/river29-watchdog-cutoff.md#runs-of-2026-12-23), the
+[first long charge](approvals/riverX13.md#outcome-of-run-3-2026-12-23), the [restart test](approvals/river29-charge-reset.md#outcome-of-2026-12-23) and
+the [safety stops](approvals/river29-charge-stops.md#outcome-of-2026-12-23).
 
 | # | What | Hands | First |
 | --- | --- | --- | --- |
-| 1 | [Reset test](approvals/river29-charge-reset.md): what a restart leaves in charge enable | about 7 min in a 20 min sitting, cable in reach (estimate) | rehearsed 2026-12-23; approval line |
-| 2 | [Voltage, temperature and cable stops](approvals/river29-charge-stops.md) | about 8 min, one cable pull (estimate); can follow 1 if that passes | rehearsed 2026-12-23; the answers and approval line in the record |
-| 3 | One supervised charge to the ceiling, with termination | same, longer | 1 and 2 |
-| 4 | Controller: stop near 80 %, resume below 75 %, by rest voltage | first trial at the phone, after 1 and 2 | first version [written](../../docs/research/river-charge-controller-design.md), host-tested only |
+| 1 | One supervised charge to the 4.20 V ceiling, with termination and a fast read-only log of the current dips | in the room, cable in reach; several hours (estimate) | kit from the first long charge, to be extended and reviewed |
+| 2 | Controller on the phone **without charging** | none (estimate) | join the driver branches; first version [written](../../docs/research/river-charge-controller-design.md), host-tested only |
+| 3 | Controller charges by itself for the first time: stop near 80 %, resume below 75 %, by rest voltage | at the phone | 1 and 2 |
+| 4 | Restart with the cable left in, and one repeat of the restart run | a few minutes (estimate) | before any charging without somebody nearby |
 
 Also ready: the low-battery guard's [phone trial](../../docs/research/river-lowbatt-phone-trial.md), about 45 min with hands. Still to see on the phone: the stay-awake script
 suspending it after 15 minutes without USB power.

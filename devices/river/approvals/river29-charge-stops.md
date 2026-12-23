@@ -2,13 +2,31 @@
 
 Approval: approved 2026-12-23 by Alexander: runs 0, 4, 5 and 6 in one sitting, only if step 3 passes, 300 mA, with him at the phone; runs 1 to 3 are left out
 Rehearsal: passed 2026-12-23 without charging (REHEARSAL OK: loaded without arm, log and trace arrive, the charger not touched, settings equal before and after, back on riverX12 with charge enable 00)
-Outcome: pending
+Outcome: passed 2026-12-23: runs 0, 4, 5 and 6, registers as before, and Motorola's fastboot charged afterwards
 
 This is step 4 of charging under Linux. Prepared on the PC on 2026-12-19, changed on 2026-12-23 to the kernel and driver
-that did the [first long charge](riverX13.md#outcome-of-run-3-2026-12-23); only the rehearsal has run on the phone.
+that did the [first long charge](riverX13.md#outcome-of-run-3-2026-12-23). Run on the phone on 2026-12-23.
 Design: [steps 4 and 5](../../../docs/research/river-charger-steps-4-5-design.md). "Charge enable" is
 register `0x1042` of the charger chip: 00 off, 01 on. "Driver" is the charger module in the kernel, "loop" is
 the script on the phone that watches a pulse.
+
+## Outcome of 2026-12-23
+
+One sitting, `go 0 4 5 6 seated`, with the module and image named below. Every run reached 291 mA and ended with all registers as before.
+
+| Run | Limit in force | What stopped it | When |
+| --- | --- | --- | --- |
+| 0 Control | none lowered | the loop, by hand | 7.3 s after the start |
+| 4 Cable pull | none lowered | the driver: no USB input | 2.8 s after the pull; nothing charged after the cable came back |
+| 5 Driver, voltage | 3.879 V | the driver: battery at 3.906 V | 5.0 s after the start, stays off until the module is reloaded |
+| 6 Driver, temperature | 27.4 °C | the driver: battery at 28.4 °C | 5.2 s after the start, stays off until the module is reloaded |
+
+- Runs 1 to 3 (this kit's loop) were left out, as approved.
+- The first preparation stopped before any charging: the Wi-Fi link stalled during the copy of the module, less than
+  30 s after the boot. The preflight was repeated on the same boot and passed. Better for the next kit: wait for the 90 s of
+  uptime before the copy, not after it.
+- Back on riverX12: `1042` 00, `1006` 47, `1615` 00, `1651` 00, `1653` 8f, settings as before.
+- Motorola's fastboot still charges: 45 min took the battery from 3.829 V to 3.891 V at rest.
 
 ## Purpose
 
@@ -47,7 +65,7 @@ RAM boot only; no partition is written by the test. Release `7.1.3-riverX13-g5d3
   the same change as `b04ae7a7b2d2` of the first version.
 - Built alone with `build/riverX13-stops/build-module.sh`, riverX13's kernel output mounted read-only. The same way of
   building gives, for riverX13's unchanged source, the same machine code as the module `01fa902b…` that charged. The new module
-  itself has not run on the phone. It is not signed, as every module built alone; the kernel does not require it.
+  first charged in the runs of 2026-12-23. It is not signed, as every module built alone; the kernel does not require it.
 - The driver runs with `river_hw_deadman=1`, as in the first long charge: the chip's own timer runs while charging.
 - PC script: `build/riverX13-stops/charge-stops.sh` (git-ignored). The older `build/river-charge4/charge-stops.sh` stops itself, because the phone
   script changed. Sources: [phone script](../../../tests/river-charger/charge-stops/river-charge-stops-phone.sh),
@@ -171,8 +189,8 @@ too-cold stop on the phone (host test only), any protection by the chip itself, 
 `tests/river-charger/test_disable.py` does not compile against riverX13's driver, with or without the new commit: it does not know
 the chip's timer. The hardware dead-man test above covers these paths.
 
-Not tested: whether the module loads on the phone, whether the trace events work there, real timing, and the made-up phone's
-driver is a stand-in (its messages are compared with the source).
+The made-up phone's driver is a stand-in (its messages are compared with the source). Loading, trace events and real timing were
+not covered on the PC; the runs of 2026-12-23 showed them on the phone.
 
 ## Open points for the owner
 

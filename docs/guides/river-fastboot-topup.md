@@ -88,6 +88,7 @@ Voltages are at rest, with the cable in, before and after:
 | 2026-12-23 | 45 min | 3.444 V (1 %) | 3.712 V |
 | 2026-12-23 | 66 min | 3.712 V | 3.778 V |
 | 2026-12-23 | about 96 min | 3.778 V | 3.847 V |
+| 2026-12-23 | 45 min | 3.829 V | 3.891 V |
 
 In the first row the battery was still recovering from an hour unplugged, so part of that rise
 is not charge. Sources: [charging log](../../devices/river/logs/2026-12-10-charging-and-sleep.txt)

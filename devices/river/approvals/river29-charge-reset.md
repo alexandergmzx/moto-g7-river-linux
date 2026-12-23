@@ -2,11 +2,29 @@
 
 Approval: approved 2026-12-23 by Alexander: one sitting with control, `crash` and `reboot`, 300 mA, about 5 s of charging each, with him at the phone; `power` is not part of it
 Rehearsal: passed 2026-12-23 without charging (REHEARSAL OK: read only, not armed, screen held off, the log reached the PC, settings equal before and after, back on riverX12 with charge enable 00)
-Outcome: pending
+Outcome: passed 2026-12-23: charging proven before each reset (about 290 mA), charge enable 00 at the first reading after `crash` and after `reboot`, settings equal. The reset, the boot chain and the cable pull are covered together, not the cable left in
 
 This is step 3 of charging under Linux. Prepared on the PC on 2026-12-18 and changed on 2026-12-23 after
-[step 2](river29-watchdog-cutoff.md) passed ("Changes of 2026-12-23"); only the rehearsal has run on the phone.
+[step 2](river29-watchdog-cutoff.md) passed ("Changes of 2026-12-23"). Run on the phone on 2026-12-23.
 "Charge enable" is register `0x1042` of the charger chip: 00 off, 01 on. 01 alone does not prove that current flows.
+
+## Outcome of 2026-12-23
+
+One sitting, with somebody at the phone, on the image and module named below. `power` was not run.
+
+| Kind | Last charging sample | First reading after the reset | Verdict |
+| --- | --- | --- | --- |
+| control | no charging | the reference | saved |
+| `crash` | 4.86 s, 3.915 V, 290 mA, 27.4 °C | `1042` 00, `1006` 47, `1651` 00, 37 s after the kernel start | `LEFT OFF after the crash, with the panic stop` |
+| `reboot` | 4.90 s, 3.909 V, 291 mA, 28.0 °C | `1042` 00, `1006` 47, `1651` 00, 35 s after the kernel start | `LEFT OFF after the reset`, no software stop seen |
+
+- After both, all compared settings were as before. `0x1061` read `14` again without anybody writing it back: the reset
+  or the boot chain restores the charge current limit of 1 A.
+- **What it does not show:** the cable was out at both readings, so the reset, the boot chain and the cable pull are covered
+  together. A restart with the cable left in is not covered. `reboot` passed once; the table of verdicts asks for one
+  repeat before relying on it.
+
+A top-up in Motorola's fastboot the same day raised the resting voltage from 3.829 V to 3.891 V.
 
 ## Purpose
 

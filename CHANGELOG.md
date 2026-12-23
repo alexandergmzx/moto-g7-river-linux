@@ -11,8 +11,10 @@
 - **Automatic charge control, first version** (2026-12-23): written and tested on the PC only, not installed. It charges
   from a PC port below about 75 %, stops at about 76 to 78 % for now, and stays off after a fault.
   [Design](docs/research/river-charge-controller-design.md)
-- **Restart and safety-stop tests ready** (2026-12-23): both kits updated and rehearsed on the phone without charging.
-  [Restart](devices/river/approvals/river29-charge-reset.md), [stops](devices/river/approvals/river29-charge-stops.md)
+- **Charging was off after a crash and after a restart** (2026-12-23), one run each, with the cable pulled right after the reset.
+  A restart with the cable left in is not tested. [Record](devices/river/approvals/river29-charge-reset.md#outcome-of-2026-12-23)
+- **The charger driver stops by itself** (2026-12-23) when the cable is pulled, above a voltage limit and above a temperature
+  limit; the two limits were lowered for the test. [Record](devices/river/approvals/river29-charge-stops.md#outcome-of-2026-12-23)
 - **The low-battery guard no longer reads the USB voltage** (2026-12-23), which can restart the charger's input. Host-tested, not
   installed. [Trial plan](docs/research/river-lowbatt-phone-trial.md)
 - **The stay-awake script follows USB power on the phone** (2026-12-23): it let the phone sleep again when the cable
