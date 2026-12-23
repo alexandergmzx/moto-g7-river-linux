@@ -1,13 +1,14 @@
-# River next session (2026-12-22)
+# River next session (2026-12-23)
 
 Short list for the next time Alexander is available. The plan behind it is the
 [feature roadmap](../../docs/feature-roadmap.md), the full list the [worklist](worklist.md), the
 results are in the [records](approvals/README.md). Replace this file's contents each time.
 
 The installed default is **riverX12** with current tracking; river29 is second in the menu.
-The phone stays on the PC cable and awake (a temporary sleep blocker, see
-[fixes](fixes/README.md#temporary-stay-awake-on-the-pc-cable-2026-12-21)). Nothing charges
-under Linux without Alexander at the phone. Battery rules: [records](approvals/README.md#battery-rule-since-2026-12-12).
+The battery was found nearly empty on 2026-12-23 ([record](approvals/riverX12-daily.md#trial-period)) and is
+topped up in Motorola's fastboot first, to 3.90-3.98 V at rest. On the PC cable the phone is kept
+awake only while USB power is present ([fixes](fixes/README.md#temporary-stay-awake-on-the-pc-cable-2026-12-21)).
+Nothing charges under Linux without Alexander at the phone. Battery rules: [records](approvals/README.md#battery-rule-since-2026-12-12).
 
 ## Needs hands: one sitting, two parts
 
@@ -16,10 +17,9 @@ Everything is booted, checked and rehearsed before the sitting; each seated mome
 
 | # | What | Time | First, without hands |
 | --- | --- | --- | --- |
-| 1 | [Charging cutoff](approvals/river29-watchdog-cutoff.md), 300 mA: run A, run B only if A ends on an input restart, at most four pulses | 3 min each, about 15 min apart | read-only dropout test (2026-12-21), new module and phone script, gate, rehearsal |
-| 2 | First long charge on riverX13, at the desk, cable in reach: 3 min, 10 min, then up to 45 min | up to about 1 h | riverX13 built from commits, control boot and unarmed load from RAM |
+| 1 | [Charging cutoff](approvals/river29-watchdog-cutoff.md), 300 mA: run A, run B only if A ends on an input restart, at most four pulses | 3 min each, about 15 min apart | done 2026-12-21: dropout test, new module and phone script, gate, rehearsal; the rehearsal again after the top-up |
+| 2 | First long charge on riverX13, at the desk, cable in reach: 3 min, 10 min, then up to 45 min | up to about 1 h | done 2026-12-21: [riverX13](approvals/riverX13.md) built, control boot, unarmed load, rehearsal; the rehearsal again after the top-up |
 
-Part 2 moves to the next sitting if its preparation is not reviewed in time.
 
 ## Later, also with hands
 

@@ -183,21 +183,27 @@ systemctl daemon-reload
 
 ## Temporary: stay awake on the PC cable (2026-12-21)
 
-On 2026-12-21 the phone suspended on the PC cable after 15 minutes idle: the Type-C supply
-read offline, so UPower reported "on battery" and gnome-settings-daemon's battery rule
-applied. Asleep, the phone is out of reach over USB and Wi-Fi. Until a charger supply
-reports line power, two temporary settings keep it awake:
+On the PC cable the phone suspends after 15 minutes idle: the Type-C supply reads offline, so
+UPower reports "on battery" and gnome-settings-daemon's battery rule applies. Asleep, the phone is
+out of reach over USB and Wi-Fi.
 
-- `sleep-inactive-battery-type` = `nothing` (user `user`, dconf; survives restarts).
-- A sleep blocker in the transient unit `river-awake` (`systemd-inhibit --what=sleep
-  --mode=block`, `RuntimeMaxSec=48h`; gone after a restart).
+**The first version ran the battery flat.** It was a sleep blocker with no release, plus
+`sleep-inactive-battery-type` = `nothing`. When the PC was switched off, its port stopped feeding the
+phone, and the phone stayed awake on battery until it lost power. Both were removed on 2026-12-23;
+the setting is back at `suspend`.
 
-The screen still blanks. With the cable out the phone no longer suspends when idle, so the
-battery drains at awake rate: unplugged runs set their own schedule as before.
-
-Undo, as `user` in the session and as root:
+Now [river-usb-awake.sh](awake/river-usb-awake.sh) holds a sleep blocker only while the charger
+chip reports USB power (`0x1310` bit 4, read every 30 s; never the USB voltage ADC) and the battery
+is at 3.70 V or more. Otherwise it lets the blocker go, and after 15 minutes with the screen off and
+no sound playing it suspends the phone itself.
+Nothing is installed: it is copied to `/tmp` and runs as a transient unit, so a restart removes it.
+It is not needed once a charger supply reports line power.
 
 ```sh
-gsettings set org.gnome.settings-daemon.plugins.power sleep-inactive-battery-type suspend
-systemctl stop river-awake
+# start, as root
+systemd-run --unit=river-usb-awake -p Restart=always -p RestartSec=5 sh /tmp/river-usb-awake.sh
+# stop, then suspend the phone by hand or wake it once: nothing else may do it
+systemctl stop river-usb-awake
 ```
+
+Host test: `tests/river-awake/test_usb_awake.py`.

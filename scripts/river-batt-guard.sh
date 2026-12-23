@@ -1,8 +1,9 @@
 #!/bin/sh
 # SPDX-License-Identifier: MIT
 # Battery watchdog for unplugged runs on river (runs on the phone, as root, from /tmp).
-# River's Linux gauge freezes the percentage, so upower never acts on a low battery: this
-# guard is the only low-battery protection during an unplugged test. It reads only, every
+# On river29 the gauge freezes the percentage, so upower never acts on a low battery; on
+# riverX12 it moves, but upower only suspends at a critical level. Either way this guard is
+# the only low-battery power-off during an unplugged test. It reads only, every
 # 10 s, and acts on the estimated rest voltage V_est = V + |I| x 0.25 ohm:
 #   V_est < 3.80 V                                       WARN (one buzz if -a)
 #   V_est < 3.75 V, or V < 3.55 V twice, or battery > 42 C, or 3 failed reads   STOP

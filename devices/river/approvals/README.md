@@ -39,7 +39,8 @@ routine work uses experiment records under this policy.
 
 ## Battery rule (since 2026-12-12)
 
-River's Linux gauge sets the percentage once at boot. Use voltage for battery decisions.
+On riverX12 the percentage follows the current (on river29 it stayed at its boot value). It has not
+been compared over a full charge yet, so battery decisions still use voltage.
 Motorola's fastboot remains the routine charging path while Linux charging is under test. Estimated rest voltage: V_est = voltage_now + |current_now| x 0.25 ohm. Levels from
 the ATL table at 25 C (`fixes/dt/river-battery-jg30-atl-ocv.dtsi`):
 

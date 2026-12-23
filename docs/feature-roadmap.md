@@ -65,8 +65,8 @@ See the [experiment records](../devices/river/approvals/README.md) and the [next
 
 [Baseline](../devices/river/logs/2026-12-10-charging-and-sleep.txt) and
 [prototype review](guides/charger-first-test.md). USB can power the phone
-while battery current stays near zero. The percentage can freeze. Keep
-Motorola fastboot as the existing charging route during development.
+while battery current stays near zero. The percentage moves on riverX12; it
+froze on river29. Keep Motorola fastboot as the existing charging route during development.
 
 - [x] Check integration offline. A trial Git merge of river-test29
   (8437cb0261ec) and river-charger3 (97ba6d713a47) found one conflict,

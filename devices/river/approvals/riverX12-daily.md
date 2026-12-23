@@ -176,5 +176,11 @@ restart (each is adapted before its next use).
   517.6 mAh, 77 % to 60 %. Raw files in `build/overnight/x12-night/` (git-ignored). The script now ends a rehearsal at
   once if the real cable goes (`scripts/river-unplugged.sh`, REHEARSAL STOP).
 - 2026-12-21: on the cable, the phone suspended after 15 minutes idle (UPower: on battery, because the
-  Type-C supply read offline) and stayed out of reach until a Power press. A temporary sleep blocker keeps it
-  awake since ([fixes](../fixes/README.md#temporary-stay-awake-on-the-pc-cable-2026-12-21)).
+  Type-C supply read offline) and stayed out of reach until a Power press. A temporary sleep blocker was
+  added ([fixes](../fixes/README.md#temporary-stay-awake-on-the-pc-cable-2026-12-21)).
+- 2026-12-21 to 2026-12-23: **that blocker ran the battery flat.** The PC was switched off and its port very
+  likely stopped feeding the phone, which stayed awake on battery and lost power: that boot's journal ends
+  abruptly. The phone later started by itself (cause open), and UPower suspended it at 1 % about 30 s after that
+  start. Found at 3.446 V at rest, gauge 1 %, charger registers at handover values, no failed service. Not a fault
+  of the kernel. What it shows: at a critical percentage UPower suspends and does not power off, so a low-battery
+  guard is still needed.

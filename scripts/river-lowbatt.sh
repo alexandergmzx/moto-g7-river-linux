@@ -1,7 +1,8 @@
 #!/bin/sh
 # SPDX-License-Identifier: MIT
 # Low-battery guard for daily use of river (runs on the phone as root, from systemd).
-# River's Linux gauge freezes the percentage, so nothing else powers the phone off in time.
+# Nothing else powers the phone off in time: on river29 the gauge freezes the percentage, and
+# on riverX12, where it moves, upower only suspends at a critical level.
 # river-lowbatt.timer wakes the phone and starts one short check every 30 minutes:
 #   V_est = V + |I| x 0.25 ohm
 #   V_est < 3.65 V twice, 5 s apart, gauge readable, USB voltage readable and absent, not

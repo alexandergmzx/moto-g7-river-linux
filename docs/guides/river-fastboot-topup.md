@@ -9,8 +9,8 @@ or SSH. Tested on one Moto G7 (XT1962-4) only; do not assume another phone charg
 
 ## When to do it
 
-Go by **voltage, not percentage**. On the daily kernel (river29) the percentage is set at boot
-and then stays frozen.
+Go by **voltage**. On the daily kernel (riverX12) the percentage moves with use, but it has not been
+compared over a full charge yet. On river29 it stays at its boot value.
 
 | Resting voltage | What to do |
 | --- | --- |
