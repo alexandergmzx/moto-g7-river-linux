@@ -1,9 +1,9 @@
 #!/bin/sh
 # SPDX-License-Identifier: MIT
 # Unattended unplugged gauge and standby run on river (BusyBox ash, root, systemd unit).
-#   run        wait on USB (ARMED); on unplug: floor check, 2 buzzes, panel off, measure
+#   run        wait on USB (ARMED); on unplug: floor check, 1 buzz, panel off, measure
 #              (awake and timed RTC sleeps), then park (awake 60 s / sleep 540 s) until USB
-#              returns; then HOLD awake with 2 buzzes until the PC stops the unit.
+#              returns; then 2 buzzes (finished) and HOLD awake until the PC stops the unit.
 #   stop-hook  ExecStopPost: power off if USB is really absent (two ADC reads 1 s apart),
 #              so the phone is never left awake on battery with nothing watching it.
 # Start (from the PC, USB in):
@@ -353,7 +353,7 @@ if [ "$(vest)" -lt "$FLOOR" ]; then
 	while [ "$(usb_state)" != present ]; do check_rehearsal_usb; sleep 1; done
 	mark "USB back after refusal"; exit 0
 fi
-buzz 2
+buzz 1        # started: go. 2 buzzes only ever mean finished, 3 mean stop
 sleep 3; panel off
 snap "T0"
 state "T0"

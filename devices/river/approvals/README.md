@@ -56,6 +56,19 @@ Check from the PC: `scripts/river-battery-check.sh write|start|round` (reads onl
 refuse). Watchdog for unplugged runs: `scripts/river-batt-guard.sh`, copied to `/tmp` and run
 as a root unit (see its header). The old default "3.6 V at rest" left only about 4 %.
 
+## Cues in hands-on tests (since 2026-12-23)
+
+One meaning per cue, for vibration and for PC chimes alike:
+
+| Cue | Meaning |
+| --- | --- |
+| 1 buzz | Next step |
+| 2 buzzes | The check is finished |
+| 3 buzzes | Stop, put things back, look at the PC |
+
+Rounds and "unplug now" are announced in words on the PC, never by a buzz count. The older records keep
+the cues they were run with; there, two buzzes could also mean "started".
+
 ## What an experiment record contains
 
 1. Kernel release, boot image path and SHA-256, module archive SHA-256, branch and commits.

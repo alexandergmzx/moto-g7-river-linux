@@ -149,10 +149,8 @@ driver) · **n/a** (not feasible or no hardware).
 - [x] Root filesystem backup with `scripts/river-rootfs-backup.sh`
   ([guide](../../docs/guides/backups.md)): **done 2026-12-19**, 1.8 GB, 159,762 entries. Still one copy:
   a second disk is needed before any install.
-- [ ] Bad-boot drill ([record](approvals/river-bad-boot-drill.md)), then riverX07 as the daily
-  kernel ([record](approvals/riverX07-daily.md)): scripts built and tested on the PC, both
-  approvals pending. The riverX07 run and the root filesystem backup are done
-  (2026-12-19); touch and speaker by hand and the second backup copy are missing. lk2nd never tries a second boot entry by itself, so the way
+- [x] Bad-boot drill passed 2026-12-20 ([record](approvals/river-bad-boot-drill.md#outcome)); riverX12 was then
+  installed instead of riverX07. lk2nd never tries a second boot entry by itself, so the way
   back is SSH or river29 from RAM.
 - [ ] Upgrade drill: read-only check (`scripts/river-apply-fixes.sh --upgrade-check`) and
   [guide](../../docs/guides/upgrading-river.md) ready. First run on the phone 2026-12-19: boot menu

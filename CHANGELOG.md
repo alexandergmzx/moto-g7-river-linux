@@ -2,13 +2,30 @@
 
 ## Unreleased
 
+- **The battery percentage moves** (riverX12, 2026-12-20): it follows the current instead of staying at its
+  boot value as on river29. The pages that still called it frozen are corrected (2026-12-23). It has not been
+  compared over a full charge yet, so tests still go by voltage. Still missing: charging under Linux.
+  [Battery rule](devices/river/approvals/README.md#battery-rule-since-2026-12-12)
+- **One meaning per vibration cue** (2026-12-23): one buzz is the next step, two are finished, three are stop. The
+  unplugged-run script now buzzes once when a run starts; before, it buzzed twice, the same as at the end.
+  [Cues](devices/river/approvals/README.md#cues-in-hands-on-tests-since-2026-12-23)
+- **Why the charging pulses stopped** (2026-12-21): the test's own readings. Each read of the USB input voltage
+  can restart the charger's input for about 0.12 s: 278 of 278 restarts came right after such a read, none in
+  20 minutes without. The test tools no longer read it and passed a rehearsal without charging.
+  [Record](devices/river/approvals/river29-watchdog-cutoff.md#runs-a-and-b-2026-12-21)
+- **riverX13, the first charging test kernel on riverX12's base** (2026-12-21): from RAM it matched riverX12 in
+  every check, and its charger driver wrote nothing while unarmed. A first long charge at 300 mA is prepared,
+  not run. [Record](devices/river/approvals/riverX13.md)
+- **Battery run nearly empty** (2026-12-23): a temporary setting kept the phone awake while the PC, and with it
+  the USB power, was off. Its replacement follows USB power; host-tested, not run on the phone yet.
+  [Fixes](devices/river/fixes/README.md#temporary-stay-awake-on-the-pc-cable-2026-12-21)
 - **riverX12 is the daily kernel** (2026-12-20), after its unplugged run (5 of 5 sleeps on battery) and a passed
-  bad-boot drill. river29 stays in the boot menu as the fallback.
+  bad-boot drill. Five of five cold boots passed after the install. river29 stays in the boot menu as the fallback.
   [Record](devices/river/approvals/riverX12-daily.md#outcome)
 - **riverX07 ran from RAM** (2026-12-19): 11 boots, 20 display cycles,
   timed sleeps, volume caps, the percentage and the FM driver passed. The FM sound check missed the
-  script's limit; the recording is good by analysis. Touch and speaker by hand are open. Not
-  installed. [Record](devices/river/approvals/riverX07.md#outcome)
+  script's limit; the recording is good by analysis. Not installed: riverX12 took its
+  place. [Record](devices/river/approvals/riverX07.md#outcome)
 - **Three test kernels ran from RAM** (2026-12-19).
   [riverX08](devices/river/approvals/riverX08.md#outcome): the proximity sensor's infrared emitter had
   no supply; with it on, the reading rises from 103 to 780 (cover test open).
@@ -20,19 +37,19 @@
   the true value is open. [Record](devices/river/approvals/river29-long-unplugged-run.md#outcome)
 - **riverX07 passed its endurance run** (2026-12-20): 10 hours from RAM on USB, 16 boots, 64 timed sleeps
   and 320 screen cycles, every check passed. A first run ended after 225 minutes when a restart hung.
-  Open before the install: a short unplugged run and the checks by hand.
   [Record](devices/river/approvals/riverX07.md#outcome)
 - **riverX12: riverX07 plus a gauge fix** (2026-12-20): long sleeps on the cable no longer count as measured when
   the gauge chip was resting. Its full acceptance run from RAM passed, and 126 minutes of endurance
-  with one restart hang. It replaces
-  riverX07 as the candidate for the next daily kernel. Not installed.
+  with one restart hang. Touch and
+  speaker by hand passed. Installed the same day, see above.
   [Record](devices/river/approvals/riverX12.md)
 - **Charging step 1 done, with charging off** (2026-12-20): the charger chip's safety timer restarts when the kernel
   confirms in time, and letting it run out neither resets the phone nor changes a setting. Whether it cuts a charge is
   the next step. [Record](devices/river/approvals/river29-watchdog-bite.md)
-- **Charging step 2 stopped itself** (2026-12-20): half a second after charging switched on, the battery briefly gave
-  202 mA while the charger started, and the module's safety stop ended the test at once, as designed. Nothing was learnt
-  about the cutoff yet; the start rule is to be changed first. [Record](devices/river/approvals/river29-watchdog-cutoff.md#outcome)
+- **Charging step 2 stopped itself twice** (2026-12-20). First try: half a second after charging switched on, the battery briefly gave
+  202 mA while the charger started, and the module's safety stop ended the test at once, as designed. Second try,
+  with a changed start rule: 380 to 453 mA into the battery, then a stop after 5 s when the charger restarted its
+  input. Whether the timer cuts a charge is still open. [Record](devices/river/approvals/river29-watchdog-cutoff.md#outcome)
 - **Louder speaker, riverX11** (2026-12-20): the kernel's safety gates passed. The sound check stopped at
   today's level with the phone lying screen down, so nothing louder has been played.
   [Record](devices/river/approvals/riverX11.md#outcome)
@@ -43,11 +60,10 @@
   is up, and the rotation lock is on.
 - **Docs** (2026-12-19): status pages checked against the records; the next-session page is a
   short list again, and its older notes moved into their records. A
-  [River X07 release draft](docs/release-riverX12-draft.md) is written, not released. Releases now carry
+  [River X12 release draft](docs/release-riverX12-draft.md) is written, not released. Releases now carry
   the name of their kernel; the published 0.1 preview keeps its name.
-- **Bad-boot drill** ([record](devices/river/approvals/river-bad-boot-drill.md)) and the
-  **install of riverX07** ([record](devices/river/approvals/riverX07-daily.md)) are prepared,
-  approval pending. Tested on the PC only.
+- **Bad-boot drill passed** (2026-12-20): with a broken default entry the phone stopped in lk2nd's fastboot by
+  itself, and river29 started from RAM. [Record](devices/river/approvals/river-bad-boot-drill.md#outcome)
 - **Test kernels built** (2026-12-18; X07 to X10 have run since, see above, X11 since 2026-12-20): [riverX08](devices/river/approvals/riverX08.md)
   looks for the cause of the dead proximity sensor; [riverX09](devices/river/approvals/riverX09.md)
   adds headphone plug detection; [riverX10](devices/river/approvals/riverX10.md) adds an
@@ -67,9 +83,7 @@
   2026-12-19: it says STOP, only because the kernel package is not held.
 - The FM radio scripts restore the sound output that was selected before. Host-tested only.
 - **Desk preparation, not run on the phone** (2026-12-18): the low-battery guard
-  `river-lowbatt` (script, systemd units, host tests); charging step 2, the hardware
-  cutoff with a charging pulse ([record](devices/river/approvals/river29-watchdog-cutoff.md),
-  approval pending); guides for the [fastboot top-up](docs/guides/river-fastboot-topup.md)
+  `river-lowbatt` (script, systemd units, host tests); guides for the [fastboot top-up](docs/guides/river-fastboot-topup.md)
   and the [camera app](docs/guides/river-camera-app.md); and a host replay of the two
   riverX07 gauge fixes.
 - **Sitting 6 at the desk** (2026-12-18, river29): a USB keyboard and
@@ -105,7 +119,7 @@
 - **Supervised charging pulses**: two short pulses ran from a RAM-booted
   test build with Alexander at the phone. The manual stop and the timeout
   stop both cleared charge enable, and the saved registers were restored.
-  A trace calibration followed. The daily kernel river29 never charges.
+  A trace calibration followed. The daily kernel does not charge.
 - **Touch recovery**: the `river-touch-recover` service rebinds the
   touchscreen when it stays unbound after a restart.
   [Installed fixes](devices/river/fixes/README.md)

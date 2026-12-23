@@ -2,7 +2,7 @@
 
 **Draft of 2026-12-19.** Nothing here is tagged or published. Releases are named after their
 kernel: river01 to river32, then riverX01 to riverX64, then riverZ001 onwards. This one becomes **River X12** (tag `riverX12`) if
-riverX12 passes and is installed as the daily kernel. The date and the contents are Alexander's decision. Results come from one phone; "built" and "host-tested" mean that it has
+riverX12 passes its trial period; it is installed as the daily kernel since 2026-12-20. The date and the contents are Alexander's decision. Results come from one phone; "built" and "host-tested" mean that it has
 **not** run on the phone.
 
 Like [0.1](release-preview.md), this is source, test tools and hardware results for the Moto G7
@@ -12,12 +12,12 @@ Like [0.1](release-preview.md), this is source, test tools and hardware results 
 
 **Linux does not charge this phone.** USB only powers it while Linux runs. To charge, restart into
 Motorola's fastboot ([guide](guides/river-fastboot-topup.md)); it fills the battery to about 80 %.
-The battery percentage stays at its boot value, and nothing installed switches the phone off when
+The battery percentage follows use, but it has not been compared over a full charge yet, and nothing installed switches the phone off when
 the battery runs low. Judge the battery by its voltage.
 
 ## What works
 
-On the daily kernel river29, unless noted. Details and dates: [device status](../devices/river/device.md#what-works).
+Measured on river29, the daily kernel until 2026-12-20, unless noted. Details and dates: [device status](../devices/river/device.md#what-works).
 
 | Area | State |
 | --- | --- |
@@ -35,7 +35,7 @@ On the daily kernel river29, unless noted. Details and dates: [device status](..
 
 ## What does not work
 
-- **Charging under Linux**, and a battery percentage that follows the charge.
+- **Charging under Linux.**
 - Sound in calls; a headset microphone; noticing a headphone plug.
 - Proximity: the sensor's infrared emitter has no supply in the daily kernel. With it on, a
   [test kernel](../devices/river/approvals/riverX08.md#outcome) gets a clear reading.
@@ -70,7 +70,7 @@ On the daily kernel river29, unless noted. Details and dates: [device status](..
 
 - Five test kernels started from RAM, hands-free part only, none installed:
   [riverX07](../devices/river/approvals/riverX07.md#outcome), with a percentage that follows the charge (its
-  successor [riverX12](../devices/river/approvals/riverX12.md#outcome) adds a gauge fix and is the next daily candidate); [proximity](../devices/river/approvals/riverX08.md#outcome);
+  successor [riverX12](../devices/river/approvals/riverX12.md#outcome) adds a gauge fix and is the daily kernel); [proximity](../devices/river/approvals/riverX08.md#outcome);
   [plug detection](../devices/river/approvals/riverX09.md#outcome);
   [stronger short vibrations](../devices/river/approvals/riverX10.md#outcome), about 8 dB at the start.
 - A root filesystem backup script and an upgrade check.
@@ -105,9 +105,10 @@ On the daily kernel river29, unless noted. Details and dates: [device status](..
 
 - [x] riverX07 endurance run: passed, 10 hours ([record](../devices/river/approvals/riverX07.md#outcome)).
 - [ ] Results of the checks by hand and of the short unplugged run, and this page corrected to match them.
-- [ ] riverX07 is the installed daily kernel; the tables above then describe it instead of river29.
+- [x] riverX12 is the installed daily kernel.
+- [ ] The tables above describe riverX12 instead of river29.
 - [ ] Alexander decides: date, whether kernel sources or images are part of it.
-- [ ] Changelog section for River X07; README points to the final page; the word "draft" removed.
+- [ ] Changelog section for River X12; README points to the final page; the word "draft" removed.
 - [ ] `tests/run.sh` and the publishing checks pass, then a separate yes for publishing.
 
 Licenses are unchanged ([annotations](../REUSE.toml)). For work that goes to another project, read its

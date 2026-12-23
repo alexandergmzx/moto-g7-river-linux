@@ -126,7 +126,7 @@ class UnpluggedRun(unittest.TestCase):
 
     def test_full_run_then_return(self):
         for acts, log in self.each("run", [(0, 5_000_000), (10, 0), (3600, 5_000_000)]):
-            self.assertEqual(acts[:2], ["buzz 2", "panel off"])
+            self.assertEqual(acts[:2], ["buzz 1", "panel off"])
             freezes = [a for a in acts if a.startswith("freeze")]
             self.assertEqual(freezes[:4], ["freeze 120", "freeze 540", "freeze 900", "freeze 540"])
             self.assertIn("USB_BACK", log)
@@ -142,7 +142,7 @@ class UnpluggedRun(unittest.TestCase):
     def test_usb_back_during_first_awake_phase(self):
         for acts, log in self.each("run", [(0, 5_000_000), (10, 0), (100, 5_000_000)]):
             self.assertFalse([a for a in acts if a.startswith("freeze")])
-            self.assertEqual(acts, ["buzz 2", "panel off", "panel on", "buzz 2"])
+            self.assertEqual(acts, ["buzz 1", "panel off", "panel on", "buzz 2"])
 
     def test_unplug_again_after_return_parks(self):
         plan = [(0, 5_000_000), (10, 0), (100, 5_000_000), (300, 0), (4000, 5_000_000)]
@@ -193,7 +193,7 @@ class UnpluggedRun(unittest.TestCase):
             env = {"FAKE_USB": str(fake), "SCHED": "awake:20,sleep:15", "PARK_AWAKE": "5",
                    "PARK_SLEEP": "15"}
             for acts, log in self.each("run", [(0, 5_000_000)], env=env, limit=300):
-                self.assertEqual(acts[:3], ["buzz 2", "panel off", "freeze 15"])
+                self.assertEqual(acts[:3], ["buzz 1", "panel off", "freeze 15"])
                 self.assertIn("fake=" + str(fake), log)
 
     # river29: no follow debugfs, raw FIFO reads instead
