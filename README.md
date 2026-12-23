@@ -7,7 +7,7 @@ initial Nura boot with a dead touchscreen to touch, LTE, working audio, and
 three camera streams. It combines local kernel work, existing upstream
 patches, device configuration, and hardware testing.
 
-[Progress since first boot](#progress-since-first-boot) · [Photos and screenshots](#photos-and-screenshots) · [Engineering notes](#engineering-notes) · [Source preview](docs/release-preview.md)
+[Progress since first boot](#progress-since-first-boot) · [Photos and screenshots](#photos-and-screenshots) · [Engineering notes](#engineering-notes) · [River X12 preview](docs/release-riverX12.md)
 
 ## Progress since first boot
 
@@ -48,8 +48,8 @@ kernel and have not been repeated on river29.
 
 ## Build and test
 
-The source preview documents build prerequisites and device guides. Run
-`tests/run.sh` for the offline test suite. [Source preview](docs/release-preview.md)
+The [River X12 preview](docs/release-riverX12.md) lists what works and what is missing. The
+[0.1 preview](docs/release-preview.md) documents build prerequisites. Run `tests/run.sh` for the offline test suite.
 
 Hands-on tests on the phone use fixed [vibration cues](devices/river/approvals/README.md#cues-in-hands-on-tests-since-2026-12-23):
 one buzz for the next step, two for finished, three for stop.

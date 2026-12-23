@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## River X12 preview (2026-12-23)
+
+What works and what is missing: [release page](docs/release-riverX12.md).
 
 - **The battery percentage moves** (riverX12, 2026-12-20): it follows the current instead of staying at its
   boot value as on river29. The pages that still called it frozen are corrected (2026-12-23). It has not been
@@ -59,8 +61,7 @@
 - **Screen rotation**: likely cause found, not proven. Phosh ignores the sensor while its lock screen
   is up, and the rotation lock is on.
 - **Docs** (2026-12-19): status pages checked against the records; the next-session page is a
-  short list again, and its older notes moved into their records. A
-  [River X12 release draft](docs/release-riverX12-draft.md) is written, not released. Releases now carry
+  short list again, and its older notes moved into their records. Releases now carry
   the name of their kernel; the published 0.1 preview keeps its name.
 - **Bad-boot drill passed** (2026-12-20): with a broken default entry the phone stopped in lk2nd's fastboot by
   itself, and river29 started from RAM. [Record](devices/river/approvals/river-bad-boot-drill.md#outcome)
