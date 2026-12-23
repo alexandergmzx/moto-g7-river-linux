@@ -126,16 +126,16 @@ driver) · **n/a** (not feasible or no hardware).
 - [x] Charging step 1, the charger timer's second stage with charging off
   ([record](approvals/river29-watchdog-bite.md)): done 2026-12-20. A pet restarts the count; no reset
   and no register change when it runs out. Open: the check that Motorola's fastboot still charges.
-- [ ] Charging step 2, hardware cutoff with a charging pulse ([record](approvals/river29-watchdog-cutoff.md)).
-  **Both tries of 2026-12-20 ABORTED before the bark**: at 0.53 s (202 mA from the battery at the start) and at
-  5.05 s (charger paused and restarted its input after 380-453 mA into the battery). Fact-check 2026-12-21: the
-  same short input dropouts appear with charging off, likely provoked by the test's own USB ADC reads (not
-  proven). Next: read-only dropout test, then run A (300 mA, no USB reads in the pulse window) and, only after an
-  input restart, run B (Motorola's input settings), in the sitting of 2026-12-22.
+- [x] Charging step 2, hardware cutoff with a charging pulse
+  ([record](approvals/river29-watchdog-cutoff.md#runs-of-2026-12-23)): **passed 2026-12-23**, twice. The chip stopped
+  the battery current 8.4 to 8.6 s after the bark, before any software stop. The two tries of 2026-12-20 were
+  stopped by the test's own USB ADC reads.
+- [x] First long charge under Linux ([record](approvals/riverX13.md#outcome-of-run-3-2026-12-23)): **passed 2026-12-23**
+  on riverX13 from RAM, 58 min at about 292 mA, 3.814 V to 3.889 V at rest, no stop.
+- [ ] Short current dips while charging (five single samples in 45 min, down to 145 mA): find the cause.
 - [ ] Charging step 3, what a reset leaves in charge enable
   ([record](approvals/river29-charge-reset.md)): module and tools built and reviewed on the PC.
-  Locked until steps 1 and 2 have passed and the record is approved. Open: the rule if step 2
-  shows no hardware cutoff.
+  Steps 1 and 2 have passed; next: check the kit against what step 2 taught, approval line, rehearsal.
 - [ ] Charging step 4, voltage, temperature and cable stops
   ([record](approvals/river29-charge-stops.md)): kit built, host-tested and reviewed on the PC.
   Next: steps 1 to 3, the owner's answers in the record, and a rehearsal without charging.

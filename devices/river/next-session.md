@@ -1,25 +1,28 @@
-# River next session (2026-12-23)
+# River next session (written 2026-12-23, after the charging sitting)
 
 Short list for the next time Alexander is available. The plan behind it is the
 [feature roadmap](../../docs/feature-roadmap.md), the full list the [worklist](worklist.md), the
 results are in the [records](approvals/README.md). Replace this file's contents each time.
 
 The installed default is **riverX12** with current tracking; river29 is second in the menu.
-The battery was found nearly empty on 2026-12-23 ([record](approvals/riverX12-daily.md#trial-period)) and is
-topped up in Motorola's fastboot first, to 3.90-3.98 V at rest. On the PC cable the phone is kept
+The battery read 3.889 V, about 57 %, after the charge of 2026-12-23. On the PC cable the phone is kept
 awake only while USB power is present ([fixes](fixes/README.md#temporary-stay-awake-on-the-pc-cable-2026-12-21)).
 Nothing charges under Linux without Alexander at the phone. Battery rules: [records](approvals/README.md#battery-rule-since-2026-12-12).
 
-## Needs hands: one sitting, two parts
+## Charging: what is next
 
-Everything is booted, checked and rehearsed before the sitting; each seated moment is about
-3 minutes, with 1/2/3 buzz or chime cues. Keep USB in until the unplug cue.
+Passed on 2026-12-23: the [hardware cutoff](approvals/river29-watchdog-cutoff.md#runs-of-2026-12-23) and the
+[first long charge](approvals/riverX13.md#outcome-of-run-3-2026-12-23).
 
-| # | What | Time | First, without hands |
+| # | What | Hands | First |
 | --- | --- | --- | --- |
-| 1 | [Charging cutoff](approvals/river29-watchdog-cutoff.md), 300 mA: run A, run B only if A ends on an input restart, at most four pulses | 3 min each, about 15 min apart | done 2026-12-21: dropout test, new module and phone script, gate, rehearsal; the rehearsal again after the top-up |
-| 2 | First long charge on riverX13, at the desk, cable in reach: 3 min, 10 min, then up to 45 min | up to about 1 h | done 2026-12-21: [riverX13](approvals/riverX13.md) built, control boot, unarmed load, rehearsal; the rehearsal again after the top-up |
+| 1 | [Reset test](approvals/river29-charge-reset.md): what a restart leaves in charge enable | at the phone, cable in reach | check the kit against step 2's results, approval line, rehearsal |
+| 2 | [Voltage, temperature and cable stops](approvals/river29-charge-stops.md) | same | the open answers in the record, rehearsal |
+| 3 | One supervised charge to the ceiling, with termination | same, longer | 1 and 2 |
+| 4 | Controller: stop near 80 %, resume below 75 %, by rest voltage | none to build it | design in the [roadmap](../../docs/feature-roadmap.md) |
 
+Without hands: the cause of the short current dips while charging. Still to see on the phone: the stay-awake script
+suspending it after 15 minutes without USB power.
 
 ## Later, also with hands
 

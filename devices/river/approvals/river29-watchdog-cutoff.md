@@ -8,13 +8,11 @@ History (not the gate's lines):
 - Second try approval: approved 2026-12-20 by Alexander for the changed module and phone script (start allowance, start window 3.90 to 4.02 V, screen held off), for one sitting after the drain
 - Second try rehearsal: passed 2026-12-20 with the changed module and phone script (REHEARSAL OK: read only, not armed; panel 4/140 in all 11 readings, sleep blocker held, registers equal before and after, back on the daily kernel with handover values)
 
-Outcome: ABORTED again on the second try 2026-12-20, 5.05 s after charge enable, by the module's own stop "the
-charger state is not a charging one" (first try: 0.53 s, "battery current"). No bark yet, so no cutoff result. Charging off
-verified, settings restored; riverX12 read `1042 00`, `1615 00`, `1651 00`, `1653 8f`.
-No cable alarm. See "Outcome" below.
+Outcome: passed 2026-12-23, run A twice, CUTOFF SEEN both times: the battery current fell to zero 8.6 s and 8.4 s
+after the bark, 9.6 s and 9.7 s before any software stop. Run B was not needed. Charging off verified and all settings
+restored after both. See "Runs of 2026-12-23". The two tries of 2026-12-20 were aborted before the bark ("Outcome" below).
 
-This is step 2 of charging under Linux. Prepared on the PC on 2026-12-18; nothing here has run on the
-phone. "Bark" is the charger timer's first stage, "bite" its second, a "pet" restarts it.
+This is step 2 of charging under Linux. Prepared on the PC on 2026-12-18. "Bark" is the charger timer's first stage, "bite" its second, a "pet" restarts it.
 
 ## Purpose
 
@@ -476,3 +474,26 @@ USB reads, cable out after the bark), `test_pc.py` (window 3.80 V, `pulse-b` pas
 At most four pulses in the sitting (A, a repeat of A after `CUTOFF SEEN`, B, a repeat of B).
 Run B's writes of `0x1380` and `0x1362` are new against the list under "Writes, complete"; they
 are Motorola's own PMI632 values and are read back and restored.
+
+### Runs of 2026-12-23
+
+Rehearsed again the same day: the first rehearsal stopped at its battery check, which read 3.790 V and -208 mA while
+the system was still starting. The PC script now waits until 90 s after boot before that check. The second did not
+reach Motorola's fastboot because it was started from the trial kernel, where `reboot bootloader` was an ordinary
+restart: always start from riverX12. The third passed.
+
+| | First run | Repeat |
+| --- | --- | --- |
+| Bark after arming | 15.83 s | 16.27 s |
+| Battery current at zero, after the bark | 8.6 s | 8.4 s |
+| Time left to the first software stop | 9.6 s | 9.7 s |
+| Bite mark (`0x160c` back to 01), after the bark | 8.4 s | 8.2 s |
+| Highest battery reading | 3.912 V, 291 mA, 25.2 C | 3.908 V, 291 mA, 25.9 C |
+| Input restarts | none | none |
+| Registers before and after | equal | equal |
+
+- The chip stops the battery current by itself when its timer is not petted. `0x1006` goes from 03 to 47 at that
+  moment, but **charge enable `0x1042` stays 01**: that register does not show whether the chip is charging.
+- The 300 mA limit works: about 290 mA reached the battery.
+- Not shown: the cutoff with the charger driver's own timer setting (bark about 128 s), with a hung kernel, or
+  after a reset ([step 3](river29-charge-reset.md)).

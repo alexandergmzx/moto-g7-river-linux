@@ -206,4 +206,6 @@ systemd-run --unit=river-usb-awake -p Restart=always -p RestartSec=5 sh /tmp/riv
 systemctl stop river-usb-awake
 ```
 
-Host test: `tests/river-awake/test_usb_awake.py`.
+Host test: `tests/river-awake/test_usb_awake.py`. First run on the phone (riverX12, 2026-12-23): it took the
+blocker with the cable in, released it at the next read after the cable came out, and took it again when the
+cable was back. Not yet seen on the phone: its own suspend after 15 minutes without USB power.

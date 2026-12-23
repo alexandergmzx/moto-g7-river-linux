@@ -35,6 +35,10 @@ The order changed on 2026-12-21 after a fact-check of both cutoff tries:
 short input dropouts appear also with charging off, so a read-only
 dropout test comes before the third pulse.
 
+Since 2026-12-23 the chip's cutoff is proven with the test module, not
+yet with the charger driver's own timer setting or a hung kernel.
+Supervision stays until that is shown or the reset fallback is proven.
+
 ### Priority update, 2026-12-14 (history)
 
 Daily use comes first. Resume PMI632 development, measure power use and
@@ -42,12 +46,12 @@ finish phone functions. Explore Plasma Mobile on Nura before deciding
 whether to port Mobian. Keep the [contribution plan](upstream/kernel.md#1c-madera-suspend-fix-status)
 for later. The December 10 track order below is historical.
 
-### Milestone tracker (2026-12-21)
+### Milestone tracker (2026-12-23)
 
 | Priority | Milestone | Current evidence and exit criteria |
 | --- | --- | --- |
 | 0 | Autonomous workflow | Standing authorization is in effect |
-| 1 | Native charging | Both software stops (manual and 20 s timeout) passed on 2026-12-15; the longest charge under Linux is 20 s. [Step 1](../devices/river/approvals/river29-watchdog-bite.md) passed with charging off. Both [cutoff trials](../devices/river/approvals/river29-watchdog-cutoff.md) aborted before the bark, on short input dropouts that also occur with charging off. Next: read-only dropout test, the cutoff pulse at 300 mA, a first long charge on riverX13, then the reset and temperature stops. |
+| 1 | Native charging | Both software stops (manual and 20 s timeout) passed on 2026-12-15; [step 1](../devices/river/approvals/river29-watchdog-bite.md) with charging off on 2026-12-20. The [hardware cutoff](../devices/river/approvals/river29-watchdog-cutoff.md#runs-of-2026-12-23) passed twice on 2026-12-23, then the [first long charge](../devices/river/approvals/riverX13.md#outcome-of-run-3-2026-12-23), 58 min at about 292 mA. Next: the reset test, the temperature and voltage stops, one supervised charge to the ceiling, then the controller with the 80 % stop. |
 | 2 | Battery management | [riverX12](../devices/river/approvals/riverX12-daily.md) is installed with current tracking. Verify low-battery handling and two ordinary long unplugged runs. |
 | 3 | Power management | Timed sleeps and one-press wake passed. Standby read 84 mA and 51 mA on a test kernel; [river29 as carried](../devices/river/approvals/river29-long-unplugged-run.md) reads 30.4 mA, steady, over 8.45 hours; the voltage suggests about 48, so the gauge's scale needs a check |
 | 4 | Plasma Mobile | **Dropped 2026-12-17; Phosh stays.** Reached: simulated package transaction, staged package root, nested smoke test under Phosh with software rendering; no native session |

@@ -1,6 +1,6 @@
 # River X13: riverX12 with the PMI632 charger driver
 
-Approval: approved by the plan of 2026-12-21 for runs 1 and 2 (no hands); run 3 needs the owner at the phone
+Approval: approved by the plan of 2026-12-21 for runs 1 and 2 (no hands), and for run 3 with the owner at the phone (done 2026-12-23)
 
 Draft, built on 2026-12-21. Release `7.1.3-riverX13-g5d3b9cbe9efd`: the daily kernel [riverX12](riverX12.md) plus the
 PMI632 charger series of `river-charge5`, for a supervised charging trial. Runs from RAM only; the kernel is
@@ -41,8 +41,8 @@ followed by 0016 and 0017 rebuilds the branch's tree exactly from `91c551eeacd7`
 - `drivers/power/supply/qcom_smbx.c` and the core's registration callback, as in `6708a349716d`:
   the PMI632 entry, armed only by `river_arm=1` (without it the probe returns before any register access),
   the 20 s confirmation dead-man (`river_confirm_s`), the safety stops, save and restore of the charger
-  registers, and the PMIC watchdog dead-man (`river_hw_deadman`, off by default, not proven: step 2 has
-  no result yet).
+  registers, and the PMIC watchdog dead-man (`river_hw_deadman`, off by default; the chip's cutoff itself is
+  [proven](river29-watchdog-cutoff.md#runs-of-2026-12-23), this driver's use of it is not).
 - One change to that driver, for the PMI632 entry only: the charger supply offers no `current_now` and no
   `voltage_now`, and the USB input ADC channels are never converted (the read helper returns "no data"
   first). Why: a read-only test on 2026-12-21 found that a conversion of the USB input voltage channel can
@@ -127,8 +127,8 @@ Tools (git-ignored): `build/riverX13/charge.sh` (PC, SHA-256 `b9f2db0569aead6a45
    enable 00 there. No restart while the driver is loaded.
 
 Covered by the driver underneath: the 20 s confirmation dead-man with a 5 s backstop, its own trips, and stops on
-suspend, restart, panic and oops. Not covered without someone at the desk: a hung kernel (the chip's cutoff is
-unproven), hence the cable in reach.
+suspend, restart, panic and oops. Not covered without someone at the desk: a hung kernel (the chip's timer
+with this driver's setting is untested), hence the cable in reach.
 
 Rehearsals without charging (`charge.sh rehearse`: prepare, one 60 s dry slice through the same unit, log streams
 and alarms, then back): the first one passed every step but the last register read on riverX12 (the reader was
@@ -140,3 +140,26 @@ passed the limits; a second stop signal could skip the final charging-off check;
 reported wrongly; a dead link could make the PC wait; and the restart into riverX13 did not check for a loaded
 charger module. Not exercised before the sitting: the armed load, the confirmations, the 01 and the
 charge-current checks, and the unload with the driver loaded.
+
+## Outcome of run 3 (2026-12-23)
+
+**Passed: the first long charge under Linux, 58 minutes in three slices, no stop and no alarm.** Rehearsed again the
+same day, then run after the [cutoff](river29-watchdog-cutoff.md#runs-of-2026-12-23) had passed, so with
+`HW_DEADMAN=1`. Alexander was at the phone.
+
+| Slice | Battery while charging | Charge in | Highest temperature | Charge enable after |
+| --- | --- | --- | --- | --- |
+| 180 s | 3.895 to 3.924 V | 14.5 mAh | 27.0 C | 00 |
+| 600 s | 3.921 to 3.938 V | 48.3 mAh | 27.2 C | 00 |
+| 2700 s | 3.935 to 3.983 V | 218.7 mAh | 27.6 C | 00 |
+
+- Battery at rest: 3.814 V before, 3.889 V about two minutes after the restart into riverX12 (not fully settled).
+- About 281 mAh went in, summed from the 5 s samples; the current was about 292 mA throughout.
+- The gauge counted 41 % to 50 %, which fits 281 mAh. After the restart it read 57 % from the voltage. The same
+  mismatch between counted charge and voltage as in the earlier [discharge](riverX12-daily.md#trial-period); open.
+- Five single samples in the long slice read less current (145, 225, 278, 271 and 276 mA) with a small voltage dip,
+  and the next sample was normal. The status registers did not change. Cause open.
+- After the unload every setting read as in the preflight; on riverX12 charge enable was 00, no failed unit.
+
+Not shown by this run: termination at 4.20 V, the 80 % stop, the driver's safety stops on a real fault, the
+chip's timer acting under this driver, and unplugging during a charge.

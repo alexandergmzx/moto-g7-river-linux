@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+- **First long charge under Linux** (2026-12-23): riverX13 from RAM charged the battery for 58 minutes at about
+  292 mA, from 3.814 V to 3.889 V at rest, with no stop. The daily kernel still does not charge.
+  [Record](devices/river/approvals/riverX13.md#outcome-of-run-3-2026-12-23)
+- **The charger chip stops by itself** (2026-12-23): with its timer left alone, it cut the battery current 8.4 to
+  8.6 s after the warning stage, in two of two runs, before any software stop.
+  [Record](devices/river/approvals/river29-watchdog-cutoff.md#runs-of-2026-12-23)
+- **The stay-awake script follows USB power on the phone** (2026-12-23): it let the phone sleep again when the cable
+  came out and took hold when it came back. Its own suspend after 15 minutes is not tested on the phone yet.
+  [Fixes](devices/river/fixes/README.md#temporary-stay-awake-on-the-pc-cable-2026-12-21)
+- **Top-up from nearly empty measured** (2026-12-23): about 3.5 hours in Motorola's fastboot took the battery from
+  3.444 V to 3.847 V, about half. [Guide](docs/guides/river-fastboot-topup.md#what-to-expect)
+
 ## River X12 preview (2026-12-23)
 
 What works and what is missing: [release page](docs/release-riverX12.md).
