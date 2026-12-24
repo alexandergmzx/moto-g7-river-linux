@@ -256,7 +256,7 @@ driver) · **n/a** (not feasible or no hardware).
 - [ ] Voice calls: q6voice SLIMbus ports. **dts+drv** (needs the SIM; later)
 - [ ] Headset jack detection and buttons: port Madera accessory detection. **port**
   Plug in and out only: test kernel riverX09 ran from RAM 2026-12-19 and sees the plug
-  ([outcome](approvals/riverX09.md#outcome)). Next: plug cycles by hand, one with nothing playing. Microphone and buttons stay open.
+  ([outcome](approvals/riverX09.md#outcome)). Plug cycles by hand passed on riverX14 2026-12-24, also with nothing playing ([record](approvals/riverX14.md#outcome)). Microphone and buttons stay open.
 - [ ] Louder speaker: test kernel riverX11, silent gates passed 2026-12-20
   ([record](approvals/riverX11.md)). Cap selectable from 8.5 dB (default) to stock's 17.5 dB.
   The rehearsal at today's level stopped at its linearity limit with the phone screen down; nothing louder was
@@ -267,7 +267,7 @@ driver) · **n/a** (not feasible or no hardware).
 
 #### Haptics
 
-- [ ] Stronger start for short vibrations: test kernel riverX10, measured 2026-12-19
+- [ ] Stronger start for short vibrations: felt and wanted for every day (2026-12-24, [riverX14](approvals/riverX14.md#outcome)); goes into the next daily kernel. Test kernel riverX10, measured 2026-12-19
   ([record](approvals/riverX10.md#outcome)): about 8 dB more at the start of a tap. Long vibrations
   already use stock's level. Next: a 1 min feel check.
 - [x] All vibrations come out at 75 to 78 % of what is asked (seen on riverX10). Very likely source, found
@@ -422,6 +422,7 @@ driver) · **n/a** (not feasible or no hardware).
 - [x] ~~Read-only pinmux check of the SSC buses~~ Dropped 2026-12-10 (pinctrl dumps are forbidden and would not show ownership); replaced by a pin-claim test kernel ([feature roadmap](../../docs/feature-roadmap.md), Track D2).
 - [x] Magnetometer MMC5603 (SSC i2c bus 4, 0x30) over i2c-gpio on GPIO 14/15, as sibling phones
   do. **dts** **Reads on Linux 2026-12-12** (river27, [log](logs/2026-12-12-river27.txt)); In the daily kernel river29; calibration in userspace still to do.
+- [ ] Proximity near level: 150 is too low once the emitter has its supply (free about 240); about 500 fits ([riverX14](approvals/riverX14.md#outcome)). Change it together with the next daily kernel, and test a hand right on the glass.
 - [ ] Light/proximity TMD3702 (0x49, IRQ GPIO 43): no mainline compatible yet. **new** Local polled driver (river28, 2026-12-12, [log](logs/2026-12-12-river28-light.txt)): chip answers, **proximity and light work** (1280 counts with the room light, 0 dark; [log](logs/2026-12-12-river-therm-and-light.txt)). In the daily kernel river29 since 2026-12-12; Proximity in iio-sensor-proxy since 2026-12-12: the near-level rule is installed and HasProximity reads true ([sheet](approvals/river29-quickwins.md)); the level 150 is provisional. Lux conversion and the final near level still to do. **2026-12-18: proximity does not respond** (97-107 counts covered, uncovered and with a hand at 3 cm; light dropped to 0 when covered): log STATUS/PDATA per read, read back the pulse and LED settings, check the stock device tree for an IR-LED supply before setting any level.
   **Cause found 2026-12-19** with test kernel riverX08 ([outcome](approvals/riverX08.md#outcome)): the
   infrared emitter lacks its `pm8953_l10` supply; with it on, 103 becomes 780 face down. Next: cover
@@ -434,7 +435,7 @@ driver) · **n/a** (not feasible or no hardware).
   **Done 2026-12-12** ([log](logs/2026-12-12-imu-vs-android.txt)): river26's matrix is right; Motorola's sensor registry gives the same axes; flat |g| 9.87 m/s² on both. Android never logged the accelerometer during the poses, so no per-pose numbers.
 - [x] ~~Fallback: SMGR route~~ Not needed: the SSC buses work from Linux (river15 pin claim,
   river18 IMU).
-- [ ] Screen rotation in Phosh: on 2026-12-18 the accelerometer and iio-sensor-proxy followed
+- [x] Screen rotation in Phosh works, 2026-12-24 ([riverX14](approvals/riverX14.md#outcome)): unlocked and with the rotation lock off, the screen follows every quarter turn. Before: on 2026-12-18 the accelerometer and iio-sensor-proxy followed
   quarter turns (right-up, left-up) with rotation lock off, but the screen transform stayed 0.
   Look at Phosh's accelerometer claim and the lock-screen state, then one check by hand
   (unlocked, rotation lock off in quick settings).

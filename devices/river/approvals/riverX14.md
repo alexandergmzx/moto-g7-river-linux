@@ -148,4 +148,20 @@ the proximity supply at 3.0 V, both tones in the line-in recording (-43 dBFS at 
 the return to riverX12. A first run the same day failed only in the kit's own check: both PMICs have a regulator named l10, and it
 expected one. The check now takes the PM8953's; the kernel and the image did not change.
 
-The sitting (plug out and in, proximity by hand, two vibration strengths, rotation) is pending.
+The sitting passed the same day, after a second acceptance (all stages) and a clean rehearsal:
+
+| Part | Result |
+| --- | --- |
+| Plug, quiet tone in the cable | 4 of 4 moves; switch and control follow the tone by 0.16 to 0.22 s |
+| Plug, nothing playing | 4 of 4 moves, 4 interrupts |
+| Vibration | The stronger group named in 4 of 4 pairs, no rattle. Alexander wants the strong start every day |
+| Rotation | Every turn followed, 3 to 7.5 s after the cue, the hand's own time included. Left gives transform 3, right 1 |
+| Proximity, first round | The kit said pass, but the "covered" readings were the same as free (235); the hand was seen only from 11 s after that cue. Not accepted |
+| Proximity, repeated | Free 234 to 242, covered 912 to 1307, hand at 3 cm 1197 to 1452, free again 236 to 242 |
+
+**The installed near level of 150 does not fit this kernel:** the free reading of about 240 is above it, so the sensor would always say "near". A level
+of about 500 fits both rounds (the kit computed 463 and 538). It must change together with the kernel, not before.
+
+Two gaps in the kit: `judge.py prox` accepts a round in which only the hand at 3 cm was seen, and the open window keeps the kit's lock after the round.
+In the repeated round the hand did not touch the glass (his word). **A hand or ear right on the glass is not tested**; in the first round
+that may be what read as free. Face down on the desk gave 780 on [riverX08](riverX08.md#outcome), which speaks against it. To check on the next kernel with this supply.
