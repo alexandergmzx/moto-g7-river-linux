@@ -1,10 +1,12 @@
 # River X15: riverX14 with the charger and the battery display fix
 
-Approval: pending
+Approval: approved
+
+By Alexander on 2026-12-24, for the hands-free acceptance below only: from RAM, charger never armed.
 
 Built on 2026-12-24. Release `7.1.3-riverX15-gdfd7223a42f1`: [riverX14](riverX14.md) plus the charger parts of
 [riverX13](riverX13.md), with the driver version of the [charge controller](riverX13-controller-charge.md), plus the
-[battery display fix](../../../docs/research/river-charging-display.md). Runs from RAM only. **Nothing of it has run on the phone.**
+[battery display fix](../../../docs/research/river-charging-display.md). Runs from RAM only. It ran once, without charging ([outcome](#outcome)).
 
 This record asks for one thing: the hands-free acceptance below. It never arms the charger, so it charges nothing.
 Charging on riverX15 needs its own record.
@@ -133,4 +135,8 @@ the test limits of another driver version.
 
 ## Outcome
 
-Not run.
+**Passed on 2026-12-24, all 12 stages, first run.** Boot, sensors, plug, caps, a 60 s sleep, both tones (-43.1 and -31.0 dBFS at the line-in), volume put back.
+The charger module stayed out by the block list. Loaded without `river_arm` it said "not armed", bound to nothing, registered no supply, and left all 62
+settings as they were; charge enable read 00 before, during and after. Battery status "Discharging" as expected. Back on riverX12, charging off, 4.004 V.
+
+Next: a record of its own for charging on riverX15.
