@@ -81,6 +81,21 @@ class Install(unittest.TestCase):
         self.assertNotIn(PIN, said)
         return said
 
+    def test_tree(self):
+        """The same files for a system image, without a phone"""
+        out = self.t / "image"
+        out.mkdir()
+        (self.t / "ssh-down").touch()
+        self.run_it("tree", "radio", str(out), "/home/user")
+        self.run_it("tree", "level", os.path.relpath(out), "/home/user")     # relative to where it is called
+        desktop = (out / "user/.local/share/applications/local.river.FmRadio.desktop").read_text()
+        self.assertIn("Exec=/home/user/.local/share/river-apps/radio/sirius-fm", desktop)
+        self.assertTrue((out / "root/etc/systemd/system/river-fm-driver.socket").exists())
+        self.assertTrue((out / "root/etc/udev/rules.d/62-river-accel-rate.rules").exists())
+        self.assertEqual(self.files(), self.before)
+        self.run_it("tree", "radio", str(out), "/root", rc=2)
+        self.run_it("tree", "radio", rc=2)
+
     def test_install_status_remove(self):
         self.run_it("status", "radio", rc=1, text="not installed")
         self.run_it("install", "radio", text="installed: radio")

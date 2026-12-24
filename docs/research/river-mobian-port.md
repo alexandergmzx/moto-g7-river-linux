@@ -115,7 +115,31 @@ screen content, on-screen keyboard, rotation, Power and volume keys, speed "ok".
 
 Also seen: Wi-Fi scan (18 networks), Bluetooth scan (9 devices), the modem reports only the missing SIM, the bottom microphone records.
 Not tested: loudspeaker, earpiece, joining Wi-Fi, Bluetooth pairing, vibration, sleep, camera pictures, an ordinary start with all changes in place.
-The kit with these changes has not been rebuilt.
+The kit was rebuilt with these changes and the everyday apps ([below](#everyday-apps-2026-12-24)).
+
+## Everyday apps, 2026-12-24
+
+**State: built and checked on the PC; not written to the card and not started on the phone.**
+
+The first image had only ten visible apps: Mobian lists its everyday apps as recommendations, and the build leaves
+recommendations out. `mobian-phosh-extras` cannot be used, as it needs the blocked `fwupd`. The apps are therefore named in the kit:
+
+| Group | Apps |
+| --- | --- |
+| Same as on the installed system | Clapper, Dialect, Sound Recorder, Gnote, Lingot, Ptyxis with the PC's colours, tmux |
+| River's adapted apps | FM Radio, WiFi Analyzer, Network Scout, Spirit Level, Sound Level, Walk Mode, Pace Beads |
+| Song finder | Mousai, because Debian has no SongRec |
+| Ordinary phone apps | Firefox with the mobile layout, Files, Image Viewer, Papers (PDF), Showtime (video), Lollypop (music), Clocks, Calculator, Weather, Maps, Text Editor, File Roller, Endeavour (tasks), Usage |
+
+- The adapted apps come from the same files as on the installed system: `scripts/river-apps.sh tree`. Pace Beads is compiled again for
+  Debian (`build/mobian/build-pace-beads.sh`): same source and Rust version.
+- The hardware video decoders are off here too, as they [freeze playback](../guides/phone-apps.md#video-playback) with this kernel.
+- 1138 packages; image 4.1 GB instead of 3.4 GB, `e2fsck -fn` clean; the kit's own checks pass.
+- Each adapted app and seven of the packaged ones were started from the new root on a hidden display on the PC. All opened except
+  Lingot, which stopped because there is no sound server there. This shows that they fit Debian's older GTK, not that they work
+  with the phone's radio, sensors, microphone or cameras.
+
+Build order: `build-root.sh packages`, `apps`, `files`, `configure`, `image`.
 
 ## First-boot check list
 
@@ -155,5 +179,6 @@ our initramfs: hold Power until the phone restarts. This case needs a person.
 
 - Phosh is 0.46 here and 0.59 on the installed system, so its settings and behaviour can differ.
 - The gauge shows no charging, and UPower's action at a very low percentage is sleep, which is masked. The trial guard acts on voltage instead.
-- FM radio, calls and suspend are not part of this trial.
+- Calls and suspend are not part of this trial. FM radio is installed but was only tried with Nura's PulseAudio; Mobian uses PipeWire.
+- Mousai asks an online service, which may limit how many songs it finds without an account.
 - Moving to Mobian is decided later, by the rule in the [feature roadmap](../feature-roadmap.md).

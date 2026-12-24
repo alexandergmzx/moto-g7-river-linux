@@ -45,6 +45,9 @@ It copies the app into the user's `~/.local/share`. Three apps also need a file 
 small helper that loads the FM driver while the app is connected, the level and the pedometer a rule for a faster
 motion sensor. `remove` deletes only what was installed, and refuses while the app is open.
 
+`scripts/river-apps.sh tree APP FOLDER HOME` puts the same files in a folder instead, without a phone. The Mobian image
+[uses it](../research/river-mobian-port.md#everyday-apps-2026-12-24).
+
 What an app saved stays after `remove`; delete it by hand for a full undo:
 
 | App | Saved in |

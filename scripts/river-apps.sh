@@ -3,6 +3,7 @@
 # Install the adapted apps on river over SSH. Guide: docs/guides/phone-apps.md
 #
 # Usage: scripts/river-apps.sh install|remove|status APP
+#        scripts/river-apps.sh tree APP FOLDER HOME
 #
 #   radio      the FM radio (apps/thirdparty/robwatts-fm-radio) and the socket that loads its driver
 #   wifi       WiFi Analyzer (apps/thirdparty/wifi-analyzer)
@@ -17,15 +18,20 @@
 # installed file is listed with its sum on the phone, in ~/.local/share/river-apps/APP.sums and
 # /usr/local/share/river-apps/APP.sums. remove deletes those files and nothing else, and leaves a file
 # that was changed in the meantime. An open app is not removed. What an app saved stays (see the guide).
+#
+# tree uses no phone: it puts the same files in FOLDER/user and FOLDER/root, for a system image in which the user's
+# home folder is HOME. PACE_BEADS names another folder with a built Pace Beads.
 # Exit: 0 done, 1 error or a file differs, 2 usage, 3 stopped before a change.
 set -euo pipefail
 export LC_ALL=C
 umask 077
+from=$PWD
 cd "$(dirname "$(realpath "$0")")/.."
 die() { echo "ERROR: $*" >&2; exit 1; }
 usage() { sed -n '3,/^set /s/^# \{0,1\}//p' "$0" >&2; exit 2; }
-[[ $# == 2 ]] || usage
-case $1 in install|remove|status) ;; *) usage ;; esac
+case ${1:-}:$# in install:2|remove:2|status:2) ;;
+tree:4) folder=$(cd "$from" && realpath "$3"); [[ -d $folder && $4 =~ ^/home/[a-z0-9_-]+$ ]] || usage ;;
+*) usage ;; esac
 app=$2
 
 t=$(mktemp -d); trap 'rm -r "$t"' EXIT
@@ -78,7 +84,7 @@ sound)
   for f in microphone.py meter.py dsp.py LICENSE ORIGIN.md; do put 644 $src/$f "$user/$dir/$f"; done
   launcher $src ;;
 pedometer)
-  src=apps/pace-beads-bridge pace=build/river-apps/pace-beads/out dir=.local/share/river-apps/pedometer
+  src=apps/pace-beads-bridge pace=${PACE_BEADS:-build/river-apps/pace-beads/out} dir=.local/share/river-apps/pedometer
   share=$user/.local/share pid=io.github.x_vlad_x.PaceBeads
   [[ -x $pace/pace-beads ]] || die "build Pace Beads first: $src/build-pace-beads build/river-apps/pace-beads"
   for f in river-walk-bridge walk-mode; do put 755 $src/$f "$user/$dir/$f"; done
@@ -111,11 +117,18 @@ video)
 *) usage ;;
 esac
 
+fill_home() { [[ ! -d $user ]] || { grep -rlZ '@APPDIR@' "$user" || true; } | xargs -0r sed -i "s#@APPDIR@#$1/$dir#g"; }
+if [[ $1 == tree ]]; then
+  fill_home "$4"
+  for f in user root; do [[ ! -d $t/$f ]] || { mkdir -p "$folder/$f"; cp -r "$t/$f/." "$folder/$f/"; }; done
+  exit
+fi
+
 . scripts/river-phone-lib.sh      # may the phone be used? Stops here if not
 
 home=$(phone 'echo "$HOME"')
 [[ $home =~ ^/home/[a-z0-9_-]+$ ]] || die "odd home folder '$home'"
-[[ ! -d $user ]] || { grep -rlZ '@APPDIR@' "$user" || true; } | xargs -0r sed -i "s#@APPDIR@#$home/$dir#g"
+fill_home "$home"
 usums=$home/.local/share/river-apps/$app.sums rsums=/usr/local/share/river-apps/$app.sums
 sums() { (cd "$1" && find . -type f -printf '%P\0' | sort -z | xargs -0 sha256sum); }
 
