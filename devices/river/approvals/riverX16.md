@@ -90,6 +90,18 @@ Not tested: anything on the phone.
 
 Approval: approved by Alexander on 2026-12-24, part A only: one start of riverX16 from RAM after its review, with nothing installed. Part B needs its own yes.
 
+## Outcome of part A
+
+**Passed on 2026-12-24, at the first try, in 3.5 minutes.** The audio processor takes the voice path.
+
+- riverX16 started from RAM with every check passed: no charger driver, charge enable 00, speaker ceilings 817 and 8, no new kernel warning.
+- The path opened as built (V3 session, ports `0x4001` and `0x4000`) 11 of 11 times. No other form was needed.
+- Music started and stopped during it, played afterwards, and did not take the path's channels away.
+- The installed call helper q6voiced opened and closed it on a made-up call signal.
+- Levels and routes were put back; the phone went back to riverX15 by an ordinary restart, charge enable 00.
+
+Open: everything in "What stays unknown until a real call".
+
 ## Part B, later: the first real calls
 
 **Not part of this approval, and not ready:** `run.sh` has no mode that stays on riverX16. That needs a passed part A, a small tool, a SIM with credit, and its own yes.

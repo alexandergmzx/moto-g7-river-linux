@@ -254,7 +254,7 @@ driver) · **n/a** (not feasible or no hardware).
   `motorola-river`. **dts+drv**
   **Done** (river-madera.c, test-only; caps for HPOUT1, inputs, speaker).
 - [ ] UCM2 profile: speaker, earpiece (start quiet), headphones, mics. **config** Installed 2026-12-12 with headphones, three mics and speaker (`fixes/ucm-drafts/mics-spk`); earpiece added the same day (`fixes/ucm-drafts/mics-spk-ep`, [sheet](approvals/river29-quickwins.md)). Earpiece clear at the ear in both rounds on 2026-12-18 ([log](logs/2026-12-18-unplugged-and-handson.txt)); the open audio items are below. Speaker first in the profile: drafted, not installed; the silent amplifier's battery cost has to be measured first.
-- [ ] Voice calls: q6voice SLIMbus ports. **dts+drv** (needs the SIM; later)
+- [ ] Voice calls: q6voice SLIMbus ports. **dts+drv** The path opens on riverX16 from RAM, 2026-12-24 ([record](approvals/riverX16.md#outcome-of-part-a)). Next: a real call with a SIM
 - [ ] Headset jack detection and buttons: port Madera accessory detection. **port**
   Plug in and out only: test kernel riverX09 ran from RAM 2026-12-19 and sees the plug
   ([outcome](approvals/riverX09.md#outcome)). Plug cycles by hand passed on riverX14 2026-12-24, also with nothing playing ([record](approvals/riverX14.md#outcome)). Microphone and buttons stay open.
