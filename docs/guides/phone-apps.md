@@ -17,12 +17,12 @@ write only the part nobody has made. Install record and undo: [river-apps.md](..
 | Song finder | SongRec | Alpine | opens; sees the microphone but starts on "my speakers": switch to "Recognize from microphone"; no song tried |
 | Torch | Phosh quick settings | Nura | works |
 | FM radio | [robwatts-fm-radio](https://github.com/RobLymm/robwatts-fm-radio), GPL-2.0-only | adapted: [apps/thirdparty](../../apps/thirdparty/robwatts-fm-radio/ORIGIN.md) | installed; plays and cleans up after a crash; sound about 20 dB too weak, with the lab tool too, probably reception ([trial](../../devices/river/approvals/river-apps.md#fm-radio-trial)) |
-| Wi-Fi analyzer | [WiFi Analyzer](https://github.com/yeager/wifi-analyzer), GPL-3.0-or-later | adapted: [apps/thirdparty](../../apps/thirdparty/wifi-analyzer/ORIGIN.md) | tested on the PC, not on the phone |
-| Level | [Sensor-Suite](https://github.com/misc-de/Sensor-Suite), MIT | adapted: [apps/thirdparty](../../apps/thirdparty/sensor-suite-level/ORIGIN.md) | tested on the PC, not on the phone |
+| Wi-Fi analyzer | [WiFi Analyzer](https://github.com/yeager/wifi-analyzer), GPL-3.0-or-later | adapted: [apps/thirdparty](../../apps/thirdparty/wifi-analyzer/ORIGIN.md) | works; readings agree with `iw` |
+| Level | [Sensor-Suite](https://github.com/misc-de/Sensor-Suite), MIT | adapted: [apps/thirdparty](../../apps/thirdparty/sensor-suite-level/ORIGIN.md) | works; the angle agrees with the raw sensor; zero point not set |
 | Compass, GPS status | [GPS Test for Linux](https://github.com/Toxblh/GPSTestLinux), GPL-3.0-or-later | adapt | waits for a heading test away from the desk |
-| Sound meter | the engine of [DecibelPocket](https://github.com/plomakin/decibelpocket), MIT, with a small new window | adapted: [apps/thirdparty](../../apps/thirdparty/decibelpocket/ORIGIN.md) | tested on the PC, not on the phone |
-| Network analyzer | [Network Scout](https://github.com/shatyrko/network-scout), MIT | adapted: [apps/thirdparty](../../apps/thirdparty/network-scout/ORIGIN.md) | tested on the PC, not on the phone |
-| Pedometer | [Pace Beads](https://github.com/x-vlad-x/pace-beads), GPL-3.0-only, unchanged, and a [bridge to the motion sensor](../../apps/pace-beads-bridge/ORIGIN.md) with a step detector from [Chronograph](https://github.com/Wunderfitz/harbour-chronograph), GPL-3.0-or-later | built, bridge written | tested on the PC, not on the phone |
+| Sound meter | the engine of [DecibelPocket](https://github.com/plomakin/decibelpocket), MIT, with a small new window | adapted: [apps/thirdparty](../../apps/thirdparty/decibelpocket/ORIGIN.md) | works, relative values; lets go of the microphone when the phone locks |
+| Network analyzer | [Network Scout](https://github.com/shatyrko/network-scout), MIT | adapted: [apps/thirdparty](../../apps/thirdparty/network-scout/ORIGIN.md) | works: device scan done, tools page opens; tools not tried one by one |
+| Pedometer | [Pace Beads](https://github.com/x-vlad-x/pace-beads), GPL-3.0-only, unchanged, and a [bridge to the motion sensor](../../apps/pace-beads-bridge/ORIGIN.md) with a step detector from [Chronograph](https://github.com/Wunderfitz/harbour-chronograph), GPL-3.0-or-later | adapted | walk mode starts, stops and blocks sleep only in between; not walked with yet |
 | Internet calls | WhatsApp Web in Firefox | installed browser | not tried |
 
 ## Installing the Alpine packages

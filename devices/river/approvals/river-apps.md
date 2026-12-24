@@ -12,6 +12,7 @@ Guide and state of each app: [phone-apps.md](../../../docs/guides/phone-apps.md)
 | The packages in [packages.list](../apps/packages.list), with the dependencies in [packages.expected](../apps/packages.expected): 35 packages installed, about 12.6 MB downloaded and 37.6 MB on disk (sizes calculated on the PC) | `scripts/river-packages.sh remove` |
 | `hwdata-net` and `py3-cairo` (with `py3-cairo-pyc` if apk chooses it), for the adapted apps | `sudo apk del hwdata-net py3-cairo` |
 | FM radio app: its folder in `~/.local/share/river-apps/radio`, the driver helper with `river-fm-driver.socket` (enabled), a menu entry; the file list is `/usr/local/share/river-apps/radio.sums` | `scripts/river-apps.sh remove radio` |
+| Five adapted apps: `wifi`, `scout`, `level`, `sound`, `pedometer`, each in `~/.local/share/river-apps/`, with menu entries; user services of the pedometer; udev rules `62-river-accel-rate` and `63-river-accel-walk` (motion sensor at 416 Hz instead of 12.5) | `scripts/river-apps.sh remove APP` |
 | Kernel package held at 7.1.3-r2 in `/etc/apk/world` | `sudo apk add linux-postmarketos-qcom-msm8953` (better kept) |
 | Copy of riverX12's boot menu, `/boot/extlinux/extlinux.conf.riverX12` | delete the copy (better kept) |
 | Phosh: Gnote, Ptyxis and Lingot in the app grid; tiles for screenshot and night light (stay awake was there already). Ptyxis: colours, font, scrollback, paste keys | copy [phone-settings.py](../apps/phone-settings.py) to the phone and run it as the user with `undo`; the old values are in `~/.local/state/river-apps/settings-before.json` |
@@ -75,3 +76,19 @@ State of each: [phone-apps.md](../../../docs/guides/phone-apps.md). Main results
 - Motion chip in a 120 s sleep: **not tested.** The kernel offers no way to read the chip's registers, so counting
   steps while asleep stays open. Walk mode does not depend on it.
 - The USB network stalled for up to about 20 s during a 15 MB copy. The phone did not restart, and its log shows no fault.
+
+### Five adapted apps, 2026-12-24
+
+Installed on riverX12 with `scripts/river-apps.sh`: no packages, boot menu and `/etc/apk/world` unchanged, no failed unit, no
+restart. All open and fit the screen.
+
+| App | Checked on the phone |
+| --- | --- |
+| Wi-Fi analyzer | the five strongest access points read the same as in `iw`, to the decibel |
+| Network Scout | a scan of the local network found 12 devices in under 25 s |
+| Level | 18.1° shown, 18.2° calculated from the raw sensor; the bubble goes to the high side as measured earlier |
+| Sound Level | quiet room about -81 dB, relative; microphone closed on lock, open again on unlock, closed at the end; about 44 % of one core |
+| Pedometer | Start blocks sleep, closing the window does not end the walk, Stop frees sleep; about 5 % of one core while counting, 0 % idle |
+
+The motion sensor's higher rate costs no measurable processor time. Open: a real walk, the level's zero point, calibrating the
+sound meter, screen rotation with the new rate.
