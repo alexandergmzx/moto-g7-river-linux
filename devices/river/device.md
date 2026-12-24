@@ -208,6 +208,7 @@ are floor values, not the phone's limits.
 | 2026-12-23 | First run of the charge controller on riverX12, **without charging**: passed ([record](approvals/riverX13-controller.md#step-1-2026-12-23)). Nothing installed |
 | 2026-12-24 | Charge controller without charging: cable out and back recognised ([record](approvals/riverX13-controller.md#step-2-2026-12-24)). Charge to the ceiling [rehearsed](approvals/riverX13-ceiling.md) from RAM without the driver: passed, back on riverX12 with charging off |
 | 2026-12-24 | Test kernel riverX14 from RAM (riverX12 with the proximity supply, headphone plug detection and the stronger vibration together): hands-free acceptance passed, 11 stages, volume caps unchanged ([record](approvals/riverX14.md#outcome)). Back on riverX12, nothing installed; the hand checks are pending |
+| 2026-12-24 | Low-battery guard, part without hands: passed on riverX12 ([page](../../docs/research/river-lowbatt-short-trial.md)). The microSD card's test root of 2026-12-17 was backed up (`build/mobian/card-backup`) and replaced by the Mobian root, read back equal and checked ([page](../../docs/research/river-mobian-port.md)); it has not been started. Internal storage unchanged |
 | 2026-12-09 | Decision: the POCO F5 (marble) leaves the lab; the G7 is the development phone |
 
 ## Backups
