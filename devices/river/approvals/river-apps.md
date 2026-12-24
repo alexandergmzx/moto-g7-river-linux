@@ -10,6 +10,8 @@ Guide and state of each app: [phone-apps.md](../../../docs/guides/phone-apps.md)
 | What | Undo |
 | --- | --- |
 | The packages in [packages.list](../apps/packages.list), with the dependencies in [packages.expected](../apps/packages.expected): 35 packages installed, about 12.6 MB downloaded and 37.6 MB on disk (sizes calculated on the PC) | `scripts/river-packages.sh remove` |
+| `hwdata-net` and `py3-cairo` (with `py3-cairo-pyc` if apk chooses it), for the adapted apps | `sudo apk del hwdata-net py3-cairo` |
+| FM radio app: its folder in `~/.local/share/river-apps/radio`, the driver helper with `river-fm-driver.socket` (enabled), a menu entry; the file list is `/usr/local/share/river-apps/radio.sums` | `scripts/river-apps.sh remove radio` |
 | Kernel package held at 7.1.3-r2 in `/etc/apk/world` | `sudo apk add linux-postmarketos-qcom-msm8953` (better kept) |
 | Copy of riverX12's boot menu, `/boot/extlinux/extlinux.conf.riverX12` | delete the copy (better kept) |
 | Phosh: Gnote, Ptyxis and Lingot in the app grid; tiles for screenshot and night light (stay awake was there already). Ptyxis: colours, font, scrollback, paste keys | copy [phone-settings.py](../apps/phone-settings.py) to the phone and run it as the user with `undo`; the old values are in `~/.local/state/river-apps/settings-before.json` |
@@ -31,3 +33,30 @@ applied. The apps have not been opened yet: that needs a lit screen and daylight
 
 Two stops on the way, both before any change: the script did not know apk's numbered "Downloading" lines, and it took
 test copies of the charging kit in another folder for a real run. Both are fixed and in its tests.
+
+### FM radio trial
+
+**2026-12-24, on riverX12, over the cable, nobody at the phone. Works, but the sound is too weak: open.**
+Two packages were added first (`hwdata-net`, `py3-cairo`); nothing was upgraded or removed.
+
+| Check | Result |
+| --- | --- |
+| The app opens, the helper loads the driver, 97.7 MHz plays | yes; sound about 2 s after the sound unit starts |
+| Stop | volume, sound profile, routing and microphone as before; the driver stays loaded until the app closes, as designed |
+| App killed while playing | all as before in about 6 s, driver unloaded |
+| Driver helper killed while playing | playing goes on; after the app closed, the sound settings were as before and the driver stayed loaded until the next start and close of the app cleared it |
+| App and sound killed together | all as before in about 6 s |
+| Wi-Fi while playing | -45 to -48 dBm at 5 GHz, no drop seen |
+| Level at the PC's line-in | **-60 dBFS, only 1.6 dB above silence.** The riverX12 acceptance recording of the same station had -43 dBFS |
+
+What is known about the level:
+
+- The volume (60 %), the line-in gain and the tuner's signal (49 %, 52 % then) are practically the same as in that recording.
+- The loss between the phone's digital signal and the line-in, roughly 30 dB, fits earlier tone measurements. So the
+  signal is already weak inside the phone: about -34 dBFS.
+- 107.3 and 91.3 MHz are as weak as 97.7, so it is not one quiet programme.
+- Not settled: the app, or the reception. The driver keeps the receiver's soft mute on, which lowers the sound when
+  reception is poor. Next: the same station with `scripts/fm-radio listen` under the same conditions, about 5 minutes.
+
+The trial script's own result line said FAIL. Its check after Stop wrongly expected the driver to be unloaded while the app was
+still open. Its first run ended early because it looked for the start message in the wrong place.

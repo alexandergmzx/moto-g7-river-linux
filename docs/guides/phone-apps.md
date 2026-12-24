@@ -16,7 +16,7 @@ write only the part nobody has made. Install record and undo: [river-apps.md](..
 | Translator | Dialect | Alpine | installed, not opened yet |
 | Song finder | SongRec | Alpine | installed, not opened yet |
 | Torch | Phosh quick settings | Nura | works |
-| FM radio | [robwatts-fm-radio](https://github.com/RobLymm/robwatts-fm-radio), GPL-2.0-only | adapted: [apps/thirdparty](../../apps/thirdparty/robwatts-fm-radio/ORIGIN.md) | tested on the PC, not on the phone |
+| FM radio | [robwatts-fm-radio](https://github.com/RobLymm/robwatts-fm-radio), GPL-2.0-only | adapted: [apps/thirdparty](../../apps/thirdparty/robwatts-fm-radio/ORIGIN.md) | installed; plays and cleans up after a crash; sound about 20 dB too weak, cause open ([trial](../../devices/river/approvals/river-apps.md#fm-radio-trial)) |
 | Wi-Fi analyzer | [WiFi Analyzer](https://github.com/yeager/wifi-analyzer), GPL-3.0-or-later | adapted: [apps/thirdparty](../../apps/thirdparty/wifi-analyzer/ORIGIN.md) | tested on the PC, not on the phone |
 | Level | [Sensor-Suite](https://github.com/misc-de/Sensor-Suite), MIT | adapted: [apps/thirdparty](../../apps/thirdparty/sensor-suite-level/ORIGIN.md) | tested on the PC, not on the phone |
 | Compass, GPS status | [GPS Test for Linux](https://github.com/Toxblh/GPSTestLinux), GPL-3.0-or-later | adapt | waits for a heading test away from the desk |

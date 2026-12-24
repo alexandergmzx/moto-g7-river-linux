@@ -3,8 +3,9 @@
 ## Shared V4L2 client
 
 Run the Python 3 client on a system with an accessible radio receiver.
-The current River daily kernel has no FM receiver. See the
-[driver patches](../../patches/fm/README.md) and [draft test](../../devices/river/approvals/riverX03.md).
+River's daily kernel riverX12 has the FM receiver; its driver, `radio_wcnss_fm`, is loaded only when needed. The
+[radio app](phone-apps.md) loads it while it is open. For the client alone, load the driver by hand. See also the
+[driver patches](../../patches/fm/README.md) and [first test](../../devices/river/approvals/riverX03.md).
 
 ```sh
 scripts/fm-radio list
