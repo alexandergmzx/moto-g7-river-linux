@@ -4,8 +4,8 @@ The Moto G7 (river) has three working cameras under Linux. This page covers the 
 that is already installed, how to check each camera, and one other app to try if the first
 one does not suit you.
 
-**State on 2026-12-18:** all three cameras deliver pictures through the test tool `cam`. **No
-camera app has been tried on this phone yet.** Nothing on this page has been installed for it.
+**State on 2026-12-24: the installed Camera app works** on riverX12: preview, photos and video, operated by a script in
+a dark room. Colours and sharpness are not judged yet. Results: [below](#first-run-2026-12-24).
 
 ## The cameras
 
@@ -34,6 +34,17 @@ Snapshot is GNOME's camera app and comes with the Phosh image. **In the app grid
 | Source | [gitlab.gnome.org/GNOME/snapshot](https://gitlab.gnome.org/GNOME/snapshot) |
 | How it reaches the cameras | Through PipeWire, the system's media service, and a permission prompt |
 | Where photos go | `~/Pictures/Camera`, named "Photo from" plus date and time |
+
+## First run, 2026-12-24
+
+| Camera | Name in the app | Photo | Frame rate in `cam` | Video |
+| --- | --- | --- | --- | --- |
+| Front | Built-in Front Camera | 1920×1080, marked upright | 23 on average at 1920×1080, 11 at full size | not tried |
+| Depth | **first** "Built-in Back Camera" | 1920×1080, marked upright | 30 at 1920×1080 | about 10 frames per second: jerky |
+| Main | **second** "Built-in Back Camera" | **only 1024×576**, marked upright | 30 at 1272×720 and 1024×576 | 1024×576, about 23 frames per second: usable |
+
+The camera permission was already given. In a dark room the preview is plain grey at first and takes a while to brighten.
+The two back cameras lay on the desk, so their pictures were black: a check in daylight is still needed.
 
 ## Check each camera in Snapshot
 

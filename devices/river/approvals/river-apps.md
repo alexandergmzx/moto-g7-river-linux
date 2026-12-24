@@ -63,3 +63,15 @@ What is known about the level:
 
 The trial script's own result line said FAIL. Its check after Stop wrongly expected the driver to be unloaded while the app was
 still open. Its first run ended early because it looked for the start message in the wrong place.
+
+### All installed apps opened, 2026-12-24
+
+On riverX12, over the cable, taps by a temporary virtual touchscreen. Every app opened, fitted the screen and stayed open.
+State of each: [phone-apps.md](../../../docs/guides/phone-apps.md). Main results:
+
+- Camera: works with all three cameras ([table](../../../docs/guides/river-camera-app.md#first-run-2026-12-24)).
+- Sound Recorder: a recording of the quiet room, about -62 dBFS, not silent. Deleted afterwards, like the test photos.
+- Video: no app plays with the default settings ([why](../../../docs/guides/phone-apps.md#video-playback)).
+- Motion chip in a 120 s sleep: **not tested.** The kernel offers no way to read the chip's registers, so counting
+  steps while asleep stays open. Walk mode does not depend on it.
+- The USB network stalled for up to about 20 s during a 15 MB copy. The phone did not restart, and its log shows no fault.

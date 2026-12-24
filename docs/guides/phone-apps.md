@@ -7,14 +7,14 @@ write only the part nobody has made. Install record and undo: [river-apps.md](..
 
 | Need | App | Source | State on 2026-12-24 |
 | --- | --- | --- | --- |
-| Camera | Snapshot | Nura | installed, not tried ([checks](river-camera-app.md)) |
-| Recorder | GNOME Sound Recorder | Alpine | installed, not opened yet |
-| Notes, only on the phone | Gnote | Alpine | installed, not opened yet |
-| Terminal | Ptyxis, with the PC's Terminator colours | Alpine | installed, not opened yet |
-| Video | Clapper (VLC later) | Alpine | installed, not opened yet |
-| Tuner | Lingot | Alpine | installed, not opened yet |
-| Translator | Dialect | Alpine | installed, not opened yet |
-| Song finder | SongRec | Alpine | installed, not opened yet |
+| Camera | Snapshot | Nura | works: preview, photos and video with all three cameras; picture quality not judged yet ([checks](river-camera-app.md)) |
+| Recorder | GNOME Sound Recorder | Alpine | works: a short recording from the bottom microphone |
+| Notes, only on the phone | Gnote | Alpine | opens and fits the screen; writing not tried |
+| Terminal | Ptyxis, with the PC's Terminator colours | Alpine | opens with the right colours; typing not tried |
+| Video | Clapper (VLC later) | Alpine | **opens, but plays nothing** ([why](#video-playback)) |
+| Tuner | Lingot | Alpine | opens, shows the microphone spectrum; not tried with an instrument |
+| Translator | Dialect | Alpine | opens and fits the screen; no translation tried |
+| Song finder | SongRec | Alpine | opens; sees the microphone but starts on "my speakers": switch to "Recognize from microphone"; no song tried |
 | Torch | Phosh quick settings | Nura | works |
 | FM radio | [robwatts-fm-radio](https://github.com/RobLymm/robwatts-fm-radio), GPL-2.0-only | adapted: [apps/thirdparty](../../apps/thirdparty/robwatts-fm-radio/ORIGIN.md) | installed; plays and cleans up after a crash; sound about 20 dB too weak, with the lab tool too, probably reception ([trial](../../devices/river/approvals/river-apps.md#fm-radio-trial)) |
 | Wi-Fi analyzer | [WiFi Analyzer](https://github.com/yeager/wifi-analyzer), GPL-3.0-or-later | adapted: [apps/thirdparty](../../apps/thirdparty/wifi-analyzer/ORIGIN.md) | tested on the PC, not on the phone |
@@ -59,6 +59,17 @@ To see the radio window on the PC, without a radio and on a hidden display:
 `tests/river-apps/test_radio_window.py FOLDER` puts screenshots there. If the GTK 4 typelibs are not installed, unpack
 them without installing: `apt-get download gir1.2-gtk-4.0 gir1.2-adw-1` in `build/river-apps/gi/deb`, then
 `dpkg-deb -x` each file into `build/river-apps/gi/root`.
+
+## Video playback
+
+Tried on riverX12 on 2026-12-24 with H.264 test clips of 20 s:
+
+- **The hardware decoder (`v4l2h264dec`) freezes playback.** GStreamer prefers it. The preinstalled Video Player then stays on
+  the first picture; in a decode test the end of the file was often never reported.
+- **With the software decoder Video Player plays**, 720p at about 185 % of one of the eight cores. Decoding alone reaches 164 frames per
+  second at 1080p. To try it: `GST_PLUGIN_FEATURE_RANK=v4l2h264dec:NONE showtime FILE`. Not set permanently yet.
+- **Clapper fails with either decoder**: "Configured videosink glsinkbin0 is not working". Its output needs OpenGL. The phone's
+  Adreno settings (`/etc/profile.d/adreno-a506-quirks.sh`) make GTK draw without it, and `GSK_RENDERER=gl` alone did not help.
 
 ## Good to know
 
