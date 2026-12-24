@@ -20,7 +20,7 @@ charge; charging runs from RAM images only. Rules: [records](approvals/README.md
 
 | # | What | Hands |
 | --- | --- | --- |
-| 1 | A daily kernel that charges: [riverX15](approvals/riverX15.md) passed without charging on 2026-12-24. Next: an automatic charge on it from RAM (own record), then installed with approval | none, then short |
+| 1 | A daily kernel that charges: [riverX15](approvals/riverX15.md) passed its acceptance and [an automatic charge](approvals/riverX15-controller-charge.md) from RAM on 2026-12-24. Next: install it, with approval | none, then short |
 | 2 | The [controller with the PC asleep](approvals/riverX13-controller.md#procedure), no charging | about 3 min (estimate) |
 | 3 | Optional: [supervised charge to the 4.20 V ceiling](approvals/riverX13-ceiling.md); without it the controller stops at about 75 % | nearby for about 50 min (estimate); approval line |
 
