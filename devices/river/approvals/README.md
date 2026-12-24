@@ -52,6 +52,8 @@ after any failed test they are switched off. The strict limits of the [charge re
 meanwhile: 300 mA, the controller's stop at about 75 %, never above 90 %. He decided this knowing that nobody can pull the cable during these tests.
 Later the same day he also approved: installing the [low-battery guard](../../../docs/research/river-lowbatt-short-trial.md), and starting
 a test kernel with call sound (riverX16) from RAM once its review has passed, with nothing of it installed.
+He also approved automatic charging on the [Mobian card](../../../docs/research/river-mobian-port.md), with riverX15's kernel and the same limits,
+once every charging test on Nura has passed.
 Still with their own yes: charging above the controller's stop, wall chargers, any other kernel.
 
 ## Apps and packages: Alexander's decision of 2026-12-24
