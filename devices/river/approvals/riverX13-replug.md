@@ -2,7 +2,7 @@
 
 Approval: approved 2026-12-24 by Alexander, as part of the plan he approved that day: unplug and replug during an automatic charge, with him in the room
 Rehearsal: passed 2026-12-24, 49 samples, charge enable 00 in all, reached by Wi-Fi alone, one vibration reported by the phone, back on riverX12 with the same settings. The cable stayed in
-Outcome: pending
+Outcome: **passed 2026-12-24**: charge enable off 1 s or less after the pull, off for the 41 s without the cable, new charge 133 s after the replug from 4.015 V at rest, 291 mA for 71 s. Back on riverX12, charging off, settings as before, 4.021 V at rest
 
 Prepared on the PC on 2026-12-24. The kit goes by `Approval: approved` and by the
 sums at the end; the other two lines are for the reader. Words as in [the record of the first automatic charge](riverX13-controller-charge.md).

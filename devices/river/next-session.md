@@ -11,7 +11,7 @@ charge; charging runs from RAM images only. Rules: [records](approvals/README.md
 
 | # | What | Hands |
 | --- | --- | --- |
-| 1 | [Unplug and replug during an automatic charge](approvals/riverX13-replug.md) | about 2 min |
+| 1 | Done, passed 2026-12-24: [unplug and replug during an automatic charge](approvals/riverX13-replug.md) | none |
 | 2 | [riverX14](approvals/riverX14.md): headphone plug, proximity, two vibration strengths, rotation | about 5 min |
 | 3 | [Low-battery guard](../../docs/research/river-lowbatt-short-trial.md): power-off with a raised limit, cable out, Power key | about 5 min |
 | 4 | First start of [Mobian](../../docs/research/river-mobian-port.md) from the microSD card | about 5 min |
