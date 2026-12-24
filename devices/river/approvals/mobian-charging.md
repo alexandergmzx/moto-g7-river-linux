@@ -112,5 +112,6 @@ corrected one.
 **What that leaves:** if somebody kills the whole unit by hand, nothing of ours switches off at once. The driver's own 20 s stop is made for that case;
 this run did not wait for it, because the trial ended first.
 
-- Still open on Mobian: a charge that ends by itself at the upper limit, a kernel that freezes, and charging with the screen on for long.
+- An ordinary charge then ran to its end: from 4.059 V at rest, stopped by the controller at a reading of 4.190 V after about 11 min, 28.6 °C, about 4.10 V at rest afterwards.
+- Still open on Mobian: a kernel that freezes, and charging with the screen on for long.
 - After a failed `try` the kit refuses the next one until `remove` has run and `/run/river-charging-try` is gone; a restart clears the folder too.
