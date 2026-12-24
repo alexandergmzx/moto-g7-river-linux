@@ -97,5 +97,6 @@ sound meter, screen rotation with the new rate.
 
 `scripts/river-apps.sh install video` on riverX12, after a rehearsal on the PC. Results: [phone-apps.md](../../../docs/guides/phone-apps.md#video-playback).
 Started the way a tap on the icon does, both players had the new settings. Boot menu and `/etc/apk/world` unchanged, no restart.
+After a later restart the settings were still active and both players played a 720p clip.
 The first series of measurements did not count: the lock screen was in front, and the player's own frame counter reads 30 per second
 even then. The repeated series checked the lock and counted painted frames.
