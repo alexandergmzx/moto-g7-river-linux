@@ -6,7 +6,7 @@
 SSH="${SSH:-ssh}"
 SUDO_PIN_FILE="${SUDO_PIN_FILE:-$HOME/.config/nura-river/sudo-pin}"
 host=user@172.16.42.1
-DAILY=riverX12
+DAILY=riverX15
 BACKUP_DAYS=3
 lock=build/river-charge-own/state/lock            # shared with the charging kit: one phone, one user
 halt() { echo "STOP: $*" >&2; exit 3; }

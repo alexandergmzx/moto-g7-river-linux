@@ -4,8 +4,8 @@ Short list for the next time Alexander is available. The plan behind it is the
 [feature roadmap](../../docs/feature-roadmap.md), the full list the [worklist](worklist.md), the
 results are in the [records](approvals/README.md). Replace this file's contents each time.
 
-The installed default is **riverX12** with current tracking; river29 is second in the menu. The daily kernel does not
-charge; charging runs from RAM images only. Rules: [records](approvals/README.md).
+The installed default is **riverX15** ([record](approvals/riverX15-daily.md#outcome)); riverX12 is second in the menu. Its charger
+driver is not loaded, so it does not charge yet. Rules: [records](approvals/README.md).
 
 ## Next sitting, about one hour, most of it waiting
 
@@ -20,7 +20,7 @@ charge; charging runs from RAM images only. Rules: [records](approvals/README.md
 
 | # | What | Hands |
 | --- | --- | --- |
-| 1 | A daily kernel that charges: [riverX15](approvals/riverX15.md) passed its acceptance and [an automatic charge](approvals/riverX15-controller-charge.md) from RAM on 2026-12-24. Next: install it, with approval | none, then short |
+| 1 | A daily kernel that charges: [riverX15](approvals/riverX15.md) passed its acceptance and [an automatic charge](approvals/riverX15-controller-charge.md) from RAM on 2026-12-24. Installed the same day. Next: charging switched on with the system | none, then short |
 | 2 | The [controller with the PC asleep](approvals/riverX13-controller.md#procedure), no charging | about 3 min (estimate) |
 | 3 | Optional: [supervised charge to the 4.20 V ceiling](approvals/riverX13-ceiling.md); without it the controller stops at about 75 % | nearby for about 50 min (estimate); approval line |
 

@@ -14,7 +14,7 @@ ssh_args=(-T -o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=yes
           -o UpdateHostKeys=no -o UserKnownHostsFile=devices/river/.known_hosts)
 if ! ssh "${ssh_args[@]}" user@172.16.42.1 sh -s -- "$mode" >"$output/capture.tar" 2>"$output/phone.log" <<'PHONE'
 set -eu
-case "$(uname -r)" in *-river29-*|*-riverX12-*|*-riverX14-*) ;; *) echo "Expected river29, riverX12 or riverX14" >&2; exit 1 ;; esac
+case "$(uname -r)" in *-river29-*|*-riverX12-*|*-riverX14-*|*-riverX15-*) ;; *) echo "Expected river29, riverX12, riverX14 or riverX15" >&2; exit 1 ;; esac
 export XDG_RUNTIME_DIR="/run/user/$(id -u)"
 export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
 export WAYLAND_DISPLAY=wayland-0

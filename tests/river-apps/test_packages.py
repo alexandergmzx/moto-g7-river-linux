@@ -72,9 +72,9 @@ class Packages(unittest.TestCase):
                            ("systemctl", "#!/bin/sh\nexit 0\n"),
                            ("pgrep", '#!/bin/sh\ncat "$T/processes" 2>/dev/null\n')):
             self.put(t / "bin" / name, text, 0o755)
-        self.put(t / "kernel", "7.1.3-riverX12-g91c551eeacd7\n")
+        self.put(t / "kernel", "7.1.3-riverX15-gdfd7223a42f1\n")
         self.world = self.put(self.phone / "etc/apk/world", f"busybox\n{HOLD}\n")
-        self.menu = self.put(self.phone / "boot/extlinux/extlinux.conf", "default riverX12\n")
+        self.menu = self.put(self.phone / "boot/extlinux/extlinux.conf", "default riverX15\n")
         self.put(t / "add-out", lines("Installing", "libz", "alpha", "beta"))
         self.put(t / "del-out", lines("Purging", "beta", "alpha", "libz"))
         self.put(t / "hold-out", "OK: 5 MiB\n")
@@ -139,7 +139,7 @@ class Packages(unittest.TestCase):
                 ("old backup", lambda: self.backup(4), undo_backup, "4 days old"),
                 ("battery", lambda: self.put(self.t / "battery-low", ""), lambda: (self.t / "battery-low").unlink(), "battery"),
                 ("kernel", lambda: self.put(self.t / "kernel", "7.1.3-riverX14-g1\n"),
-                 lambda: self.put(self.t / "kernel", "7.1.3-riverX12-g1\n"), "not riverX12"),
+                 lambda: self.put(self.t / "kernel", "7.1.3-riverX15-g1\n"), "not riverX15"),
                 ("charger", lambda: (self.phone / "sys/module/qcom_smbx").mkdir(parents=True),
                  lambda: (self.phone / "sys/module/qcom_smbx").rmdir(), "module qcom_smbx"),
                 ("unit", lambda: self.put(self.phone / "run/systemd/transient/x13-watch.service", ""),
@@ -193,7 +193,7 @@ class Packages(unittest.TestCase):
         self.run_it("install", 3)
         self.run_it("prepare", text="prepared")
         self.assertIn(HOLD, self.world.read_text())
-        copy = self.menu.with_name("extlinux.conf.riverX12")
+        copy = self.menu.with_name("extlinux.conf.riverX15")
         self.assertEqual(copy.read_text(), self.menu.read_text())
         n = len(self.changed())
         self.run_it("prepare")

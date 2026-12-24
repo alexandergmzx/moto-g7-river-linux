@@ -1,0 +1,8 @@
+# river (Moto G7): TMD3702 proximity (local polled driver). iio-sensor-proxy needs a near level.
+# From riverX14 on the infrared emitter has its supply: free 234 to 242 counts, a hand at 3 cm over
+# 1190, so 500. Older kernels leave it off (92 to 110 counts, whatever is near) and keep their 150.
+ACTION=="remove", GOTO="river_prox_end"
+SUBSYSTEM!="iio", GOTO="river_prox_end"
+KERNEL=="iio*", ATTR{name}=="tmd3702", ENV{PROXIMITY_NEAR_LEVEL}="500"
+KERNEL=="iio*", ATTR{name}=="tmd3702", SYSCTL{kernel/osrelease}=="*-river[0-9]*|*-riverX0*|*-riverX1[0-3]-*", ENV{PROXIMITY_NEAR_LEVEL}="150"
+LABEL="river_prox_end"

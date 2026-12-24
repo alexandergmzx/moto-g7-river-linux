@@ -165,7 +165,7 @@ echo "              The old manual method was: cp -a /run/msm-firmware-loader/mn
 # --- before and after a package upgrade (read-only) ----------------------------------
 # Packages that trigger mkinitfs make boot-deploy write extlinux.conf anew, with only
 # Nura's entry (docs/guides/upgrading-river.md). lk2nd then starts Nura's kernel.
-DAILY=riverX12                    # label of the daily kernel in the boot menu
+DAILY=riverX15                    # label of the daily kernel in the boot menu
 KPKG=linux-postmarketos-qcom-msm8953
 KPKG_VER=7.1.3-r2                 # the version that fix 4's dtb and module belong to
 MENU=/boot/extlinux/extlinux.conf

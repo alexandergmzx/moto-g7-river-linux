@@ -21,8 +21,9 @@ patches, device configuration, and hardware testing.
 | FM radio | No receiver support. | Experimental, tested on the RAM-boot X06 kernel. riverX12 includes the driver but does not load it by itself. V4L2 compliance passed 48/48 checks and packed RDS was verified on two stations. Playback was tested on X03 and X04. |
 
 The results are from the river29 kernel, with the FM experiments shown separately in the
-table. Since 2026-12-20 the daily kernel is riverX12: river29 plus FM, a battery percentage that
-follows use, and touch that recovers with the screen ([record](devices/river/approvals/riverX12-daily.md#outcome)). LTE, SMS and calls were tested on Nura's own
+table. Since 2026-12-24 the daily kernel is riverX15: riverX12 (FM, a battery percentage that follows use,
+touch that recovers with the screen) plus proximity, headphone plug detection and a stronger vibration
+([record](devices/river/approvals/riverX15-daily.md#outcome)). LTE, SMS and calls were tested on Nura's own
 kernel and have not been repeated on river29.
 
 [Device status and evidence](devices/river/device.md#what-works) · [Changelog](CHANGELOG.md)
@@ -41,7 +42,8 @@ kernel and have not been repeated on river29.
 
 - **First boot.** Diagnosed and recovered touch on the replacement Himax panel, then enabled Wi-Fi and mobile connectivity. [Device timeline](devices/river/device.md#timeline)
 - **river29.** Integrated camera streaming, audio, and sensors into the daily test kernel. [Installed fixes and evidence](devices/river/fixes/README.md)
-- **riverX12.** The daily kernel since 2026-12-20. It counts the current, so the battery percentage moves with use. [Record](devices/river/approvals/riverX12-daily.md#outcome)
+- **riverX15.** The daily kernel since 2026-12-24, with all hardware fixes so far. The charger driver is in it and not switched on yet. [Record](devices/river/approvals/riverX15-daily.md#outcome)
+- **riverX12.** The daily kernel from 2026-12-20 to 2026-12-24, now the way back. It counts the current, so the battery percentage moves with use. [Record](devices/river/approvals/riverX12-daily.md#outcome)
 - **X06.** Tested the WCNSS FM receiver, RDS, and restart recovery on a separate RAM-boot kernel. [FM driver and test guide](docs/guides/fm-radio.md)
 
 [Illustrated project tour](docs/showcase.md) · [Technical guides](docs/guides/README.md) · [Upstream contribution notes](docs/upstream/README.md)

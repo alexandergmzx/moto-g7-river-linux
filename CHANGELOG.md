@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **riverX15 is the daily kernel** (2026-12-24): riverX12 plus proximity that sees a hand, headphone plug detection, a stronger
+  vibration and the battery display fix. Every check passed from RAM and from the disk; riverX12 stays as the way back. The charger
+  driver is installed and not loaded, so the phone does not charge under Linux yet. [Record](devices/river/approvals/riverX15-daily.md#outcome)
 - **First automatic charge under Linux** (2026-12-24): the charge control started a charge by itself, stopped it by itself at about
   75 % and kept it off. riverX13 from RAM, 300 mA from a PC port. The first try had started a second charge while the battery
   settled; it now starts again only below about 70 %. Charging also stayed off after a restart with the cable left in.
