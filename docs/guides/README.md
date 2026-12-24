@@ -24,3 +24,4 @@ battery with [device.md](../../devices/river/device.md#identity); this phone has
 | [fm-radio.md](fm-radio.md) | FM radio: the shared V4L2 client `scripts/fm-radio` for the RAM-boot X kernels (playback tested on X03 and X04, compliance on X06), and the older river31 tool `scripts/river-radio.py`. The daily kernel has no FM receiver |
 | [river-fastboot-topup.md](river-fastboot-topup.md) | Charging river in Motorola's fastboot: when, the steps, what voltage to expect, and combining it with a partition backup |
 | [river-camera-app.md](river-camera-app.md) | The installed camera app (Snapshot), how to check each of the three cameras, and one alternative (Plasma Camera) with its size and install and removal commands |
+| [phone-apps.md](phone-apps.md) | Everyday apps on Phosh: which app for what, their state, and installing the Alpine packages with `scripts/river-packages.sh` |

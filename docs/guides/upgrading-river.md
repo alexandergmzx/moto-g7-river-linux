@@ -3,7 +3,7 @@
 River's Nura system carries four local fixes ([fixes/README.md](../../devices/river/fixes/README.md)).
 Three are files that packages do not own. Fix 4 (touch) is not: it replaces files that the
 kernel package owns or that boot-deploy rewrites. This guide is the routine for `apk upgrade`.
-Upgrading is a write on the phone: Alexander runs it. The daily kernel (river29) has its own
+Upgrading is a write on the phone: Alexander runs it. The daily kernel (riverX12) has its own
 folder in `/boot`, which no package touches, but the boot menu that selects it is rewritten by
 packages: follow the [drill](#upgrade-drill-15-minutes).
 
@@ -21,7 +21,7 @@ Since 2026-12-10 both dtb copies are patched, so for fix 4 only the kernel packa
 
 ## What can undo the boot menu
 
-`/boot/extlinux/extlinux.conf` starts river29 by its `default river29` line. boot-deploy writes
+`/boot/extlinux/extlinux.conf` starts riverX12 by its `default riverX12` line. boot-deploy writes
 that file anew, with Nura's kernel only, at the end of every mkinitfs run: the same triggers as
 above (packages with files in `/lib/firmware`, `/usr/lib/udev`, `/usr/lib/systemd/boot`,
 `/usr/share/deviceinfo`, `/usr/share/kernel`, `/usr/share/mkinitfs*` or `/usr/share/plymouth`),
@@ -37,18 +37,18 @@ it prints these lines and ends with `Upgrade check: OK` or `Upgrade check: STOP`
 
 | Line | OK when |
 | --- | --- |
-| boot menu default | the default is river29, and the menu has that entry |
-| boot menu content | the file has the sum recorded for river29 in `artifacts/SHA256SUMS` |
+| boot menu default | the default is riverX12, and the menu has that entry |
+| boot menu content | the file has the sum recorded for riverX12 in `artifacts/SHA256SUMS` |
 | kernel package held | 7.1.3-r2 is installed, and `/etc/apk/world` holds it at that version |
 | pending upgrades | apk could list them, and no kernel package is among them |
 
 A package marked "rewrites the boot menu" triggers mkinitfs: expect to need step 6 of the drill.
-`--check` prints the same lines, but its exit code stays 0. While river29 runs, fix 4 always
+`--check` prints the same lines, but its exit code stays 0. While riverX12 runs, fix 4 always
 reads "refused": that fix is for Nura's kernel.
 
 ## Upgrade drill (15 minutes)
 
-"Phone" is an SSH session on the phone, "desktop" is this repo. Start on river29, on USB power.
+"Phone" is an SSH session on the phone, "desktop" is this repo. Start on riverX12, on USB power.
 **Do not reboot between steps 5 and 7.** If a step stops, leave the phone on and look first.
 
 1. Desktop: check the charge:
@@ -69,8 +69,11 @@ reads "refused": that fix is for Nura's kernel.
 4. Phone: keep a copy of the good menu, then read what the upgrade would do. Stop if a
    `linux-postmarketos` package appears:
 
-       sudo cp -p /boot/extlinux/extlinux.conf /boot/extlinux/extlinux.conf.river29 && sync
+       sudo cp -p /boot/extlinux/extlinux.conf /boot/extlinux/extlinux.conf.riverX12 && sync
        sudo apk upgrade --simulate
+
+   Never write to `extlinux.conf.river29`: it holds river29's menu, the way back from riverX12
+   ([record](../../devices/river/approvals/riverX12-daily.md)). Its sum starts with `d9960f2d`.
 
 5. Phone: upgrade, once:
 
@@ -79,19 +82,19 @@ reads "refused": that fix is for Nura's kernel.
 6. Desktop, before any reboot: `scripts/river-apply-fixes.sh --upgrade-check`. If a boot menu
    line says STOP, put the copy back on the phone, and run the check again until it says OK:
 
-       sudo cp /boot/extlinux/extlinux.conf.river29 /boot/extlinux/extlinux.conf && sync
+       sudo cp /boot/extlinux/extlinux.conf.riverX12 /boot/extlinux/extlinux.conf && sync
 
    If fix 1, 2 or 3 is missing, `scripts/river-apply-fixes.sh` with no option shows the exact
    commands and asks y/N.
-7. Phone: `sudo systemctl reboot`. Then `uname -r` must say `7.1.3-river29-g8437cb0261ec`. Run the
+7. Phone: `sudo systemctl reboot`. Then `uname -r` must say `7.1.3-riverX12-g91c551eeacd7`. Run the
    check once more and confirm touch, Wi-Fi and mobile data.
 8. Add the upgraded packages and the result to the timeline in
    [device.md](../../devices/river/device.md).
 
 If the phone starts Nura's kernel (`uname -r` says `7.1.3-msm8953`), nothing is lost: put the copy
 back as in step 6 and reboot. If it does not start at all, hold **Volume Down only** at power-on
-for lk2nd's fastboot and follow the undo of river29 in
-[fixes/README.md](../../devices/river/fixes/README.md).
+for lk2nd's fastboot and follow the undo in the
+[riverX12 record](../../devices/river/approvals/riverX12-daily.md).
 
 Undo the hold, when a kernel upgrade is wanted: `sudo apk add linux-postmarketos-qcom-msm8953`
 (no version).

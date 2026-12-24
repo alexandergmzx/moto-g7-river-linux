@@ -44,6 +44,12 @@ in the record of the run. He added two conditions the same day: never charge abo
 sensors throughout. The controller's own stop stays at about 76 to 78 %. Still with their own yes: charging above the controller's stop, wall chargers, installs and pushes.
 A stop that cannot be verified, or charging that survives a restart, ends charging without him until it is understood.
 
+## Apps and packages: Alexander's decision of 2026-12-24
+
+Any app or package may be installed on River's Nura system without a yes for each one. Unchanged: a fresh verified
+backup and the battery rule before writes, no kernel package upgrade, nothing in the boot chain or the protected
+partitions. Installs are recorded with their undo; the first ones are in [river-apps.md](river-apps.md).
+
 The older approval sheets record their original scope and results. New
 routine work uses experiment records under this policy.
 

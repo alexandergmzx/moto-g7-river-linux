@@ -1,0 +1,10 @@
+# Alpine packages for river's everyday apps, installed by scripts/river-packages.sh (docs/guides/phone-apps.md)
+clapper
+dialect
+gnome-sound-recorder
+gnote
+iw
+lingot
+ptyxis
+songrec
+tmux
