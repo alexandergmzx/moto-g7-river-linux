@@ -55,7 +55,7 @@ one is the only calibration file; it is part of the installed root. No `modemst`
 - **All of these start in our initramfs or later.** Before that point (Motorola's fastboot, lk2nd, a kernel that hangs early)
   there is no timer and no battery guard; only the script on the PC watches.
 - **Sleep is masked**, and the phone's event sounds are off (silent feedback profile).
-- Linux does not charge the battery here either.
+- The first trials ran without charging. Since 2026-12-24 the card also starts with riverX15's kernel and [charges by itself](../../devices/river/approvals/mobian-charging.md#outcome).
 
 ## Checks done on the PC
 
@@ -151,7 +151,7 @@ On the phone, from the PC over SSH; no failed units, internal storage read-only,
 | Most of the ordinary apps | seen only as running programs, as the screenshots show the overview |
 | Camera | asks for permission; no live picture seen |
 | Radio playback, song finder, translator | not tried |
-| Modem | "No modems were found" in the report about 20 s after the start; not looked at again |
+| Modem | "No modems were found" in the report about 20 s after the start: too early. In later starts the modem was listed |
 
 Build order: `build-root.sh packages`, `apps`, `files`, `configure`, `image`.
 
@@ -188,6 +188,14 @@ Build order: `build-root.sh packages`, `apps`, `files`, `configure`, `image`.
 If SSH does not come up, leave `start.sh` running. The watchdog restarts the phone within about 6 minutes, or the trial time
 ends it. Then read `/sys/fs/pstore` on riverX12. If the script ends with `NOT BACK` and no fastboot, the kernel hung before
 our initramfs: hold Power until the phone restarts. This case needs a person.
+
+## Changes after the first starts, 2026-12-24
+
+- **Automatic charging** with riverX15's kernel ([record](../../devices/river/approvals/mobian-charging.md)). The older kernel's modules stay beside it.
+- **The PC sometimes got no address over USB.** The card's DHCP server has one address and kept its leases on disk; the PC's end has a new
+  hardware address at each start, and the clock stands still while the card is off, so the old lease never ran out. `PersistLeases=no` in
+  `10-usb0.network`, on the card and in the kit, cures it.
+- **The clock is wrong after a start** until something sets it.
 
 ## Open points
 

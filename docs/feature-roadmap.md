@@ -46,7 +46,8 @@ within the limits of that decision.
 
 Resumed, in parallel with the remaining hardware work: a Mobian root on
 the microSD card with river's own kernel, booted from RAM. The installed
-system stays as it is. The move is decided once charging, battery
+system stays as it is. [Automatic charging](../devices/river/approvals/mobian-charging.md#outcome)
+works there since 2026-12-24. The move is decided once charging, battery
 display, sound, plug detection, vibration, sensors, rotation and cameras
 work on both. SIM features follow later.
 

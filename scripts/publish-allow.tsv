@@ -43,3 +43,4 @@ ipv4	tests/river-apps/(test_network_scout|network_scout_window)\.py	^(10\.|172\.
 ipv6	tests/river-apps/test_(network_scout|wifi_analyzer)\.py		made-up or public example addresses
 mac	tests/river-apps/(test_network_scout|network_scout_window|test_wifi_analyzer)\.py	^(02:|b8:27:eb:33:44:55|00:00:01:33:44:55)	made-up device addresses
 network-name	tests/river-apps/(test_network_scout|network_scout_window|test_wifi_analyzer)\.py		made-up network names
+uuid	tests/river-mobian-charging/test_kit\.py	^11111111-2222-3333-4444-555555555555$	made-up card ID
