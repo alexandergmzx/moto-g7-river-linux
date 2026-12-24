@@ -11,7 +11,7 @@ write only the part nobody has made. Install record and undo: [river-apps.md](..
 | Recorder | GNOME Sound Recorder | Alpine | works: a short recording from the bottom microphone |
 | Notes, only on the phone | Gnote | Alpine | opens and fits the screen; writing not tried |
 | Terminal | Ptyxis, with the PC's Terminator colours | Alpine | opens with the right colours; typing not tried |
-| Video | Clapper (VLC later) | Alpine | **opens, but plays nothing** ([why](#video-playback)) |
+| Video | Clapper (VLC later) | Alpine | works up to 1080p at 30 frames per second, like the preinstalled Video Player, with a [small fix](#video-playback) |
 | Tuner | Lingot | Alpine | opens, shows the microphone spectrum; not tried with an instrument |
 | Translator | Dialect | Alpine | opens and fits the screen; no translation tried |
 | Song finder | SongRec | Alpine | opens; sees the microphone but starts on "my speakers": switch to "Recognize from microphone"; no song tried |
@@ -62,14 +62,34 @@ them without installing: `apt-get download gir1.2-gtk-4.0 gir1.2-adw-1` in `buil
 
 ## Video playback
 
-Tried on riverX12 on 2026-12-24 with H.264 test clips of 20 s:
+    scripts/river-apps.sh install video       # status, remove
 
-- **The hardware decoder (`v4l2h264dec`) freezes playback.** GStreamer prefers it. The preinstalled Video Player then stays on
-  the first picture; in a decode test the end of the file was often never reported.
-- **With the software decoder Video Player plays**, 720p at about 185 % of one of the eight cores. Decoding alone reaches 164 frames per
-  second at 1080p. To try it: `GST_PLUGIN_FEATURE_RANK=v4l2h264dec:NONE showtime FILE`. Not set permanently yet.
-- **Clapper fails with either decoder**: "Configured videosink glsinkbin0 is not working". Its output needs OpenGL. The phone's
-  Adreno settings (`/etc/profile.d/adreno-a506-quirks.sh`) make GTK draw without it, and `GSK_RENDERER=gl` alone did not help.
+Without it no player works on riverX12. There were three separate faults (2026-12-24):
+
+- **Clapper: "Configured videosink glsinkbin0 is not working".** Not a graphics fault. Clapper's picture modules need
+  `libgstclapper.so`, which Alpine keeps in GStreamer's plugin folder. musl, Alpine's C library, does not search there and does
+  not recognise the copy that is already loaded by its full path. One link in `/usr/local/lib` solves it. The error and the
+  cure were also seen with the same package in an Alpine folder on the PC, so other musl systems should have it too.
+- **The hardware decoder freezes playback.** GStreamer prefers it. With H.264 and HEVC it never reports the end of the file.
+  `/usr/local/lib/environment.d/50-river-video.conf` turns the hardware decoders off for all GStreamer apps of the user.
+- **GTK's software drawing drops frames.** The phone's default for this graphics chip is `GSK_RENDERER=cairo`
+  (`/etc/profile.d/adreno-a506-quirks.sh`). Both players now start with `gl`, through D-Bus service files in
+  `/usr/local/share/dbus-1/services`. A player started by hand in a terminal still uses the default.
+
+Measured with silent H.264 clips at 30 frames per second, screen on and unlocked, processor time in % of one of the eight cores:
+
+| Player | Clip | Default drawing | With `gl` |
+| --- | --- | --- | --- |
+| Clapper | 720p | about 24 frames painted per second, 276 % | about 30, 106 % |
+| Clapper | 1080p | not measured | about 30, 151 % |
+| Video Player | 720p | about 22, 179 % | about 30, 116 % |
+| Video Player | 1080p | not measured | about 30, 170 % |
+
+Sound (AAC, to a silent output) and jumping inside a 1080p video work in both.
+
+Open: a real film with sound by ear, and the battery cost. The hardware decoder played a VP9 clip in Clapper at about 30 frames per
+second for only 24 % of one core and reported its end in a decode test, so it could come back for VP8 and VP9 after a longer
+test with jumps.
 
 ## Good to know
 

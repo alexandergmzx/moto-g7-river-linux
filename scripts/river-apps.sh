@@ -10,6 +10,8 @@
 #   level      the spirit level (apps/thirdparty/sensor-suite-level) and a faster accelerometer rate
 #   sound      the sound level meter (apps/thirdparty/decibelpocket)
 #   pedometer  walk mode (apps/pace-beads-bridge) and Pace Beads, built with its build-pace-beads
+#   video      no app: lets Clapper find its picture modules, turns the freezing hardware decoder off and
+#              lets both players draw with the graphics chip (devices/river/fixes/video)
 #
 # An app lives in the user's ~/.local/share; only the FM driver's helper and the sensor rate need root. Every
 # installed file is listed with its sum on the phone, in ~/.local/share/river-apps/APP.sums and
@@ -35,6 +37,7 @@ launcher() { # the icon and the desktop file of $id from FOLDER
 }
 after_install="" before_remove="" after_remove=""   # as root
 stop_first="" reload_user="" more_folders=""        # as the user
+link="" link_to="" root_folders=""                  # a link that root makes; folders to remove if empty
 accel='for d in /sys/bus/iio/devices/iio:device*; do [ "$(cat "$d/name")" != lsm6dsm_accel ] || echo 12.5 >"$d/sampling_frequency"; done'
 udev='udevadm control --reload && udevadm trigger --action=change --subsystem-match=iio'
 case $app in
@@ -94,6 +97,17 @@ pedometer)
   after_install=$udev after_remove="$accel; $udev"
   stop_first='pace-beads-recorder.service river-walk-bridge.service' reload_user=1
   more_folders=.local/share/systemd/user/pace-beads-recorder.service.d ;;
+video)
+  # musl does not search GStreamer's folder, where Clapper's modules expect to find this library
+  link=/usr/local/lib/libgstclapper.so link_to=/usr/lib/gstreamer-1.0/libgstclapper.so
+  put 644 devices/river/fixes/video/50-river-video.conf "$root/usr/local/lib/environment.d/50-river-video.conf"
+  for f in com.github.rafostar.Clapper org.gnome.Showtime; do    # before the packages' own in /usr/share
+    put 644 devices/river/fixes/video/$f.service "$root/usr/local/share/dbus-1/services/$f.service"
+  done
+  reload_user=1
+  after_install="[ ! -e $link ] || [ -L $link ] || exit 1; ln -sfn $link_to $link"
+  before_remove="[ \"\$(readlink $link)\" != $link_to ] || rm $link"
+  root_folders="usr/local/lib/environment.d usr/local/share/dbus-1/services usr/local/share/dbus-1" ;;
 *) usage ;;
 esac
 
@@ -101,7 +115,7 @@ esac
 
 home=$(phone 'echo "$HOME"')
 [[ $home =~ ^/home/[a-z0-9_-]+$ ]] || die "odd home folder '$home'"
-grep -rlZ '@APPDIR@' "$user" | xargs -0r sed -i "s#@APPDIR@#$home/$dir#g"
+[[ ! -d $user ]] || { grep -rlZ '@APPDIR@' "$user" || true; } | xargs -0r sed -i "s#@APPDIR@#$home/$dir#g"
 usums=$home/.local/share/river-apps/$app.sums rsums=/usr/local/share/river-apps/$app.sums
 sums() { (cd "$1" && find . -type f -printf '%P\0' | sort -z | xargs -0 sha256sum); }
 
@@ -146,13 +160,14 @@ tell_user_services() { # new or removed units and D-Bus files
 case $1 in
 status)
   rc=0
-  phone "$(check_script "$home" "$usums")" || rc=1
+  [[ ! -d $user ]] || phone "$(check_script "$home" "$usums")" || rc=1
   [[ ! -d $root ]] || phone "$(check_script "" "$rsums")" || rc=1
+  [[ -z $link ]] || phone "[ \"\$(readlink $link)\" = $link_to ] && echo '$link: OK' || { echo '$link: FAILED'; exit 1; }" || rc=1
   exit $rc ;;
 install)
   battery
   if [[ -d $root ]]; then send "$root" "" "$rsums" as_root; as_root "$after_install" || die "starting it failed: $0 remove $app"; fi
-  send "$user" "$home" "$usums" as_user
+  [[ ! -d $user ]] || send "$user" "$home" "$usums" as_user
   tell_user_services || die "the user's services were not told: $0 remove $app"
   phone 'gtk-update-icon-cache -qtf "$HOME/.local/share/icons/hicolor" 2>/dev/null; true'
   echo "installed: $app" ;;
@@ -164,11 +179,11 @@ remove)
     [ $app != radio ] || ! systemctl --user is-active -q river-fm-audio.service || echo playing; echo asked") || halt "the phone did not answer"
   [[ $running == asked ]] || halt "close the app on the phone first"
   rc=0
-  phone "$(remove_script "$home" "$usums" "$dir $more_folders")" || rc=1
+  [[ ! -d $user ]] || phone "$(remove_script "$home" "$usums" "$dir $more_folders")" || rc=1
   if [[ -d $root ]]; then
     [[ -z $before_remove ]] || as_root "$before_remove" 2>/dev/null || true
-    as_root "$(remove_script "" "$rsums" usr/local/share/river-apps)" || rc=1
-    as_root "$after_remove" || rc=1
+    as_root "$(remove_script "" "$rsums" "usr/local/share/river-apps $root_folders")" || rc=1
+    [[ -z $after_remove ]] || as_root "$after_remove" || rc=1
   fi
   tell_user_services || rc=1
   (( rc == 0 )) || die "something was left, see above"

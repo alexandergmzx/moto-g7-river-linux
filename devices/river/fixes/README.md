@@ -154,6 +154,7 @@ Not fixes: conveniences for a test phone, and files of the test kernel. Not cove
 | Everyday apps (2026-12-24) | 35 Alpine packages, kernel package held at 7.1.3-r2 in `/etc/apk/world`, `/boot/extlinux/extlinux.conf.riverX12` (copy of the menu), Phosh and Ptyxis settings ([record](../approvals/river-apps.md)) | `scripts/river-packages.sh remove`; settings: [phone-settings.py](../apps/phone-settings.py) `undo` on the phone. Keep the hold and the copy |
 | FM radio app (2026-12-24) | `~/.local/share/river-apps/radio`, the socket unit `river-fm-driver.socket` with its root helper, a menu entry; packages `hwdata-net`, `py3-cairo` ([record](../approvals/river-apps.md#fm-radio-trial)) | `scripts/river-apps.sh remove radio`; `sudo apk del hwdata-net py3-cairo` |
 | Five adapted apps (2026-12-24) | `wifi`, `scout`, `level`, `sound`, `pedometer` in `~/.local/share/river-apps/`, two user services, `/etc/udev/rules.d/62-river-accel-rate.rules` and `63-river-accel-walk.rules` ([record](../approvals/river-apps.md#five-adapted-apps-2026-12-24)) | `scripts/river-apps.sh remove APP` |
+| Video playback (2026-12-24) | Link `/usr/local/lib/libgstclapper.so`, `/usr/local/lib/environment.d/50-river-video.conf`, two service files in `/usr/local/share/dbus-1/services/` ([source](video/), [why](../../../docs/guides/phone-apps.md#video-playback)) | `scripts/river-apps.sh remove video` |
 
 The boot PIN is the login screen (the `phrog` greeter under `greetd`), not the lock screen:
 the two `gsettings` keys do not affect it. Without a login the GNOME keyring stays locked, so

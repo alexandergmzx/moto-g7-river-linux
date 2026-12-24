@@ -72,7 +72,7 @@ State of each: [phone-apps.md](../../../docs/guides/phone-apps.md). Main results
 
 - Camera: works with all three cameras ([table](../../../docs/guides/river-camera-app.md#first-run-2026-12-24)).
 - Sound Recorder: a recording of the quiet room, about -62 dBFS, not silent. Deleted afterwards, like the test photos.
-- Video: no app plays with the default settings ([why](../../../docs/guides/phone-apps.md#video-playback)).
+- Video: no app played with the default settings; [fixed later that day](#video-fix-2026-12-24) ([why](../../../docs/guides/phone-apps.md#video-playback)).
 - Motion chip in a 120 s sleep: **not tested.** The kernel offers no way to read the chip's registers, so counting
   steps while asleep stays open. Walk mode does not depend on it.
 - The USB network stalled for up to about 20 s during a 15 MB copy. The phone did not restart, and its log shows no fault.
@@ -92,3 +92,10 @@ restart. All open and fit the screen.
 
 The motion sensor's higher rate costs no measurable processor time. Open: a real walk, the level's zero point, calibrating the
 sound meter, screen rotation with the new rate.
+
+### Video fix, 2026-12-24
+
+`scripts/river-apps.sh install video` on riverX12, after a rehearsal on the PC. Results: [phone-apps.md](../../../docs/guides/phone-apps.md#video-playback).
+Started the way a tap on the icon does, both players had the new settings. Boot menu and `/etc/apk/world` unchanged, no restart.
+The first series of measurements did not count: the lock screen was in front, and the player's own frame counter reads 30 per second
+even then. The repeated series checked the lock and counted painted frames.

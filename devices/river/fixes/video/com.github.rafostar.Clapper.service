@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: MIT
+# river: this player draws with the graphics chip. The phone's default for GTK apps (cairo) drops frames.
+[D-BUS Service]
+Name=com.github.rafostar.Clapper
+Exec=/usr/bin/env GSK_RENDERER=gl /usr/bin/clapper --gapplication-service

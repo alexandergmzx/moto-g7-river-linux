@@ -39,6 +39,7 @@ class Install(unittest.TestCase):
             shutil.copy(REPO / f, self.repo / f)
         shutil.copytree(REPO / "apps", self.repo / "apps", ignore=shutil.ignore_patterns("__pycache__"))
         shutil.copytree(REPO / "LICENSES", self.repo / "LICENSES")
+        shutil.copytree(REPO / "devices/river/fixes/video", self.repo / "devices/river/fixes/video")
         out = self.repo / "build/river-apps/pace-beads/out"     # stands for the built Pace Beads
         app = "io.github.x_vlad_x.PaceBeads"
         for f in ("pace-beads", "pace-beads-recorder", "LICENSE.pace-beads", "pace-beads-recorder.service",
@@ -118,6 +119,27 @@ class Install(unittest.TestCase):
         for words in ("udevadm control --reload", "gdbus", "--user daemon-reload",
                       "--user stop pace-beads-recorder.service river-walk-bridge.service"):
             self.assertIn(words, said)
+
+    def test_video(self):
+        link = self.phone / "usr/local/lib/libgstclapper.so"
+        conf = self.phone / "usr/local/lib/environment.d/50-river-video.conf"
+        link.parent.mkdir()
+        self.run_it("status", "video", rc=1, text="FAILED")
+        for _ in range(2):                       # a second install changes nothing
+            self.run_it("install", "video", text="installed: video")
+            self.assertEqual(os.readlink(link), "/usr/lib/gstreamer-1.0/libgstclapper.so")
+        self.assertIn("v4l2h264dec:NONE", conf.read_text())
+        for name in ("com.github.rafostar.Clapper", "org.gnome.Showtime"):
+            service = (self.phone / f"usr/local/share/dbus-1/services/{name}.service").read_text()
+            self.assertIn(f"Name={name}\nExec=/usr/bin/env GSK_RENDERER=gl /usr/bin/", service)
+        self.assertNotIn("FAILED", self.run_it("status", "video", text="libgstclapper.so: OK"))
+        self.run_it("remove", "video", text="removed: video")
+        self.assertFalse(link.is_symlink() or conf.parent.exists())
+        self.assertEqual(self.files(), self.before)
+        link.write_text("somebody else's\n")     # a real file there is neither replaced nor removed
+        self.run_it("install", "video", rc=1, text="failed")
+        self.run_it("remove", "video")
+        self.assertEqual(link.read_text(), "somebody else's\n")
 
     def test_two_sensor_rules(self):
         self.run_it("install", "level")

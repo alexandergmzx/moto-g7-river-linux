@@ -222,6 +222,7 @@ are floor values, not the phone's limits.
 | 2026-12-24 | **Low-battery guard switched the phone off cleanly** on riverX12, with the limit raised for the test and the cable out ([page](../../docs/research/river-lowbatt-short-trial.md)). Not installed. 3.99 V, charging off |
 | 2026-12-24 | **Mobian with Phosh started from the microSD card** with riverX12's kernel from RAM ([result](../../docs/research/river-mobian-port.md#first-start-2026-12-24)): touch, keyboard, rotation, Wi-Fi and Bluetooth scans, headphone sound and all three cameras work after small fixes on the card. Internal storage read-only throughout |
 | 2026-12-24 | [riverX15](approvals/riverX15.md#outcome) (all hardware fixes, charger and battery display in one kernel) passed its hands-free acceptance from RAM, all 12 stages, charger never armed. Back on riverX12, charging off, 4.004 V |
+| 2026-12-24 | **Video plays on riverX12** ([fix](../../docs/guides/phone-apps.md#video-playback)): Clapper and Video Player show 1080p at about 30 frames per second. Four small files under `/usr/local`; no package, boot file or kernel changed |
 | 2026-12-09 | Decision: the POCO F5 (marble) leaves the lab; the G7 is the development phone |
 
 ## Backups
