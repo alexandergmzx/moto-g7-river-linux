@@ -17,12 +17,12 @@ write only the part nobody has made. Install record and undo: [river-apps.md](..
 | Song finder | SongRec | Alpine | installed, not opened yet |
 | Torch | Phosh quick settings | Nura | works |
 | FM radio | [robwatts-fm-radio](https://github.com/RobLymm/robwatts-fm-radio), GPL-2.0-only | adapted: [apps/thirdparty](../../apps/thirdparty/robwatts-fm-radio/ORIGIN.md) | tested on the PC, not on the phone |
-| Wi-Fi analyzer | [WiFi Analyzer](https://github.com/yeager/wifi-analyzer), GPL-3.0-or-later | adapt | not started |
-| Level | [Sensor-Suite](https://github.com/misc-de/Sensor-Suite), MIT | adapt | not started |
+| Wi-Fi analyzer | [WiFi Analyzer](https://github.com/yeager/wifi-analyzer), GPL-3.0-or-later | adapted: [apps/thirdparty](../../apps/thirdparty/wifi-analyzer/ORIGIN.md) | tested on the PC, not on the phone |
+| Level | [Sensor-Suite](https://github.com/misc-de/Sensor-Suite), MIT | adapted: [apps/thirdparty](../../apps/thirdparty/sensor-suite-level/ORIGIN.md) | tested on the PC, not on the phone |
 | Compass, GPS status | [GPS Test for Linux](https://github.com/Toxblh/GPSTestLinux), GPL-3.0-or-later | adapt | waits for a heading test away from the desk |
-| Sound meter | [Re:sonus Meter](https://github.com/resonus-cz/resonus-meter), AGPL-3.0-only | adapt | not started |
-| Network analyzer | [Network Scout](https://github.com/shatyrko/network-scout), MIT | adapt | not started |
-| Pedometer | [Pace Beads](https://github.com/x-vlad-x/pace-beads), GPL-3.0-only, and a bridge to the motion sensor | use, bridge to write | not started |
+| Sound meter | the engine of [DecibelPocket](https://github.com/plomakin/decibelpocket), MIT, with a small new window | adapted: [apps/thirdparty](../../apps/thirdparty/decibelpocket/ORIGIN.md) | tested on the PC, not on the phone |
+| Network analyzer | [Network Scout](https://github.com/shatyrko/network-scout), MIT | adapted: [apps/thirdparty](../../apps/thirdparty/network-scout/ORIGIN.md) | tested on the PC, not on the phone |
+| Pedometer | [Pace Beads](https://github.com/x-vlad-x/pace-beads), GPL-3.0-only, unchanged, and a [bridge to the motion sensor](../../apps/pace-beads-bridge/ORIGIN.md) with a step detector from [Chronograph](https://github.com/Wunderfitz/harbour-chronograph), GPL-3.0-or-later | built, bridge written | tested on the PC, not on the phone |
 | Internet calls | WhatsApp Web in Firefox | installed browser | not tried |
 
 ## Installing the Alpine packages
@@ -39,11 +39,21 @@ add the reviewed names to `packages.expected`.
 
 ## Installing an adapted app
 
-    scripts/river-apps.sh install radio       # status, remove
+    scripts/river-apps.sh install radio       # or wifi, scout, level, sound, pedometer; status, remove
 
-It copies the app into the user's `~/.local/share` and, for the radio, a small root helper with its socket: the
-helper loads the FM driver while the app is connected and unloads it afterwards. `remove` deletes only what was
-installed.
+It copies the app into the user's `~/.local/share`. Three apps also need a file that belongs to root: the radio a
+small helper that loads the FM driver while the app is connected, the level and the pedometer a rule for a faster
+motion sensor. `remove` deletes only what was installed, and refuses while the app is open.
+
+What an app saved stays after `remove`; delete it by hand for a full undo:
+
+| App | Saved in |
+| --- | --- |
+| radio | `~/.local/share/river-radio` (stations) |
+| wifi | `~/.local/share/wifi-analyzer` (the last 100 scans, with network names and addresses) |
+| level | `~/.config/local.river.SpiritLevel` (zero point) |
+| sound | `~/.config/river-sound-meter` (calibration) |
+| pedometer | what Pace Beads and the bridge keep: see its [ORIGIN.md](../../apps/pace-beads-bridge/ORIGIN.md) |
 
 To see the radio window on the PC, without a radio and on a hidden display:
 `tests/river-apps/test_radio_window.py FOLDER` puts screenshots there. If the GTK 4 typelibs are not installed, unpack
@@ -52,6 +62,13 @@ them without installing: `apt-get download gir1.2-gtk-4.0 gir1.2-adw-1` in `buil
 
 ## Good to know
 
+- Sound Level shows relative values until it is calibrated once beside a trusted meter. It cannot measure while the
+  radio plays: the radio needs the microphone's channel.
+- The level needs the rotation locked in portrait. Set its zero point once on a surface that is known to be level.
+- Network Scout scans only when its button is pressed, and at most the 254 addresses around the phone's own. Use it only
+  on networks where you may do so.
+- Walk mode keeps the phone awake while it counts. It ends by itself after 30 minutes without steps.
+  Then the phone goes to sleep again if the screen is off and no sound plays.
 - Phosh hides apps that do not say they fit a phone. They need an entry in `mobi.phosh.shell force-adaptive`.
 - The recorder does not keep the phone awake. For a long recording, switch on Phosh's stay-awake tile first.
 - Notes are inside the home folder, so the private root filesystem backups contain them.

@@ -1,5 +1,6 @@
 # Everything apk may install for packages.list, dependencies included. Calculated offline on 2026-12-24
 # from the package indexes and the package list of the 2026-12-20 backup. pipewire-jack may replace jack.
+# hwdata-net and py3-cairo were added for the adapted apps.
 cairomm
 clapper
 clapper-lang
@@ -12,6 +13,7 @@ gnome-sound-recorder-lang
 gnote
 gnote-lang
 gtkmm4
+hwdata-net
 iw
 jack
 libmicrodns
@@ -25,6 +27,8 @@ ptyxis
 ptyxis-lang
 py3-beautifulsoup4
 py3-beautifulsoup4-pyc
+py3-cairo
+py3-cairo-pyc
 py3-click
 py3-click-pyc
 py3-gst
