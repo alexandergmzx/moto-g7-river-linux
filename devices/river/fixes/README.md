@@ -234,3 +234,13 @@ nothing charges; there one check at the start reads charge enable back as off.
 
 Before another kernel is started after a hard reset: cable out ([way back](../approvals/riverX15-charging.md#way-back)).
 Do not run `scripts/river-battery-check.sh` during a charge: it reads the USB voltage, which can interrupt the charger's input.
+
+## Low-battery guard (2026-12-24)
+
+[river-lowbatt](../../../scripts/river-lowbatt.sh) with the units in [lowbatt/](lowbatt/) and one line in `/etc/river-lowbatt.conf`, `LOWBATT_UV=3750000`
+([record](../approvals/river-lowbatt.md)). Every 30 minutes, also from sleep: below 3.75 V at rest and without a cable the phone switches off.
+
+    sudo river-lowbatt status
+    sudo river-lowbatt hold WHY     # for a test; until: release, or a restart
+
+Undo: [stop and undo](../approvals/river-lowbatt.md#stop-and-undo).

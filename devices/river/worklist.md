@@ -154,9 +154,7 @@ driver) · **n/a** (not feasible or no hardware).
   tested on the PC against a made-up phone (2026-12-23). First run on the phone without charging passed on 2026-12-24
   ([record](approvals/riverX13-controller.md)), cable out and back included; a sleeping PC is still to check. Steps 3 and 4 have passed. On an awake PC the phone's
   USB state reads as the design expects; a sleeping PC and a wall charger are still to be checked.
-- [ ] Low-battery guard, **short trial passed 2026-12-24** ([page](../../docs/research/river-lowbatt-short-trial.md)), install needs its own yes: `river-lowbatt` (`scripts/river-lowbatt.sh`, `fixes/lowbatt/`): since 2026-12-23 it reads the charger's
-  plug-in bit instead of the USB voltage; reviewed and host-tested, not installed. Next: the
-  [phone trial](../../docs/research/river-lowbatt-phone-trial.md), about 45 min with hands for its second part.
+- [x] Low-battery guard: [installed 2026-12-24](approvals/river-lowbatt.md#outcome), limit 3.75 V at rest. Open: a power-off straight from sleep, and going back to sleep on battery.
 - [x] Root filesystem backup with `scripts/river-rootfs-backup.sh`
   ([guide](../../docs/guides/backups.md)): **done 2026-12-19**, 1.8 GB, 159,762 entries. Still one copy:
   a second disk is needed before any install.

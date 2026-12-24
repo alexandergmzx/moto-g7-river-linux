@@ -5,6 +5,8 @@
 - **The phone charges by itself under Linux** (2026-12-24): automatic charging is installed on riverX15. 300 mA from a PC USB port,
   stop at about 75 %, with a guard of its own that watches temperature, current, voltage and time. Charging was off after a restart
   and after a hard restart during a charge. Wall chargers are not supported yet. [Record](devices/river/approvals/riverX15-charging.md#outcome)
+- **Low-battery guard installed** (2026-12-24): the phone switches itself off below 3.75 V at rest, about 22 %, when no cable is in.
+  It checks every 30 minutes, also from sleep. [Record](devices/river/approvals/river-lowbatt.md#outcome)
 - **riverX15 is the daily kernel** (2026-12-24): riverX12 plus proximity that sees a hand, headphone plug detection, a stronger
   vibration and the battery display fix. Every check passed from RAM and from the disk; riverX12 stays as the way back. The charger
   driver came with it; automatic charging was switched on later the same day. [Record](devices/river/approvals/riverX15-daily.md#outcome)

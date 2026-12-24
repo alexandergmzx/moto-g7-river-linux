@@ -83,9 +83,9 @@ the ATL table at 25 C (`fixes/dt/river-battery-jg30-atl-ocv.dtsi`):
 | --- | --- | --- |
 | Any write to the phone (`/boot`, `/etc`, `/usr`, modules) | V_est >= 3.80 V and USB in | 38 % |
 | Start of an unplugged run | V_est >= 3.85 V, watchdog running | 50 % |
-| Before each hands-on round or load step | V_est >= 3.70 V | 13 % |
+| Before each hands-on round or load step | V_est >= 3.80 V, or first `sudo river-lowbatt hold WHY` | 38 % |
 | Stop a test | V_est < 3.75 V, or V < 3.55 V twice, or battery > 42 C | 22 % |
-| Power off (no USB) | V_est < 3.65 V | 5 % |
+| Power off (no USB) | V_est < 3.75 V, by the installed [guard](river-lowbatt.md), every 30 min | 22 % |
 
 Check from the PC: `scripts/river-battery-check.sh write|start|round` (reads only; exit 1 =
 refuse). Watchdog for unplugged runs: `scripts/river-batt-guard.sh`, copied to `/tmp` and run

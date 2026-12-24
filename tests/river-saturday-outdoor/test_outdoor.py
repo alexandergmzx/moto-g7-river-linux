@@ -483,6 +483,9 @@ class Runs(Base):
         self.assertEqual(code, 1, screen)
         self.assertIn("stopped by: battery too low", self.summary())
         self.assert_put_back()
+        calls = self.read("calls")      # the installed guard stands down with this one, and only as long
+        self.assertIn("ExecStartPre=-/usr/local/sbin/river-lowbatt hold outdoor-run", calls)
+        self.assertIn("ExecStopPost=-/usr/local/sbin/river-lowbatt release", calls)
 
     def test_nobody_answers(self):
         code, screen = self.play("run", "--only", "sms,calls,fm", answers=[])
