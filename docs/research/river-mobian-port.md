@@ -1,7 +1,6 @@
 # River: Mobian on the microSD card (2026-12-24)
 
-**State: built and checked on the PC. Nothing here has run on the phone yet, and the card still holds the
-test root of 2026-12-17.** The installed system (riverX12) is not changed by any step.
+**State: started on the phone from the card on the first try, 2026-12-24** ([result](#first-start-2026-12-24)). The installed system (riverX12) is not changed by any step.
 No text here is meant for submission. The kit is in `build/mobian/` (not in Git).
 
 ## What it is
@@ -99,6 +98,24 @@ The reason stored by `reboot bootloader` stays when lk2nd is started from RAM (s
 so the restart that ends the trial can stop in Motorola's fastboot. There the phone charges by itself, without the lab's
 90 % limit. `start.sh go` therefore stays on the PC until riverX12 answers, and sends `fastboot reboot` when it sees the phone
 in a fastboot three times in a row. **Leave it running.** If it was interrupted, `start.sh home` does the same part.
+
+## First start, 2026-12-24
+
+No failed units; all three remote processors run; the internal storage was read-only throughout. Checked by hand: touch, size of the
+screen content, on-screen keyboard, rotation, Power and volume keys, speed "ok".
+
+| Seen | Cause | Change on the card and in the kit |
+| --- | --- | --- |
+| Password at every start | default login screen | session starts by itself and the lock is off, as on the daily system: `[initial_session]` in `/etc/greetd/phrog.toml`, two settings |
+| No on-screen keyboard | the automatic session had no `XDG_CURRENT_DESKTOP`, and the keyboard starts only in Phosh | the variable is set in the same command |
+| Everything tiny | the panel reports no size, so phoc used scale 1 | `/etc/phosh/phoc.ini`, scale 2.5 |
+| No rotation | an open SSH login while the session started: Phosh took that login for its own and was refused the sensor | start without an open SSH login; not a fault of the system |
+| Playback runs but is silent | PipeWire chose 24-bit; measured at the line-in: 24-bit silent, 16-bit plays | `S16LE` in `/etc/wireplumber/wireplumber.conf.d/51-river-audio.conf`; a -20 dBFS tone then arrives at -38.5 dBFS at 82 % |
+| Cameras without a picture pipeline | Debian's package `libcamera-ipa` was missing | installed; all three cameras deliver frames (8 to 30 per second, no picture looked at) |
+
+Also seen: Wi-Fi scan (18 networks), Bluetooth scan (9 devices), the modem reports only the missing SIM, the bottom microphone records.
+Not tested: loudspeaker, earpiece, joining Wi-Fi, Bluetooth pairing, vibration, sleep, camera pictures, an ordinary start with all changes in place.
+The kit with these changes has not been rebuilt.
 
 ## First-boot check list
 

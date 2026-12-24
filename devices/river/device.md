@@ -220,6 +220,7 @@ are floor values, not the phone's limits.
 | 2026-12-24 | **Unplug and replug during an automatic charge passed**, riverX13 from RAM: charging went off within 1 s of the pull, stayed off without the cable, and started again by itself 133 s after the replug ([record](approvals/riverX13-replug.md)). Back on riverX12, charging off, 4.021 V, nothing installed |
 | 2026-12-24 | **Checks by hand on riverX14 from RAM passed** ([record](approvals/riverX14.md#outcome)): headphone plug seen in 8 of 8 moves, the stronger vibration felt in 4 of 4 pairs, the screen follows every turn, proximity sees a hand above the glass (240 free, over 900 near; the installed level of 150 must rise to about 500 with that kernel). A hand right on the glass is open. Back on riverX12, charging off, 4.012 V |
 | 2026-12-24 | **Low-battery guard switched the phone off cleanly** on riverX12, with the limit raised for the test and the cable out ([page](../../docs/research/river-lowbatt-short-trial.md)). Not installed. 3.99 V, charging off |
+| 2026-12-24 | **Mobian with Phosh started from the microSD card** with riverX12's kernel from RAM ([result](../../docs/research/river-mobian-port.md#first-start-2026-12-24)): touch, keyboard, rotation, Wi-Fi and Bluetooth scans, headphone sound and all three cameras work after small fixes on the card. Internal storage read-only throughout |
 | 2026-12-09 | Decision: the POCO F5 (marble) leaves the lab; the G7 is the development phone |
 
 ## Backups
