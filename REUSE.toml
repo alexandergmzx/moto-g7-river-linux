@@ -80,3 +80,39 @@ path = "apps/thirdparty/robwatts-fm-radio/**"
 precedence = "override"
 SPDX-FileCopyrightText = ["2026 RobLymm", "2026 Alexander Gomez"]
 SPDX-License-Identifier = "GPL-2.0-only"
+
+[[annotations]]
+path = "apps/thirdparty/wifi-analyzer/**"
+precedence = "override"
+SPDX-FileCopyrightText = ["2026 Daniel Nylander", "2026 Alexander Gomez"]
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = "apps/thirdparty/network-scout/**"
+precedence = "override"
+SPDX-FileCopyrightText = ["2026 shatyrko", "2026 Alexander Gomez"]
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "apps/thirdparty/sensor-suite-level/**"
+precedence = "override"
+SPDX-FileCopyrightText = ["2026 exe", "2026 Alexander Gomez"]
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "apps/thirdparty/decibelpocket/**"
+precedence = "override"
+SPDX-FileCopyrightText = ["2026 plomakin", "2026 Alexander Gomez"]
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "apps/pace-beads-bridge/**"
+precedence = "override"
+SPDX-FileCopyrightText = ["2026 Sebastian J. Wolf and other contributors", "2026 Alexander Gomez"]
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = ["apps/pace-beads-bridge/build-pace-beads", "apps/pace-beads-bridge/pace-beads-packages.txt"]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Alexander Gomez"
+SPDX-License-Identifier = "MIT"

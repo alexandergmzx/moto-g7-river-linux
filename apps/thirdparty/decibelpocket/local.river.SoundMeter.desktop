@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=DecibelPocket
+Comment=Sound level & decibel meter (dBA/dBC/dBZ, FAST/SLOW, Leq, sessions)
+Exec=qmlscene qml/Main.qml
+Icon=assets/icon.png
+Terminal=false
+Type=Application
+Categories=AudioVideo;Audio;Utility;
+X-Lomiri-Touch=true
+X-Lomiri-Default-Department-ID=utilities

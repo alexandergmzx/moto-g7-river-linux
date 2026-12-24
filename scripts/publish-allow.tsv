@@ -35,3 +35,4 @@ binary	docs/media/river/camera\-front\-preview\.png	^801b6cdba57d5c9bdadccabf56d
 binary	docs/media/river/camera\-main\-preview\.png	^68c67466e6c3aaebe147d92938738ae46ccdaaac0fd507eeb4bdfd147c16671c$	Derived from approved showcase images
 binary	docs/media/river/camera\-depth\-preview\.png	^a471ad6fda81fc16d2c4e068a2bac81387787ff00f34d7771ef97d0e8010d9f8$	Derived from approved showcase images
 epoch-time	tests/river-rootfs-backup/test_backup\.py	1700000000\.999999999	made-up round file time, tests sub-second rounding
+network-name	apps/thirdparty/wifi-analyzer/app\.py	^b?ssid(": [_sbf]|=n| = [spfn])$	variables named ssid and bssid in the code, no names of networks
