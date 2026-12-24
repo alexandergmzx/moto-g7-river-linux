@@ -1,7 +1,7 @@
 # riverX16 from RAM: does the phone take a call's sound path?
 
 riverX16 is [riverX15](riverX15-daily.md) plus call audio. This record asks for part A: start it once from RAM, test the sound path **without a call and
-without a SIM**, go back to riverX15. Part B, the first real calls, is written down below but is not asked for here.
+without a SIM**, go back to riverX15. Part B, the first real calls, stands [below](#part-b-riverx16-stays-for-one-outdoor-run-with-calls) with an approval of its own.
 
 ## What it changes on the phone
 
@@ -12,7 +12,7 @@ sound card's levels at shutdown. The test puts levels and routes back before tha
 | File under `build/riverX16-voice/` | SHA-256 |
 | --- | --- |
 | `out/accept/ramboot-7.1.3-riverX16.img`, the reviewed test image | `318d2bca88e430dc2030ef8fa508218bb9682ff308742a01a8a5dc62ee167e5f` |
-| `SHA256SUMS`, the image, the kernel files, the scripts and the reused ones | `e449f483f64d2d23b23cde952b3e9f8cb1c953c1bf5f873a9f5c6dd5b79c0b4b` |
+| `SHA256SUMS`, the image, the kernel files, the scripts and the reused ones | `7241f0491b5a7582093cdce298a6aa3f26b0254b321c83030358f1499689770c` |
 
 After an edit of a script: `sums.sh`, then the new sum of the list goes in here. The image keeps its sum.
 
@@ -22,6 +22,7 @@ After an edit of a script: `sums.sh`, then the new sum of the list goes in here.
 | --- | --- |
 | `build/riverX16-voice/run.sh check` | PC only: what is still missing |
 | `build/riverX16-voice/run.sh run` | Part A, hands-free, about 7 minutes |
+| `build/riverX16-voice/run.sh stay` | [Part B](#part-b-riverx16-stays-for-one-outdoor-run-with-calls), about 6 minutes, stays on riverX16 |
 | `build/riverX16-voice/run.sh home` | Only the way back, from any state. Needs no approval |
 
 `run` refuses without contacting the phone unless this record is approved and names both sums, every sum is right, and a root filesystem backup at
@@ -102,21 +103,71 @@ Approval: approved by Alexander on 2026-12-24, part A only: one start of riverX1
 
 Open: everything in "What stays unknown until a real call".
 
-## Part B, later: the first real calls
+## Part B: riverX16 stays for one outdoor run with calls
 
-**Not part of this approval, and not ready:** `run.sh` has no mode that stays on riverX16. That needs a passed part A, a small tool, a SIM with credit, and its own yes.
-At the desk, or outdoors if the signal is weak. A quiet profile (`ucm/HiFi-calltest.conf`) lies over the installed one in memory, so the
-loudspeaker starts 38 dB below its ceiling.
+Part A passed. Part B starts riverX16 from RAM once more, with the SIM inside, repeats part A's checks, and then **stays**, so that the phone can be
+unplugged and carried outside. There the outdoor kit (`build/saturday-outdoor`) makes three short calls out and one in.
 
-| Step | Hands |
-| --- | --- |
-| 1. Put the SIM in with the phone off, start riverX15, enter the SIM's PIN | **Yes** |
-| 2. Start riverX16 from RAM, put the profile in place, check signal and levels, **check that nothing is recording** | PIN once more |
-| 3. Earpiece: choose it, call, listen and speak, hang up | **Yes** |
-| 4. Headset, sound only: the phone's own microphone is used, a headset's is not supported yet. Start low, plug in, then put it on | **Yes** |
-| 5. Loudspeaker, last: choose it, `speaker-call.sh low` **before** the call, phone away from the ear, then `up` step by step. The volume slider does not reach it | **Yes** |
-| 6. Copy the logs, go home to riverX15 | No |
+### What it changes on the phone
 
-- **No recording may run when a call starts:** it keeps the microphone port at two channels while the call expects one.
-- Choosing Loudspeaker again sets its start level again. Never above the kernel's ceilings, 817 and 8.
-- Stop: howling or a loud noise (hang up), a kernel warning, a hot phone, V_est below 3.75 V. No number, message or voice goes into the logs or this record.
+- **Nothing is installed, flashed or erased.** The quiet call profile (`ucm/HiFi-calltest.conf`) lies over the installed one through a bind mount from
+  `/run`, which is memory. The next restart clears it.
+- PulseAudio is started again once, because it reads the profile only at its start. It keeps the chosen output and volumes on the disk, as always; the
+  outdoor kit changes them during the calls and puts them back, after a crash at its next start.
+- The outdoor kit itself is on the phone's disk already, in `~/saturday`, with its logs.
+
+### `run.sh stay`, step by step
+
+1. The gates of part A, plus the line below, plus 3.90 V at rest: riverX16 does not charge, and the outdoor run wants 3.85 V at its start.
+2. Part A's start, checks and silent voice test. **Any failed check: back to riverX15**, as in part A.
+3. The quiet profile (`phone/quiet-profile.sh`): laid over, sum read back; PulseAudio started again and seen to read it; call routes on; call helper
+   runs; the loudspeaker chosen once and read back at 577 and 0, 38 dB below its ceiling; then the output of before.
+4. Charge enable, services and kernel log once more. The stay-awake helper runs; no automatic sleep for 4 hours, because sleep was never tried on riverX16.
+5. **Last of all the 25 minute restart timer is ended,** and that is read back. If that is not certain, the phone goes back to riverX15.
+
+After that no timer restarts the phone. The SIM's PIN question may stand on the screen all the time: nothing here needs the modem.
+
+### If something goes wrong outside
+
+- **A kernel crash, an empty battery or any restart** starts riverX15 from the disk. The outdoor run then works without sound in calls. After a start from RAM the first restart may stop at the
+  fastboot screen: one `fastboot reboot` from the laptop.
+- **A silent hang:** hold Power 10-15 s until the screen goes dark, then press it. Never both volume keys.
+- The outdoor kit's battery guard stops the run below 3.75 V at rest or above 42 °C.
+
+### The calls
+
+Every call starts only after Enter. The output is chosen and its low level read back before the call. The kit waits until nothing is recording.
+
+| Call | Output | Level |
+| --- | --- | --- |
+| 1 | Earpiece | 84 of 104; once up to 104 if nothing is heard |
+| 2 | Headset, sound only: the phone's own microphone is used | 76 of 120; once up to 96, the profile's normal level |
+| 3 | Loudspeaker, at arm's length | From 577 and 0, one step for each key press, never above the kernel's ceilings 817 and 8 |
+| 4 | Earpiece, a call from the second phone | The level that was heard in call 1 |
+
+- For the ear outputs the kit reads that the loudspeaker is not connected and that the level is the wanted one: before the call, and again right before each
+  question that puts River or the headset at the ear. A changed output or level is put right once; if that does not read back, the kit hangs up.
+- Right after its test the loudspeaker goes back to 577 and 0. If the earpiece then cannot be proven, call 4 is left out.
+- If the sound path does not open in the first answered call, the other sound calls are left out.
+- Stop: howling (`n` ends the call), Ctrl+C (hangs up, then puts the sound back).
+- The kernel's lines of each call go to the private log on the phone. The summary holds yes, no and numbers. No phone number, message or voice.
+
+### Way back
+
+`build/riverX16-voice/run.sh home` with the phone on the desktop's cable: restarts to riverX15 if needed and proves it as in part A. Until then `run` and `stay` refuse.
+Any ordinary restart also gives riverX15.
+
+### Hands
+
+SIM in with the phone off; unplug after "RESULT 0: riverX16 runs and stays"; the outdoor run itself; the cable for the way back.
+
+### Not known before the run
+
+Everything in "What stays unknown until a real call". Also: whether the phone app takes another output when a call begins (the kit puts it right once and notes it), and how well riverX16 runs
+unplugged for hours: part A lasted 3 minutes on the cable.
+
+### Host tests, 2026-12-24
+
+`tests/river-x16-voice/run.sh` and `tests/river-saturday-outdoor/run.sh`, all passed, with a made-up phone. Not tested: anything of part B on the phone.
+
+Approval part B: approved by Alexander on 2026-12-24: riverX16 from RAM for the outdoor run of 2026-12-26, with nothing installed.
