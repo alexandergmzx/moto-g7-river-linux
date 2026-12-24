@@ -18,7 +18,7 @@ the [safety stops](approvals/river29-charge-stops.md#outcome-of-2026-12-23).
 | # | What | Hands | First |
 | --- | --- | --- | --- |
 | 1 | Optional: the [controller with the PC asleep](approvals/riverX13-controller.md#procedure), no charging | about 3 min (estimate) | cable part passed 2026-12-24 |
-| 2 | [Supervised charge to the 4.20 V ceiling](approvals/riverX13-ceiling.md), with a fast log of the current dips | nearby, cable in reach: 1.0 to 2.0 h plus half an hour from 4.00 to 4.05 V (estimate) | rehearsed 2026-12-24; the four answers and the approval line; top up to 4.00 V first |
+| 2 | [Supervised charge to the 4.20 V ceiling](approvals/riverX13-ceiling.md), with a fast log of the current dips | nearby, cable in reach: 1.0 to 2.0 h plus half an hour from 4.00 to 4.05 V (estimate) | rehearsed and approved 2026-12-24; top up to 4.00 V first |
 | 3 | Controller charges by itself for the first time: stop near 80 %, resume below 75 %, by rest voltage | at the phone | 1 and 2 |
 | 4 | Restart with the cable left in, and one repeat of the restart run | a few minutes (estimate) | before any charging without somebody nearby |
 

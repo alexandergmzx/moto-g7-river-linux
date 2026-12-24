@@ -1,6 +1,6 @@
 # River: one supervised charge to the 4.20 V ceiling
 
-Approval: pending
+Approval: approved 2026-12-24 by Alexander: one supervised charge, with him at the phone: one session with an answer at least every 45 min, start at 4.00 to 4.05 V at rest, loop limit 4.23 V with the float at 4.20 V, half an hour nearby afterwards
 Rehearsal: passed 2026-12-24 without charging (REHEARSAL PASSED: driver not loaded, loop and fast log complete, settings equal before and after, back on riverX12 with charge enable 00, 3.857 V at rest)
 Outcome: pending
 
@@ -177,6 +177,8 @@ A pass does not show: the over-voltage or temperature stops, a charge left on af
 Not covered: the real chip near 4.20 V, the real driver (a stand-in is used), systemd, and the question window's look.
 
 ## Open decisions for the owner
+
+All four were answered with the recommendation on 2026-12-24.
 
 1. **One session with an answer at least every 45 min, instead of slices that switch off?** Recommended: yes. Slices would probably not reach the top.
 2. **Which start voltage?** Recommended: 4.00 to 4.05 V at rest, charged in Motorola's fastboot before. That gives 1.0 to 2.0 h plus the half hour. From 3.889 V it is up to 3.2 h.
