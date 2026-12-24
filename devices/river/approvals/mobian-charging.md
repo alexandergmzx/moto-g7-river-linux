@@ -2,8 +2,7 @@
 
 Approval: approved by Alexander on 2026-12-24 ([decision](README.md)): automatic charging on the Mobian card with riverX15's kernel and the same limits, once every charging test on Nura has passed. They passed the same day ([record](riverX15-charging.md#outcome)).
 
-Forced crash: pending. His text names a forced crash during a charge only for the units on Nura. `crash` below needs his answer for Mobian; the kit refuses it until this line begins with "Forced crash: approved".
-If it is left out, write that here: `restart` is then the last test, and charging on Mobian was never tried through a crash.
+Forced crash: approved by Alexander on 2026-12-24, for one emergency restart during a charge on Mobian, once the app screenshots there are finished. It can damage files on the card; the internal storage is write-protected meanwhile.
 
 Prepared on the PC on 2026-12-24; what ran on the phone is under [Outcome](#outcome). `build/mobian-charging/mobian-charging.sh` goes by the line above (it must begin with "Approval: approved") and by the
 sum [below](#files). The same driver, controller, guard, units and [strict set](riverX15-charging.md#the-strict-set) as on Nura, byte for byte: 300 mA, stop at about 75 %, never above 90 %.
