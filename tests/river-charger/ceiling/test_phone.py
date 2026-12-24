@@ -83,7 +83,7 @@ CASES = [       # faults, options, (phone, verdict) status, words
     ("over=100", {}, EARLY, "charge current 500"), ("pull=100", {}, EARLY, "ENDED EARLY"),
     ("lost=100", {}, ALARM, "a read failed"), ("freeze=100", {}, ALARM, "same values 12 times"), ("stall=100", {}, EARLY, "no round for 17 s"),
     ("refuse=100", {}, EARLY, "charge enable reads 00; last driver line: stop (safety check failed)"),
-    ("", {"secs": 100}, EARLY, "ceiling not reached: 100 s"), ("", {"cap": 5}, EARLY, "ceiling not reached: 5 mAh"),
+    ("", {"secs": 100}, (1, 5), "TIME UP, ceiling not reached"), ("", {"cap": 5}, EARLY, "ceiling not reached: 5 mAh"),
     ("", {"lease": 100}, EARLY, "nobody answered in time"), ("", {"lease": None}, EARLY, "nobody answered in time"),
     ("stuck deaf", {"secs": 100}, ALARM, "FAILED: COULD NOT VERIFY"), ("leak", {}, ALARM, "into the battery"), ("creep", {}, ALARM, "the voltage rises again"),
 ]

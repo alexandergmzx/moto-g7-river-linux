@@ -162,7 +162,7 @@ class Tree(test_phone.Tree):
         (self.t / "sys/class/power_supply/pmi632-charger/device/river_confirm").unlink()
         (self.t / "release").write_text((TRIAL if booted else DAILY) + "\n")
         self.out = kit / "ceiling"
-        self.env.update(TRIAL=TRIAL, DAILY=DAILY, REGS=str(regs), SILENCE_S="8", **env)
+        self.env.update(TRIAL=TRIAL, DAILY=DAILY, REGS=str(regs), SILENCE_S="8", **{"MOST_S": "99999", "REST_S": "1800", **env})
         if booted:
             before = subprocess.run(["dash", regs, "regs"], env=self.env, capture_output=True, text=True, check=True).stdout
             for name, body in (("prepared.boot", "boot-1\n"), ("preflight.txt", before), ("wifi", "192.0.2.1\n")):
@@ -231,7 +231,7 @@ def whole(root):
     assert "answered: somebody is at the phone" in text and "zenity" in calls, text
     assert "insmod /tmp/qcom_smbx.ko river_arm=1 river_hw_deadman=1" in calls and "limits 7870 s and 423 mAh" in text, text
     assert calls.index("rmmod") < calls.index("bite-sudo.py reboot") and "settings equal the preflight" in text and "riverX12: charge enable 00, rest 4.1" in text, text
-    assert "takes at most 2 hours and 11 minutes, then" in calls, calls      # 7870 s, the limit, not the estimate
+    assert "takes at most 131 minutes, then 30 minutes" in calls, calls      # 7870 s, the limit, not the estimate
     assert "river-battery-check" not in calls and "finished. Charging is off, everything as expected" in calls
     assert re.findall(r"pccue (\d)", text)[-1] == "2" and "pull the cable out" not in calls
 
@@ -301,6 +301,19 @@ def refused(root):
     t = Tree(root, NOARM="1")
     code, text, calls = t.pc("go", "seated")
     assert code == 1 and "did not arm" in text and "x13-ceiling.sh run" not in calls and "back" not in t.t.name, text
+
+
+def one_hour(root):
+    """The kit's own times are 45 min of charging and 5 min of rest. Their end is planned, not an alarm."""
+    t = Tree(root)
+    del t.env["MOST_S"], t.env["REST_S"]
+    code, text, calls = t.pc("go", "seated")
+    assert code == 5 and "limits 2700 s and" in text and re.search(r"x13-ceiling.sh run 2700 \d+ 300 ", calls), (text, calls[-3000:])
+    assert "takes at most 45 minutes, then 5 minutes" in calls and "5 minutes of measuring follow" in calls, calls
+    t = Tree(root, MOST_S="300", REST_S="300")
+    code, text, calls = t.pc("go", "seated")
+    assert code == 5 and "TIME UP, ceiling reached: ended as planned" in text and "ALARM" not in text, text
+    assert "finished. Charging is off" in calls and "stopped early" not in calls and not t.module() and not t.on(), text
 
 
 def early(root):
@@ -397,7 +410,7 @@ def keeps_module(root):
 
 def main():
     began = time.monotonic()
-    tests = (closed, whole, window, link_lost, boot, not_restarted, rehearsal, refused, early, stuck, rest_alarm, silent, ended, ended_sitting,
+    tests = (closed, whole, one_hour, window, link_lost, boot, not_restarted, rehearsal, refused, early, stuck, rest_alarm, silent, ended, ended_sitting,
              keeps_module)
     bad = []
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as root, ThreadPoolExecutor(8) as pool:

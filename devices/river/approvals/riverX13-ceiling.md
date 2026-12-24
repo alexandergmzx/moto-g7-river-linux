@@ -1,12 +1,23 @@
 # River: one supervised charge to the 4.20 V ceiling
 
-Approval: approved 2026-12-24 by Alexander: one supervised charge, with him at the phone: one session with an answer at least every 45 min, start at 4.00 to 4.05 V at rest, loop limit 4.23 V with the float at 4.20 V, half an hour nearby afterwards
+Approval: pending. The approval of 2026-12-24 was for a longer session; the plan below was then cut to less than one hour at the phone
 Rehearsal: passed 2026-12-24 without charging (REHEARSAL PASSED: driver not loaded, loop and fast log complete, settings equal before and after, back on riverX12 with charge enable 00, 3.857 V at rest)
 Outcome: pending
 
 Prepared on the PC on 2026-12-23. Only the rehearsal has run on the phone. It follows the
 [first long charge](riverX13.md#outcome-of-run-3-2026-12-23), which ended at 3.98 V while charging. "Driver" is the charger module in
 the kernel, "loop" is the script on the phone. Design: [steps 4 and 5](../../../docs/research/river-charger-steps-4-5-design.md).
+
+## Changed on 2026-12-24: less than one hour at the phone
+
+The owner stays at most one hour. So the script ends the charge after **45 min** at the latest and measures the rest voltage for **5 min**. Only these times,
+the words of the cues and one verdict changed; the loop on the phone, the driver and all limits are the same.
+
+- **What it can still show:** whether the chip holds 4.20 V and lets the current fall, and the cause of the low samples. The controller needs that for its own end near 80 %.
+- **What it will probably not show:** the chip's own stop (state 5), and the half hour of rest voltage after it. Questions 2, 3 and part of 4 below stay open.
+- **Best answer now:** `TIME UP, ceiling reached`. `PASSED` needs the half hour of rest and cannot come up with these times; a stop by the chip reads `FULL, but ...`, and that needs no repeat.
+- **The question after 30 min needs one click.** Without it the phone ends the charge a few seconds before the 45 min, reported as `ENDED EARLY, nobody answered`.
+- **Start at 4.05 to 4.06 V at rest.** From there 4.20 V is reached after about 24 to 40 min, from 4.03 V after about 37 to 52 min **(estimate)**.
 
 ## Purpose
 
@@ -24,8 +35,8 @@ the kernel, "loop" is the script on the phone. Design: [steps 4 and 5](../../../
 | `build/riverX13/out3/modstage/lib/modules/7.1.3-riverX13-g5d3b9cbe9efd/kernel/drivers/power/supply/qcom_smbx.ko` | `01fa902b1fb8af20fc9d622665a02749c649c5790d9ca1bf65824871ae51dde8` |
 | `build/riverX13-ceiling/ceiling-phone.sh`, the loop | `0211d154bf136b263cdc87613bb01d4eacddb104615ba0d1ccad2c16be5b7448` |
 | `build/riverX13-ceiling/ceiling-log.py`, the fast log | `c2d1ef06a7ac40696795e7502e988b1a5a0ee3dd649964057d09a8e8229a84f3` |
-| `build/riverX13-ceiling/ceiling.sh`, PC script | `a56aae2f374997320b335dded5099646bab9bbd4072bb49a2600e6aaec7b62e4` |
-| `tests/river-charger/ceiling/analyse_ceiling.py`, verdicts and estimate | `210fe9069b590d13f8b2d24072ee5707257e0db9760a9cc39e7b6f48d23b1a5f` |
+| `build/riverX13-ceiling/ceiling.sh`, PC script | `2059bb79f44df99b07dcd1092bec356ca166a37cd14addf22fcd58dcdef921b4` |
+| `tests/river-charger/ceiling/analyse_ceiling.py`, verdicts and estimate | `78ac02e593aa1a032e3e244467db380a8ac7f74f8c6edf363a65fb893e29c679` |
 
 The PC script refuses the charge until the `Approval:` line starts with "approved", the `Rehearsal:` line with "passed", and the first four
 files match this table.
@@ -62,7 +73,7 @@ From `qcom_smbx.c` at `5d3b9cbe9efd`. A latch means: charging off, registers put
 Measured on 2026-12-23: 3.814 to 3.889 V at rest took 58 min and 281 mAh at 292 mA. The battery's table gives 395 mAh for the same
 step. Both are carried on below; the end voltage was not fully settled, so the short figure may be too short.
 
-| Rest voltage at the start | To the chip's stop | Charge | Limits set by the script |
+| Rest voltage at the start | To the chip's stop | Charge | The script's limits, before the 45 min cap |
 | --- | --- | --- | --- |
 | 3.889 V | 2.3 to 3.2 h | 600 to 840 mAh | 4.8 h, 1049 mAh |
 | 3.950 V | 1.8 to 2.6 h | 480 to 670 mAh | 3.9 h, 835 mAh |
@@ -70,7 +81,7 @@ step. Both are carried on below; the end voltage was not fully settled, so the s
 | 4.050 V | 1.0 to 1.5 h | 240 to 340 mAh | 2.2 h, 423 mAh |
 
 About 35 to 50 min of that is the falling current: it starts near 4.12 V at rest (292 mA x 0.285 ohm below 4.20 V) and reaches 102 mA near
-4.17 V. The limits are 1.5 times the longer time and 1.25 times the larger charge. Add about 6 min before, 30 min of rest voltage and 5 min for the way back.
+4.17 V. The limits are 1.5 times the longer time and 1.25 times the larger charge; the time is then cut to 45 min. Add about 6 min before, 5 min of rest voltage and 5 min for the way back; only the charge and the rest voltage need somebody at the phone.
 All of it is an estimate; the falling part was never measured.
 
 ## Writes, complete
@@ -137,7 +148,7 @@ conversion is in `smb_get_iio_chan()`, which returns "no data" on this chip befo
 3. `ceiling.sh sitting`: opens the window. Alexander sits at the phone with the cable in reach and clicks Start.
    - 1 chime: next step. Every 30 min "Are you still at the phone?" with a button on the PC, repeated every 5 min until answered.
    - The start cue says the longest time the script allows, not the estimate.
-   - 1 chime when charging has ended; half an hour of measuring follows (5 min after any other end). The cable stays in, and in reach.
+   - 1 chime when charging has ended; 5 min of measuring follow. The cable stays in, and in reach.
    - 2 chimes: finished. 3 chimes: stopped; the words say whether the cable has to come out.
 4. At the end the script unloads the driver, compares the registers, restarts into riverX12 and reads them again. No restart while
    the driver is loaded, or before a reading has ruled charging out.
@@ -153,7 +164,8 @@ conversion is in `smb_get_iio_chan()`, which returns "no data" on this chip befo
 | `NOT TERMINATED` | below 80 mA for 10 min, no state 5 | software has to end a charge by itself; the chip's stop is not to be relied on |
 | `INHIBIT` | the chip refused to charge, or to go on after a short interruption | note the voltage; it shows where the refusal begins |
 | `FULL, but ...` | state 5, but the rest is not complete, or the fast log is missing for a part of the charge | repeat only for what is missing |
-| `ENDED EARLY` | a limit, the time, no answer or the cable; it says which, and whether the ceiling was reached | find the reason. Above 4.23 V: gauge and charger disagree, do not raise the limit |
+| `TIME UP` | the planned end after 45 min; it says whether the ceiling was reached | reached: read the voltage and current near 4.20 V. Not reached: start higher |
+| `ENDED EARLY` | a limit, no answer or the cable; it says which, and whether the ceiling was reached | find the reason. Above 4.23 V: gauge and charger disagree, do not raise the limit |
 | `FAILED` | charging off not verified, or an alarm after the stop | cable out, no charging, also not in Motorola's fastboot, until it is understood |
 | `NO RESULT` | the phone's log is missing or not complete | read the registers with `back`, then find the cause |
 
@@ -178,9 +190,9 @@ Not covered: the real chip near 4.20 V, the real driver (a stand-in is used), sy
 
 ## Open decisions for the owner
 
-All four were answered with the recommendation on 2026-12-24.
+Answered with the recommendation on 2026-12-24, then limited by the owner to one hour at the phone in all. Points 1, 2 and 4 have to fit that.
 
 1. **One session with an answer at least every 45 min, instead of slices that switch off?** Recommended: yes. Slices would probably not reach the top.
-2. **Which start voltage?** Recommended: 4.00 to 4.05 V at rest, charged in Motorola's fastboot before. That gives 1.0 to 2.0 h plus the half hour. From 3.889 V it is up to 3.2 h.
+2. **Which start voltage?** (Before the cut to one hour; now 4.05 to 4.06 V.) Recommended then: 4.00 to 4.05 V at rest, charged in Motorola's fastboot before. That gives 1.0 to 2.0 h plus the half hour. From 3.889 V it is up to 3.2 h.
 3. **Loop limit 4.23 V instead of 4.20 V?** Recommended: yes, for the reason above. The float stays 4.20 V.
-4. **Half an hour at the phone after the charge?** Recommended: yes, it is the only check for the creep that Motorola's driver works around.
+4. **Half an hour at the phone after the charge?** (Now 5 min.) Recommended then: yes, it is the only check for the creep that Motorola's driver works around.

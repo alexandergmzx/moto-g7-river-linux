@@ -170,6 +170,9 @@ def main(folder):
     if ended[1] == "INHIBIT":
         print("INHIBIT: the chip refused to charge or to go on near the ceiling")
         return 5
+    if ended[1] == "TIME-LIMIT" and "rest complete" in log:
+        print(f"TIME UP{', ceiling reached' if held else ', ceiling not reached'}: ended as planned")
+        return 5
     print(f"ENDED EARLY{', ceiling reached' if held else ', ceiling not reached'}: {ended[2]}")
     return 1
 
