@@ -5,7 +5,7 @@
 - **Plasma Mobile evaluation dropped.** Phosh stays the shell. Reached: a
   simulated package transaction, a staged package root and a nested smoke
   test under Phosh with software rendering. No native Plasma session ran.
-- **Mobian paused.** Reached: a Debian trixie arm64 root on the TF card
+- **Mobian paused** (resumed on 2026-12-24, below). Reached: a Debian trixie arm64 root on the TF card
   boots natively under the touch-gauge test kernel and returns to river29
   by itself; a firmware subset is staged. No login is configured and there
   is no Mobian interface.
@@ -38,6 +38,17 @@ dropout test comes before the third pulse.
 Since 2026-12-23 the chip's cutoff is proven with the test module, not
 yet with the charger driver's own timer setting or a hung kernel.
 Supervision stays until that is shown or the reset fallback is proven.
+Changed on 2026-12-24: Alexander allowed [charging without him at the
+phone](../devices/river/approvals/README.md#changed-on-2026-12-24-charging-without-somebody-at-the-phone)
+within the limits of that decision.
+
+### Mobian, 2026-12-24
+
+Resumed, in parallel with the remaining hardware work: a Mobian root on
+the microSD card with river's own kernel, booted from RAM. The installed
+system stays as it is. The move is decided once charging, battery
+display, sound, plug detection, vibration, sensors, rotation and cameras
+work on both. SIM features follow later.
 
 ### Priority update, 2026-12-14 (history)
 
@@ -56,7 +67,7 @@ for later. The December 10 track order below is historical.
 | 3 | Power management | Timed sleeps and one-press wake passed. Standby read 84 mA and 51 mA on a test kernel; [river29 as carried](../devices/river/approvals/river29-long-unplugged-run.md) reads 30.4 mA, steady, over 8.45 hours; the voltage suggests about 48, so the gauge's scale needs a check |
 | 4 | Plasma Mobile | **Dropped 2026-12-17; Phosh stays.** Reached: simulated package transaction, staged package root, nested smoke test under Phosh with software rendering; no native session |
 | 5 | Hardware completion | Bluetooth, USB hub, keys and microSD checked 2026-12-18. Cause found for proximity ([riverX08](../devices/river/approvals/riverX08.md#outcome)), likely cause for rotation; a plug is detected on [riverX09](../devices/river/approvals/riverX09.md#outcome); short vibrations are stronger on [riverX10](../devices/river/approvals/riverX10.md#outcome). All four wait for a short check by hand. Open: GPS, a camera app, compass |
-| 6 | Mobian exploration | **Paused 2026-12-17.** Reached: Debian trixie arm64 root on the TF card boots natively under the touch-gauge test kernel and returns to river29; firmware subset staged. No login, no Mobian interface |
+| 6 | Mobian on the microSD card | **Resumed 2026-12-24**, in parallel. Reached by 2026-12-17: Debian trixie arm64 root on the TF card boots natively under the touch-gauge test kernel and returns to river29; firmware subset staged. No login, no Mobian interface |
 | 7 | Daily-driver candidate | [riverX12](../devices/river/approvals/riverX12-daily.md) is the default. Five cold starts passed. Check warm restart reliability (a [rare hang](../devices/river/worklist.md#shutdown-hang) when restarting into fastboot is unexplained) and recovery to river29. |
 | 8 | Upstream contributions | Collect validation and evidence for each submission |
 | 9 | Voice calls | Defer two-way audio and live network testing until SIM credit is available |

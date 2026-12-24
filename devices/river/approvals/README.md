@@ -34,6 +34,15 @@ fallback is proven. Raising a limit beyond the approved plan, unattended chargin
 installs and pushes still need their own yes. The records keep their `Approval:` lines;
 they name the plan that approved them.
 
+### Changed on 2026-12-24: charging without somebody at the phone
+
+Alexander allowed charging under Linux without him at the phone, up to a full charge by the
+[charge controller](../../../docs/research/river-charge-controller-design.md): 300 mA, from a PC port, stopping at
+about 76 to 78 %, with every limit and alarm on. The decision was taken knowing that nobody can pull the cable then, that the
+chip's cutoff was shown only with a test module, and that the controller had never charged. The limits for it are
+in the record of the run. Still with their own yes: charging above the controller's stop, wall chargers, installs and pushes.
+A stop that cannot be verified, or charging that survives a restart, ends charging without him until it is understood.
+
 The older approval sheets record their original scope and results. New
 routine work uses experiment records under this policy.
 
