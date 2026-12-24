@@ -1,6 +1,6 @@
 # River low-battery guard: the short trial
 
-Prepared 2026-12-24. **Part 1 (cable in, no hands) passed on riverX12 the same day**; part 2 has not run. Two tries before it stopped at once: the phone had just started, and
+Prepared 2026-12-24. **Part 1 (cable in, no hands) passed on riverX12 the same day, and so did part 2**, with hands: dry check, then a clean power-off about 18 s after the pull, unforced; started with Power, raised limit gone. Two tries before it stopped at once: the phone had just started, and
 an open SSH login holds a sleep blocker, so the sleep now starts from a unit of its own. It shortens the
 [full trial](river-lowbatt-phone-trial.md) from about 45 minutes of hands to about 5. The guard and the trial copy are
 unchanged: the script compares their SHA-256 with that page and refuses other versions.
