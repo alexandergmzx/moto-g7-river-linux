@@ -73,3 +73,10 @@ path = ["tests/river-charger/watchdog/*.c", "tests/river-charger/watchdog/Makefi
 precedence = "override"
 SPDX-FileCopyrightText = "2026 Alexander Gomez"
 SPDX-License-Identifier = "GPL-2.0-only"
+
+# Adapted apps: the original authors' work, with changes. Each folder's ORIGIN.md names project and commit
+[[annotations]]
+path = "apps/thirdparty/robwatts-fm-radio/**"
+precedence = "override"
+SPDX-FileCopyrightText = ["2026 RobLymm", "2026 Alexander Gomez"]
+SPDX-License-Identifier = "GPL-2.0-only"
