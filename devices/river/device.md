@@ -230,6 +230,7 @@ are floor values, not the phone's limits.
 | 2026-12-24 | **The phone charges by itself under Linux.** Automatic charging installed on riverX15 ([record](approvals/riverX15-charging.md#outcome)): 300 mA from a PC port, starts and stops by itself. Passed: kills, a sleep, a restart and an emergency restart during a charge; charging was off each time the phone came back. Open: the checks by hand (Power held, cable in while asleep, riverX12) and a frozen kernel |
 | 2026-12-24 | **Low-battery guard installed** ([record](approvals/river-lowbatt.md#outcome)): every 30 min, also from sleep, it switches the phone off below 3.75 V at rest (about 22 %) without a cable. The first ordinary automatic charge ran from start to finish by itself: 4.00 to about 4.10 V at rest, 159 mAh in half an hour, 28.6 °C |
 | 2026-12-24 | **Mobian on the microSD card charges by itself** ([record](approvals/mobian-charging.md#outcome)), with riverX15's kernel from RAM and Nura's driver, limits and guard. Passed: controller killed, guard killed, a restart during a charge. The first trial failed because the trial itself also killed the switch-off. Forced crash not run |
+| 2026-12-24 | **Mobian's apps used one by one, with pictures** ([results](../../docs/guides/mobian-apps.md)). The Camera app works after adding a missing package; its video recording is far too slow. Not tested: internet apps, back camera pictures, calls |
 | 2026-12-09 | Decision: the POCO F5 (marble) leaves the lab; the G7 is the development phone |
 
 ## Backups

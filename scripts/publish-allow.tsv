@@ -34,6 +34,45 @@ binary	docs/media/river/portfolio\-cover\.png	^37c4de37cfa440e30908370dcdaebaaa4
 binary	docs/media/river/camera\-front\-preview\.png	^801b6cdba57d5c9bdadccabf56dc0a718bb21b9acd5911d95b759d9c019e618b$	Derived from approved showcase images
 binary	docs/media/river/camera\-main\-preview\.png	^68c67466e6c3aaebe147d92938738ae46ccdaaac0fd507eeb4bdfd147c16671c$	Derived from approved showcase images
 binary	docs/media/river/camera\-depth\-preview\.png	^a471ad6fda81fc16d2c4e068a2bac81387787ff00f34d7771ef97d0e8010d9f8$	Derived from approved showcase images
+binary	docs/media/river/mobian\-archive\.png	^035ccd3907e2dbffe3524e8454cbae06442af7dce542d68a7fb0c4a736c28b29$	Screenshot asked for by the owner; private details covered, pixels inspected
+binary	docs/media/river/mobian\-calculator\.png	^f4e49a15641341ed727c3f1ccde08cc832c74e77ecb8baf1883892769ed9afb3$	Screenshot asked for by the owner; private details covered, pixels inspected
+binary	docs/media/river/mobian\-calendar\.png	^d2f07a553189fe9c5cb3847c33a8040d6de66aba690523325c82c6ab7126a0a2$	Screenshot asked for by the owner; private details covered, pixels inspected
+binary	docs/media/river/mobian\-calls\.png	^8f02e0dcf01ae8128e4414310c37db5e123173fbddcaec559c575b1cad73b53e$	Screenshot asked for by the owner; private details covered, pixels inspected
+binary	docs/media/river/mobian\-camera\-video\.png	^99dc6e4388b93d11ce4decc894a799c6d5345dd147903b948aa960b4b53111b3$	Screenshot asked for by the owner; private details covered, pixels inspected
+binary	docs/media/river/mobian\-camera\.png	^90836583527f7a21aacf90e75405f4cece67e2b54bdcc1b625bd4908f72d8b56$	Screenshot asked for by the owner; private details covered, pixels inspected
+binary	docs/media/river/mobian\-chats\.png	^4b7a3f4f9f2080664980b8a3ba782da9ccf7a182e4f51d1815f260fe56c714b7$	Screenshot asked for by the owner; private details covered, pixels inspected
+binary	docs/media/river/mobian\-clapper\.png	^e5c057e193a37d2a4428aed185f3a51cd3df49980c4a7def3aaf8496c3b5940b$	Screenshot asked for by the owner; private details covered, pixels inspected
+binary	docs/media/river/mobian\-clock\-stopwatch\.png	^5b14add81b8539c0eb5b0d609d130e62d3412267a4b661a2c5c068851cb3bd45$	Screenshot asked for by the owner; private details covered, pixels inspected
+binary	docs/media/river/mobian\-clock\-timer\.png	^f4196472b76f201317f2ea02e44f3029bb7ee8c65ba52a5e9f629b56b8bf7ac0$	Screenshot asked for by the owner; private details covered, pixels inspected
+binary	docs/media/river/mobian\-console\.png	^694e7f6dbd88cbca044b31565bfa3ee9d4a4876c08ca01b6452ae98d9f3c1df3$	Screenshot asked for by the owner; private details covered, pixels inspected
+binary	docs/media/river/mobian\-contacts\.png	^7feaf226d828bb3cf8d5336dfbc4c7de12073315ebaf78af968fa3879b1d806f$	Screenshot asked for by the owner; private details covered, pixels inspected
+binary	docs/media/river/mobian\-files\.png	^c26a1f6dcfed46526d48bae29535f21d93a85f2fc570788c075333047807ee0b$	Screenshot asked for by the owner; private details covered, pixels inspected
+binary	docs/media/river/mobian\-firefox\.png	^01530369206f3abe7a512e42c6d02300b3e2f4edbdf6604a10b53306ef7498df$	Screenshot asked for by the owner; private details covered, pixels inspected
+binary	docs/media/river/mobian\-fm\-radio\.png	^b3f40fc62a6057aaa3db9fb9f6d752597510d3bcb8b3fe2ec64f23cb045d6a4f$	Screenshot asked for by the owner; private details covered, pixels inspected
+binary	docs/media/river/mobian\-home\.png	^e0fe67e68bca2b4367a56569bbc77edfd904c237a683920944f5893853cbed4c$	Screenshot asked for by the owner; private details covered, pixels inspected
+binary	docs/media/river/mobian\-image\-viewer\.png	^45b1fd23faf960675f0503c85d14a32dafe49d7c78dde33bd3fb1affd5646d9f$	Screenshot asked for by the owner; private details covered, pixels inspected
+binary	docs/media/river/mobian\-maps\.png	^8c4cdf6e5b3c4e595e63b363443104372f9556488d7d101f9368a477988801e2$	Screenshot asked for by the owner; private details covered, pixels inspected
+binary	docs/media/river/mobian\-mobile\-settings\.png	^2d447f4a6f2fa0d85fb4b012a0f624db919ba887f992e145c4a075e1ca9456d7$	Screenshot asked for by the owner; private details covered, pixels inspected
+binary	docs/media/river/mobian\-music\.png	^b5a7f9be63247ebe179831fb714908481b7d30149efd579e890ecf3c7503c130$	Screenshot asked for by the owner; private details covered, pixels inspected
+binary	docs/media/river/mobian\-network\-tools\.png	^6fe03f2ba803f699c48fa49b93f45f1db28aae50bee8afb71adda2c85347d2ae$	Screenshot asked for by the owner; private details covered, pixels inspected
+binary	docs/media/river/mobian\-notes\.png	^fa2f51d98407e43f041d544c586f57bd965e49842104ac97fd3fd7fb8354dafd$	Screenshot asked for by the owner; private details covered, pixels inspected
+binary	docs/media/river/mobian\-pace\-beads\.png	^a985ef958f39fb78f39dcd42069fc6a678e3edcfbaf783fb9d022b4917e2643e$	Screenshot asked for by the owner; private details covered, pixels inspected
+binary	docs/media/river/mobian\-pdf\-viewer\.png	^b50b6e4b08650dd80666a487493d8aa1880f2bc8e0a748f6a6b521ae08a28e39$	Screenshot asked for by the owner; private details covered, pixels inspected
+binary	docs/media/river/mobian\-settings\.png	^73c89c4ebc8e672d675cd6985de78064646c30c9368214675bac51fee93f0528$	Screenshot asked for by the owner; private details covered, pixels inspected
+binary	docs/media/river/mobian\-showtime\.png	^8efa79698143f2bae0e01ab683cf3a88d5dc59b87417eec6372c8ca26bacdd9d$	Screenshot asked for by the owner; private details covered, pixels inspected
+binary	docs/media/river/mobian\-song\-finder\.png	^bc3cefe7eef525a7c872695162fc50ea873dc506733f4edb731e6ff0dbc1debc$	Screenshot asked for by the owner; private details covered, pixels inspected
+binary	docs/media/river/mobian\-sound\-level\.png	^d02ce051e6a212ebeab503a4cd7ac3f0f8846bc6c3c243a74533542fef056001$	Screenshot asked for by the owner; private details covered, pixels inspected
+binary	docs/media/river/mobian\-sound\-recorder\.png	^0f98a7a4b3be82b3580b9d9977dd461c49167200f223adcb56f13119617b4ed7$	Screenshot asked for by the owner; private details covered, pixels inspected
+binary	docs/media/river/mobian\-spirit\-level\.png	^2f01328f41ee48e344e9e0ea93434e33ac659d4fc7c7e94bf892dde73c4ef988$	Screenshot asked for by the owner; private details covered, pixels inspected
+binary	docs/media/river/mobian\-tasks\.png	^2a9a80041b32ac4782417d27f8c77e6af30eecfe06c16a5d6d6c28e9b1becf8b$	Screenshot asked for by the owner; private details covered, pixels inspected
+binary	docs/media/river/mobian\-terminal\.png	^b2723782792bf5685688c1191829985fb225f8b9562823f042170658cc20dbd8$	Screenshot asked for by the owner; private details covered, pixels inspected
+binary	docs/media/river/mobian\-text\-editor\.png	^dabb8b2e6831d92cfbd6940775365df4935fb4fa2ef4faf5d14bc818c8cea5bd$	Screenshot asked for by the owner; private details covered, pixels inspected
+binary	docs/media/river/mobian\-translator\.png	^71f3c467a6cb089c33121bba819c387a55788612be4f7eff4a701b268bfaab97$	Screenshot asked for by the owner; private details covered, pixels inspected
+binary	docs/media/river/mobian\-tuner\.png	^246b663aaf84d0a7c3437c4e62199d289f9279fccc4736bc0ee0467018c59640$	Screenshot asked for by the owner; private details covered, pixels inspected
+binary	docs/media/river/mobian\-usage\.png	^ab544cc64f668bd9a36635ab2d80f2989565525eaa8bf431c2e11add5b81411e$	Screenshot asked for by the owner; private details covered, pixels inspected
+binary	docs/media/river/mobian\-walk\-mode\.png	^6b0f7fdf549e19718cb1216bcdd088518be283d99c3d541b51010d5eb7e2f0b0$	Screenshot asked for by the owner; private details covered, pixels inspected
+binary	docs/media/river/mobian\-weather\.png	^75d826a8bc3c362a4af2ad282b6c501834848bf0cca65da6e9a44da2ad77028d$	Screenshot asked for by the owner; private details covered, pixels inspected
+binary	docs/media/river/mobian\-wifi\-analyzer\.png	^dad706c89ddf473cadd4e18a9d29c79fdb5d221d079804dca2429e13f4c523e7$	Screenshot asked for by the owner; private details covered, pixels inspected
 epoch-time	tests/river-rootfs-backup/test_backup\.py	1700000000\.999999999	made-up round file time, tests sub-second rounding
 network-name	apps/thirdparty/wifi-analyzer/app\.py	^b?ssid(": [_sbf]|=n| = [spfn])$	variables named ssid and bssid in the code, no names of networks
 ipv4	apps/pace-beads-bridge/pace-beads-packages\.txt	^[12]\.	version numbers of Alpine packages

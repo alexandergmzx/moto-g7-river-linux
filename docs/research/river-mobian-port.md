@@ -153,6 +153,9 @@ On the phone, from the PC over SSH; no failed units, internal storage read-only,
 | Radio playback, song finder, translator | not tried |
 | Modem | "No modems were found" in the report about 20 s after the start: too early. In later starts the modem was listed |
 
+A second run the same day, on riverX15, used the apps one by one: [pictures and results](../guides/mobian-apps.md). The Camera app needed
+`libspa-0.2-libcamera`, now installed on the card and in the kit; the image file was not rebuilt. The modem is found, without a SIM.
+
 Build order: `build-root.sh packages`, `apps`, `files`, `configure`, `image`.
 
 ## First-boot check list

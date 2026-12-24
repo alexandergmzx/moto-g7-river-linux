@@ -3,6 +3,8 @@
 Which app does what on Phosh, and what state it is in. The rule: use an app that exists, adapt one if needed, and
 write only the part nobody has made. Install record and undo: [river-apps.md](../../devices/river/approvals/river-apps.md).
 
+The apps in Mobian, with pictures: [mobian-apps.md](mobian-apps.md).
+
 ## State
 
 | Need | App | Source | State on 2026-12-24 |
