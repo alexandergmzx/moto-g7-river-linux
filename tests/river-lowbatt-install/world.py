@@ -298,7 +298,8 @@ def systemd_run(args):
     post = next((a.split("=", 1)[1].split() for a in args if a.startswith("ExecStopPost=")), None)
     if "systemd-inhibit" in args:
         with world() as w:
-            w["active"] += [] if w["pending"] else [unit]       # logind refuses once a suspend has begun
+            # logind refuses once a suspend has begun; seen on the phone: without the guard's hold one always has
+            w["active"] += [] if w["pending"] or not (ROOT / "run/river-lowbatt.hold").exists() else [unit]
         return 0
     command = args[args.index("/bin/sh"):]
     log = open(ROOT / "job.out", "a")

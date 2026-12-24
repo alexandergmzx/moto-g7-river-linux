@@ -139,7 +139,7 @@ the guard would switch off at its next check, so the row becomes 3.80 V, 38 %, o
 
 | File | SHA-256 |
 | --- | --- |
-| `build/lowbatt-install/SHA256SUMS` | `92ea48f4c3adf47ab2dc6b378c2e44d1de68f160113168a9baadb63d61f07031` |
+| `build/lowbatt-install/SHA256SUMS` | `5b30701dd271c2f84ed1aa28515c2902b77a9260db9d2c42e24a95b063eee8ff` |
 | `scripts/river-lowbatt.sh`, as on the [trial page](../../../docs/research/river-lowbatt-phone-trial.md) | `10b102b658ff990aaac64ae791074d0ca0a0275a6248582011b28d6a0a9c5e2b` |
 
 ## Outcome
@@ -156,5 +156,5 @@ The trial on the same day **did not pass as a whole**. What it showed, and what 
 | Power-off below the limit, from sleep | not part of the trial, still open |
 
 The ending failed because after each check the guard puts the phone back to sleep at once, and logind refuses a sleep blocker while
-a suspend is under way. The trial has to write the guard's hold (`/run/river-lowbatt.hold`) before it asks for the blocker. That
-change to the trial and its repeat are open; the installed guard needs no change for it.
+a suspend is under way. The trial now writes the guard's hold (`/run/river-lowbatt.hold`) before it asks for
+the blocker, and takes the hold away after it; its tests copy that refusal. The repeat on the phone is open. The installed files are unchanged.

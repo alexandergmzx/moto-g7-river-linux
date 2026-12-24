@@ -102,6 +102,7 @@ class Tried(unittest.TestCase):
         self.assertEqual((w["stuck"], w["pending"], list(w["timers"]), w["units"]["river-lowbatt.timer"]["inactive"]), (0, 0, ["river-lowbatt.timer"], 1800), log)
         self.assertEqual([f for f in p.tree() if f.startswith("run/") and ("lowbatt-" in f or "timer.d" in f) or f.endswith("lowbatt.conf") and f.startswith("run")], [])
         self.assertIn("river-lowbatt-awake.service", w["active"])
+        self.assertFalse((p.root / "run/river-lowbatt.hold").exists())       # the guard works again
         self.assertEqual("river-charge.service" in w["active"], charges)
         self.assertNotIn("poweroff", p.text("calls"))
 
