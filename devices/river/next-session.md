@@ -1,11 +1,11 @@
-# River next session (written 2026-12-24, after the first automatic charge)
+# River next session (written 2026-12-24, after automatic charging was installed)
 
 Short list for the next time Alexander is available. The plan behind it is the
 [feature roadmap](../../docs/feature-roadmap.md), the full list the [worklist](worklist.md), the
 results are in the [records](approvals/README.md). Replace this file's contents each time.
 
-The installed default is **riverX15** ([record](approvals/riverX15-daily.md#outcome)); riverX12 is second in the menu. Its charger
-driver is not loaded, so it does not charge yet. Rules: [records](approvals/README.md).
+The installed default is **riverX15** ([record](approvals/riverX15-daily.md#outcome)); riverX12 is second in the menu. It charges
+by itself from a PC port ([record](approvals/riverX15-charging.md#outcome)). Rules: [records](approvals/README.md).
 
 ## Next sitting, about one hour, most of it waiting
 
@@ -20,7 +20,7 @@ driver is not loaded, so it does not charge yet. Rules: [records](approvals/READ
 
 | # | What | Hands |
 | --- | --- | --- |
-| 1 | A daily kernel that charges: [riverX15](approvals/riverX15.md) passed its acceptance and [an automatic charge](approvals/riverX15-controller-charge.md) from RAM on 2026-12-24. Installed the same day. Next: charging switched on with the system | none, then short |
+| 1 | A daily kernel that charges: [riverX15](approvals/riverX15.md) passed its acceptance and [an automatic charge](approvals/riverX15-controller-charge.md) from RAM on 2026-12-24. Installed the same day, and [automatic charging](approvals/riverX15-charging.md#outcome) with it. Next: its test 4 (Power held during a charge, cable in while asleep, one start of riverX12) | about 20 min (estimate) |
 | 2 | The [controller with the PC asleep](approvals/riverX13-controller.md#procedure), no charging | about 3 min (estimate) |
 | 3 | Optional: [supervised charge to the 4.20 V ceiling](approvals/riverX13-ceiling.md); without it the controller stops at about 75 % | nearby for about 50 min (estimate); approval line |
 

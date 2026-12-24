@@ -1,0 +1,367 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+"""A second pair of eyes on River's automatic charge. It only ever switches charging off.
+
+The controller (river-charge) looks at the battery and the charger, not at the board's thermistors. This program does, every
+5 s, and it does not believe the controller. river-charge.service is bound to it: without this program there is no charge.
+
+  too warm or too cold     a pause: 0 to the driver, read back. The controller measures again before it goes on; after 6
+                           such interruptions in 30 min it waits for a replug
+  a limit of the strict set (time, charge, warmer than at its start), and
+  anything that must not be   a fault on disk, everything that ends a charge, and this program ends; systemd then ends the controller
+
+One charge, for those three limits, is everything until the controller's own stop (class Count). It never confirms a charge and never reads the USB input ADC. RIVER_ROOT is for the test on the PC.
+"""
+import os
+from pathlib import Path
+import re
+import socket
+import subprocess
+import sys
+import time
+
+EVERY_S = 5
+# The strict set: in force for every charge until the owner allows more. These numbers stand here and nowhere else
+CHARGE_S = 3 * 3600         # a fault: time with charge enable on, in one charge
+CHARGE_MAH = 900            # a fault: into the battery, in one charge
+RISE = 60                   # a fault: 0.1 C above the battery's temperature at the start of the charge, twice in a row
+BATTERY_MIN = 150           # a pause: 0.1 C, twice in a row
+BATTERY_MAX = 380           # the same
+BOARD_MAX = 43_000          # 0.001 C, twice in a row: Motorola's own first limit for the thermistor next to the charger
+MAX_UA = 450_000            # twice in a row
+MAX_UV = 4_205_000          # twice in a row; the controller stops at one reading of 4.190 V, the chip holds 4.20 V
+ZONES = {"chg-thermal", "msm-thermal", "pa-thermal", "xo-thermal"}      # not "quiet": it sits on the charger's own ADC
+SETTINGS = {0x1061: 0x06, 0x1070: 0x3C, 0x1370: 0x0A}       # 300 mA, 4.20 V, 500 mA from the port
+MISSES = 2                  # failed looks in a row, also while it is not known whether a charge is on
+BOARD_WAIT_S = 60           # for the four thermistors
+WRITE_S = 60                # the count goes to disk this often while charging, and once when that begins or ends
+GAP_S = 15                  # between two looks; the current of a longer gap is not known
+LOST_S = 200                # what charging can go on unseen: WRITE_S, and 137 s until the chip's own timer ends it
+ALONE_S = 30                # charge enable on this long without a controller that says "charging"
+
+ROOT = os.environ.get("RIVER_ROOT", "")
+HERE = Path(__file__).resolve().parent
+SYS = Path(ROOT + "/sys")
+CTL = SYS / "class/power_supply/pmi632-charger/device/river_confirm"
+GAUGE = SYS / "class/power_supply/qcom-qg"
+KEEP = Path(ROOT + "/var/lib/river-charge")
+COUNT = KEEP / "count"
+STATUS = Path(ROOT + "/run/river-charge/status")
+OWN_STOP = re.compile(r"\d+ mV while charging|about \d+ mV at rest")      # the controller's words when the battery is full enough
+
+
+class Bad(Exception):
+    """A look that failed."""
+
+
+def say(text):
+    try:
+        print(text, flush=True)
+    except OSError:
+        pass
+
+
+def now():
+    return time.clock_gettime(time.CLOCK_BOOTTIME)
+
+
+def reg(address):
+    try:
+        fd = os.open(SYS / "kernel/debug/regmap/0-02/registers", os.O_RDONLY)
+        try:
+            line = os.pread(fd, 9, 9 * address)
+        finally:
+            os.close(fd)
+    except OSError as e:
+        raise Bad(f"register {address:04x}: {e}") from None
+    if not re.fullmatch(rb"%04x: [0-9a-f]{2}\n" % address, line):
+        raise Bad(f"register {address:04x}: got {line!r}")
+    return int(line[6:8], 16)
+
+
+def number(path):
+    try:
+        return int(path.read_text())
+    except (OSError, ValueError) as e:
+        raise Bad(f"{path.name}: {e}") from None
+
+
+def zones():
+    found = {}
+    for z in (SYS / "class/thermal").glob("thermal_zone*"):
+        try:
+            kind = (z / "type").read_text().strip()
+        except OSError:
+            continue
+        if kind in ZONES:
+            found[kind] = z / "temp"
+    return found
+
+
+def controller():
+    """The controller's own words: state, last_end, at (when). Without them nobody charges and nothing has ended."""
+    try:
+        words = dict(line.split("=", 1) for line in STATUS.read_text().splitlines())
+        return words["state"], words.get("last_end", ""), float(words["at"])
+    except (OSError, ValueError, KeyError):
+        return "", "", 0
+
+
+def controller_charges():
+    """Not older than 3 of its rounds."""
+    state, _, at = controller()
+    return state == "charging" and now() - at <= 15
+
+
+def on_after(seconds):
+    """Is charge enable still on, or not readable, after so long?"""
+    end = now() + seconds
+    while True:
+        try:
+            if not reg(0x1042) & 1:
+                return False
+        except Bad:
+            pass
+        if now() >= end:
+            return True
+        time.sleep(0.2)
+
+
+def zero():
+    try:
+        fd = os.open(CTL, os.O_WRONLY)      # never creates it
+        try:
+            os.write(fd, b"0")
+        finally:
+            os.close(fd)
+    except OSError:
+        pass                                # the register decides
+
+
+def fault(why):
+    """The controller's fault file: it blocks every charge until "river-charge faults clear". True: on disk."""
+    say(f"FAULT: {why}")
+    try:
+        KEEP.mkdir(parents=True, exist_ok=True)
+        for name, mode, text in (("fault.guard", "w", why + "\n"),
+                                 ("faults", "a", f"{time.strftime('%Y-%m-%d %H:%M:%S')} river-charge-guard: {why}\n")):
+            with open(KEEP / name, mode) as f:
+                f.write(text)
+                f.flush()
+                os.fsync(f.fileno())
+        os.replace(KEEP / "fault.guard", KEEP / "fault")
+        fd = os.open(KEEP, os.O_RDONLY)
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+        return True
+    except OSError as e:
+        say(f"the fault could not be written to disk: {e}")
+        return False
+
+
+def notify(text):
+    address = os.environ.get("NOTIFY_SOCKET")
+    if not address:
+        return
+    try:
+        with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as s:
+            s.connect("\0" + address[1:] if address[0] == "@" else address)
+            s.send(text.encode())
+    except OSError:
+        pass
+
+
+class Count:
+    """What one charge has had so far. On disk, so a pause, a replug or a restart of anything goes on with it.
+
+    A new one begins only after the controller's own stop, or when a person has cleared the fault of a limit.
+    """
+    def __init__(self):
+        self.new()
+        self.changed = self.stored_on = self.blind = False
+        self.last = None                    # the last good look: when, on, uA
+        self.written = float("-inf")
+        self.seen_on = now()                # the controller's words from before do not end anything
+        try:
+            words = dict(word.split("=", 1) for word in COUNT.read_text().split())
+            self.s, self.mah, self.temp = float(words["s"]), float(words["mah"]), int(words["temp"])
+            self.stored_on, self.ended = words["on"] == "1", words["ended"] == "1"
+            if not (self.s >= 0 and self.mah >= 0 and BATTERY_MIN - 50 <= self.temp <= BATTERY_MAX + 50):
+                raise ValueError("not a count")
+        except FileNotFoundError:
+            return
+        except (OSError, ValueError, KeyError) as e:
+            say(f"the count cannot be read and is taken as full: {e}")
+            self.s, self.mah, self.temp = CHARGE_S, CHARGE_MAH, BATTERY_MIN
+        if self.stored_on:                  # nobody saw the end of it
+            self.s += LOST_S
+            self.mah += MAX_UA * LOST_S / 3.6e6
+        say(f"the count goes on: {self}")
+
+    def __str__(self):
+        return f"{self.s / 60:.0f} min, {self.mah:.0f} mAh"
+
+    def new(self):
+        self.s, self.mah, self.temp, self.ended, self.changed = 0, 0, None, False, True
+
+    def add(self, on, ua=0):
+        """A good look. All the time since the last good one counts if charging was on at either end."""
+        t = now()
+        if self.last and (on or self.last[1]):
+            s = t - self.last[0]
+            known = s <= GAP_S and not self.blind
+            if not on:                      # also asleep since then: the chip's timer has ended it long ago
+                s = min(s, LOST_S)
+            self.s += s
+            self.mah += (max(ua, self.last[2], 0) if known else MAX_UA) * s / 3.6e6
+        self.last, self.blind = (t, on, ua), False
+        if on:
+            self.seen_on = t
+
+    def own_stop(self):
+        """Has the controller itself ended the charge that was seen last? "at" is rounded to a second."""
+        state, last_end, at = controller()
+        return state not in ("", "charging", "fault") and at > self.seen_on + 0.5 and bool(OWN_STOP.fullmatch(last_end))
+
+    def store(self, on):
+        if not (self.changed or on != self.stored_on or on and now() - self.written >= WRITE_S):
+            return
+        if self.temp is None:
+            COUNT.unlink(missing_ok=True)
+        else:
+            new = COUNT.with_name("count.new")
+            with open(new, "w") as f:
+                f.write(f"s={self.s:.0f} mah={self.mah:.1f} temp={self.temp} on={on:d} ended={self.ended:d}\n")
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(new, COUNT)
+            fd = os.open(KEEP, os.O_RDONLY)
+            try:
+                os.fsync(fd)
+            finally:
+                os.close(fd)
+        self.changed, self.stored_on, self.written = False, on, now()
+
+
+class Guard:
+    def __init__(self, board):
+        self.board = board
+        self.count = Count()
+        self.misses = 0
+        self.counts = {}
+        self.alone_from = None
+        self.on = False
+
+    def twice(self, name, is_so):
+        self.counts[name] = self.counts.get(name, 0) + 1 if is_so else 0
+        return self.counts[name] >= 2
+
+    def look(self):
+        """None: fine. ("pause", "limit" or "fault", why) otherwise; a limit is a fault that also ends the count."""
+        try:
+            on = bool(reg(0x1042) & 1)
+            if on and not self.on:
+                say("a charge is on")
+            self.on = on
+            if not on:
+                self.misses, self.counts, self.alone_from = 0, {}, None
+                self.count.add(False)
+                if self.count.temp is not None and self.count.own_stop():
+                    say(f"the controller has ended the charge by itself: {self.count}")
+                    self.count.new()
+                try:
+                    self.count.store(False)
+                except OSError:
+                    pass                    # tried again at every look; with a charge on it counts as a failed one
+                return None
+            for address, want in SETTINGS.items():
+                got = reg(address)
+                if got != want:
+                    return "fault", f"setting {address:04x} is {got:02x}, not {want:02x}"
+            uv, ua, temp = (number(GAUGE / n) for n in ("voltage_now", "current_now", "temp"))
+            hot = {kind: number(path) for kind, path in self.board.items()}
+            if self.count.ended and not (KEEP / "fault").exists():
+                self.count.new()            # somebody has looked and cleared it
+            if self.count.temp is None:
+                self.count.temp = temp
+            self.count.add(True, ua)
+            self.count.store(True)
+        except (Bad, OSError) as e:
+            self.misses += 1
+            self.count.blind = True
+            say(f"a look failed: {e}")
+            return ("fault", f"{self.misses} looks failed in a row: {e}") if self.misses >= MISSES else None
+        self.misses = 0
+        # Each count goes on at every look, whatever the others say
+        worst = max(hot, key=hot.get)
+        over_ua, over_uv = self.twice("ua", ua > MAX_UA), self.twice("uv", uv > MAX_UV)
+        board, battery = self.twice("board", hot[worst] > BOARD_MAX), self.twice("battery", not BATTERY_MIN <= temp <= BATTERY_MAX)
+        risen = self.twice("risen", temp > self.count.temp + RISE)
+        if controller_charges():
+            self.alone_from = None
+        elif self.alone_from is None:
+            self.alone_from = now()
+        if over_ua:
+            return "fault", f"charge current {ua} uA"
+        if over_uv:
+            return "fault", f"battery voltage {uv} uV while charging"
+        if self.alone_from is not None and now() - self.alone_from >= ALONE_S:
+            return "fault", f"charge enable on for {ALONE_S} s without a controller that charges"
+        if self.count.s >= CHARGE_S or self.count.mah >= CHARGE_MAH:
+            return "limit", f"this charge has had its time or its mAh without the controller's own stop: {self.count}"
+        if risen:
+            return "limit", f"battery at {temp / 10} C, {self.count.temp / 10} C at the start of this charge"
+        if board:
+            return "pause", f"{worst} at {hot[worst] / 1000} C"
+        if battery:
+            return "pause", f"battery at {temp / 10} C"
+        return None
+
+    def act(self, what, why):
+        """True: go on."""
+        if what == "pause":
+            say(f"pause: {why}")
+            zero()
+            if not on_after(3):
+                self.counts, self.on, self.alone_from = {}, False, None
+                return True
+            why = f"charging did not go off for a pause ({why})"
+        on_disk = fault(why)
+        zero()
+        if on_after(3):
+            notify("WATCHDOG=1\nWATCHDOG_USEC=180000000")       # the way out takes longer than WatchdogSec
+            subprocess.run([str(HERE / "river-charge-driver"), "out"])
+        if what == "limit" and on_disk:     # else the full count stands, and is a fault again
+            self.count.ended = self.count.changed = True
+            try:
+                self.count.store(False)
+            except OSError as e:
+                say(f"the count could not be written: {e}")
+        say("COULD NOT VERIFY CHARGING OFF: PULL THE CABLE" if on_after(0) else "charging is off")
+        return False
+
+
+def main():
+    for _ in range(BOARD_WAIT_S):           # at the start of the phone they may come a little later
+        board = zones()
+        if set(board) == ZONES:
+            break
+        time.sleep(1)
+    else:
+        say(f"not all four board thermistors, only {sorted(board)}: no charging")
+        return 1
+    guard = Guard(board)
+    say("watching")
+    notify("READY=1")
+    while True:
+        found = guard.look()
+        if found and not guard.act(*found):
+            return 1
+        notify("WATCHDOG=1")
+        time.sleep(EVERY_S)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

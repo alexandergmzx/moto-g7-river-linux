@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: MIT
+[Unit]
+Description=River's charger driver, loaded armed; loading starts no charge
+ConditionKernelVersion=7.1.3-riverX15-gdfd7223a42f1
+Wants=sys-kernel-debug.mount
+After=sys-kernel-debug.mount systemd-modules-load.service local-fs.target
+RequiresMountsFor=/var/lib/river-charging /var/lib/river-charge
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+SyslogIdentifier=river-charge
+ExecStart=/usr/local/sbin/river-charge-driver load
+# After a stop, and also after a failed or timed-out start. At a shutdown it runs after the controller has ended
+ExecStopPost=/usr/local/sbin/river-charge-driver unload
+# Longer than all its waits together: 30 s registers, 60 s ADC and gauge, 30 s insmod, 20 s arming, then the way out
+TimeoutStartSec=300
+TimeoutStopSec=120
+# On purpose: one attempt, then somebody looks
+Restart=no
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: MIT
+# On every kernel but riverX15, where river-charge-driver.service looks first of all: riverX12 is the way back, and a charge that
+# outlived a hard reset would go on there without controller and guard. Only ever switches off; cannot load the driver.
+[Unit]
+Description=Makes sure that no charge of River's charger has outlived a restart
+ConditionKernelVersion=!7.1.3-riverX15-gdfd7223a42f1
+Wants=sys-kernel-debug.mount
+After=sys-kernel-debug.mount systemd-modules-load.service local-fs.target
+RequiresMountsFor=/var/lib/river-charge
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+SyslogIdentifier=river-charge
+ExecStart=/usr/local/sbin/river-charge-driver check
+TimeoutStartSec=180
+Restart=no
+
+[Install]
+WantedBy=multi-user.target

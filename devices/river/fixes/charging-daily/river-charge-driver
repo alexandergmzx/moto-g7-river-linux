@@ -1,0 +1,196 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# Loads and unloads River's charger driver for the automatic charge. Loading never starts a charge.
+# Used by river-charge-driver.service and river-charge-check.service; root, dash or BusyBox ash.
+#
+#   load      at every start of the phone. First: charge enable must be off, else it is switched off. Then one attempt to
+#             load the driver armed, unless something forbids it: the off switch, a fault, an unclean end. Never tried again
+#   unload    charging off, driver out. Before a shutdown and a restart, and for the off switch
+#   check     at every start with another kernel: only that first step. Never loads the driver
+#   out       everything this phone has to end a charge, one step after the other, until charge enable reads off
+#   settings  the charger settings that the driver may change (reads only)
+#
+# "Off" always means: register 1042 (charge enable) reads back with bit 0 clear.
+# RIVER_ROOT and TICK are for the test on the PC.
+set -u
+S=${RIVER_ROOT:-}
+TICK=${TICK:-1}
+REL=7.1.3-riverX15-gdfd7223a42f1
+KO=$S/usr/lib/modules/$REL/kernel/drivers/power/supply/qcom_smbx.ko
+KO_SUM=373e5f9995ee33ceb578c9597b82d3be43db334ccc6c87eec6e953bb37918ca1
+OFF_SUM=ffc52ea9320cc5afb054c2d792018f3ec7f3e3df630720bce9f7b46251546fde
+BIN=$(cd "$(dirname "$0")" && pwd)
+X12=7.1.3-riverX12-g91c551eeacd7         # the way back; it has a switch-off module of its own
+OFF_X12_SUM=8b5b129877135d99f28941eaa28bef9592b6eaa04285f49062ad2651dbc80dca
+LIB=$BIN/../lib/river-charge
+OWN=$S/var/lib/river-charging           # off, loading, loaded
+CTRL=$S/var/lib/river-charge            # the controller's: stopped, fault, faults, session
+RUN=$S/run/river-charging
+KERNEL=$(cat "$S/proc/sys/kernel/osrelease")
+SUPPLY=$S/sys/class/power_supply/pmi632-charger/device
+CTL=$SUPPLY/river_confirm
+MAP=$S/sys/kernel/debug/regmap/0-02/registers
+UNCLEAN_MAX=3                           # so many starts in a row after an unclean end: no driver until somebody has looked
+
+say() { echo "$*"; }
+reg() { # ADDR -> two hex digits, or fail
+	line=$(dd if="$MAP" bs=9 skip="$((0x$1))" count=1 2>/dev/null)
+	case $line in "$1: "[0-9a-f][0-9a-f]) echo "${line#*: }" ;; *) return 1 ;; esac
+}
+is_off() { v=$(reg 1042) && [ $((0x$v & 1)) -eq 0 ]; }
+off_within() { # TRIES
+	n=0
+	until is_off; do n=$((n + 1)); [ $n -lt "$1" ] || return 1; sleep "$TICK"; done
+}
+settings() { for a in 1042 1061 1070 1340 1342 1362 1365 1366 1370 1380 1651 1653; do echo "$a: $(reg $a || echo --)"; done; }
+loaded() { [ -d "$S/sys/module/qcom_smbx" ]; }
+put() { # FILE TEXT: on disk when this returns
+	mkdir -p "${1%/*}" && printf '%s\n' "$2" > "$1.new" && mv -f "$1.new" "$1" && sync && [ "$(cat "$1")" = "$2" ]
+} 2>/dev/null
+fault() { # the controller's own fault file: it blocks every charge until "river-charge faults clear"
+	say "FAULT: $*"
+	put "$CTRL/fault" "$*" || say "the fault could not be written to disk"
+	{ echo "$(date '+%Y-%m-%d %H:%M:%S') river-charge-driver: $*" >> "$CTRL/faults"; sync; } 2>/dev/null
+}
+off_module() { # the module that writes 00 to 1042 and nothing else. The driver must be out
+	case $KERNEL in
+	"$REL") off_ko=$LIB/river_pmi632_off.ko off_sum=$OFF_SUM ;;
+	"$X12") off_ko=$LIB/river_pmi632_off-x12.ko off_sum=$OFF_X12_SUM ;;
+	*) say "no switch-off module for $KERNEL"; return 1 ;;
+	esac
+	[ "$(sha256sum < "$off_ko" 2>/dev/null)" = "$off_sum  -" ] || { say "the switch-off module is missing or not the recorded one"; return 1; }
+	timeout 20 insmod "$off_ko" || say "the switch-off module failed"
+	timeout 10 rmmod river_pmi632_off 2>/dev/null
+	off_within 3
+}
+zero() { # through the driver
+	[ ! -w "$CTL" ] || echo 0 2>/dev/null > "$CTL"
+	off_within 4
+}
+
+out() {
+	zero && { say "charging off verified: 0 to the driver"; return 0; }
+	if loaded; then
+		say "not off after the 0: waiting for the driver's own stop"
+		off_within 25 && { say "charging off verified: the driver's own stop"; return 0; }
+		say "still not off: unloading the driver"
+		timeout 30 rmmod qcom_smbx
+		off_within 5 && { say "charging off verified: driver unloaded"; return 0; }
+	fi
+	say "still not off: the module that only switches off"
+	if ! loaded && off_module; then say "charging off verified: the switch-off module"; return 0; fi
+	say "COULD NOT VERIFY CHARGING OFF: PULL THE CABLE"
+	return 1
+}
+
+refused() { say "NOT LOADED: $*"; exit 1; }
+stays_out() { say "driver not loaded: $*"; exit 0; }         # in order: the unit is fine, nothing can charge
+
+at_start() { # before anything else, on every kernel. Comes back only with charge enable off; 1: not readable
+	n=0
+	until reg 1042 > /dev/null; do n=$((n + 1)); [ $n -lt 30 ] || return 1; sleep "$TICK"; done
+	say "charger at the start: $(settings | tr '\n' ' ')"
+	# Before anything else and in every case: nothing may charge without a controller
+	if ! is_off; then
+		if out; then fault "charge enable was on at the start of the phone; it is off now"; exit 0; fi
+		fault "charge enable was on at the start of the phone and did not go off: PULL THE CABLE"
+		exit 1
+	fi
+}
+check() {
+	at_start || { say "NOT CHECKED: the charger's registers cannot be read"; exit 1; }
+	say "charge enable is off; no automatic charge on $KERNEL"
+}
+parts() { # what the driver's probe needs, both from modules of their own: the ADC with the USB input channels, and the gauge
+	grep -qs 'pmic@2:adc@3100$' "$S"/sys/bus/iio/devices/iio:device*/name && [ -e "$S/sys/class/power_supply/qcom-qg/voltage_now" ]
+}
+
+load() {
+	! loaded || refused "a charger module is loaded already"
+	at_start || refused "the charger's registers cannot be read"
+	mkdir -p "$OWN" "$CTRL" "$RUN" || refused "no folders"
+	[ ! -e "$OWN/loading" ] || { fault "the phone went down while the driver was being loaded"; rm -f "${OWN:?}/loading"; sync; }
+	[ ! -e "$OWN/off" ] || stays_out "switched off (river-charging on)"
+	[ ! -e "$CTRL/stopped" ] || stays_out "stopped by \"river-charge stop\" (river-charging on)"
+	[ ! -e "$CTRL/fault" ] || stays_out "a fault stands: $(cat "$CTRL/fault")"
+	[ ! -e "$CTRL/session" ] || stays_out "the last charge did not end in an orderly way; the controller makes that a fault"
+	unclean=0
+	if [ -e "$OWN/loaded" ]; then
+		unclean=$(cat "$OWN/loaded")
+		case $unclean in [0-9]) ;; *) unclean=$UNCLEAN_MAX ;; esac
+		unclean=$((unclean + 1))
+		say "the phone went down without unloading the driver, $unclean in a row"
+		if [ $unclean -ge $UNCLEAN_MAX ]; then
+			fault "$unclean starts in a row after the phone went down with the driver loaded"
+			rm -f "${OWN:?}/loaded"; sync
+			exit 0
+		fi
+	fi
+	[ "$KERNEL" = "$REL" ] || refused "not on $REL"
+	[ "$(cat "$S/proc/sys/kernel/panic_on_oops")" = 1 ] || refused "panic_on_oops is not 1"
+	[ "$(sha256sum < "$KO" 2>/dev/null)" = "$KO_SUM  -" ] || refused "the driver is missing or not the recorded one"
+	n=0                                     # no fault: nothing was tried, and the next start may do better
+	until parts; do n=$((n + 1)); [ $n -lt 60 ] || refused "the ADC or the battery gauge did not come within 60 s"; sleep "$TICK"; done
+	[ $n -eq 0 ] || say "waited $n s for the ADC and the battery gauge"
+	settings > "$RUN/settings" || refused "cannot write to $RUN"
+	put "$OWN/loading" "$REL" || refused "cannot write to the disk"
+	timeout 30 insmod "$KO" river_arm=1 river_hw_deadman=1
+	n=0
+	until [ -w "$CTL" ]; do
+		n=$((n + 1))
+		if [ $n -ge 20 ]; then
+			why=$(dmesg 2>/dev/null | grep 'charger@1000' | tail -n 1)
+			timeout 30 rmmod qcom_smbx 2>/dev/null
+			out
+			fault "the driver did not arm: ${why:-no message}"
+			rm -f "${OWN:?}/loading"; sync
+			exit 1
+		fi
+		sleep "$TICK"
+	done
+	line=$(tr '\n' ' ' < "$CTL")
+	case $line in
+	"charging=0 latched=0 disable_failed=0 "*" timeout_ms=20000 hw_deadman=1 wdog_armed=0 ") ;;
+	*) fault "the driver came up in an unexpected state: $line"; unload; exit 1 ;;
+	esac
+	is_off || { fault "charge enable is not off after loading the driver"; unload; exit 1; }
+	put "$OWN/loaded" "$unclean" || { fault "cannot write to the disk"; unload; exit 1; }
+	rm -f "${OWN:?}/loading"; sync
+	say "driver loaded and armed, charging off, $(cut -d. -f1 "$S/proc/uptime") s after the start of the phone"
+}
+
+unload() { # may run at any time and twice
+	bad=0
+	if loaded; then
+		zero || { say "not off after the 0"; bad=1; }
+		timeout 30 rmmod qcom_smbx || bad=1
+		! loaded || { fault "the driver could not be unloaded"; return 1; }
+	elif [ ! -e "$RUN/settings" ] && [ ! -e "$OWN/loading" ]; then say "no driver to unload"; is_off; return
+	fi
+	off_within 5 || out || { fault "charging off could not be verified after the unload: PULL THE CABLE"; return 1; }
+	[ $bad -eq 0 ] || { fault "the unload was not clean, charging is off"; }
+	if [ -e "$OWN/loading" ]; then
+		# A restart or "off" ordered meanwhile is no fault: charging is off and the driver out. A start that hung is one.
+		# A phone that goes down with the marker on disk makes it a fault at the next start
+		if [ "${SERVICE_RESULT:-}" = timeout ]; then [ -e "$CTRL/fault" ] || fault "loading the driver took too long"
+		else say "loading the driver was cut short; charging off, driver out"; fi
+		rm -f "${OWN:?}/loading"
+	fi
+	rm -f "${OWN:?}/loaded"; sync
+	if [ -e "$RUN/settings" ]; then
+		settings > "$RUN/after"
+		if cmp -s "$RUN/settings" "$RUN/after"; then say "driver unloaded, charging off, settings as before"
+		else say "driver unloaded, charging off, settings differ: before $(tr '\n' ' ' < "$RUN/settings") after $(tr '\n' ' ' < "$RUN/after")"; fi
+		rm -f "${RUN:?}/settings"
+	fi
+	return $bad
+}
+
+case ${1:-} in
+load) load ;;
+check) check ;;
+unload) unload ;;
+out) out ;;
+settings) settings ;;
+*) sed -n '3,15s/^# \{0,1\}//p' "$0"; exit 2 ;;
+esac

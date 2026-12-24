@@ -17,7 +17,7 @@ patches, device configuration, and hardware testing.
 | Audio | Codec unavailable. | Headphones, loudspeaker, earpiece, and three internal microphones. Calls connect without audio. |
 | Cameras | No streams. | Main, front, and rear depth sensors stream through libcamera. Camera app integration is open. |
 | Sensors and controls | Hardware bring-up pending. | Motion, compass, light, five board thermistors, vibration, torch, and tested strobe. Automatic rotation, proximity, and GPS validation are open. |
-| Battery | No gauge. | Voltage, current, and temperature readings. The battery percentage follows use since riverX12 (it froze on river29). Charging under Linux is what is still missing: it is being tested, and until then the phone charges in Motorola's fastboot ([how](docs/guides/river-fastboot-topup.md)). |
+| Battery | No gauge. | Voltage, current, and temperature readings. The battery percentage follows use since riverX12 (it froze on river29). Since 2026-12-24 it charges by itself from a PC USB port, slowly (300 mA) and up to about 75 % ([record](devices/river/approvals/riverX15-charging.md#outcome)). Wall chargers do not work under Linux yet; Motorola's fastboot is the way for those ([how](docs/guides/river-fastboot-topup.md)). |
 | FM radio | No receiver support. | Experimental, tested on the RAM-boot X06 kernel. riverX12 includes the driver but does not load it by itself. V4L2 compliance passed 48/48 checks and packed RDS was verified on two stations. Playback was tested on X03 and X04. |
 
 The results are from the river29 kernel, with the FM experiments shown separately in the
@@ -42,7 +42,7 @@ kernel and have not been repeated on river29.
 
 - **First boot.** Diagnosed and recovered touch on the replacement Himax panel, then enabled Wi-Fi and mobile connectivity. [Device timeline](devices/river/device.md#timeline)
 - **river29.** Integrated camera streaming, audio, and sensors into the daily test kernel. [Installed fixes and evidence](devices/river/fixes/README.md)
-- **riverX15.** The daily kernel since 2026-12-24, with all hardware fixes so far. The charger driver is in it and not switched on yet. [Record](devices/river/approvals/riverX15-daily.md#outcome)
+- **riverX15.** The daily kernel since 2026-12-24, with all hardware fixes so far. It charges by itself from a PC port ([record](devices/river/approvals/riverX15-charging.md#outcome)). [Record](devices/river/approvals/riverX15-daily.md#outcome)
 - **riverX12.** The daily kernel from 2026-12-20 to 2026-12-24, now the way back. It counts the current, so the battery percentage moves with use. [Record](devices/river/approvals/riverX12-daily.md#outcome)
 - **X06.** Tested the WCNSS FM receiver, RDS, and restart recovery on a separate RAM-boot kernel. [FM driver and test guide](docs/guides/fm-radio.md)
 

@@ -1,0 +1,119 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# River's automatic charge, the one switch (root).
+#
+#   river-charging status   what is on, what charges, which fault stands
+#   river-charging off      charging off now, driver out, and off over every restart until "river-charging on". Ends a running trial first
+#   river-charging on       allow it again. Refuses while a fault stands: look at it, "river-charge faults clear", then again
+#   river-charging remove   off, then units, programs and settings away. The list of old faults is printed first
+#
+# For trial.sh and charging.sh only: "kit-on" is "on", but refuses once somebody else has switched off; "kit-off" is the trial's own
+# "off", which does not end the trial. "test-off" is charging.sh's after a test that did not pass with nothing wrong: only "kit-on" and "on" undo it.
+# RIVER_ROOT and SYSTEMCTL are for the test on the PC.
+set -u
+S=${RIVER_ROOT:-}
+SYSTEMCTL=${SYSTEMCTL:-systemctl}
+BIN=$(cd "$(dirname "$0")" && pwd)
+LIB=${BIN%/*}/lib/river-charge
+case $BIN in "$S"/run/*) UNITS=$S/run/systemd/system ;; *) UNITS=$S/etc/systemd/system ;; esac
+OWN=$S/var/lib/river-charging
+CTRL=$S/var/lib/river-charge
+MAP=$S/sys/kernel/debug/regmap/0-02/registers
+TRIAL=river-charging-trial.service
+CHAIN="river-charge.service river-charge-guard.service river-charge-driver.service"
+
+enable_bit() {
+	line=$(dd if="$MAP" bs=9 skip=$((0x1042)) count=1 2>/dev/null)
+	case $line in "1042: "[0-9a-f][02468ace]) echo off ;; "1042: "[0-9a-f][0-9a-f]) echo on ;; *) echo unknown ;; esac
+}
+store() { mkdir -p "$OWN" && echo "$1" > "$OWN/off" && sync; }
+# Who wrote the switch: place.sh "placed", the trial "trial", test-off "test". Anything else, and "river-charge stop", is somebody who wants it off
+others_file() {
+	[ -e "$OWN/off" ] || return 1
+	case $(cat "$OWN/off") in placed | trial | test) return 1 ;; esac
+}
+others_off() { [ -e "$CTRL/stopped" ] || others_file; }
+trial_runs() {
+	case $("$SYSTEMCTL" is-active $TRIAL 2>/dev/null) in active | activating | deactivating | reloading) return 0 ;; esac
+	return 1
+}
+status() {
+	! trial_runs || echo "A TRIAL IS RUNNING and switches by itself; river-charging off ends it"
+	[ ! -e "$OWN/off" ] || echo "SWITCHED OFF, also over restarts: river-charging on"
+	for u in $CHAIN river-charge-sleep.service river-charge-check.service; do
+		echo "$u: $("$SYSTEMCTL" is-active "$u" 2>/dev/null), $("$SYSTEMCTL" is-enabled "$u" 2>/dev/null)"
+	done
+	if [ -d "$S/sys/module/qcom_smbx" ]; then echo "driver: loaded"; else echo "driver: not loaded"; fi
+	echo "charge enable: $(enable_bit)"
+	[ ! -s "$CTRL/count" ] || echo "the guard's count for this charge (s, mAh, 0.1 C at its start): $(cat "$CTRL/count")"
+	"$BIN/river-charge" status
+	"$BIN/river-charge" faults | tail -n 3
+}
+not_stored() { echo "NOT STORED: the switch would not hold over a restart"; ok=1; }
+off() { # "off", or "trial" and "test": those leave somebody else's switch as it is
+	ok=0
+	# The file first: whatever happens to the rest, the next start of the phone loads no driver
+	if [ "$1" = off ] || ! others_file; then store "$1" || not_stored; fi
+	if [ "$1" = off ] && trial_runs; then
+		echo "a trial is running: ending it first"
+		"$BIN/river-charge" stop
+		timeout 120 "$SYSTEMCTL" stop $TRIAL        # its result says nothing: the unit is gone once it has ended
+		if trial_runs; then echo "THE TRIAL STILL RUNS; it cannot switch on again"; ok=1; fi
+		store off || not_stored                     # it may have been about to remove the first one
+	fi
+	# Its file cannot be told from a person's "river-charge stop", so "test" goes without: stopping the units ends the charge
+	[ "$1" = test ] || "$BIN/river-charge" stop || ok=1
+	timeout 200 "$SYSTEMCTL" stop $CHAIN || ok=1
+	if [ -d "$S/sys/module/qcom_smbx" ]; then "$BIN/river-charge-driver" unload || ok=1; fi
+	[ "$(enable_bit)" = off ] || "$BIN/river-charge-driver" out
+	if [ "$(enable_bit)" != off ]; then echo "COULD NOT VERIFY CHARGING OFF: PULL THE CABLE"; return 1; fi
+	if [ -d "$S/sys/module/qcom_smbx" ]; then echo "charging is off, but the driver is still loaded"; return 1; fi
+	[ $ok -eq 0 ] || { echo "charging is off, driver out, but not every step went well: see above"; return 1; }
+	echo "charging is off, the driver is out; it stays off over restarts"
+}
+on() { # "on", or "kit"
+	if [ "$1" = on ] && trial_runs; then echo "NOT switched on: a trial is running. It ends by itself, or: river-charging off"; return 1; fi
+	if [ "$1" = kit ] && others_off; then echo "NOT switched on: somebody has switched it off"; return 1; fi
+	if [ -e "$CTRL/fault" ]; then
+		echo "NOT switched on, a fault stands: $(cat "$CTRL/fault")"
+		echo "Look at it (river-charge faults), then: river-charge faults clear; river-charging on"
+		return 1
+	fi
+	timeout 200 "$SYSTEMCTL" stop $CHAIN || return 1       # a driver that stopped for good needs this reload
+	if [ "$1" = kit ] && others_off; then echo "NOT switched on: somebody has switched it off"; return 1; fi
+	rm -f "${OWN:?}/off" "${CTRL:?}/stopped" && sync || return 1
+	"$SYSTEMCTL" reset-failed $CHAIN 2>/dev/null
+	timeout 420 "$SYSTEMCTL" start river-charge.service || { echo "it did not start:"; status; return 1; }
+	status
+}
+remove() {
+	off off || { echo "NOT removed"; return 1; }
+	[ ! -s "$CTRL/faults" ] || { echo "old faults:"; cat "$CTRL/faults"; }
+	"$SYSTEMCTL" disable river-charge.service river-charge-sleep.service river-charge-driver.service river-charge-check.service 2>/dev/null
+	"$SYSTEMCTL" --runtime disable river-charge-sleep.service 2>/dev/null        # the trial's
+	(cd "$UNITS" || exit 1
+	for f in river-charge.service.d/10-riverX15.conf river-charge-sleep.service.d/10-riverX15.conf \
+		river-charge.service river-charge-sleep.service river-charge-guard.service river-charge-driver.service river-charge-check.service; do rm -f "./${f:?}"; done
+	rmdir river-charge.service.d river-charge-sleep.service.d 2>/dev/null)
+	"$SYSTEMCTL" daemon-reload
+	"$SYSTEMCTL" reset-failed $CHAIN river-charge-sleep.service river-charge-check.service 2>/dev/null
+	(cd "$CTRL" && for f in stopped fault faults session fault.new fault.guard faults.new session.new stopped.new count count.new; do rm -f "./${f:?}"; done)
+	(cd "$OWN" && for f in off loading loaded loading.new loaded.new; do rm -f "./${f:?}"; done)
+	(cd "$LIB" && rm -f ./river_pmi632_off.ko ./river_pmi632_off-x12.ko)
+	(cd "$BIN" && for f in river-charge river-charge-off river-charge-driver river-charge-guard river-charging; do rm -f "./${f:?}"; done)
+	rmdir "$CTRL" "$OWN" "$LIB" 2>/dev/null
+	sync
+	left=$(ls -d "$UNITS"/river-charge* "$BIN"/river-charge* "$BIN/river-charging" "$LIB" 2>/dev/null)
+	[ -z "$left" ] || { echo "still there: $left"; return 1; }
+	echo "removed; charging is off"
+}
+case ${1:-} in
+status) status ;;
+off) off off ;;
+on) on on ;;
+kit-on) on kit ;;
+kit-off) off trial ;;
+test-off) off test ;;
+remove) remove ;;
+*) sed -n '3,8s/^# \{0,1\}//p' "$0"; exit 2 ;;
+esac

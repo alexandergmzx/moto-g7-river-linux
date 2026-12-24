@@ -56,6 +56,13 @@ He also approved automatic charging on the [Mobian card](../../../docs/research/
 once every charging test on Nura has passed.
 Still with their own yes: charging above the controller's stop, wall chargers, any other kernel.
 
+### Added on 2026-12-24: call sound outdoors, phone sound, battery range
+
+- riverX16 may be started from RAM for the outdoor run of 2026-12-26, so that calls have sound. Nothing of it is installed; a restart brings back riverX15.
+- Tests may play any sound they need on the phone and use its vibration, microphones and temperature sensors without a yes for each.
+  The written volume caps that protect the speaker stay.
+- Every test keeps the battery between 20 % and 90 %, judged by the voltage at rest. The controller's own stop at about 75 % is unchanged.
+
 ## Apps and packages: Alexander's decision of 2026-12-24
 
 Any app or package may be installed on River's Nura system without a yes for each one. Unchanged: a fresh verified

@@ -214,3 +214,23 @@ systemctl stop river-usb-awake
 Host test: `tests/river-awake/test_usb_awake.py`. First run on the phone (riverX12, 2026-12-23): it took the
 blocker with the cable in, released it at the next read after the cable came out, and took it again when the
 cable was back. Not yet seen on the phone: its own suspend after 15 minutes without USB power.
+
+## Automatic charging from a PC port (2026-12-24)
+
+Installed on riverX15 after its tests passed ([record](../approvals/riverX15-charging.md#outcome)). 300 mA, stop at about 75 %. On other kernels
+nothing charges; there one check at the start reads charge enable back as off.
+
+| File here | On the phone |
+| --- | --- |
+| [river-charge.py](charge/river-charge.py), [river-charge-off.sh](charge/river-charge-off.sh) | `/usr/local/sbin/river-charge`, `river-charge-off` |
+| `river-charge-driver`, `river-charge-guard`, `river-charging` in [charging-daily/](charging-daily/) | `/usr/local/sbin/` |
+| The five `.service` files in `charge/` and `charging-daily/` | `/etc/systemd/system/` |
+| `river-charge.conf`, `river-charge-sleep.conf` in `charging-daily/` | `river-charge.service.d/10-riverX15.conf`, `river-charge-sleep.service.d/10-riverX15.conf` there |
+| Two switch-off modules (built, not in git) | `/usr/local/lib/river-charge/` |
+
+    sudo river-charging status      # what it does now, faults
+    sudo river-charging off         # holds over restarts, until: on
+    sudo river-charging remove      # undo: charging off, everything taken away
+
+Before another kernel is started after a hard reset: cable out ([way back](../approvals/riverX15-charging.md#way-back)).
+Do not run `scripts/river-battery-check.sh` during a charge: it reads the USB voltage, which can interrupt the charger's input.

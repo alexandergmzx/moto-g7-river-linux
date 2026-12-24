@@ -136,11 +136,14 @@ driver) · **n/a** (not feasible or no hardware).
   RAM, 148 mAh, stopped by itself, off for 30 min after. The first try charged again after 11 min; it now starts again only
   below 4.03 V. The restart with the cable left in passed twice.
 - [x] Unplug and replug during an automatic charge ([record](approvals/riverX13-replug.md)), 2026-12-24: off within 1 s of the pull, a new charge by itself 133 s after the replug.
+- [x] **Automatic charging installed on riverX15** ([record](approvals/riverX15-charging.md#outcome)), 2026-12-24: kills, a sleep, a restart and an
+  emergency restart during a charge passed, charging off each time.
+- [ ] Its checks by hand: Power held during a charge, off over a power-off, cable in while asleep, one start of riverX12.
 - [ ] Short current dips while charging (single samples, down to 145 mA): most likely short peaks in the phone's own draw at the
   500 mA input limit, not proven. Settle it with a faster read-only log during the next supervised charge.
 - [x] Charging step 3, what a reset leaves in charge enable ([record](approvals/river29-charge-reset.md#outcome-of-2026-12-23)), 2026-12-23: off after a crash and after a
   restart, one run each, cable pulled right after the reset.
-- [ ] Repeat of the restart run, and a restart with the cable left in: not covered by step 3.
+- [x] Restart with the cable left in: passed on riverX13 and, in the middle of a charge, on riverX15, 2026-12-24.
 - [x] Charging step 4, voltage, temperature and cable stops ([record](approvals/river29-charge-stops.md#outcome-of-2026-12-23)), 2026-12-23: the driver stopped the charge in
   each case, with lowered limits.
 - [ ] Charging step 5, first full charge ([design](../../docs/research/river-charger-steps-4-5-design.md)):
