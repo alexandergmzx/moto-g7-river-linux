@@ -93,8 +93,7 @@ depend on time and came out differently in the slow emulation.
 
 ## Outcome
 
-**`try`, `enable` and `restart` passed on 2026-12-24: automatic charging is installed on the Mobian card and stays on.** Nobody was at the phone.
-The forced crash was not run on Mobian, so charging there was never tried through a crash; on Nura that test passed.
+**`try`, `enable`, `restart` and `crash` passed on 2026-12-24: automatic charging is installed on the Mobian card and stays on.** Nobody was at the phone.
 
 | Command | Result |
 | --- | --- |
@@ -103,6 +102,7 @@ The forced crash was not run on Mobian, so charging there was never tried throug
 | `try`, second run | passed, about 9 min. Three charges started by the controller at 292 to 293 mA, battery 26.8 to 27.5 °C. Controller killed: charge enable off within about 1 s, a fault, which also held against switching on. Guard killed: charge off, controller ended. At the end off, settings as before |
 | `enable` | installed and running |
 | `restart` | passed. Restarted during a charge of 292 mA: controller ended the charge, driver out, settings as before; `1042` 00 in Nura and again at Mobian's next start, driver loaded again 8 s after the start |
+| `crash` | passed, run once. Emergency restart (`sysrq b`) during a charge of 242 mA: `1042` 00 in Nura and at Mobian's next start, there a fault and no driver; on again after the fault was cleared. The card: file system clean, no failed unit, no package left half installed; two journal files were replaced |
 
 **Why the first `try` failed.** `systemctl kill` without `--kill-whom=main` kills every process of the unit, and on Mobian (systemd 257) also the
 `river-charge-off` that systemd starts right after it. Tried with a harmless unit there: with the whole unit killed that last step ran 0 of 10 times, with only the main process killed
@@ -112,5 +112,5 @@ corrected one.
 **What that leaves:** if somebody kills the whole unit by hand, nothing of ours switches off at once. The driver's own 20 s stop is made for that case;
 this run did not wait for it, because the trial ended first.
 
-- Still open on Mobian: a charge that ends by itself at the upper limit, the forced crash, and charging with the screen on for long.
+- Still open on Mobian: a charge that ends by itself at the upper limit, a kernel that freezes, and charging with the screen on for long.
 - After a failed `try` the kit refuses the next one until `remove` has run and `/run/river-charging-try` is gone; a restart clears the folder too.

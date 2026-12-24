@@ -3,7 +3,7 @@
 ## Unreleased
 
 - **Mobian charges by itself too** (2026-12-24): the same driver, limits and guard run on the microSD card. A killed controller, a killed
-  guard and a restart during a charge all ended with charging off. A forced crash was not tried there. [Record](devices/river/approvals/mobian-charging.md#outcome)
+  guard, a restart and a forced crash during a charge all ended with charging off. [Record](devices/river/approvals/mobian-charging.md#outcome)
 - **The phone charges by itself under Linux** (2026-12-24): automatic charging is installed on riverX15. 300 mA from a PC USB port,
   stop at about 75 %, with a guard of its own that watches temperature, current, voltage and time. Charging was off after a restart
   and after a hard restart during a charge. Wall chargers are not supported yet. [Record](devices/river/approvals/riverX15-charging.md#outcome)
