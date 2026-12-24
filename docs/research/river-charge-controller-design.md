@@ -1,7 +1,8 @@
 # River: automatic charging from a PC USB port (2026-12-23)
 
-Design and a first version. **Nothing here is installed and it has never charged.** The program first
-ran on the phone on 2026-12-23, without a driver ([record](../../devices/river/approvals/riverX13-controller.md)). No text here is meant for submission. **(assumed)** marks what was not seen on river.
+Design and a first version. **Nothing here is installed.** The program first
+ran on the phone on 2026-12-23, without a driver ([record](../../devices/river/approvals/riverX13-controller.md)), and charged for the first time
+on 2026-12-24 ([record](../../devices/river/approvals/riverX13-controller-charge.md)). No text here is meant for submission. **(assumed)** marks what was not seen on river.
 
 | Part | Where |
 | --- | --- |
@@ -15,7 +16,8 @@ ran on the phone on 2026-12-23, without a driver ([record](../../devices/river/a
 
 1. Cable in, a PC on the other end: measure the battery at rest for a minute.
 2. Below 4.08 V at rest (about 75 % on the 25 C table): charge, 300 mA, float 4.20 V, as the driver sets them.
-3. Stop near 80 %, let the battery rest, measure again, and stay off until it is below 4.08 V.
+3. Stop near 80 %, let the battery rest, measure again, and stay off until it is below 4.03 V
+   (about 70 %). A new plug-in, a start of the program or a pause goes by the 4.08 V of step 2.
 4. After a fault: off, written to disk, and off until somebody clears it. A replug, a restart of the program or
    of the phone does not clear it.
 
@@ -62,8 +64,9 @@ So the difference is 75 to 95 mV, at the top of the "0.03 to 0.08 V" noted earli
 **The first version stops at about 76 to 78 %, not 80 %.** 4.13 V at rest needs about 4.21 V while charging at 292 mA, more than
 the float. The chip would have to hold 4.20 V and let the current fall, which was never seen on river. So the program stops at a reading of
 4.19 V, about 4.10 V at rest. After the supervised charge to the limit has shown the falling current, the one constant
-`CEILING_UV` can go to 4.21 V; the estimate of 4.13 V then ends the charge. Both are tested on the PC. Until then only
-about 20 mV lie between stop and resume, so short top-ups are likely.
+`CEILING_UV` can go to 4.21 V; the estimate of 4.13 V then ends the charge. Both are tested on the PC. The first
+version also started again below 4.08 V, only about 20 mV under the stop. On 2026-12-24 that began a new charge 11 min after the first one
+ended: the battery had settled from 4.090 to 4.079 V. `AGAIN_UV`, 4.03 V, now holds after a finished charge.
 
 ## Pause and stop
 
@@ -154,7 +157,7 @@ also decide what to do with `river_baseline` after an unclean end.
 
 | Test | Covers |
 | --- | --- |
-| `test_controller.py`, 64 tests | whole charges on a simulated battery with five resistances, every row of the tables above that the program decides, every reading failing or nonsense, an unforeseen error in each of eight calls. After each fault: off, on disk, still off after a replug, 15 min and a new program, on again only after `faults clear`. Also a sleeping PC whose `state` stays `configured`, single, double and repeated current dips with and without a voltage dip, a failed sleep unit, and a fault while the disk is full |
+| `test_controller.py`, 69 tests | whole charges on a simulated battery with five resistances, every row of the tables above that the program decides, every reading failing or nonsense, an unforeseen error in each of eight calls. After each fault: off, on disk, still off after a replug, 15 min and a new program, on again only after `faults clear`. Also a sleeping PC whose `state` stays `configured`, single, double and repeated current dips with and without a voltage dip, a failed sleep unit, and a fault while the disk is full |
 | `test_process.py`, 7 tests | the real process: three signals, a kill followed by the off script under dash and BusyBox, the commands |
 | `test_driver_pause.py` | the whole driver file on the simulated charger: 10 pause scenarios, and the older [dead-man suite](river-charger-hardware-deadman.md#host-test) with the same registers as before |
 | 24 deliberately broken controllers, 3 broken drivers | the first version; all caught, after three gaps had been closed (run by hand, not kept) |
@@ -174,7 +177,7 @@ SHA-256 of the program and its files (`test_process.py` compares them):
 | --- | --- |
 | `river-charge-off.sh` | `b5e3aea51d8a95a8eae4b2d6786e79a449eecdbdb64b36a7c4371d8fa588ed5a` |
 | `river-charge-sleep.service` | `6e37f9b4a5a63f4d0968206ed76b6e1fae2be8a5a97976d0d6b903b229c5365c` |
-| `river-charge.py` | `5a9b86e439f14b0a4441d004480a6b798d7df98111ef573f974a2f4221f0afdc` |
+| `river-charge.py` | `8f7c80c1645b750dc24e2e0cd9ca489d9cbc3bfea36603c465d309881a5ac627` |
 | `river-charge.service` | `df59bf1511931f916facc4edaa6968a927ed05bb7b08b5d86b07e931e7d0c086` |
 
 ## Before it may run on the phone
@@ -191,3 +194,4 @@ SHA-256 of the program and its files (`test_process.py` compares them):
 2. Should `stop` end at the next replug instead of holding until `start`?
 3. Phosh: the gauge calls itself "charging" whenever the charger reports input power, so it would say so while holding at the top too. Not solved here.
 4. Is the 8 C rise too tight for a phone that comes in from the cold?
+5. After a finished charge, an unplug and replug while the phone sleeps is not seen. Between 4.03 and 4.08 V it then stays off until the next replug it sees. Accept that, or compare the plug-in with the time asleep?

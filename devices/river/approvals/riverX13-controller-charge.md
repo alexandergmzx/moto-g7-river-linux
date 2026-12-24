@@ -5,10 +5,10 @@ Rehearsal: passed 2026-12-24, twice: 49 samples in 4 min each, charge enable 00 
 No stop after the restart: accepted 2026-12-24 as part of the plan Alexander approved that day, which names this restart with the cable left in and nobody there to pull it. The details [below](#the-one-step-without-a-stop-on-the-phone) were found later and reported to him; he has not answered on them separately. Start at about 57 %, so even at 1 A the limit of 90 % is more than half an hour away
 Outcome of reset-cable-in: **passed 2026-12-24**. 291 mA before the emergency restart with the cable in; on riverX12, 22 s after the start, 1042 00, 1006 47, no current, and the same in 15 more readings. 1061 was back at 14 (1 A), as on 2026-12-23. Settings as before
 Outcome of chip-timer: **passed 2026-12-24**. With the real driver and its software stops held back, the bark came 125.0 s after the last confirmation and the current was gone 8.9 s later, with charge enable still 01 for 5.0 s more. The phone kept measuring, 11 mAh went in. A frozen kernel stays untested
-Outcome of charge: pending
+Outcome of charge: **first try 2026-12-24, not passed**: charged and stopped by itself, but began a new charge 11 min later, see [below](#the-first-automatic-charge). The controller was corrected; all four steps are to be repeated with the new file
 
 Prepared on the PC on 2026-12-24. Only the first rehearsal has run on the phone, without charging. "Charge enable" is register `0x1042` of the charger chip: 00 off, 01 on.
-"Driver" is the charger module `qcom_smbx`, "controller" the program of the [design](../../../docs/research/river-charge-controller-design.md), unchanged,
+"Driver" is the charger module `qcom_smbx`, "controller" the program of the [design](../../../docs/research/river-charge-controller-design.md), since the first try with a lower restart voltage,
 "watcher" the phone script of this kit. **Charging off** always means: `0x1042` reads 00, no charging state in `0x1006`, at most 50 mA into the battery.
 
 ## Steps
@@ -35,6 +35,27 @@ and riverX12 had the same settings as before. **Cause of that `state/stop`:** th
 life did not reach systemd, and the 40 s watchdog ended it. It was no fault of the charger, the driver or the controller. Now the watcher is the unit's own process and
 the sleep block runs beside it; the watcher ends the session if the block ends. The made-up phone of the tests had hidden this and now behaves like the real one.
 `state/stop` is removed by hand after a rehearsal has passed.
+
+## The first automatic charge
+
+2026-12-24, riverX13 from RAM, 300 mA from a PC port, nobody at the phone. The controller measured, started and ended the charge by itself.
+
+| | Value |
+| --- | --- |
+| Rest voltage before | 3.897 V |
+| Charging | 91 min, 439 mAh, 292 to 296 mA in the ten-minute samples (one at 263 mA) |
+| End | by the controller at a reading of 4.190 V |
+| Highest temperatures | battery 28.7 °C, board 31.3 °C |
+| Rest voltage after 2, 5 and 10 min | 4.092, 4.084 and 4.080 V |
+| Back on riverX12 | charging off, settings as before, 4.077 V |
+
+**Not passed:** 657 s after the end the controller began a new charge. The watcher ended it at its first sample, and charging off was verified.
+**Cause:** the controller started again below 4.080 V, and the settling battery fell below that by itself. It would have gone on with small
+top-ups. **Change:** after a finished charge it starts again only below 4.030 V (`AGAIN_UV`). A new plug-in, a start of the program, or a pause
+within a charge still goes by 4.080 V. No limit and no stop was changed.
+
+The first two steps need a rest voltage below 4.02 and 4.05 V. The battery is brought there with the cable in, by processor load above what the
+port supplies (`build/handson/drain/`).
 
 ## Why the rehearsal cannot charge
 
@@ -121,7 +142,7 @@ keeps a file `state/stop` and refuses every step with charging.
 | `build/river-charge-own/alarm.sh` | `497f4374a8121e8f8c62983373072ff64db7a21bc1db10447a6bf1bdd5f6d772` |
 | `tests/river-charge-controller/own-charge/own-phone.sh` | `eefcc9126f6b58d4c648fdb8f0cc5b39fd308cd9fffca9a2c7253b787b03d71d` |
 | `tests/river-charge-controller/own-charge/own_verdict.py` | `1d95807ccd62733c539f52477679ed9e0a27bd1e8ae15f1d47acbe5ce5ef502d` |
-| `devices/river/fixes/charge/river-charge.py` | `5a9b86e439f14b0a4441d004480a6b798d7df98111ef573f974a2f4221f0afdc` |
+| `devices/river/fixes/charge/river-charge.py` | `8f7c80c1645b750dc24e2e0cd9ca489d9cbc3bfea36603c465d309881a5ac627` |
 | `devices/river/fixes/charge/river-charge-off.sh` | `b5e3aea51d8a95a8eae4b2d6786e79a449eecdbdb64b36a7c4371d8fa588ed5a` |
 | `devices/river/fixes/charge/river-charge.service` | `df59bf1511931f916facc4edaa6968a927ed05bb7b08b5d86b07e931e7d0c086` |
 | `build/riverX13-ceiling/ceiling-log.py` | `c2d1ef06a7ac40696795e7502e988b1a5a0ee3dd649964057d09a8e8229a84f3` |

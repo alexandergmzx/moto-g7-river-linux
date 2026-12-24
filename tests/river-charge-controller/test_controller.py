@@ -83,10 +83,62 @@ class Normal(Case):
         n = len(self.p.starts)
         self.go(3600)
         self.assertEqual(len(self.p.starts), n)     # stays off while the battery is high enough
-        self.p.percent = 74.0; self.p.slow_uv = 0
+        self.p.percent = 71.0; self.p.slow_uv = 0
+        self.go(3600)
+        self.assertEqual(len(self.p.starts), n)     # no small top-ups
+        self.p.percent = 69.5
         self.go(300)
         self.assertEqual((len(self.p.starts), self.p.enable), (n + 1, 1))
         self.assertFalse((self.p.keep / "faults").exists())
+
+    def test_settling_battery_starts_no_new_charge(self):
+        """River, 2026-12-24: 4.090 V two minutes after the end, 4.079 V after eleven, and still falling."""
+        p = self.phone(percent=70)
+        self.until("hold", 6 * 3600)
+        n = len(p.starts)
+        for uv in (4_085_000, 4_079_000, 4_070_000, 4_055_000, 4_035_000):
+            p.percent, p.slow_uv = 70, uv - ocv(70)
+            self.go(120)
+            self.assertEqual((self.c.state, len(p.starts)), ("hold", n), uv)
+
+    def test_found_charged_then_settling(self):
+        p = self.phone(percent=76)
+        self.go(300)
+        self.assertEqual(self.c.state, "hold")
+        p.percent = 73; self.go(600)
+        self.assertEqual(p.starts, [])
+
+    def test_replug_and_pause_go_on_below_resume(self):
+        p = self.phone(percent=76)
+        self.go(300)
+        p.percent = 73
+        p.cable = False; p.show(); self.go(30)
+        p.cable = True; p.show(); self.go(300)
+        self.assertEqual((len(p.starts), p.enable), (1, 1))     # a new plug-in counts as a new wish to charge
+        self.c.end("pause to measure the voltage at rest")
+        self.go(400)
+        self.assertEqual((len(p.starts), p.enable), (2, 1))     # between AGAIN_UV and RESUME_UV
+
+    def test_one_charge_that_rests_below_resume_at_once(self):
+        """An old battery: the first rest reading after the end is already below RESUME_UV."""
+        p = self.phone(percent=73)
+        p.ohm = 0.42
+        self.until("hold", 3 * 3600)
+        self.assertIn("while charging", self.c.last_end)
+        self.assertLess(self.c.rest, rc.RESUME_UV)
+        self.go(3600)
+        self.assertEqual((self.c.state, len(p.starts)), ("hold", 1))
+
+    def test_pause_in_a_second_charge_goes_on(self):
+        p = self.phone(percent=76)
+        self.go(300)
+        self.assertEqual(self.c.state, "hold")
+        p.percent = 69; self.go(300)
+        self.assertEqual((len(p.starts), p.enable), (1, 1))
+        p.percent = 72
+        self.c.end("pause to measure the voltage at rest")
+        self.go(400)
+        self.assertEqual((len(p.starts), p.enable), (2, 1))
 
     def test_target_through_the_falling_current(self):
         """With the higher ceiling the chip holds 4.20 V and the estimate ends the charge near 80 %."""

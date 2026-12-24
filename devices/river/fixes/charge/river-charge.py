@@ -30,6 +30,8 @@ import time
 
 # Battery, uV at rest. The gauge's percentage is not used for any decision.
 RESUME_UV = 4_080_000       # start below this (about 75 % on the 25 C table)
+AGAIN_UV = 4_030_000        # ... but after a finished charge only below this (about 70 %): the battery settles for
+                            # hours, on 2026-12-24 from 4.090 to 4.079 V in 11 min, which started a new charge
 TARGET_UV = 4_130_000       # stop at this estimate (about 80 %)
 # Stop at this reading while charging. Below the 4.20 V float, because the chip holding 4.20 V by itself
 # was never seen on river: until then a charge ends at about 4.10 V at rest, 76-77 %, not at the target.
@@ -300,6 +302,7 @@ class Controller:
         self.plug_from = None
         self.blocked = None
         self.short = 0
+        self.full = False               # charged, or found charged, since the cable went in
         self.fresh_budget()
 
     def fresh_budget(self):
@@ -452,6 +455,7 @@ class Controller:
             self.retry_from = now + RETRY_S
             self.why = f"cannot write to disk, so no charging: {e}"
             return
+        self.full = False               # a pause or an interruption goes on below RESUME_UV
         self.charging = True            # from here on every way out goes through off()
         self.from_s, self.rest_from, self.temp_from = now, self.rest, r.temp
         self.ohm, self.ohms = None, []
@@ -572,6 +576,7 @@ class Controller:
         self.short = self.short + 1 if age < SHORT_S else 0
         if self.short >= SHORT_MAX:
             self.blocked = f"{SHORT_MAX} charges in a row reached the top at once"
+        self.full = True
         self.end(why)
 
     def round_off(self, now, gap, error):
@@ -651,9 +656,10 @@ class Controller:
         if max(self.samples) - min(self.samples) > SPREAD_UV:
             return "measure", "the voltage still moves"
         self.rest = int(statistics.median(self.samples))
-        if self.rest >= RESUME_UV:
+        if self.rest >= (AGAIN_UV if self.full else RESUME_UV):
+            self.full = True
             self.fresh_budget()
-            return "hold", f"{self.rest // 1000} mV at rest is enough; charges again below {RESUME_UV // 1000} mV"
+            return "hold", f"{self.rest // 1000} mV at rest is enough; charges again below {AGAIN_UV // 1000} mV"
         if r.uv < LOW_UV:
             return "wait", "battery below 3.40 V: charge it in Motorola's fastboot"
         return "ready", ""
