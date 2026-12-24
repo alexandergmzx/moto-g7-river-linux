@@ -44,6 +44,14 @@ in the record of the run. He added two conditions the same day: never charge abo
 sensors throughout. The controller's own stop stays at about 76 to 78 %. Still with their own yes: charging above the controller's stop, wall chargers, installs and pushes.
 A stop that cannot be verified, or charging that survives a restart, ends charging without him until it is understood.
 
+### Added on 2026-12-24: riverX15 and automatic charging
+
+Alexander approved two installs: [riverX15](riverX15.md) as the daily kernel, and the automatic charging units on it. The units may be
+installed and tested without somebody at the phone, including a forced crash during a charge, and **stay switched on only if every test passes**;
+after any failed test they are switched off. The strict limits of the [charge record](riverX15-controller-charge.md) hold
+meanwhile: 300 mA, the controller's stop at about 75 %, never above 90 %. He decided this knowing that nobody can pull the cable during these tests.
+Still with their own yes: charging above the controller's stop, wall chargers, other kernels.
+
 ## Apps and packages: Alexander's decision of 2026-12-24
 
 Any app or package may be installed on River's Nura system without a yes for each one. Unchanged: a fresh verified
