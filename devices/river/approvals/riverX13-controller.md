@@ -1,10 +1,10 @@
 # River: first run of the charge controller, without charging
 
-Approval: pending
+Approval: approved 2026-12-24 by Alexander: `cable seated`, no charging, at the desk; `asleep` is not part of it
 Rehearsal: passed 2026-12-23 on riverX12, without charging (CHECK PASSED: awake PC accepted, stop, start, sleep and wake orders, kill, hang, fault and its clearing as expected; charge enable 00 throughout; files removed from the phone)
-Outcome: pending
+Outcome: passed 2026-12-24: steps 1 and 2, without charging; step 3 (sleeping PC) not run
 
-Prepared on the PC on 2026-12-23. Step 1 of the procedure ran on the phone the same day; steps 2 and 3 have not. The program is the one of the
+Prepared on the PC on 2026-12-23. Steps 1 and 2 of the procedure ran on the phone on 2026-12-23 and 2026-12-24; step 3 has not. The program is the one of the
 [controller design](../../../docs/research/river-charge-controller-design.md), unchanged. "Charge enable" is register `0x1042` of
 the charger chip: 00 off, 01 on. "Driver" is the charger module `qcom_smbx`.
 
@@ -12,6 +12,19 @@ the charger chip: 00 off, 01 on. "Driver" is the charger module `qcom_smbx`.
 
 Port reading with the PC awake: `state` configured, `suspended` 0, `0x1307` 11, `0x1308` 01, accepted. The off script verified charging
 off about 1 s after a kill, and 12 s after the start of a hang, within the driver's 20 s. A restart kept the fault until `faults clear`.
+
+## Step 2, 2026-12-24
+
+| Cable | `state` | `suspended` | `0x1307` | `0x1308` | The program |
+| --- | --- | --- | --- | --- | --- |
+| in, 8 s | configured | 0 | 11 | 01 | would charge |
+| out, 24 s | not-attached | 0 | 00 | 00 | off |
+| back, first second | configured | 0 | 00 | 01 | would charge |
+| back, 21 s | configured | 0 | 01 | 01 | would charge |
+
+In the first second after the replug the detection finished between two reads of the same line, so the line shows `0x1307` 00 next to an
+accepted port. It does no harm: after a plug-in the program measures for about a minute before a charge. After a replug `0x1307`
+reads 01, not 11; the program uses only bit 0. Charge enable 00 throughout.
 
 ## Purpose
 

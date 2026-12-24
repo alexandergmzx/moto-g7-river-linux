@@ -144,8 +144,8 @@ driver) · **n/a** (not feasible or no hardware).
   written and host-tested, off by default. It needs the results of steps 1 and 2, and a proof
   pulse that is not designed yet.
 - [ ] Automatic charge control ([design](../../docs/research/river-charge-controller-design.md)): first version written, reviewed and
-  tested on the PC against a made-up phone (2026-12-23). First run on the phone without charging passed on 2026-12-23
-  ([record](approvals/riverX13-controller.md)); the cable part needs hands. Steps 3 and 4 have passed. On an awake PC the phone's
+  tested on the PC against a made-up phone (2026-12-23). First run on the phone without charging passed on 2026-12-24
+  ([record](approvals/riverX13-controller.md)), cable out and back included; a sleeping PC is still to check. Steps 3 and 4 have passed. On an awake PC the phone's
   USB state reads as the design expects; a sleeping PC and a wall charger are still to be checked.
 - [ ] Low-battery guard `river-lowbatt` (`scripts/river-lowbatt.sh`, `fixes/lowbatt/`): since 2026-12-23 it reads the charger's
   plug-in bit instead of the USB voltage; reviewed and host-tested, not installed. Next: the

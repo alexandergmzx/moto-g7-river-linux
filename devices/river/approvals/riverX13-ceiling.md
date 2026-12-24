@@ -1,10 +1,10 @@
 # River: one supervised charge to the 4.20 V ceiling
 
 Approval: pending
-Rehearsal: pending
+Rehearsal: passed 2026-12-24 without charging (REHEARSAL PASSED: driver not loaded, loop and fast log complete, settings equal before and after, back on riverX12 with charge enable 00, 3.857 V at rest)
 Outcome: pending
 
-Prepared on the PC on 2026-12-23. Nothing here has run on the phone. It follows the
+Prepared on the PC on 2026-12-23. Only the rehearsal has run on the phone. It follows the
 [first long charge](riverX13.md#outcome-of-run-3-2026-12-23), which ended at 3.98 V while charging. "Driver" is the charger module in
 the kernel, "loop" is the script on the phone. Design: [steps 4 and 5](../../../docs/research/river-charger-steps-4-5-design.md).
 
