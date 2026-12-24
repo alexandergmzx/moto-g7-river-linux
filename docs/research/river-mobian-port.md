@@ -119,7 +119,8 @@ The kit was rebuilt with these changes and the everyday apps ([below](#everyday-
 
 ## Everyday apps, 2026-12-24
 
-**State: built and checked on the PC; not written to the card and not started on the phone.**
+**State: on the card since 2026-12-24, read back equal and checked; not started on the phone yet.** Both scripts now accept riverX12
+or riverX15 as the installed kernel (`build/mobian/daily-kernels`); the card keeps riverX12's kernel.
 
 The first image had only ten visible apps: Mobian lists its everyday apps as recommendations, and the build leaves
 recommendations out. `mobian-phosh-extras` cannot be used, as it needs the blocked `fwupd`. The apps are therefore named in the kit:

@@ -224,6 +224,7 @@ are floor values, not the phone's limits.
 | 2026-12-24 | [riverX15](approvals/riverX15.md#outcome) (all hardware fixes, charger and battery display in one kernel) passed its hands-free acceptance from RAM, all 12 stages, charger never armed. Back on riverX12, charging off, 4.004 V |
 | 2026-12-24 | **Video plays on riverX12** ([fix](../../docs/guides/phone-apps.md#video-playback)): Clapper and Video Player show 1080p at about 30 frames per second. Four small files under `/usr/local`; no package, boot file or kernel changed |
 | 2026-12-24 | **Automatic charge on riverX15 passed**, from RAM ([record](approvals/riverX15-controller-charge.md)): 4.005 to 4.070 V at rest, 128 mAh in 26 min, own stop at a reading of 4.190 V, off for 30 min after; battery at most 27.4 °C. **The battery status said "Charging" for the first time under Linux.** Back on riverX12, charging off |
+| 2026-12-24 | New Mobian image with the [everyday apps](../../docs/research/river-mobian-port.md#everyday-apps-2026-12-24) written to the microSD card, read back equal and checked. Not started yet. Internal storage unchanged |
 | 2026-12-09 | Decision: the POCO F5 (marble) leaves the lab; the G7 is the development phone |
 
 ## Backups
