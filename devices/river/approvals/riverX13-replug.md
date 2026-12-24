@@ -1,7 +1,7 @@
 # River: the cable pulled and plugged back in during an automatic charge
 
 Approval: approved 2026-12-24 by Alexander, as part of the plan he approved that day: unplug and replug during an automatic charge, with him in the room
-Rehearsal: pending
+Rehearsal: passed 2026-12-24, 49 samples, charge enable 00 in all, reached by Wi-Fi alone, one vibration reported by the phone, back on riverX12 with the same settings. The cable stayed in
 Outcome: pending
 
 Prepared on the PC on 2026-12-24. The kit goes by `Approval: approved` and by the
