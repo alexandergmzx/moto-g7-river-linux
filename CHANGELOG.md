@@ -2,18 +2,22 @@
 
 ## Unreleased
 
+- **First automatic charge under Linux** (2026-12-24): the charge control started a charge by itself, stopped it by itself at about
+  75 % and kept it off. riverX13 from RAM, 300 mA from a PC port. The first try had started a second charge while the battery
+  settled; it now starts again only below about 70 %. Charging also stayed off after a restart with the cable left in.
+  Not installed; the daily kernel still does not charge. [Record](devices/river/approvals/riverX13-controller-charge.md)
 - **First long charge under Linux** (2026-12-23): riverX13 from RAM charged the battery for 58 minutes at about
   292 mA, from 3.814 V to 3.889 V at rest, with no stop. The daily kernel still does not charge.
   [Record](devices/river/approvals/riverX13.md#outcome-of-run-3-2026-12-23)
 - **The charger chip stops by itself** (2026-12-23): with its timer left alone, it cut the battery current 8.4 to
   8.6 s after the warning stage, in two of two runs, before any software stop.
   [Record](devices/river/approvals/river29-watchdog-cutoff.md#runs-of-2026-12-23)
-- **Automatic charge control, first version** (2026-12-23): not installed, has never charged. On the phone, without charging, it
+- **Automatic charge control, first version** (2026-12-23): not installed. On the phone, without charging, it
   recognised the PC port and switched off after a kill and after a hang ([record](devices/river/approvals/riverX13-controller.md)). It charges
   from a PC port below about 75 %, stops at about 76 to 78 % for now, and stays off after a fault.
   [Design](docs/research/river-charge-controller-design.md)
 - **Charging was off after a crash and after a restart** (2026-12-23), one run each, with the cable pulled right after the reset.
-  A restart with the cable left in is not tested. [Record](devices/river/approvals/river29-charge-reset.md#outcome-of-2026-12-23)
+  With the cable left in: tested on 2026-12-24, above. [Record](devices/river/approvals/river29-charge-reset.md#outcome-of-2026-12-23)
 - **The charger driver stops by itself** (2026-12-23) when the cable is pulled, above a voltage limit and above a temperature
   limit; the two limits were lowered for the test. [Record](devices/river/approvals/river29-charge-stops.md#outcome-of-2026-12-23)
 - **The low-battery guard no longer reads the USB voltage** (2026-12-23), which can restart the charger's input. Host-tested, not

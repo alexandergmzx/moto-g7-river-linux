@@ -1,38 +1,33 @@
-# River next session (written 2026-12-23, after the charging sitting)
+# River next session (written 2026-12-24, after the first automatic charge)
 
 Short list for the next time Alexander is available. The plan behind it is the
 [feature roadmap](../../docs/feature-roadmap.md), the full list the [worklist](worklist.md), the
 results are in the [records](approvals/README.md). Replace this file's contents each time.
 
-The installed default is **riverX12** with current tracking; river29 is second in the menu.
-The battery read 3.857 V at rest, about 51 %, on 2026-12-24. On the PC cable the phone is kept
-awake only while USB power is present ([fixes](fixes/README.md#temporary-stay-awake-on-the-pc-cable-2026-12-21)).
-Nothing charges under Linux without Alexander at the phone. Battery rules: [records](approvals/README.md#battery-rule-since-2026-12-12).
+The installed default is **riverX12** with current tracking; river29 is second in the menu. The daily kernel does not
+charge; charging runs from RAM images only. Rules: [records](approvals/README.md).
 
-## Charging: what is next
+## Next sitting, about one hour, most of it waiting
 
-Passed on 2026-12-23: the [hardware cutoff](approvals/river29-watchdog-cutoff.md#runs-of-2026-12-23), the
-[first long charge](approvals/riverX13.md#outcome-of-run-3-2026-12-23), the [restart test](approvals/river29-charge-reset.md#outcome-of-2026-12-23) and
-the [safety stops](approvals/river29-charge-stops.md#outcome-of-2026-12-23).
+| # | What | Hands |
+| --- | --- | --- |
+| 1 | [Unplug and replug during an automatic charge](approvals/riverX13-replug.md) | about 2 min |
+| 2 | [riverX14](approvals/riverX14.md): headphone plug, proximity, two vibration strengths, rotation | about 5 min |
+| 3 | [Low-battery guard](../../docs/research/river-lowbatt-short-trial.md): power-off with a raised limit, cable out, Power key | about 5 min |
+| 4 | First start of [Mobian](../../docs/research/river-mobian-port.md) from the microSD card | about 5 min |
 
-| # | What | Hands | First |
-| --- | --- | --- | --- |
-| 1 | Optional: the [controller with the PC asleep](approvals/riverX13-controller.md#procedure), no charging | about 3 min (estimate) | cable part passed 2026-12-24 |
-| 2 | [Supervised charge to the 4.20 V ceiling](approvals/riverX13-ceiling.md), with a fast log of the current dips. Not needed for the controller's first charge, which stops at about 76 to 78 % | about 50 min nearby, from 4.05 V (estimate) | rehearsed 2026-12-24, then cut to one hour; approval line |
-| 3 | Controller charges by itself for the first time: stop near 80 %, resume below 75 %, by rest voltage | at the phone | 1 and 2 |
-| 4 | Restart with the cable left in, and one repeat of the restart run | a few minutes (estimate) | before any charging without somebody nearby |
+## Charging: after that
 
-Also ready: the low-battery guard's [phone trial](../../docs/research/river-lowbatt-phone-trial.md), about 45 min with hands. Still to see on the phone: the stay-awake script
-suspending it after 15 minutes without USB power.
+| # | What | Hands |
+| --- | --- | --- |
+| 1 | A daily kernel that charges: riverX14's parts plus the charger driver and the controller, tried from RAM, then installed with approval | none, then short |
+| 2 | The [controller with the PC asleep](approvals/riverX13-controller.md#procedure), no charging | about 3 min (estimate) |
+| 3 | Optional: [supervised charge to the 4.20 V ceiling](approvals/riverX13-ceiling.md); without it the controller stops at about 75 % | nearby for about 50 min (estimate); approval line |
 
 ## Later, also with hands
 
 | What | Time | Note |
 | --- | --- | --- |
-| Rotation on riverX12: rotation lock off, turn the phone, swipe the lock screen away while turned ([worklist](worklist.md#track-3-imu-the-original-goal)) | 1 min | diagnosis done 2026-12-19 |
-| Headphone plug cycles on riverX09 ([record](approvals/riverX09.md)) | 6 min | run script still expects river29 as home: adapt first |
-| Proximity on riverX08 ([record](approvals/riverX08.md)) | 2-3 min | same |
-| Vibration feel check on riverX10 ([record](approvals/riverX10.md)) | 1 min | same |
 | Louder speaker on riverX11, screen up, quiet room ([record](approvals/riverX11.md)) | 15 min | `gates` passed 2026-12-20; `rehearse` stopped at its linearity limit with the screen down |
 | riverX12 trial period ([record](approvals/riverX12-daily.md)): two normal long unplugged runs, 10 warm restarts with someone at the desk | runs of about 9 h; 15 min | the long-run script must be rehearsed for riverX12 first |
 

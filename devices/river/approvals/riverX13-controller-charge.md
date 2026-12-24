@@ -1,11 +1,11 @@
 # River: the first automatic charge, with nobody at the phone
 
 Approval: approved 2026-12-24 by Alexander: charging under Linux with nobody at the phone, up to one full charge by the controller; the four steps and the limits below, from a PC port, 300 mA. Not part of it: installs, charging above the controller's stop, wall chargers, anything on the internal storage
-Rehearsal: passed 2026-12-24, twice: 49 samples in 4 min each, charge enable 00 in all, back on riverX12 with the same settings. The second one is for the final files (way home and lock corrected). The very first run failed, see [below](#the-first-rehearsal)
+Rehearsal: passed 2026-12-24, twice: 49 samples in 4 min each, charge enable 00 in all, back on riverX12 with the same settings. The second one is for the final files (way home and lock corrected). The very first run failed, see [below](#the-first-rehearsal). Third, with the corrected controller: passed 2026-12-24, 48 samples, the same result
 No stop after the restart: accepted 2026-12-24 as part of the plan Alexander approved that day, which names this restart with the cable left in and nobody there to pull it. The details [below](#the-one-step-without-a-stop-on-the-phone) were found later and reported to him; he has not answered on them separately. Start at about 57 %, so even at 1 A the limit of 90 % is more than half an hour away
 Outcome of reset-cable-in: **passed 2026-12-24**. 291 mA before the emergency restart with the cable in; on riverX12, 22 s after the start, 1042 00, 1006 47, no current, and the same in 15 more readings. 1061 was back at 14 (1 A), as on 2026-12-23. Settings as before
 Outcome of chip-timer: **passed 2026-12-24**. With the real driver and its software stops held back, the bark came 125.0 s after the last confirmation and the current was gone 8.9 s later, with charge enable still 01 for 5.0 s more. The phone kept measuring, 11 mAh went in. A frozen kernel stays untested
-Outcome of charge: **first try 2026-12-24, not passed**: charged and stopped by itself, but began a new charge 11 min later, see [below](#the-first-automatic-charge). The controller was corrected; all four steps are to be repeated with the new file
+Outcome of charge: **passed 2026-12-24, second try**, after both safety steps had passed again with the corrected controller. It started by itself, stopped by itself and stayed off for 30 min. The first try ended with an unwanted second charge, see [below](#the-first-automatic-charge)
 
 Prepared on the PC on 2026-12-24. Only the first rehearsal has run on the phone, without charging. "Charge enable" is register `0x1042` of the charger chip: 00 off, 01 on.
 "Driver" is the charger module `qcom_smbx`, "controller" the program of the [design](../../../docs/research/river-charge-controller-design.md), since the first try with a lower restart voltage,
@@ -56,6 +56,23 @@ within a charge still goes by 4.080 V. No limit and no stop was changed.
 
 The first two steps need a rest voltage below 4.02 and 4.05 V. The battery is brought there with the cable in, by processor load above what the
 port supplies (`build/handson/drain/`).
+
+## The second automatic charge, passed
+
+The same day, with the corrected controller. All four steps were run again from the start.
+
+| | Value |
+| --- | --- |
+| Restart with the cable left in | charging off at 25 s after the start and in 15 more readings |
+| The chip's own timer | bark 128.7 s after the last confirmation, current gone 8.3 s later, charge enable still 01 for 5.3 s more |
+| Rest voltage before the charge | 4.007 V |
+| Charging | 31 min, 148 mAh, at most 296 mA |
+| End | by the controller at a reading of 4.190 V |
+| Highest temperatures | battery 29.1 °C, board 31.7 °C |
+| Rest voltage after 5, 15 and 30 min | 4.083, 4.077 and 4.072 V; charging stayed off, also below the old restart voltage of 4.080 V |
+| Back on riverX12 | charging off, settings as before, 4.070 V |
+
+**Not shown:** a new charge below 4.030 V, an unplug and replug while charging, a frozen kernel, charging while the phone is in use.
 
 ## Why the rehearsal cannot charge
 

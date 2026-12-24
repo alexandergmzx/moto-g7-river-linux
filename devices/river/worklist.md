@@ -132,6 +132,10 @@ driver) · **n/a** (not feasible or no hardware).
   stopped by the test's own USB ADC reads.
 - [x] First long charge under Linux ([record](approvals/riverX13.md#outcome-of-run-3-2026-12-23)): **passed 2026-12-23**
   on riverX13 from RAM, 58 min at about 292 mA, 3.814 V to 3.889 V at rest, no stop.
+- [x] Automatic charge by the controller ([record](approvals/riverX13-controller-charge.md)): **passed 2026-12-24** on riverX13 from
+  RAM, 148 mAh, stopped by itself, off for 30 min after. The first try charged again after 11 min; it now starts again only
+  below 4.03 V. The restart with the cable left in passed twice.
+- [ ] Unplug and replug during an automatic charge ([record](approvals/riverX13-replug.md)): kit ready, needs about 2 min of hands.
 - [ ] Short current dips while charging (single samples, down to 145 mA): most likely short peaks in the phone's own draw at the
   500 mA input limit, not proven. Settle it with a faster read-only log during the next supervised charge.
 - [x] Charging step 3, what a reset leaves in charge enable ([record](approvals/river29-charge-reset.md#outcome-of-2026-12-23)), 2026-12-23: off after a crash and after a
