@@ -9,7 +9,7 @@ SPDX-License-Identifier = "CC-BY-SA-4.0"
 
 # Code: scripts and tests
 [[annotations]]
-path = ["scripts/**", "tests/**", ".gitignore", ".gitattributes", ".editorconfig", "REUSE.toml"]
+path = ["scripts/**", "tests/**", "apps/river-fm-driver/**", "devices/river/apps/*.py", ".gitignore", ".gitattributes", ".editorconfig", "REUSE.toml"]
 precedence = "override"
 SPDX-FileCopyrightText = "2026 Alexander Gomez"
 SPDX-License-Identifier = "MIT"

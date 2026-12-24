@@ -19,28 +19,34 @@
 # the end; it is also kept in profile-before, next to the log, for river-radio-post.sh.
 # The earphones stay plugged in: they are the antenna.
 # Log: /tmp/radio/audio.txt
-# The foreground V4L2 client owns the receiver instead of the legacy daemon.
+# App mode: with FM_V4L2_PID a V4L2 client owns the receiver instead of the legacy daemon. Then no PIN and
+# no sudo are needed; the kernel-log watch runs only if RIVER_PIN is set. What must be put back is kept as
+# files in $RUNTIME_DIRECTORY (of the user unit river-fm-audio), so that river-radio-post.sh can restore it
+# after a hard kill. "dirty" is there from the first change until cleanup has ended.
 owner=${FM_V4L2_PID:-}
 if [ -n "$owner" ]; then
 	case "$owner" in *[!0-9]*) exit 2 ;; esac
-	O=$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/fm-audio.XXXXXX") || exit 2
+	O=${RUNTIME_DIRECTORY:-}
+	[ -n "$O" ] || O=$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/fm-audio.XXXXXX") || exit 2
 else
 	O=/tmp/radio; mkdir -p "$O"
 fi
 LOG=$O/audio.txt; : > "$LOG"
-rm -f "$O/profile-before"   # an old one must not be restored
+rm -f "$O/profile-before" "$O/dirty" "$O/volume-before" "$O/slimbus-before" "$O/sink" "$O/source-resumed"   # old ones must not be restored
 SOCK=/run/river-radio.sock
 export XDG_RUNTIME_DIR=/run/user/$(id -u) DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus
 # The phone's sudo PIN comes from RIVER_PIN (river-radio.py passes it to this unit).
 PIN=${RIVER_PIN:-}
-[ -n "$PIN" ] || { echo "RIVER_PIN is not set: export RIVER_PIN=<the phone's sudo PIN> first" | tee -a "$LOG" >&2; exit 2; }
+[ -n "$PIN" ] || [ -n "$owner" ] || { echo "RIVER_PIN is not set: export RIVER_PIN=<the phone's sudo PIN> first" | tee -a "$LOG" >&2; exit 2; }
 su() { echo "$PIN" | sudo -S -p '' "$@"; }
 say() { echo "$(cut -d' ' -f1 /proc/uptime) $*" | tee -a "$LOG"; }
 g() { amixer -c0 cget name="$1" | sed -n 's/.*: values=//p'; }
 c() { amixer -q -c0 cset name="$1" "$2" || { say "FAIL cset $1 = $2"; exit 3; }; }
 vest() { v=$(cat /sys/class/power_supply/qcom-qg/voltage_now); i=$(cat /sys/class/power_supply/qcom-qg/current_now); echo $((v - i / 4)); }
 vol() { v=$(pactl get-sink-volume "$SINK" | grep -o '[0-9]*%' | head -1 | tr -d %); echo "${v:-999}"; }
-dsp() { su dmesg | tail -n +$((dm0 + 1)) | grep -v 'smd-edge: set_state(APPS_FM, [0-9])' \
+# Is the capture device open? Readable without root, unlike other users' files for fuser
+pcm_busy() { s=$(head -n1 /proc/asound/card0/pcm1c/sub0/status) && [ "$s" != closed ]; }
+dsp() { [ -n "$PIN" ] || return 0; su dmesg | tail -n +$((dm0 + 1)) | grep -v 'smd-edge: set_state(APPS_FM, [0-9])' \
 	| grep -iE 'AFE enable for port 0x3005 failed|q6afe|q6adm|q6asm|apr|adsp|oops|bug:|warning|wcnss|pronto|remoteproc|APPS_FM.*busy|did not enter'; }
 daemon_ok() {
 	if [ -n "$owner" ]; then kill -0 "$owner" 2>/dev/null; return; fi
@@ -70,7 +76,7 @@ if [ -n "$want" ]; then
 	[ -n "$SP" ] || { say "no $PORT profile"; exit 3; }
 	trap 'exit 0' TERM HUP INT
 	trap restore_profile EXIT   # until cleanup takes over below
-	switched=1
+	switched=1; : > "$O/dirty"
 	pactl set-card-profile alsa_card.platform-sound "$SP" || { say "profile switch failed"; exit 3; }
 	sleep 1
 fi
@@ -83,7 +89,7 @@ ar=; pp=; saved=; previous_volume=; resumed=; routed=
 
 stop_audio() {
 	if [ -n "$ar" ]; then kill $ar 2>/dev/null; wait $ar 2>/dev/null; ar=; fi
-	k=0; while su fuser /dev/snd/pcmC0D1c >/dev/null 2>&1 && [ $k -lt 25 ]; do sleep 0.2; k=$((k + 1)); done
+	k=0; while pcm_busy && [ $k -lt 25 ]; do sleep 0.2; k=$((k + 1)); done
 	if [ -n "$pp" ]; then
 		k=0; while kill -0 $pp 2>/dev/null && [ $k -lt 10 ]; do sleep 0.2; k=$((k + 1)); done
 		kill $pp 2>/dev/null; wait $pp 2>/dev/null; pp=
@@ -102,6 +108,7 @@ cleanup() {
 	rm -f "$FIFO"
 	[ "$(g 'MultiMedia2 Mixer INTERNAL_FM_TX')" = off ] || say "WARNING: INTERNAL_FM_TX not off"
 	say "cleanup: INTERNAL_FM_TX=$(g 'MultiMedia2 Mixer INTERNAL_FM_TX') SLIMBUS_0_TX=$(g 'MultiMedia2 Mixer SLIMBUS_0_TX') overruns $(grep -c -i overrun $O/arecord.err 2>/dev/null)"
+	rm -f "$O/dirty"
 	if [ -n "$owner" ]; then
 		return
 	fi
@@ -120,24 +127,28 @@ else
 	[ "$(g 'AIF1TX1 Input 1')" != 0 ] || { say "Speaker device not routed: stop"; exit 3; }
 fi
 [ "$(vest)" -ge 3750000 ] || { say "V_est below 3.75 V: stop"; exit 3; }
-dm0=$(su dmesg | wc -l)
+dm0=0; [ -z "$PIN" ] || dm0=$(su dmesg | wc -l)
 if [ -n "$owner" ]; then
 	previous_volume=$(LC_ALL=C pactl get-sink-volume "$SINK" | awk '/Volume:/ {for(i=1;i<=NF;i++) if($i=="/" && $(i-1) ~ /^[0-9]+$/) print $(i-1)}')
 	[ -n "$previous_volume" ] || exit 3
+	printf '%s\n' "$SINK" > "$O/sink"; echo $previous_volume > "$O/volume-before"
 fi
+: > "$O/dirty"
 pactl set-sink-volume "$SINK" 60% || exit 3
 if [ -n "$SRC" ]; then
 	state=$(pactl list short sources | awk -v n="$SRC" '$2==n {print $NF}')
 	[ -n "$state" ] || exit 3
 	if [ "$state" != SUSPENDED ] || [ -z "$owner" ]; then
+		printf '%s\n' "$SRC" > "$O/source-resumed"
 		pactl suspend-source "$SRC" 1 || exit 3
 		resumed=1
 	fi
 fi
 sleep 1
-h=$(su fuser /dev/snd/pcmC0D1c 2>/dev/null); [ -z "$h" ] || { say "capture PCM held by $h: stop"; exit 3; }
+if pcm_busy; then say "capture PCM held by another program: stop"; exit 3; fi
 saved=$(g 'MultiMedia2 Mixer SLIMBUS_0_TX')
 [ -n "$saved" ] || exit 3
+echo "$saved" > "$O/slimbus-before"
 case $(g 'MultiMedia2 Mixer INTERNAL_FM_TX') in 0|off) ;; *) exit 3 ;; esac
 routed=1
 c 'MultiMedia2 Mixer SLIMBUS_0_TX' 0

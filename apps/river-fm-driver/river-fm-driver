@@ -1,0 +1,24 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# Loads river's FM receiver driver while an app needs it. Started as root by river-fm-driver.socket, once per
+# connection: stdin and stdout are the connection. It reads nothing from it but the end. Answers "ready"
+# once /dev/radio0 can be opened by group video, or one line that says what failed.
+module=radio_wcnss_fm
+loaded=
+[ -d /sys/module/$module ] && loaded=1     # by somebody else, who also unloads it
+if ! modprobe $module; then echo "modprobe failed"; exit 1; fi
+n=0
+until [ -c /dev/radio0 ] && [ "$(stat -c %G /dev/radio0)" = video ]; do
+	n=$((n + 1))
+	if [ $n -gt 50 ]; then echo "no /dev/radio0 after 10 s"; break; fi
+	sleep 0.2
+done
+[ $n -gt 50 ] || { echo ready; cat > /dev/null; }     # until the app closes the connection, or dies
+[ -z "$loaded" ] || exit 0
+sleep 4     # the driver switches the receiver off 3 s after the last user
+n=0
+until rmmod $module; do
+	n=$((n + 1))
+	[ $n -lt 10 ] || { echo "$module stays loaded until the next restart" >&2; exit 1; }
+	sleep 1
+done

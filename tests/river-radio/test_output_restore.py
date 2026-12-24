@@ -23,7 +23,7 @@ SET = "pactl set-card-profile alsa_card.platform-sound "
 
 
 class Radio:
-    def __init__(self, base, shell, profile, **state):
+    def __init__(self, base, shell, profile, app=False, **state):
         self.t, self.shell, self.out = Path(base), shell, self.dir(base, "radio")
         bin_ = self.dir(base, "bin")
         for name in ("pactl", "amixer", "sudo", "arecord", "paplay"):
@@ -35,15 +35,20 @@ class Radio:
                   | {"mixer": {"MultiMedia2 Mixer SLIMBUS_0_TX": "on",
                                "MultiMedia2 Mixer INTERNAL_FM_TX": "off"}})
         (self.t / "calls").touch()
+        (self.t / "pcm").write_text("closed\n")
         for name in ("river-radio-audio.sh", "river-radio-post.sh"):
             s = (SCRIPTS / name).read_text()
             for a, b in (("/tmp/radio", self.out), ("/run/river-radio.sock", self.t / "sock"),
                          ("/usr/bin/amixer", "amixer"), ("/sys/class/power_supply/qcom-qg", gauge),
+                         ("/proc/asound/card0/pcm1c/sub0/status", self.t / "pcm"),
                          ("\tsleep 2\n", "\tsleep 0.1\n"), ("sleep 1\n", "sleep 0.1\n")):
                 s = s.replace(a, str(b))
             (self.t / name).write_text(s)
         self.env = {"PATH": f"{bin_}:{os.environ['PATH']}", "T": str(self.t), "RIVER_PIN": "0000",
                     "XDG_RUNTIME_DIR": str(self.t)}
+        if app:   # as the unit of the radio app: no PIN, its own runtime folder
+            del self.env["RIVER_PIN"]
+            self.env["RUNTIME_DIRECTORY"] = str(self.dir(base, "river-fm"))
 
     @staticmethod
     def dir(base, name):
@@ -200,6 +205,79 @@ class OutputRestore(unittest.TestCase):
             self.assertEqual(r.done(), 3)
             self.assertIn("V_est below", (r.t / "out").read_text())
             self.assertEqual(r.state["profile"], SPK)
+
+    # --- the radio app: no PIN, no sudo, everything put back after a hard kill ---
+
+    def app_post(self, r):
+        subprocess.run([*r.shell, r.t / "river-radio-post.sh"], check=True,
+                       env=r.env | {"FM_V4L2_PID": str(os.getpid())})
+
+    def everything(self, r, profile):
+        self.clean(r)
+        self.assertEqual(r.state["profile"], profile)
+        for sink, volume in r.state["volume"].items():
+            self.assertEqual(volume, [52429, 52429], sink)
+        self.assertFalse([c for c in r.calls("") if c.startswith("sudo")], "the app has no sudo")
+
+    def test_app_normal_stop_then_post_changes_nothing_more(self):
+        for profile, r in self.each(HP, SPK, SPK2, EAR, app=True):
+            r.start("speaker" if profile == HP else "headphones")
+            r.wait("live: ")
+            r.stop()
+            self.everything(r, profile)
+            before = r.calls("")
+            self.app_post(r)
+            self.assertEqual(r.calls(""), before)
+
+    def test_app_killed_hard_while_playing(self):
+        for profile, r in self.each(HP, SPK, SPK2, EAR, app=True):
+            r.start("speaker" if profile == HP else "headphones")
+            r.wait("live: ")
+            r.stop(signal.SIGKILL)
+            self.assertTrue(r.state["suspended"])
+            self.app_post(r)
+            self.everything(r, profile)
+
+    def test_app_killed_hard_at_every_change(self):
+        """Kill right after the n-th change to the sound card, for every n."""
+        for shell in SHELLS:
+            for n in range(1, 8):
+                with self.subTest(shell=shell[0], n=n), tempfile.TemporaryDirectory() as d:
+                    r = Radio(d, shell, SPK, app=True)
+                    r.start("headphones")
+                    end = time.monotonic() + 20
+                    while time.monotonic() < end and r.p.poll() is None and len(r.calls("")) < n:
+                        if "live: " in (r.t / "out").read_text():
+                            break
+                        time.sleep(0.002)
+                    r.stop(signal.SIGKILL)
+                    self.app_post(r)
+                    self.everything(r, SPK)
+
+    def test_app_owner_gone(self):
+        for profile, r in self.each(SPK, app=True):
+            owner = subprocess.Popen(["sleep", "60"])
+            r.start("headphones", owner.pid)
+            r.wait("live: ")
+            owner.kill()
+            owner.wait()
+            self.assertEqual(r.done(), 0)
+            self.everything(r, profile)
+
+    def test_capture_in_use_stops_before_routing(self):
+        for profile, r in self.each(SPK, app=True):
+            (r.t / "pcm").write_text("state: RUNNING\nowner_pid   : 1\n")
+            r.start("headphones")
+            self.assertEqual(r.done(), 3)
+            self.assertIn("held by another program", (r.t / "out").read_text())
+            self.assertFalse(r.calls("amixer"))
+            self.everything(r, profile)
+
+    def test_legacy_run_still_needs_the_pin(self):
+        for profile, r in self.each(HP):
+            env = {k: v for k, v in r.env.items() if k != "RIVER_PIN"}
+            p = subprocess.run([*r.shell, r.t / "river-radio-audio.sh"], env=env, capture_output=True)
+            self.assertEqual(p.returncode, 2)
 
 
 if __name__ == "__main__":

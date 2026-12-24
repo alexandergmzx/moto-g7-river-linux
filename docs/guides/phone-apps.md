@@ -8,15 +8,15 @@ write only the part nobody has made. Install record and undo: [river-apps.md](..
 | Need | App | Source | State on 2026-12-24 |
 | --- | --- | --- | --- |
 | Camera | Snapshot | Nura | installed, not tried ([checks](river-camera-app.md)) |
-| Recorder | GNOME Sound Recorder | Alpine | to install |
-| Notes, only on the phone | Gnote | Alpine | to install |
-| Terminal | Ptyxis, with the PC's Terminator colours | Alpine | to install |
-| Video | Clapper (VLC later) | Alpine | to install |
-| Tuner | Lingot | Alpine | to install |
-| Translator | Dialect | Alpine | to install |
-| Song finder | SongRec | Alpine | to install |
+| Recorder | GNOME Sound Recorder | Alpine | installed, not opened yet |
+| Notes, only on the phone | Gnote | Alpine | installed, not opened yet |
+| Terminal | Ptyxis, with the PC's Terminator colours | Alpine | installed, not opened yet |
+| Video | Clapper (VLC later) | Alpine | installed, not opened yet |
+| Tuner | Lingot | Alpine | installed, not opened yet |
+| Translator | Dialect | Alpine | installed, not opened yet |
+| Song finder | SongRec | Alpine | installed, not opened yet |
 | Torch | Phosh quick settings | Nura | works |
-| FM radio | [robwatts-fm-radio](https://github.com/RobLymm/robwatts-fm-radio), GPL-2.0-only | adapt | not started |
+| FM radio | [robwatts-fm-radio](https://github.com/RobLymm/robwatts-fm-radio), GPL-2.0-only | adapted: [apps/thirdparty](../../apps/thirdparty/robwatts-fm-radio/ORIGIN.md) | tested on the PC, not on the phone |
 | Wi-Fi analyzer | [WiFi Analyzer](https://github.com/yeager/wifi-analyzer), GPL-3.0-or-later | adapt | not started |
 | Level | [Sensor-Suite](https://github.com/misc-de/Sensor-Suite), MIT | adapt | not started |
 | Compass, GPS status | [GPS Test for Linux](https://github.com/Toxblh/GPSTestLinux), GPL-3.0-or-later | adapt | waits for a heading test away from the desk |
@@ -36,6 +36,19 @@ From the PC, with the phone on USB. The script stops by itself if another run us
 
 To add a package, put its name in `devices/river/apps/packages.list`, run `simulate`, read what it stops on, and
 add the reviewed names to `packages.expected`.
+
+## Installing an adapted app
+
+    scripts/river-apps.sh install radio       # status, remove
+
+It copies the app into the user's `~/.local/share` and, for the radio, a small root helper with its socket: the
+helper loads the FM driver while the app is connected and unloads it afterwards. `remove` deletes only what was
+installed.
+
+To see the radio window on the PC, without a radio and on a hidden display:
+`tests/river-apps/test_radio_window.py FOLDER` puts screenshots there. If the GTK 4 typelibs are not installed, unpack
+them without installing: `apt-get download gir1.2-gtk-4.0 gir1.2-adw-1` in `build/river-apps/gi/deb`, then
+`dpkg-deb -x` each file into `build/river-apps/gi/root`.
 
 ## Good to know
 

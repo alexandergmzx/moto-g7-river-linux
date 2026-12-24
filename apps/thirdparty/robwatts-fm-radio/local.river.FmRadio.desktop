@@ -2,8 +2,8 @@
 Type=Application
 Name=FM Radio
 Comment=Listen to FM radio with the phone's built-in tuner
-Exec=/usr/local/bin/sirius-fm
-Icon=org.sirius.FmRadio
+Exec=@APPDIR@/sirius-fm
+Icon=local.river.FmRadio
 Terminal=false
 Categories=AudioVideo;Audio;Player;
 Keywords=FM;radio;tuner;RDS;

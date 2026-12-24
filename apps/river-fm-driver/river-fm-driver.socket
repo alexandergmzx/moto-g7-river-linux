@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: MIT
+[Unit]
+Description=FM receiver driver on demand
+
+[Socket]
+ListenStream=/run/river-fm-driver.sock
+SocketGroup=video
+SocketMode=0660
+Accept=yes
+MaxConnections=1
+
+[Install]
+WantedBy=sockets.target

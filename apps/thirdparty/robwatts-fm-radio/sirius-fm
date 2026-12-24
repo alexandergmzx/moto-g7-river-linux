@@ -1,22 +1,17 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""FM Radio for the Sony Xperia Z2 on Phosh.
+"""FM Radio for the Moto G7 (river) on Phosh.
 
-Tuning, scanning and RDS go through sirius-fmd, which owns the Broadcom tuner.
-Audio is captured from the card's FM port and played to the sound server, on
-the output chosen with the button at the top right: the speaker, a connected
-Bluetooth device, or headphones once the headphone codec has a driver.
+Adapted from FM Radio for the Sony Xperia Z2 on Phosh by RobLymm (see ORIGIN.md). The window is
+theirs; on River the tuner is a kernel V4L2 receiver (fm_tuner.py), and the sound is routed and
+played by river-radio-audio.sh in a systemd user unit, which also puts everything back.
 
-The station list is refreshed by a scan in the background each time the app
-opens. The previous list stays usable meanwhile, and is only replaced when the
-new scan finds stations, so opening the app without the headphone lead (the
-aerial) plugged in does not wipe it.
+Nothing is scanned until the user asks for it: the band is scanned with hardware seeks, which
+would interrupt listening and needs the earphones, whose lead is the aerial.
 """
 import json
 import os
-import shlex
-import shutil
-import socket
+from pathlib import Path
 import subprocess
 import threading
 import time
@@ -26,88 +21,32 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402
 
-APP_ID = "org.sirius.FmRadio"
-SOCK_PATH = "/run/sirius-fm/sirius-fm.sock"
-STATE_DIR = os.path.join(GLib.get_user_data_dir(), "sirius-fm")
+import fm_tuner  # noqa: E402
+from fm_tuner import on_grid  # noqa: E402
+
+APP_ID = "local.river.FmRadio"
+HERE = Path(__file__).resolve().parent
+STATE_DIR = os.path.join(GLib.get_user_data_dir(), "river-radio")
 STATE_FILE = os.path.join(STATE_DIR, "state.json")
-# FM capture has its own front end, MultiMedia2: MultiMedia1 is held open for
-# speaker playback and its route cannot be shared. The tuner's I2S arrives on
-# the secondary MI2S pads, so the back end is SEC_MI2S_TX.
-MIXER = "MultiMedia2 Mixer SEC_MI2S_TX"
-CARD = os.environ.get("SIRIUS_FM_CARD", "0")
-# Audio processing modes, chosen from the header. Summing to mono is what a
-# hardware radio does on a weak signal, because FM stereo carries the L-R
-# difference and that is where the hiss lives.
-MONO, STEREO = "mono", "stereo"
-AUDIO_MODES = [
-    (MONO, "Mono", "Both channels summed"),
-    (STEREO, "Stereo", "Raw capture, no processing"),
-]
-AUDIO_ICON = "audio-x-generic-symbolic"
+SCRIPTS = next((d for d in (HERE, HERE.parents[2] / "scripts")
+                if (d / "river-radio-audio.sh").exists()), HERE)
+AUDIO_UNIT = "river-fm-audio.service"
+CARD = "alsa_card.platform-sound"
+STEP = fm_tuner.STEP
+STATIONS = [97.7, 107.3, 91.3]          # until the first scan
+PLAY_MINUTES, MOST_MINUTES = 30, 120    # playing stops by itself: a forgotten radio empties the battery
 
-
-def have_filter():
-    return shutil.which("sirius-fm-downmix") is not None
-
-
-FMREPAIR_PLUGIN = "/usr/lib/alsa-lib/libasound_module_pcm_fmrepair.so"
-
-
-def capture_pcm(device):
-    """ALSA PCM to read FM audio from.
-
-    The port's fmrepair ALSA plugin (drivers/audio/fmrepair) exposes the raw
-    MultiMedia2 capture as "sirius_fm" with the tuner's periodic I2S burst
-    corruption repaired at the device layer, so every client gets clean audio.
-    Fall back to the raw device when the plugin is not installed.
-    """
-    if os.path.exists(FMREPAIR_PLUGIN):
-        return f"sirius_fm:CARD={CARD},DEV={device}"
-    return f"hw:{CARD},{device}"
-
-
-def build_pipeline(device, sink, mode):
-    dev = capture_pcm(device)
-    src = f"exec arecord -q -D {dev} -f S16_LE -r 48000 -c 2 -t raw"
-    tail = f"pacat --playback --format=s16le --rate=48000 {sink} " \
-           "--client-name='Robwatts Radio' --stream-name='Robwatts Radio'"
-    if mode == STEREO or not have_filter():
-        return f"{src} | {tail} --channels=2"
-    return f"{src} | sirius-fm-downmix | {tail} --channels=1"
-
-SPEAKER, HEADPHONES, BLUETOOTH = "speaker", "headphones", "bluetooth"
+SPEAKER, HEADPHONES = "speaker", "headphones"
 OUTPUT_ICONS = {
     SPEAKER: "audio-speakers-symbolic",
     HEADPHONES: "audio-headphones-symbolic",
-    BLUETOOTH: "bluetooth-active-symbolic",
 }
 
 
-# --------------------------------------------------------------- daemon link
+# ---------------------------------------------------------------- tuner link
 
-class DaemonError(Exception):
-    pass
-
-
-def request(cmd, stream=None, **kw):
-    """Send one request; for streaming replies call stream(obj) per line."""
-    s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-    try:
-        s.connect(SOCK_PATH)
-    except OSError as e:
-        raise DaemonError("The FM tuner service is not running") from e
-    with s, s.makefile("rw") as f:
-        f.write(json.dumps({"cmd": cmd, **kw}) + "\n")
-        f.flush()
-        for line in f:
-            obj = json.loads(line)
-            if "progress" in obj and stream:
-                stream(obj)
-                continue
-            if not obj.get("ok"):
-                raise DaemonError(obj.get("error", "tuner error"))
-            return obj
-    raise DaemonError("The FM tuner service closed the connection")
+TUNER = fm_tuner.Tuner()
+request = TUNER.request
 
 
 def in_thread(work, done=None, fail=None):
@@ -125,136 +64,60 @@ def in_thread(work, done=None, fail=None):
 
 # --------------------------------------------------------------------- audio
 
-def fm_capture_device():
-    """Device number of the MultiMedia2 capture PCM, or None.
-
-    Found by name: the number follows the order of the sound card's links in
-    the device tree. The PCM only exists when the device tree declares the
-    MultiMedia2 front end.
-    """
-    try:
-        with open("/proc/asound/pcm") as f:
-            lines = f.readlines()
-    except OSError:
-        return None
-    for line in lines:
-        ids, _, rest = line.partition(":")
-        card, _, dev = ids.partition("-")
-        if (card.isdigit() and int(card) == int(CARD) and dev.isdigit()
-                and rest.strip().startswith("MultiMedia2") and "capture" in rest):
-            return int(dev)
-    return None
-
-
-def mixer_available():
-    if fm_capture_device() is None:
-        return False
-    r = subprocess.run(["amixer", "-c", CARD, "cget", f"name={MIXER}"],
-                       capture_output=True)
-    return r.returncode == 0
-
-
-def set_mixer(on):
-    subprocess.run(["amixer", "-q", "-c", CARD, "cset", f"name={MIXER}",
-                    "1" if on else "0"], capture_output=True)
-
-
-# The headphone jack and the loudspeakers are the same PCM with different
-# routing. There is no UCM device for the jack: PulseAudio turns two UCM
-# devices that share a PCM into two card profiles rather than two ports, and
-# switching profile drops the sink. So the route is set here instead.
-#
-# Everything from "SLIM RX1 MUX" onwards is inside the WCD9320 codec. The
-# codec's own muxes have to be pointing at the SLIMbus port before the
-# routing mixer is switched on, or the DSP refuses to start the port.
-HEADPHONE_ROUTE = [
-    ("QUAT_MI2S_RX Audio Mixer MultiMedia1", "0"),
-    ("SLIM RX1 MUX", "AIF1_PB"),
-    ("SLIM RX2 MUX", "AIF1_PB"),
-    ("RX1 MIX1 INP1", "RX1"),
-    ("RX2 MIX1 INP1", "RX2"),
-    ("CLASS_H_DSM MUX", "DSM_HPHL_RX1"),
-    ("HPHL DAC Switch", "1"),
-    ("HPHL Volume", "19"),
-    ("HPHR Volume", "19"),
-    ("SLIMBUS_0_RX Audio Mixer MultiMedia1", "1"),
-]
-
-SPEAKER_ROUTE = [
-    ("SLIMBUS_0_RX Audio Mixer MultiMedia1", "0"),
-    ("HPHL DAC Switch", "0"),
-    ("CLASS_H_DSM MUX", "ZERO"),
-    ("SLIM RX1 MUX", "ZERO"),
-    ("SLIM RX2 MUX", "ZERO"),
-    ("QUAT_MI2S_RX Audio Mixer MultiMedia1", "1"),
-]
-
-
-def control_exists(name):
-    r = subprocess.run(["amixer", "-c", CARD, "cget", f"name={name}"],
-                       capture_output=True)
-    return r.returncode == 0
-
-
-def have_headphone_codec():
-    """True when the WCD9320 codec is present, so the jack can be driven."""
-    return control_exists("HPHL DAC Switch")
-
-
-def apply_route(route):
-    for name, value in route:
-        subprocess.run(["amixer", "-q", "-c", CARD, "cset", f"name={name}", value],
-                       capture_output=True)
-
-
 def list_outputs():
-    """The outputs to offer, as dicts with key, kind, title, subtitle, sink, usable.
+    """The outputs to offer, as dicts with key, kind, title, subtitle, usable.
 
-    Bluetooth appears once, greyed, when no audio device is connected, and as
-    one entry per connected device otherwise. Headphones are greyed when the
-    WCD9320 codec is not loaded. Nothing detects whether anything is actually
-    plugged into the jack: the codec's jack detection is not driven yet.
+    They are profiles of the one sound card; river-radio-audio.sh switches between them. A
+    Bluetooth output is not offered: the script supports the built-in card only.
     """
     try:
-        out = subprocess.run(["pactl", "-f", "json", "list", "sinks"],
+        out = subprocess.run(["pactl", "-f", "json", "list", "cards"],
                              capture_output=True, text=True, timeout=5).stdout
-        sinks = json.loads(out or "[]")
+        cards = json.loads(out or "[]")
     except (OSError, subprocess.TimeoutExpired, ValueError):
-        sinks = []
+        cards = []
+    profiles = " ".join(next((c.get("profiles", {}) for c in cards if c.get("name") == CARD), {}))
+    return [{
+        "key": kind, "kind": kind, "title": title, "usable": title in profiles,
+        "subtitle": subtitle if title in profiles else "The sound server does not offer it",
+    } for kind, title, subtitle in ((HEADPHONES, "Headphones", ""),
+                                    (SPEAKER, "Speaker", "Leave the earphones plugged in"))]
 
-    def api(s):
-        props = s.get("properties", {})
-        if props.get("device.api") == "bluez" or s.get("name", "").startswith("bluez_"):
-            return "bluez"
-        return props.get("device.api", "")
 
-    speaker = next((s for s in sinks if api(s) == "alsa"), None)
-    outputs = [{
-        "key": SPEAKER, "kind": SPEAKER, "title": "Speaker",
-        "subtitle": "" if speaker else "The sound server has no speaker output",
-        "sink": speaker["name"] if speaker else None,
-        "usable": speaker is not None,
-    }, {
-        "key": HEADPHONES, "kind": HEADPHONES, "title": "Headphones",
-        "subtitle": "" if have_headphone_codec()
-                    else "Not available: the headphone codec is not loaded",
-        # Same sink as the speaker; only the routing differs.
-        "sink": speaker["name"] if speaker else None,
-        "usable": speaker is not None and have_headphone_codec(),
-    }]
-    bluetooth = [s for s in sinks if api(s) == "bluez"]
-    for s in bluetooth:
-        outputs.append({
-            "key": BLUETOOTH + ":" + s["name"], "kind": BLUETOOTH,
-            "title": s.get("description") or "Bluetooth", "subtitle": "Bluetooth",
-            "sink": s["name"], "usable": True,
-        })
-    if not bluetooth:
-        outputs.append({
-            "key": BLUETOOTH, "kind": BLUETOOTH, "title": "Bluetooth",
-            "subtitle": "No device connected", "sink": None, "usable": False,
-        })
-    return outputs
+def start_unit(kind):
+    """Play in a unit of the user's systemd, so that a crash of either side is cleaned up."""
+    return subprocess.Popen([
+        "systemd-run", "--user", "--quiet", "--wait", "--collect", "--unit=" + AUDIO_UNIT,
+        "--property=RuntimeDirectory=river-fm", "--property=KillMode=mixed",
+        "--property=TimeoutStopSec=20", f"--property=RuntimeMaxSec={(MOST_MINUTES + 5) * 60}",
+        f"--property=ExecStopPost=/bin/sh {SCRIPTS / 'river-radio-post.sh'}",
+        f"--setenv=FM_V4L2_PID={os.getpid()}", "--setenv=FM_OUT=" + kind,
+        "/bin/sh", str(SCRIPTS / "river-radio-audio.sh")])
+
+
+def stop_unit():
+    """Returns when the sound card is as it was before."""
+    subprocess.run(["systemctl", "--user", "stop", AUDIO_UNIT], capture_output=True, timeout=40)
+
+
+def why_stopped():
+    out = subprocess.run(["journalctl", "--user", "--unit=" + AUDIO_UNIT, "--lines=12", "--output=cat"],
+                         capture_output=True, text=True, timeout=10).stdout
+    lines = [x.split(" ", 1)[-1] for x in out.splitlines() if "stop" in x or "FAIL" in x]
+    return lines[-1] if lines else "the sound could not be started"
+
+
+def keep_awake():
+    """A sleep blocker, held while playing: the driver refuses to sleep then anyway."""
+    try:
+        _, fds = Gio.bus_get_sync(Gio.BusType.SYSTEM).call_with_unix_fd_list_sync(
+            "org.freedesktop.login1", "/org/freedesktop/login1", "org.freedesktop.login1.Manager",
+            "Inhibit", GLib.Variant("(ssss)", ("sleep", "FM Radio", "Playing", "block")),
+            GLib.VariantType("(h)"), Gio.DBusCallFlags.NONE, 3000, None, None)
+        return fds.get(0)
+    except GLib.Error as e:
+        print("no sleep blocker:", e.message)
+        return None
 
 
 # ---------------------------------------------------------------------- state
@@ -265,9 +128,9 @@ def load_state():
             state = json.load(f)
     except (OSError, ValueError):
         state = {}
-    state.setdefault("mhz", 98.9)
-    state.setdefault("stations", [])
-    state.setdefault("output", SPEAKER)
+    state.setdefault("mhz", STATIONS[0])
+    state.setdefault("stations", [{"mhz": m, "name": ""} for m in STATIONS])
+    state.setdefault("output", HEADPHONES)
     return state
 
 
@@ -286,56 +149,24 @@ class Window(Adw.ApplicationWindow):
         super().__init__(application=app, title="FM Radio")
         self.set_default_size(360, 720)
         self.state = load_state()
-        self.mhz = float(self.state["mhz"])
-        self.audio_mode = self.state.get("audio_mode", MONO)
-        if self.audio_mode not in dict((m[0], m) for m in AUDIO_MODES):
-            self.audio_mode = MONO
+        self.mhz = on_grid(float(self.state["mhz"]))
         self.outputs = []
         self.player = None
-        self.player_sink = None
         self.player_kind = None
+        self.wanted = False             # the user wants sound: playing, or about to
+        self.changing = False           # the sound is being started, moved or stopped
+        self.stop_at = 0.0
+        self.awake = None
+        self.seeking = False
+        self.radio_text = ""
         self.scanning = False
         self.scan_progress = 0.0
 
         toolbar = Adw.ToolbarView()
         header = Adw.HeaderBar()
 
-        # Sound mode, top left: mono or stereo.
-        self.audio_button = Gtk.MenuButton(icon_name=AUDIO_ICON,
-                                           tooltip_text="Sound")
-        audio_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6,
-                            margin_top=6, margin_bottom=6,
-                            margin_start=6, margin_end=6, width_request=260)
-        audio_box.append(Gtk.Label(label="Sound", xalign=0,
-                                   css_classes=["heading"]))
-        audio_list = Gtk.ListBox(css_classes=["boxed-list"],
-                                 selection_mode=Gtk.SelectionMode.NONE)
-        group = None
-        for key, title, subtitle in AUDIO_MODES:
-            usable = key == STEREO or have_filter()
-            check = Gtk.CheckButton(active=key == self.audio_mode,
-                                    sensitive=usable)
-            if group:
-                check.set_group(group)
-            else:
-                group = check
-            row = Adw.ActionRow(title=title, subtitle=subtitle, sensitive=usable)
-            row.add_prefix(check)
-            row.set_activatable_widget(check)
-            check.connect("toggled", self.on_audio_mode_toggled, key)
-            audio_list.append(row)
-        audio_box.append(audio_list)
-        if not have_filter():
-            audio_box.append(Gtk.Label(
-                label="Install the app to enable mono.",
-                xalign=0, wrap=True, css_classes=["caption", "dim-label"]))
-        self.audio_button.set_popover(Gtk.Popover(child=audio_box))
-        self.audio_button.set_tooltip_text(
-            "Sound: " + next(t for k, t, _ in AUDIO_MODES if k == self.audio_mode))
-        header.pack_start(self.audio_button)
-
         # Output, top right: the icon shows what is selected.
-        self.output_button = Gtk.MenuButton(icon_name=OUTPUT_ICONS[SPEAKER],
+        self.output_button = Gtk.MenuButton(icon_name=OUTPUT_ICONS[HEADPHONES],
                                             tooltip_text="Output")
         output_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6,
                              margin_top=6, margin_bottom=6,
@@ -372,7 +203,7 @@ class Window(Adw.ApplicationWindow):
             child=self.station_list, max_content_height=420,
             propagate_natural_height=True,
             hscrollbar_policy=Gtk.PolicyType.NEVER))
-        self.rescan_button = Gtk.Button(label="Scan again", css_classes=["pill"],
+        self.rescan_button = Gtk.Button(label="Scan the band", css_classes=["pill"],
                                         halign=Gtk.Align.CENTER)
         self.rescan_button.connect("clicked", lambda *_: self.start_scan())
         stations_box.append(self.rescan_button)
@@ -390,8 +221,11 @@ class Window(Adw.ApplicationWindow):
 
         self.freq_label = Gtk.Label(css_classes=["title-1"])
         self.name_label = Gtk.Label(css_classes=["title-3", "dim-label"])
+        self.text_label = Gtk.Label(css_classes=["caption"], wrap=True, lines=3,
+                                    justify=Gtk.Justification.CENTER)
         page.append(self.freq_label)
         page.append(self.name_label)
+        page.append(self.text_label)
 
         signal = Gtk.Box(spacing=12, halign=Gtk.Align.CENTER)
         self.level = Gtk.LevelBar(min_value=0, max_value=1, width_request=180,
@@ -420,11 +254,36 @@ class Window(Adw.ApplicationWindow):
         page.append(controls)
 
         fine = Gtk.Box(spacing=12, halign=Gtk.Align.CENTER)
-        for label, delta in (("−0.1", -0.1), ("+0.1", 0.1)):
+        for label, delta in ((f"−{STEP}", -STEP), (f"+{STEP}", STEP)):
             b = Gtk.Button(label=label, css_classes=["pill"])
             b.connect("clicked", lambda _b, d=delta: self.tune(self.mhz + d))
             fine.append(b)
         page.append(fine)
+
+        seek = Gtk.Box(spacing=12, halign=Gtk.Align.CENTER)
+        self.seek_buttons = []
+        for label, up in (("Seek down", False), ("Seek up", True)):
+            b = Gtk.Button(label=label, css_classes=["pill"])
+            b.connect("clicked", lambda _b, u=up: self.seek(u))
+            self.seek_buttons.append(b)
+            seek.append(b)
+        self.cancel_button = Gtk.Button(label="Cancel", css_classes=["pill"], visible=False)
+        self.cancel_button.connect("clicked", lambda *_: self.cancel_seek())
+        seek.append(self.cancel_button)
+        page.append(seek)
+
+        self.timer_box = Gtk.Box(spacing=12, halign=Gtk.Align.CENTER, visible=False)
+        self.timer_label = Gtk.Label(css_classes=["caption", "dim-label"])
+        more = Gtk.Button(label=f"+{PLAY_MINUTES} min", css_classes=["flat"])
+        more.connect("clicked", lambda *_: self.play_longer())
+        self.timer_box.append(self.timer_label)
+        self.timer_box.append(more)
+        page.append(self.timer_box)
+
+        page.append(Gtk.Label(
+            label="The earphone lead is the aerial: keep it plugged in. "
+                  "The microphone is off while the radio plays.",
+            wrap=True, justify=Gtk.Justification.CENTER, css_classes=["caption", "dim-label"]))
 
         clamp = Adw.Clamp(maximum_size=480, child=page)
         toolbar.set_content(Gtk.ScrolledWindow(child=clamp, vexpand=True))
@@ -437,7 +296,6 @@ class Window(Adw.ApplicationWindow):
         GLib.timeout_add_seconds(1, self.poll)
         GLib.timeout_add_seconds(5, self.poll_outputs)
         self.refresh_outputs()
-        self.start_scan()
 
     # ----------------------------------------------------------------- helpers
 
@@ -454,6 +312,7 @@ class Window(Adw.ApplicationWindow):
         name = next((s["name"] for s in self.state["stations"]
                      if abs(s["mhz"] - self.mhz) < 0.05 and s.get("name")), "")
         self.name_label.set_label(name or " ")
+        self.text_label.set_label(self.radio_text)
 
     def persist(self):
         self.state["mhz"] = self.mhz
@@ -474,14 +333,12 @@ class Window(Adw.ApplicationWindow):
         return True
 
     def effective_output(self):
-        """The saved choice if it can be used now, else the speaker."""
+        """The saved choice if it can be used now, else the other one."""
         usable = [o for o in self.outputs if o["usable"]]
         chosen = self.state["output"]
         match = next((o for o in usable if o["key"] == chosen), None)
-        if match is None and chosen.startswith(BLUETOOTH):
-            match = next((o for o in usable if o["kind"] == BLUETOOTH), None)
         if match is None:
-            match = next((o for o in usable if o["key"] == SPEAKER), None)
+            match = next(iter(usable), None)
         return match
 
     def build_output_rows(self):
@@ -515,24 +372,11 @@ class Window(Adw.ApplicationWindow):
     def output_changed(self):
         """Show the output in use, and move playback to it if it changed."""
         current = self.effective_output()
-        kind = current["kind"] if current else SPEAKER
+        kind = current["kind"] if current else HEADPHONES
         self.output_button.set_icon_name(OUTPUT_ICONS[kind])
         self.output_button.set_tooltip_text(
             "Output: " + (current["title"] if current else "none available"))
-        sink = current["sink"] if current else None
-        if self.player and sink and (sink != self.player_sink
-                                     or kind != self.player_kind):
-            self.restart_player()
-
-    def on_audio_mode_toggled(self, check, key):
-        if not check.get_active() or key == self.audio_mode:
-            return
-        self.audio_mode = key
-        self.state["audio_mode"] = key
-        self.persist()
-        title = next(t for k, t, _ in AUDIO_MODES if k == key)
-        self.audio_button.set_tooltip_text("Sound: " + title)
-        if self.player:
+        if self.player and current and kind != self.player_kind:
             self.restart_player()
 
     # ----------------------------------------------------------------- stations
@@ -552,20 +396,23 @@ class Window(Adw.ApplicationWindow):
 
     def update_scan_label(self):
         if self.scanning:
-            text = "Scanning in the background… %d%%" % int(self.scan_progress * 100)
+            text = "Scanning… %d%%" % int(self.scan_progress * 100)
         elif self.state.get("scanned_at"):
             text = "Last scanned " + time.strftime(
                 "%-d %b, %H:%M", time.localtime(self.state["scanned_at"]))
         else:
-            text = "Not scanned yet"
+            text = "Not scanned yet. It takes a minute or more, with the sound off"
         self.scan_label.set_label(text)
         self.progress.set_visible(self.scanning)
         self.progress.set_fraction(self.scan_progress)
         self.rescan_button.set_sensitive(not self.scanning)
 
     def start_scan(self):
-        """Scan in the background; the saved list stays usable meanwhile."""
-        if self.scanning or self.player:
+        """Scan the band; choosing a station ends it, and the saved list stays usable meanwhile."""
+        if self.scanning or self.seeking:
+            return
+        if self.wanted:
+            self.show_error("Stop the radio first: a scan leaves the station")
             return
         self.scanning = True
         self.scan_progress = 0.0
@@ -586,16 +433,19 @@ class Window(Adw.ApplicationWindow):
                     for st in found:
                         if not st.get("name") and old.get(round(st["mhz"], 1)):
                             st["name"] = old[round(st["mhz"], 1)]
-                    self.state["stations"] = found
+                    # added, not replaced: a weak station can be missed by one scan
+                    seen = {round(s["mhz"], 1) for s in found}
+                    self.state["stations"] = found + [
+                        s for s in self.state["stations"] if round(s["mhz"], 1) not in seen]
                     self.state["scanned_at"] = time.time()
                     self.refresh_stations()
                     self.update_freq_label()
                     self.persist()
-                elif not self.state["stations"]:
+                else:
                     self.show_error("No stations found. Plug in headphones: "
                                     "their lead is the aerial.")
-                # the scan left the tuner on its last candidate
-                in_thread(lambda: request("tune", mhz=self.mhz), self.apply_status)
+                # a scan is the only user of the receiver here: off again
+                self.receiver_off()
             self.update_scan_label()
 
         def fail(e):
@@ -608,43 +458,124 @@ class Window(Adw.ApplicationWindow):
     # ----------------------------------------------------------------- actions
 
     def tune(self, mhz, play=False):
-        """Tune; the daemon stops a background scan to do it."""
-        mhz = min(max(round(mhz, 1), 87.5), 108.0)
+        """Tune; this ends a running seek or scan."""
+        mhz = on_grid(mhz)
+        if mhz != self.mhz:
+            self.radio_text = ""
         self.mhz = mhz
+        if play:
+            self.wanted = True
+        if not self.wanted:
+            # silent: only show the number, the receiver stays off
+            self.update_freq_label()
+            self.persist()
+            return
         self.update_freq_label()
 
         def done(status):
+            if mhz != self.mhz or not self.wanted:
+                return                  # another command came in between
             self.clear_error()
             self.apply_status(status)
             self.persist()
-            if play and not self.player:
+            if not self.player:
                 self.start_audio()
             self.fetch_name(mhz)
-        in_thread(lambda: request("tune", mhz=mhz), done, self.show_error)
+
+        def fail(e):
+            self.show_error(e)
+            if not self.player:
+                self.wanted = False
+                self.show_playing(False)
+        in_thread(lambda: request("tune", mhz=mhz), done, fail)
+
+    def seek(self, up):
+        """To the next station that the receiver finds; needs up to 20 s."""
+        if self.seeking or self.scanning:
+            return
+        self.seeking = True
+        self.show_seeking()
+        before = self.mhz
+
+        def work():
+            if not TUNER.radio:
+                request("tune", mhz=before)
+            return request("seek", up=up)
+
+        def done(status):
+            self.seeking = False
+            self.show_seeking()
+            if status.get("cancelled"):
+                return
+            if status.get("found"):
+                self.mhz = status["mhz"]
+                self.radio_text = ""
+                self.clear_error()
+                self.persist()
+            else:
+                self.show_error("No other station found")
+            self.update_freq_label()
+            self.apply_status(status)
+            if self.wanted:
+                self.fetch_name(self.mhz)
+            else:
+                self.receiver_off()
+
+        def fail(e):
+            self.seeking = False
+            self.show_seeking()
+            self.show_error(e)
+        in_thread(work, done, fail)
+
+    def cancel_seek(self):
+        def done(_):
+            if not self.wanted:
+                self.receiver_off()
+        in_thread(lambda: request("cancel"), done)
+
+    def show_seeking(self):
+        for b in self.seek_buttons:
+            b.set_visible(not self.seeking)
+        self.cancel_button.set_visible(self.seeking)
+        if self.seeking:
+            self.name_label.set_label("Searching…")
+            self.text_label.set_label("")
+        else:
+            self.update_freq_label()
+
+    def receiver_off(self):
+        """Not in use: off, so that the phone can sleep with the app open."""
+        in_thread(lambda: None if self.wanted or self.seeking or self.scanning
+                  else request("power", on=False))
 
     def fetch_name(self, mhz):
         def done(info):
-            if abs(mhz - self.mhz) > 0.05 or not info.get("ps"):
+            if abs(mhz - self.mhz) > 0.05 or self.seeking:
                 return
+            if info.get("text"):
+                self.radio_text = info["text"]
+            name = info.get("ps")
             match = next((s for s in self.state["stations"]
                           if abs(s["mhz"] - mhz) < 0.05), None)
-            if match and match.get("name") != info["ps"]:
-                match["name"] = info["ps"]
+            if name and match and match.get("name") != name:
+                match["name"] = name
                 self.refresh_stations()
                 self.persist()
-            self.name_label.set_label(info["ps"])
+            self.update_freq_label()
+            if name:
+                self.name_label.set_label(name)
         in_thread(lambda: request("rds", seconds=3), done)
 
     def step_station(self, direction):
         freqs = sorted(s["mhz"] for s in self.state["stations"])
         if not freqs:
-            self.tune(self.mhz + 0.1 * direction, play=bool(self.player))
+            self.tune(self.mhz + STEP * direction)
             return
         if direction > 0:
             nxt = next((f for f in freqs if f > self.mhz + 0.05), freqs[0])
         else:
             nxt = next((f for f in reversed(freqs) if f < self.mhz - 0.05), freqs[-1])
-        self.tune(nxt, play=bool(self.player))
+        self.tune(nxt)
 
     def apply_status(self, status):
         if status.get("scanning"):
@@ -660,106 +591,134 @@ class Window(Adw.ApplicationWindow):
 
     def poll(self):
         in_thread(lambda: request("status"), self.apply_status)
+        self.ticks = getattr(self, "ticks", 0) + 1
+        if self.player and not self.seeking and self.ticks % 10 == 0:
+            self.fetch_name(self.mhz)
+        self.update_timer()
         return True
 
+    def update_timer(self):
+        left = self.stop_at - time.monotonic()
+        self.timer_box.set_visible(self.player is not None)
+        self.timer_label.set_label(f"Stops in {max(1, round(left / 60))} min")
+        if self.player and left <= 0:
+            self.stop_audio()
+
+    def play_longer(self):
+        most = self.started_at + MOST_MINUTES * 60
+        self.stop_at = min(self.stop_at + PLAY_MINUTES * 60, most)
+        self.update_timer()
+
     def on_play(self, _button):
-        if self.player:
+        if self.wanted:
             self.stop_audio()
         else:
+            self.show_playing(True)
             self.tune(self.mhz, play=True)
 
+    def show_playing(self, on):
+        self.play_button.set_icon_name("media-playback-stop-symbolic" if on
+                                       else "media-playback-start-symbolic")
+        self.play_button.set_tooltip_text("Stop" if on else "Play")
+
     def start_audio(self):
-        if self.player:
-            return
-        if not mixer_available():
-            self.show_error("Tuning works, but FM audio needs the internal FM "
-                            "capture front end: flash boot-sirius-fm2.img")
+        if self.player or self.changing:
             return
         output = self.effective_output()
         if not output:
+            self.wanted = False
+            self.show_playing(False)
             self.show_error("There is no output to play on")
             return
-        try:
-            request("audio", on=True)
-        except DaemonError as e:
-            self.show_error(e)
-            return
-        self.clear_error()
-        set_mixer(True)
-        self.spawn_player(output["sink"])
-        self.play_button.set_icon_name("media-playback-stop-symbolic")
-        self.play_button.set_tooltip_text("Stop")
+        self.changing = True
+        self.show_playing(True)
 
-    def spawn_player(self, sink):
-        # The jack and the speakers share a PCM, so which one plays is a
-        # matter of routing, applied here and undone when playback stops.
-        kind = (self.effective_output() or {}).get("kind", SPEAKER)
-        if have_headphone_codec():
-            apply_route(HEADPHONE_ROUTE if kind == HEADPHONES else SPEAKER_ROUTE)
-        command = build_pipeline(
-            fm_capture_device(),
-            "--device=" + shlex.quote(sink) if sink else "",
-            self.audio_mode)
-        self.player = subprocess.Popen(["sh", "-c", command],
-                                       start_new_session=True)
-        self.player_sink = sink
+        def done(_):
+            self.changing = False
+            if not self.wanted:         # stopped again in the meantime
+                self.audio_ended()
+                return
+            self.started_at = time.monotonic()
+            self.stop_at = self.started_at + PLAY_MINUTES * 60
+            self.may_sleep()
+            self.awake = keep_awake()
+            self.spawn_player(output["kind"])
+            self.update_timer()
+
+        def fail(e):
+            self.changing = False
+            self.show_error(e)
+            self.audio_ended()
+        # an older unit may still be putting the sound card back
+        in_thread(lambda: (stop_unit(), request("audio", on=True)), done, fail)
+
+    def spawn_player(self, kind):
+        self.player = start_unit(kind)
         self.player_kind = kind
         GLib.child_watch_add(GLib.PRIORITY_DEFAULT, self.player.pid,
                              self.on_player_exit, self.player)
 
-    def kill_player(self):
-        player, self.player = self.player, None
-        self.player_sink = None
-        self.player_kind = None
-        if player:
-            try:
-                os.killpg(player.pid, 15)
-            except ProcessLookupError:
-                pass
-
-    def restore_speaker_route(self):
-        """Put the card back on the speakers when this app stops using it."""
-        if have_headphone_codec():
-            apply_route(SPEAKER_ROUTE)
-
     def restart_player(self):
-        """Move playback to the output in use; the tuner and route stay up."""
-        output = self.effective_output()
-        self.kill_player()
-        if output:
-            self.spawn_player(output["sink"])
+        """Move playback to the output in use; the receiver stays on."""
+        if self.changing:
+            return                      # the next look at the outputs tries again
+        self.changing = True
+        self.player = None              # so that its end does not count as a failure
+
+        def done(_):
+            self.changing = False
+            output = self.effective_output()
+            if self.wanted and output:
+                self.spawn_player(output["kind"])
+            else:
+                self.audio_ended()
+        in_thread(stop_unit, done, lambda _e: done(None))
 
     def on_player_exit(self, _pid, status, player):
         if self.player is not player:
             return  # replaced by a restart, or stopped on purpose
-        self.player = None
-        self.player_sink = None
-        self.player_kind = None
-        set_mixer(False)
-        self.restore_speaker_route()
-        self.play_button.set_icon_name("media-playback-start-symbolic")
-        self.play_button.set_tooltip_text("Play")
+        self.audio_ended()
         if status:
-            self.show_error("Audio stopped: the FM capture route failed to start")
+            in_thread(why_stopped, lambda why: self.show_error("Radio stopped: " + why))
 
     def stop_audio(self):
-        if not self.player:
-            return
-        self.kill_player()
-        set_mixer(False)
-        self.restore_speaker_route()
-        in_thread(lambda: request("audio", on=False))
-        self.play_button.set_icon_name("media-playback-start-symbolic")
-        self.play_button.set_tooltip_text("Play")
+        self.wanted = False
+        self.player = None
+        self.show_playing(False)
+
+        def done(_):
+            if not self.wanted:         # else play was pressed again, and start_audio waits for the unit
+                self.audio_ended()
+        in_thread(stop_unit, done, done)
+
+    def audio_ended(self):
+        """Silence: everything back to how it was before the play button."""
+        self.wanted = False
+        self.player = self.player_kind = None
+        self.may_sleep()
+        self.show_playing(False)
+        self.update_timer()
+        self.receiver_off()
+
+    def may_sleep(self):
+        if self.awake is not None:
+            os.close(self.awake)
+            self.awake = None
 
     def on_close(self, *_):
-        self.stop_audio()
+        """Hide at once; quit when the sound card is as before and the receiver is off."""
+        self.wanted = False
+        self.player = None
         self.persist()
-        try:
-            request("power", on=False)      # also stops a background scan
-        except DaemonError:
-            pass
-        return False
+        self.set_visible(False)
+        app = self.get_application()
+        app.hold()
+
+        def work():
+            stop_unit()
+            TUNER.quit()
+        in_thread(work, lambda _: app.quit(), lambda _e: app.quit())
+        return True
 
 
 class App(Adw.Application):
@@ -773,4 +732,5 @@ class App(Adw.Application):
 
 
 if __name__ == "__main__":
+    fm_tuner.prepare_signals()
     raise SystemExit(App().run(None))
