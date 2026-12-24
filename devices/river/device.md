@@ -207,6 +207,7 @@ are floor values, not the phone's limits.
 | 2026-12-23 | **Charging steps 3 and 4 passed**, short charges at 291 mA from RAM images: charging was off after a crash and after a restart ([record](approvals/river29-charge-reset.md#outcome-of-2026-12-23)); the driver stopped the charge at the cable pull, above a lowered voltage limit and above a lowered temperature limit ([record](approvals/river29-charge-stops.md#outcome-of-2026-12-23)). Back on riverX12, charging off, settings as before; then 45 min in Motorola's fastboot, 3.829 V to 3.891 V |
 | 2026-12-23 | First run of the charge controller on riverX12, **without charging**: passed ([record](approvals/riverX13-controller.md#step-1-2026-12-23)). Nothing installed |
 | 2026-12-24 | Charge controller without charging: cable out and back recognised ([record](approvals/riverX13-controller.md#step-2-2026-12-24)). Charge to the ceiling [rehearsed](approvals/riverX13-ceiling.md) from RAM without the driver: passed, back on riverX12 with charging off |
+| 2026-12-24 | Test kernel riverX14 from RAM (riverX12 with the proximity supply, headphone plug detection and the stronger vibration together): hands-free acceptance passed, 11 stages, volume caps unchanged ([record](approvals/riverX14.md#outcome)). Back on riverX12, nothing installed; the hand checks are pending |
 | 2026-12-09 | Decision: the POCO F5 (marble) leaves the lab; the G7 is the development phone |
 
 ## Backups
