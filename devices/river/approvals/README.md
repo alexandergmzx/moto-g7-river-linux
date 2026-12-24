@@ -50,7 +50,9 @@ Alexander approved two installs: [riverX15](riverX15.md) as the daily kernel, an
 installed and tested without somebody at the phone, including a forced crash during a charge, and **stay switched on only if every test passes**;
 after any failed test they are switched off. The strict limits of the [charge record](riverX15-controller-charge.md) hold
 meanwhile: 300 mA, the controller's stop at about 75 %, never above 90 %. He decided this knowing that nobody can pull the cable during these tests.
-Still with their own yes: charging above the controller's stop, wall chargers, other kernels.
+Later the same day he also approved: installing the [low-battery guard](../../../docs/research/river-lowbatt-short-trial.md), and starting
+a test kernel with call sound (riverX16) from RAM once its review has passed, with nothing of it installed.
+Still with their own yes: charging above the controller's stop, wall chargers, any other kernel.
 
 ## Apps and packages: Alexander's decision of 2026-12-24
 
