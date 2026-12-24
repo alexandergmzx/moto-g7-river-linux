@@ -1,0 +1,381 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+"""Sound Level: a small A-weighted sound level meter for the phone.
+
+The levels come from DecibelPocket's engine (dsp.py, meter.py, see ORIGIN.md); the window is new.
+The microphone is open only while the window is in front.
+"""
+import json
+import os
+from pathlib import Path
+import sys
+import time
+
+sys.dont_write_bytecode = True     # leaves nothing in the app's folder
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import gi  # noqa: E402
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import Adw, Gdk, GLib, Graphene, Gsk, Gtk  # noqa: E402
+
+import microphone  # noqa: E402
+from meter import LevelMeter  # noqa: E402
+
+APP_ID = "local.river.SoundMeter"
+SETTINGS = Path(GLib.get_user_config_dir()) / "river-sound-meter" / "settings.json"
+TICK = 250                  # ms between two updates of the numbers
+AWAY = 3                    # seconds without the focus until the microphone is closed
+CSS = """
+.level { font-size: 72px; font-weight: 300; }
+"""
+START = "Opening the microphone…"
+PAUSED = "Paused, the microphone is off. Tap here to go on."
+
+
+def load_settings():
+    try:
+        s = json.loads(SETTINGS.read_text())
+        return {"offset": float(s["offset"]), "microphone": str(s["microphone"]), "date": str(s["date"])}
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def save_settings(calibration):
+    if calibration is None:
+        SETTINGS.unlink(missing_ok=True)
+        return
+    SETTINGS.parent.mkdir(parents=True, exist_ok=True)
+    new = SETTINGS.with_suffix(".new")
+    new.write_text(json.dumps(calibration, indent=1))
+    os.replace(new, SETTINGS)
+
+
+class Graph(Gtk.Widget):
+    """The last minute as one line. Drawn without cairo's Python module, which the phone may not have."""
+
+    def __init__(self):
+        super().__init__(hexpand=True, height_request=200, overflow=Gtk.Overflow.HIDDEN, css_classes=["accent"])
+        self.points = []     # (seconds ago, level)
+
+    def show_points(self, points):
+        self.points = points
+        self.queue_draw()
+
+    def text(self, snapshot, text, x, y, color):
+        layout = self.create_pango_layout(text)
+        width, height = layout.get_pixel_size()
+        snapshot.save()
+        snapshot.translate(Graphene.Point().init(x if x >= 0 else self.get_width() + x + 1 - width, y - height / 2))
+        snapshot.append_layout(layout, color)
+        snapshot.restore()
+
+    def do_snapshot(self, snapshot):
+        fg = self.get_parent().get_color()
+        dim, faint = fg.copy(), fg.copy()
+        dim.alpha, faint.alpha = 0.6, 0.15
+        levels = [p[1] for p in self.points] or [0]
+        low = 10 * int((min(levels) - 5) // 10)
+        high = max(low + 40, 10 * int((max(levels) + 14) // 10))
+        left, right, top, bottom = 38, self.get_width() - 4, 10, self.get_height() - 26
+        x = lambda ago: right - (right - left) * ago / microphone.HISTORY      # noqa: E731
+        y = lambda level: bottom - (bottom - top) * (level - low) / (high - low)  # noqa: E731
+        if self.points:
+            for level in range(low, high + 1, 10 if high - low <= 40 else 20):
+                snapshot.append_color(faint, Graphene.Rect().init(left, round(y(level)), right - left, 1))
+                self.text(snapshot, str(level), 0, y(level), dim)
+        self.text(snapshot, "1 minute ago", left, bottom + 16, dim)
+        self.text(snapshot, "now", -5, bottom + 16, dim)
+        path, last = Gsk.PathBuilder(), None
+        for ago, level in self.points:
+            if last is None or last - ago > 3 * microphone.POINT:     # a gap: the microphone was off
+                path.move_to(x(ago), y(level))
+            path.line_to(x(ago), y(level))
+            last = ago
+        stroke = Gsk.Stroke.new(2)
+        stroke.set_line_join(Gsk.LineJoin.ROUND)
+        snapshot.append_stroke(path.to_path(), stroke, self.get_color())
+
+
+class CalibrationDialog(Adw.Dialog):
+    def __init__(self, win):
+        super().__init__(title="Calibrate", content_width=360)
+        self.win = win
+        page = Adw.PreferencesPage()
+        group = Adw.PreferencesGroup(description=(
+            "Put this phone beside a sound level meter you trust, in a steady noise such as a fan. Set the other "
+            "meter to dB(A) and enter what it shows. The calibration holds for this microphone at its present volume."))
+        self.other = Adw.SpinRow.new_with_range(30, 120, 0.5)
+        self.other.set_title("The other meter shows")
+        self.other.set_subtitle("dB(A)")
+        self.other.set_digits(1)
+        self.other.set_value(60)
+        self.here = Adw.ActionRow(title="Average here, last 10 seconds")
+        self.here_label = Gtk.Label(css_classes=["numeric"])
+        self.here.add_suffix(self.here_label)
+        group.add(self.other)
+        group.add(self.here)
+        page.add(group)
+        buttons = Adw.PreferencesGroup()
+        box = Gtk.Box(spacing=12, halign=Gtk.Align.CENTER)
+        self.save = Gtk.Button(label="Save", css_classes=["pill", "suggested-action"])
+        self.save.connect("clicked", self.on_save)
+        remove = Gtk.Button(label="Remove", css_classes=["pill"], visible=win.calibration is not None)
+        remove.connect("clicked", self.on_remove)
+        box.append(remove)
+        box.append(self.save)
+        buttons.add(box)
+        page.add(buttons)
+        view = Adw.ToolbarView(content=page)
+        view.add_top_bar(Adw.HeaderBar())
+        self.set_child(view)
+        self.update()
+        timer = GLib.timeout_add(500, self.update)
+        self.connect("closed", lambda *_: GLib.source_remove(timer))
+
+    def average(self):
+        mic = self.win.mic
+        return mic.average() if mic and not mic.problem and mic.source_id else None
+
+    def update(self):
+        average = self.average()
+        self.here_label.set_label("wait…" if average is None else f"{average:.1f}")
+        self.save.set_sensitive(average is not None)
+        return True
+
+    def on_save(self, *_):
+        average = self.average()
+        if average is not None:
+            self.win.set_calibration({"offset": round(self.other.get_value() - average, 1),
+                                      "microphone": self.win.mic.source_id, "date": time.strftime("%Y-%m-%d")})
+            self.close()
+
+    def on_remove(self, *_):
+        self.win.set_calibration(None)
+        self.close()
+
+
+class Window(Adw.ApplicationWindow):
+    def __init__(self, app):
+        super().__init__(application=app, title="Sound Level")
+        self.set_default_size(360, 720)
+        self.calibration = load_settings()
+        self.meter = LevelMeter(microphone.RATE)
+        self.mic = None
+        self.kept = ()           # the history while the microphone is closed
+        self.source_id = None
+        self.opened = False
+        self.mode = "FAST"
+        self.timer = self.away = 0
+        self.drawn, self.drawn_offset = 0.0, None
+
+        view = Adw.ToolbarView()
+        view.add_top_bar(Adw.HeaderBar())
+        self.banner = Adw.Banner()
+        view.add_top_bar(self.banner)
+
+        page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18, valign=Gtk.Align.CENTER,
+                       margin_top=12, margin_bottom=18, margin_start=16, margin_end=16)
+        now = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        self.level = Gtk.Label(css_classes=["level", "numeric"])
+        self.unit = Gtk.Label(css_classes=["title-4"])
+        self.note = Gtk.Label(css_classes=["caption", "dim-label"], wrap=True, justify=Gtk.Justification.CENTER, lines=2,
+                              height_request=36, yalign=0)
+        for w in (self.level, self.unit, self.note):
+            now.append(w)
+        page.append(now)
+
+        speed = Gtk.Box(css_classes=["linked"], homogeneous=True, halign=Gtk.Align.CENTER, width_request=240)
+        fast = Gtk.ToggleButton(label="Fast", active=True)
+        slow = Gtk.ToggleButton(label="Slow", group=fast)
+        fast.connect("toggled", lambda b: self.set_mode("FAST" if b.get_active() else "SLOW"))
+        self.slow_button = slow
+        speed.append(fast)
+        speed.append(slow)
+        page.append(speed)
+
+        row = Gtk.Box(homogeneous=True)
+        self.numbers = {}
+        for key, title in (("min", "Minimum"), ("avg", "Average"), ("max", "Maximum")):
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+            self.numbers[key] = Gtk.Label(css_classes=["title-2", "numeric"])
+            box.append(self.numbers[key])
+            box.append(Gtk.Label(label=title, css_classes=["caption", "dim-label"]))
+            row.append(box)
+        page.append(row)
+
+        self.graph = Graph()
+        page.append(self.graph)
+
+        buttons = Gtk.Box(spacing=12, homogeneous=True, halign=Gtk.Align.CENTER)
+        for label, action in (("Reset", self.reset), ("Calibrate", self.calibrate)):
+            b = Gtk.Button(label=label, css_classes=["pill"])
+            b.connect("clicked", lambda _b, a=action: a())
+            buttons.append(b)
+        page.append(buttons)
+
+        view.set_content(Gtk.ScrolledWindow(child=Adw.Clamp(maximum_size=480, child=page),
+                                            hscrollbar_policy=Gtk.PolicyType.NEVER, vexpand=True))
+        self.toasts = Adw.ToastOverlay(child=view)
+        self.set_content(self.toasts)
+        self.show_unit()
+        self.show_numbers()
+        self.connect("map", self.look)
+        self.connect("unmap", self.look)
+        self.connect("notify::suspended", self.look)
+        self.connect("notify::is-active", self.look)
+        self.connect("close-request", lambda *_: self.release())
+
+    # ------------------------------------------------------------- the microphone
+
+    def look(self, *_):
+        """Opens the microphone when the window is in front and closes it when it is not."""
+        if self.away:
+            GLib.source_remove(self.away)
+            self.away = 0
+        if not self.get_mapped() or self.is_suspended():
+            self.release()
+            self.opened = False      # seen again means wanted again, with or without the focus
+        elif self.is_active() or not self.opened:
+            self.open()
+        else:
+            # Covered by another app, the lock screen or the overview. A short look elsewhere is no reason to stop
+            self.away = GLib.timeout_add_seconds(AWAY, self.gone)
+
+    def gone(self):
+        self.away = 0
+        self.release()
+        return False
+
+    def open(self):
+        if self.mic:
+            return
+        self.opened = True
+        self.mic = microphone.Microphone(self.meter, self.source_id)
+        self.mic.history.extend(self.kept)
+        self.mic.start()
+        self.banner.set_revealed(False)
+        self.timer = GLib.timeout_add(TICK, self.tick)
+        self.tick()
+
+    def release(self):
+        if self.mic is None:
+            return
+        self.mic.stop()
+        self.mic.join(0.5)
+        self.kept, self.source_id = list(self.mic.history), self.mic.source_id
+        self.mic = None
+        GLib.source_remove(self.timer)
+        self.banner.set_title(PAUSED)
+        self.banner.set_revealed(True)
+        self.level.set_label("–")
+        self.note.set_label("")
+
+    # ------------------------------------------------------------- what is shown
+
+    def offset(self):
+        """The calibration, if it belongs to the microphone in use."""
+        c = self.calibration
+        used = self.mic.source_id if self.mic else self.source_id
+        return c["offset"] if c and used in (None, c["microphone"]) else None
+
+    def show_unit(self):
+        self.unit.set_label("dB, relative" if self.offset() is None else "approximate dB(A)")
+
+    def text(self, level):
+        return "–" if level is None else f"{round(level + (self.offset() or 0), 1) + 0.0:.1f}"     # + 0.0: no "-0.0"
+
+    def show_numbers(self):
+        stats = self.meter.stats[self.mode]
+        for key, value in (("min", stats.lmin), ("avg", stats.leq_db()), ("max", stats.lmax)):
+            self.numbers[key].set_label(self.text(value))
+
+    def tick(self):
+        mic, now = self.mic, time.monotonic()
+        with mic.lock:
+            level, problem, points = mic.levels.get(self.mode), mic.problem, list(mic.history)
+            self.show_numbers()
+        self.level.set_label(self.text(level))
+        self.show_unit()
+        if self.offset() != self.drawn_offset:
+            self.drawn = 0
+        if problem:
+            self.banner.set_title(problem)
+        self.banner.set_revealed(bool(problem))
+        if problem:
+            note = ""
+        elif level is None:
+            note = START
+        elif mic.clipped_at and now - mic.clipped_at < 3:
+            note = "Too loud for the microphone: the true level is higher."
+        elif self.offset() is not None:
+            note = f"Calibrated on {self.calibration['date']}"
+        elif self.calibration:
+            note = "The calibration was made with another microphone or another microphone volume."
+        else:
+            note = "Not calibrated: 0 is the loudest the microphone can record, quieter is below 0."
+        self.note.set_label(note)
+        if now - self.drawn >= 0.95:
+            self.drawn = now
+            self.draw(points, now)
+        return True
+
+    def draw(self, points, now):
+        column, offset = 1 if self.mode == "FAST" else 2, self.offset() or 0
+        self.drawn_offset = self.offset()
+        self.graph.show_points([(now - p[0], p[column] + offset) for p in points if now - p[0] <= microphone.HISTORY])
+
+    # ------------------------------------------------------------- buttons
+
+    def refresh(self):
+        self.drawn = 0
+        if self.mic:
+            self.tick()
+        else:
+            self.show_unit()
+            self.show_numbers()
+            self.draw(self.kept, time.monotonic())
+
+    def set_mode(self, mode):
+        self.mode = mode
+        self.refresh()
+
+    def reset(self):
+        self.kept = ()
+        if self.mic:
+            self.mic.reset()
+        else:
+            self.meter.reset()
+        self.refresh()
+
+    def calibrate(self):
+        self.dialog = CalibrationDialog(self)
+        self.dialog.present(self)
+
+    def set_calibration(self, calibration):
+        try:
+            save_settings(calibration)
+        except OSError as e:
+            self.toasts.add_toast(Adw.Toast(title=f"Not saved: {e.strerror}"))
+            return
+        self.calibration = calibration
+        self.refresh()
+
+
+class App(Adw.Application):
+    def __init__(self):
+        super().__init__(application_id=APP_ID)
+
+    def do_activate(self):
+        win = self.props.active_window
+        if not win:
+            css = Gtk.CssProvider()
+            css.load_from_string(CSS)
+            Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), css,
+                                                      Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+            win = Window(self)
+        win.present()
+
+
+if __name__ == "__main__":
+    sys.exit(App().run(sys.argv))

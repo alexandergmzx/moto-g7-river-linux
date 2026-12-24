@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <rect x="8" y="8" width="112" height="112" rx="26" fill="#26a269"/>
+  <g fill="#fff">
+    <g transform="rotate(8 44 74)"><ellipse cx="44" cy="67" rx="13" ry="19"/><ellipse cx="44" cy="99" rx="9" ry="8"/></g>
+    <g transform="rotate(8 82 44)"><ellipse cx="82" cy="39" rx="13" ry="19"/><ellipse cx="82" cy="71" rx="9" ry="8"/></g>
+  </g>
+</svg>

@@ -1,0 +1,461 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Alexander Gomez
+"""Walk mode: counts steps from River's accelerometer and hands them to Pace Beads.
+
+Runs in the user's session, without root, and answers on the session bus:
+
+  com.nokia.SensorService   the part of SensorFW that Pace Beads uses for its step counter; the counts go through the
+                            socket $XDG_RUNTIME_DIR/river-walk/sensord.sock
+  local.river.Walk          Start, Stop and GetState, on the same name at /local/river/Walk (the Walk Mode window)
+
+The sensor is read and the phone kept awake only between Start and Stop. The sleep blocker and the sensor belong to
+this process: when it ends, however it ends, both are released.
+
+A walk that ends without Stop (no steps, no sensor, a crash) may leave the phone awake with the screen off: a desktop
+whose idle suspend was refused once does not have to ask again. The bridge then asks for sleep itself. After a crash
+the unit starts it again, and it knows from the file river-walk/walk that a walk was cut off.
+"""
+import fcntl
+import os
+from pathlib import Path
+import socket
+import struct
+import sys
+import threading
+import time
+
+sys.dont_write_bytecode = True
+import gi  # noqa: E402
+gi.require_version("Gio", "2.0")
+from gi.repository import Gio, GLib  # noqa: E402
+from step_detector import StepDetector  # noqa: E402
+
+IIO = Path("/sys/bus/iio/devices")
+DRM = Path("/sys/class/drm")
+SOUND = Path("/proc/asound")
+SENSOR = "lsm6dsm_accel"
+PERIOD_S = 0.03         # about 33 samples a second, if the sensor answers that fast
+CHECK_S = 5             # judge the sample rate over this long
+MIN_RATE_HZ = 18        # the detector's own tests go down to 20 Hz
+SLOW_CHECKS = 3         # a phone that is busy for a moment does not end the walk, this many slow checks in a row do
+SILENT_S = 15           # so does a sensor without any reading for this long
+IDLE_STOP_S = 30 * 60   # a forgotten walk ends by itself
+SLEEP_EVERY_S = 30      # after a walk that ended by itself: ask for sleep this often
+DARK_CHECKS = 30        # when the screen was lit meanwhile, it has to be dark this many times in a row (15 minutes)
+SLEEP_TRIES = 20        # and give up when refused this many times
+RECORDER = "io.github.x_vlad_x.PaceBeads.Recorder"
+
+XML = """<node>
+<interface name="local.SensorManager">
+ <method name="loadPlugin"><arg type="s" direction="in"/><arg type="b" direction="out"/></method>
+ <method name="requestSensor"><arg type="s" direction="in"/><arg type="x" direction="in"/><arg type="i" direction="out"/></method>
+</interface>
+<interface name="local.StepCounterSensor">
+ <method name="setStandbyOverride"><arg type="i" direction="in"/><arg type="b" direction="in"/><arg type="b" direction="out"/></method>
+ <method name="start"><arg type="i" direction="in"/></method>
+ <method name="stop"><arg type="i" direction="in"/></method>
+ <method name="steps"><arg type="(tu)" direction="out"/></method>
+</interface>
+<interface name="local.river.Walk">
+ <method name="Start"/>
+ <method name="Stop"/>
+ <method name="GetState"><arg type="b" name="walking" direction="out"/><arg type="u" name="steps" direction="out"/>
+  <arg type="u" name="seconds" direction="out"/><arg type="s" name="problem" direction="out"/></method>
+</interface>
+</node>"""
+PATHS = {"local.SensorManager": "/SensorManager", "local.StepCounterSensor": "/SensorManager/stepcountersensor",
+         "local.river.Walk": "/local/river/Walk"}
+
+
+class WalkError(Exception):
+    pass
+
+
+class Accelerometer:
+    """Raw reads from sysfs. The kernel switches the chip on for each value and waits three to four of its sample
+    times, so the chip's rate has to be 416 Hz (63-river-accel-walk.rules) to get about 30 readings a second."""
+
+    def __init__(self):
+        for device in IIO.glob("iio:device*"):
+            try:
+                if (device / "name").read_text().strip() == SENSOR:
+                    break
+            except OSError:
+                pass
+        else:
+            raise WalkError("The motion sensor was not found")
+        self.fds = []
+        try:
+            self.scale = float((device / "in_accel_scale").read_text())
+            for axis in "xyz":
+                self.fds.append(os.open(device / f"in_accel_{axis}_raw", os.O_RDONLY | os.O_CLOEXEC))
+        except (OSError, ValueError) as e:
+            self.close()
+            raise WalkError(f"The motion sensor cannot be read: {e}") from e
+
+    def read(self):
+        begin = time.monotonic_ns()
+        x, y, z = (int(os.pread(fd, 32, 0)) * self.scale for fd in self.fds)
+        return (begin + time.monotonic_ns()) // 2000, x, y, z
+
+    def close(self):
+        for fd in self.fds:
+            os.close(fd)
+        self.fds = []
+
+
+class Walk(threading.Thread):
+    """Reads the sensor until told to stop. Steps and failures are handed to the main loop."""
+
+    def __init__(self, sensor, on_steps, on_failure):
+        super().__init__(daemon=True)
+        self.sensor, self.on_steps, self.on_failure = sensor, on_steps, on_failure
+        self.ending = threading.Event()
+
+    def run(self):
+        detector = StepDetector()
+        problem, failure = None, ""
+        good, slow = 0, 0
+        due = checked = heard = time.monotonic()
+        while not self.ending.is_set():
+            try:
+                sample = self.sensor.read()
+                good += 1
+                heard = time.monotonic()
+                steps = detector.add_sample(*sample)    # it starts afresh by itself after a gap
+                if steps:
+                    GLib.idle_add(self.on_steps, self, steps)
+            except (OSError, ValueError) as e:      # busy for a moment: the checks below decide
+                problem = str(e)
+            now = time.monotonic()
+            if now - checked >= CHECK_S:
+                rate = good / (now - checked)
+                slow = slow + 1 if rate < MIN_RATE_HZ else 0
+                if not slow:
+                    problem = None
+                elif slow >= SLOW_CHECKS:
+                    failure = (f"The motion sensor is too slow: {rate:.1f} readings per second instead of "
+                               f"{MIN_RATE_HZ:.0f}")
+                good, checked = 0, now
+            if now - heard >= SILENT_S:
+                failure = "The motion sensor gives no readings"
+            if failure:
+                GLib.idle_add(self.on_failure, self, failure + (f" ({problem})" if problem else ""))
+                break
+            due = max(due + PERIOD_S, now)
+            self.ending.wait(due - now)
+        self.sensor.close()
+
+
+def sleep_blocker():
+    """A file descriptor: the phone does not go to sleep until it is closed."""
+    try:
+        _, fds = Gio.bus_get_sync(Gio.BusType.SYSTEM).call_with_unix_fd_list_sync(
+            "org.freedesktop.login1", "/org/freedesktop/login1", "org.freedesktop.login1.Manager", "Inhibit",
+            GLib.Variant("(ssss)", ("sleep", "Walk Mode", "Counting steps", "block")), GLib.VariantType("(h)"),
+            Gio.DBusCallFlags.NONE, 3000, None, None)
+        return fds.get(0)
+    except GLib.Error as e:
+        raise WalkError(f"The phone cannot be kept awake: {e.message}") from e
+
+
+def screen_off():
+    """Only if the panel says so: unknown counts as on. The kernel's word, the same that river-usb-awake.sh takes."""
+    try:
+        return {f.read_text().strip() for f in DRM.glob("card*-DSI-*/enabled")} == {"disabled"}
+    except OSError:
+        return False
+
+
+def slept():
+    """Seconds this phone has slept since it started."""
+    return time.clock_gettime(time.CLOCK_BOOTTIME) - time.monotonic()
+
+
+def sound_plays():
+    for status in SOUND.glob("card*/pcm*/sub*/status"):
+        try:
+            if status.read_text().startswith("state: RUNNING"):
+                return True
+        except OSError:
+            pass
+    return False
+
+
+def suspend():
+    def ask(interface, method, args, reply=None):
+        return Gio.bus_get_sync(Gio.BusType.SYSTEM).call_sync(
+            "org.freedesktop.login1", "/org/freedesktop/login1", interface, method, args, reply,
+            Gio.DBusCallFlags.NONE, 5000, None)
+    manager = "org.freedesktop.login1.Manager"
+    try:
+        # asked first, because logind may ignore the blockers of the user who asks for sleep
+        blocked, = ask("org.freedesktop.DBus.Properties", "Get", GLib.Variant("(ss)", (manager, "BlockInhibited")),
+                       GLib.VariantType("(v)")).unpack()
+        if "sleep" in blocked.split(":"):
+            raise WalkError("another program keeps the phone awake")
+        ask(manager, "Suspend", GLib.Variant("(b)", (False,)))
+    except GLib.Error as e:
+        raise WalkError(e.message) from e
+
+
+class Bridge:
+    def __init__(self, folder):
+        self.boot = Path("/proc/sys/kernel/random/boot_id").read_text().strip()
+        folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+        self.lock = open(folder / "lock", "w")
+        try:
+            fcntl.flock(self.lock, fcntl.LOCK_EX | fcntl.LOCK_NB)       # before the socket of another one is replaced
+        except OSError:
+            sys.exit("walk mode runs already")
+        # Pace Beads expects a counter that only goes up and starts again after a reboot. This folder is in memory.
+        self.counter_file = folder / "counter"
+        try:
+            boot, value = self.counter_file.read_text().split()
+            self.counter = int(value) if boot == self.boot else 0
+        except (OSError, ValueError):
+            self.counter = 0
+        self.counted_at = time.monotonic_ns() // 1000
+        self.walk = self.awake = None
+        self.steps = 0
+        self.started = self.ended = self.last_step = 0.0
+        self.problem = ""
+        self.sleep_timer = 0
+        self.walk_file = folder / "walk"        # there only during a walk
+        try:
+            boot, steps, seconds = self.walk_file.read_text().split()
+            if boot == self.boot:
+                self.steps, self.ended = int(steps), float(seconds)
+                self.problem = "Walk mode ended unexpectedly"
+                self.sleep_later()
+        except (OSError, ValueError):
+            pass
+        self.walk_file.unlink(missing_ok=True)
+        self.next_session = 0
+        self.sessions = set()       # handed out, no socket yet
+        self.clients = {}           # session: socket
+        self.running = set()        # sessions that asked for data
+        path = folder / "sensord.sock"
+        path.unlink(missing_ok=True)
+        self.listener = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM | socket.SOCK_NONBLOCK)
+        self.listener.bind(str(path))
+        self.listener.listen(4)
+        GLib.io_add_watch(self.listener.fileno(), GLib.PRIORITY_DEFAULT, GLib.IOCondition.IN, self.on_connect)
+
+    # the socket: the client sends its session number, gets one byte back, then only listens
+    def on_connect(self, _fd, _condition):
+        try:
+            client, _ = self.listener.accept()
+        except OSError:
+            return True
+        client.setblocking(False)
+        GLib.io_add_watch(client.fileno(), GLib.PRIORITY_DEFAULT, GLib.IOCondition.IN | GLib.IOCondition.HUP
+                          | GLib.IOCondition.ERR, self.on_client, client)
+        return True
+
+    def on_client(self, _fd, _condition, client):
+        try:
+            data = client.recv(64)
+        except BlockingIOError:
+            return True
+        except OSError:
+            data = b""
+        session = struct.unpack("=i", data)[0] if len(data) == 4 else None
+        if session in self.sessions:
+            self.sessions.discard(session)
+            self.clients[session] = client
+            client.send(b"\n")
+            return True
+        for known, other in list(self.clients.items()):
+            if other is client:
+                if data:
+                    return True
+                del self.clients[known]
+                self.running.discard(known)
+        client.close()
+        return False
+
+    def send(self, sessions):
+        """One frame: how many records, then per record the time in microseconds, the counter, padding."""
+        frame = struct.pack("=IQII", 1, self.counted_at, self.counter, 0)
+        for session in list(sessions):
+            client = self.clients[session]
+            try:
+                if client.send(frame) != len(frame):
+                    raise OSError("half a frame")
+            except OSError:         # a client that does not read: hang up, it connects again and asks for the counter
+                self.running.discard(session)
+                del self.clients[session]
+                try:
+                    client.shutdown(socket.SHUT_RDWR)
+                except OSError:
+                    pass
+
+    # walk mode
+    def start(self):
+        if self.walk:
+            return
+        self.problem = ""
+        sensor = Accelerometer()
+        try:
+            self.keep(self.walk_file, "0 0")
+            self.awake = sleep_blocker()
+        except (WalkError, OSError) as e:
+            sensor.close()
+            self.walk_file.unlink(missing_ok=True)
+            raise e if isinstance(e, WalkError) else WalkError(f"Walk mode cannot save its state: {e}") from e
+        self.steps = 0
+        self.started = self.last_step = time.monotonic()
+        if self.sleep_timer:
+            GLib.source_remove(self.sleep_timer)
+            self.sleep_timer = 0
+        self.walk = Walk(sensor, self.on_steps, self.on_failure)
+        self.walk.start()
+        self.idle_timer = GLib.timeout_add(int(min(60, IDLE_STOP_S) * 1000), self.check_idle)
+        # Wakes Pace Beads' recorder, if it is installed. Without it the steps show in the window only.
+        self.bus.call("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "StartServiceByName",
+                      GLib.Variant("(su)", (RECORDER, 0)), None, Gio.DBusCallFlags.NONE, 5000, None, None)
+
+    def stop(self, problem=""):
+        """With a problem: the walk ended by itself."""
+        if not self.walk:
+            return
+        self.walk.ending.set()
+        self.walk = None
+        os.close(self.awake)
+        self.awake = None
+        self.ended = time.monotonic()
+        self.problem = problem
+        if self.idle_timer:
+            GLib.source_remove(self.idle_timer)
+        self.walk_file.unlink(missing_ok=True)
+        if problem:
+            self.sleep_later()
+
+    def sleep_later(self):
+        self.refused = 0
+        self.dark_checks = DARK_CHECKS      # a screen that is dark now was dark during the walk
+        self.slept = slept()
+        self.sleep_timer = GLib.timeout_add(int(SLEEP_EVERY_S * 1000), self.ask_for_sleep)
+
+    def ask_for_sleep(self):
+        """Ends with the first suspend, the desktop's too, a new walk or too many refusals. A lit screen may be a person
+        or only a notification: after it the screen has to stay dark for a while."""
+        if slept() - self.slept < 1:
+            if not screen_off():
+                self.dark_checks = 0
+                return True
+            self.dark_checks += 1
+            if self.dark_checks < DARK_CHECKS or sound_plays():       # music or a call: wait for its end
+                return True
+            try:
+                suspend()
+            except WalkError as e:
+                self.refused += 1
+                if self.refused < SLEEP_TRIES:
+                    return True
+                print(f"The phone stays awake, sleep was refused {self.refused} times: {e}", file=sys.stderr)
+        self.sleep_timer = 0
+        return False
+
+    def keep(self, file, text):
+        new = file.with_suffix(".new")
+        new.write_text(f"{self.boot} {text}\n")
+        new.replace(file)
+
+    def on_steps(self, walk, steps):
+        if walk is self.walk:
+            self.steps += steps
+            self.counter = (self.counter + steps) & 0xffffffff
+            self.last_step = time.monotonic()
+            self.counted_at = time.monotonic_ns() // 1000
+            try:
+                self.keep(self.counter_file, self.counter)
+                self.keep(self.walk_file, f"{self.steps} {self.last_step - self.started:.0f}")
+            except OSError as e:        # only a restart would miss it
+                print(f"The steps were not saved: {e}", file=sys.stderr)
+            self.send(self.running)
+        return False
+
+    def on_failure(self, walk, text):
+        if walk is self.walk:
+            print(text, file=sys.stderr)
+            self.stop(text)
+        return False
+
+    def check_idle(self):
+        if time.monotonic() - self.last_step < IDLE_STOP_S:
+            return True
+        self.idle_timer = 0
+        self.stop(f"Stopped after {IDLE_STOP_S / 60:.0f} minutes without steps")
+        return False
+
+    def state(self):
+        seconds = (time.monotonic() if self.walk else self.ended) - self.started
+        return bool(self.walk), self.steps, int(seconds), self.problem
+
+    # the bus
+    def on_call(self, _bus, _sender, _path, _interface, method, args, call):
+        args = args.unpack()
+        reply = None
+        if method == "loadPlugin":
+            reply = GLib.Variant("(b)", (args[0] == "stepcountersensor",))
+        elif method == "requestSensor":
+            session = -1
+            if args[0] == "stepcountersensor":
+                session = self.next_session = self.next_session + 1
+                self.sessions.add(session)
+            reply = GLib.Variant("(i)", (session,))
+        elif method == "setStandbyOverride":
+            reply = GLib.Variant("(b)", (args[0] in self.clients,))
+        elif method == "start":
+            if args[0] in self.clients:
+                self.running.add(args[0])
+                self.send([args[0]])        # so that Pace Beads knows where the counter stands before the first step
+        elif method == "stop":
+            self.running.discard(args[0])
+        elif method == "steps":
+            reply = GLib.Variant("((tu))", ((self.counted_at, self.counter),))
+        elif method == "Start":
+            try:
+                self.start()
+            except WalkError as e:
+                self.problem = str(e)
+                return call.return_dbus_error("local.river.Walk.Error", str(e))
+        elif method == "Stop":
+            self.stop()
+        elif method == "GetState":
+            reply = GLib.Variant("(buus)", self.state())
+        call.return_value(reply)
+
+    def on_bus(self, bus, _name):
+        self.bus = bus
+        node = Gio.DBusNodeInfo.new_for_xml(XML)
+        for interface, path in PATHS.items():
+            bus.register_object(path, node.lookup_interface(interface), self.on_call, None, None)
+
+
+def main():
+    loop = GLib.MainLoop()
+    folder = Path(os.environ["XDG_RUNTIME_DIR"], "river-walk")
+    bridge = []
+    failed = []
+
+    def on_bus(bus, name):
+        bridge.append(Bridge(folder))
+        bridge[0].on_bus(bus, name)
+
+    def on_lost(_bus, _name):
+        print("com.nokia.SensorService is taken, or there is no session bus", file=sys.stderr)
+        failed.append(True)
+        loop.quit()
+
+    Gio.bus_own_name(Gio.BusType.SESSION, "com.nokia.SensorService", Gio.BusNameOwnerFlags.DO_NOT_QUEUE,
+                     on_bus, None, on_lost)
+    loop.run()
+    return bool(failed)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

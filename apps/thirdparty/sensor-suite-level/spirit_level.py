@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 import sys
-import math
+
+sys.dont_write_bytecode = True      # leave nothing behind in the app folder
+
 
 import gi
 
@@ -11,8 +13,19 @@ from gi.repository import Gtk, Adw, GLib, Gio
 
 from i18n import _
 from app_config import APP_ID, load_settings, save_settings, apply_theme
-from sensors import AccelBackend
-from widgets import LevelWidget, LinearLevelWidget, VerticalLevelWidget
+from iio_accel import AccelReader, tilt
+
+try:
+    gi.require_foreign("cairo")
+except ImportError as error:
+    print(f"spirit level: the package py3-cairo is missing ({error})", file=sys.stderr)
+    LevelWidget = None      # nothing can be drawn: MissingWindow says so
+else:
+    from widgets import LevelWidget, LinearLevelWidget, VerticalLevelWidget
+
+TICK_MS     = 100       # the bubble moves at most this often
+CAL_SKIP    = 3         # readings left out after the tap, which moves the phone
+CAL_SAMPLES = 8         # readings averaged for the zero point
 
 
 class SettingsWindow(Adw.PreferencesWindow):
@@ -55,17 +68,30 @@ class SettingsWindow(Adw.PreferencesWindow):
         self._on_change()
 
 
+class MissingWindow(Adw.ApplicationWindow):
+    """Shown instead of the level when py3-cairo is not installed."""
+
+    def __init__(self, settings, **kwargs):
+        super().__init__(**kwargs)
+        lang = settings.get("lang", "en")
+        apply_theme(settings.get("theme", "auto"))
+        self.set_title(_("title", lang))
+        self.set_default_size(360, 640)
+        view = Adw.ToolbarView(content=Adw.StatusPage(title=_("pkg_ttl", lang), description=_("pkg_body", lang)))
+        view.add_top_bar(Adw.HeaderBar())
+        self.set_content(view)
+
+
 class SpiritLevelWindow(Adw.ApplicationWindow):
 
     def __init__(self, settings, **kwargs):
         super().__init__(**kwargs)
         self._settings     = settings
         self._lang         = settings.get("lang", "en")
-        self._backend      = None
         self._anim_timer   = None
-        self._status_msg   = ""
-        self._status_until = None
+        self._fresh        = False      # the next reading is shown at once, without easing
         self._waiting_cal  = False
+        self._cal_readings = None       # list while the zero point is measured
 
         apply_theme(settings.get("theme", "auto"))
         self.set_title(_("title", self._lang))
@@ -78,9 +104,9 @@ class SpiritLevelWindow(Adw.ApplicationWindow):
         header.set_centering_policy(Adw.CenteringPolicy.STRICT)
         toolbar_view.add_top_bar(header)
 
-        cal_btn = Gtk.Button(label="Calibrate")
-        cal_btn.connect("clicked", self._on_calibrate_clicked)
-        header.pack_start(cal_btn)
+        self._cal_btn = Gtk.Button(label="Calibrate", sensitive=False)
+        self._cal_btn.connect("clicked", self._on_calibrate_clicked)
+        header.pack_start(self._cal_btn)
 
         settings_btn = Gtk.Button(icon_name="preferences-system-symbolic",
                                   tooltip_text="Settings")
@@ -92,7 +118,12 @@ class SpiritLevelWindow(Adw.ApplicationWindow):
         outer.set_margin_bottom(14)
         outer.set_margin_start(10)
         outer.set_margin_end(10)
-        toolbar_view.set_content(outer)
+
+        self._message = Adw.StatusPage(title=_("wait_ttl", self._lang))
+        self._pages = Gtk.Stack()
+        self._pages.add_named(self._message, "message")
+        self._pages.add_named(outer, "level")
+        toolbar_view.set_content(self._pages)
 
         self._cal_hint = Gtk.Label()
         self._cal_hint.add_css_class("heading")
@@ -141,66 +172,80 @@ class SpiritLevelWindow(Adw.ApplicationWindow):
         self._quer_label.add_css_class("dim-label")
         axis_box.append(self._quer_label)
 
-        cal_roll  = settings.get("cal_roll",  0.0)
-        cal_pitch = settings.get("cal_pitch", 0.0)
-        if cal_roll or cal_pitch:
-            self._level.set_cal(cal_roll, cal_pitch)
-            self._level_hk.set_cal(cal_roll)
-            self._level_quer.set_cal(cal_pitch)
+        self._own_zero = Gtk.Label(label=_("cal_own", self._lang), wrap=True)
+        self._own_zero.add_css_class("caption")
+        outer.append(self._own_zero)
+        self._set_zero(settings.get("cal_roll", 0.0), settings.get("cal_pitch", 0.0))
 
         tap = Gtk.GestureClick()
         tap.connect("released", self._on_tap)
         outer.add_controller(tap)
 
-        self._anim_timer = GLib.timeout_add(16, self._anim_tick)
-        GLib.idle_add(self._init_sensor)
+        self._reader = AccelReader(self._on_accel, self._on_fault)
+        self._was_active = False
+        self.connect("notify::is-active", self._on_active)
+        self._run(True)
 
-    def _init_sensor(self):
-        self._backend = AccelBackend()
-        if self._backend.available:
-            self._backend.add_callback(self._on_accel)
-        else:
-            GLib.timeout_add(50, self._demo_tick)
-        return False
+    def _on_active(self, *_args):
+        """No readings and no timer while another window or the lock screen is in front."""
+        self._was_active = self._was_active or self.is_active()
+        if self._was_active:
+            self._run(self.is_active())
 
-    def _demo_tick(self):
-        t = GLib.get_monotonic_time() / 1_000_000
-        roll  = math.sin(t * 0.5) * 8
-        pitch = math.cos(t * 0.7) * 5
-        self._level.set_raw_tilt(roll, pitch)
-        self._level_hk.set_raw_angle(roll)
-        self._level_quer.set_raw_angle(pitch)
-        return True
+    def _run(self, on):
+        if on and not self._anim_timer:
+            self._fresh = True
+            self._anim_timer = GLib.timeout_add(TICK_MS, self._anim_tick)
+            self._reader.start()
+        elif not on and self._anim_timer:
+            GLib.source_remove(self._anim_timer)
+            self._anim_timer = None
+            self._reader.pause()
+            self._stop_calibration()
+
+    def _on_fault(self, kind):
+        lang = self._lang
+        key = "no" if kind == "missing" else "bad"
+        self._message.set_title(_(f"{key}_ttl", lang))
+        self._message.set_description(_(f"{key}_body", lang))
+        self._pages.set_visible_child_name("message")
+        self._cal_btn.set_sensitive(False)
+        self._stop_calibration()
+        self._fresh = True
 
     def _on_accel(self, x, y, z):
-        if z == 0:
-            return
-        roll  = math.degrees(math.atan2(x, math.sqrt(y*y + z*z)))
-        pitch = math.degrees(math.atan2(y, math.sqrt(x*x + z*z)))
+        roll, pitch = tilt(x, y, z)
+        if self._cal_readings is not None:
+            self._cal_readings.append((roll, pitch))
+            if len(self._cal_readings) == CAL_SKIP + CAL_SAMPLES:
+                self._do_calibrate()
         self._level.set_raw_tilt(roll, pitch)
         self._level_hk.set_raw_angle(roll)
         self._level_quer.set_raw_angle(pitch)
+        if self._fresh:
+            self._fresh = False
+            self._show(1.0)
+            self._cal_btn.set_sensitive(True)
+            self._pages.set_visible_child_name("level")
 
     def _anim_tick(self) -> bool:
-        self._level.smooth_tick()
-        self._level_hk.smooth_tick()
-        self._level_quer.smooth_tick()
+        if not self._fresh:
+            self._show()
+        return True
 
-        tilt = self._level.total_tilt
+    def _show(self, *share):
+        self._level.smooth_tick(*share)
+        self._level_hk.smooth_tick(*share)
+        self._level_quer.smooth_tick(*share)
+
+        angle = self._level.total_tilt
         lang = self._lang
-        self._angle_label.set_text(f"{tilt:.1f}°")
+        self._angle_label.set_text(f"{angle:.1f}°")
         self._hk_label.set_text(f"↔ {self._level_hk.tilt:.1f}°")
         self._quer_label.set_text(f"↕ {self._level_quer.tilt:.1f}°")
-
-        now = GLib.get_monotonic_time()
-        if self._status_until and now < self._status_until:
-            self._detail_label.set_text(self._status_msg)
-        else:
-            self._status_until = None
-            if tilt < 1.0:   self._detail_label.set_text(_("level",  lang))
-            elif tilt < 3.0: self._detail_label.set_text(_("slight", lang))
-            else:            self._detail_label.set_text(_("tilted", lang))
-        return True
+        if angle < 1.0:   self._detail_label.set_text(_("level",  lang))
+        elif angle < 3.0: self._detail_label.set_text(_("slight", lang))
+        else:             self._detail_label.set_text(_("tilted", lang))
 
     def _on_calibrate_clicked(self, _btn):
         dialog = Adw.AlertDialog(
@@ -208,12 +253,21 @@ class SpiritLevelWindow(Adw.ApplicationWindow):
             body="Place the device in the reference position, then tap the screen to set the zero point.",
         )
         dialog.add_response("cancel", "Cancel")
+        if any(self._level.get_cal()):
+            dialog.add_response("reset", "Reset")
         dialog.add_response("start", "Start")
         dialog.set_response_appearance("start", Adw.ResponseAppearance.SUGGESTED)
         dialog.set_default_response("start")
         dialog.set_close_response("cancel")
-        dialog.connect("response", lambda d, r: self._enter_cal_mode() if r == "start" else None)
+        dialog.connect("response", self._on_calibrate_response)
         dialog.present(self)
+
+    def _on_calibrate_response(self, _dialog, response):
+        if response == "start" and not self._fresh:
+            self._enter_cal_mode()
+        elif response == "reset":
+            self._stop_calibration()
+            self._save_zero(0.0, 0.0)
 
     def _enter_cal_mode(self):
         self._waiting_cal = True
@@ -224,17 +278,31 @@ class SpiritLevelWindow(Adw.ApplicationWindow):
         if not self._waiting_cal:
             return
         self._waiting_cal = False
+        self._cal_hint.set_text(_("cal_hold", self._lang))
+        self._cal_readings = []
+
+    def _stop_calibration(self):
+        self._waiting_cal = False
+        self._cal_readings = None
         self._cal_revealer.set_reveal_child(False)
-        self._do_calibrate()
+
+    def _set_zero(self, roll, pitch):
+        self._level.set_cal(roll, pitch)
+        self._level_hk.set_cal(roll)
+        self._level_quer.set_cal(pitch)
+        self._own_zero.set_visible(bool(roll or pitch))
+
+    def _save_zero(self, roll, pitch):
+        self._set_zero(roll, pitch)
+        self._fresh = True
+        self._settings["cal_roll"]  = roll
+        self._settings["cal_pitch"] = pitch
+        save_settings(self._settings)
 
     def _do_calibrate(self):
-        self._level.calibrate()
-        self._level_hk.calibrate()
-        self._level_quer.calibrate()
-        cal_roll, cal_pitch = self._level.get_cal()
-        self._settings["cal_roll"]  = cal_roll
-        self._settings["cal_pitch"] = cal_pitch
-        save_settings(self._settings)
+        used = self._cal_readings[CAL_SKIP:]
+        self._stop_calibration()
+        self._save_zero(*(sum(axis) / len(used) for axis in zip(*used)))
         dialog = Adw.AlertDialog(
             heading="Calibration Complete",
             body="The zero point has been set successfully.",
@@ -258,10 +326,8 @@ class SpiritLevelWindow(Adw.ApplicationWindow):
             self.set_title(_("title", new_lang))
 
     def do_close_request(self):
-        if self._anim_timer:
-            GLib.source_remove(self._anim_timer)
-        if self._backend:
-            self._backend.close()
+        self._run(False)
+        self._reader.close()
         return False
 
 
@@ -273,7 +339,8 @@ class SpiritLevelApp(Adw.Application):
         self.connect("activate", self._on_activate)
 
     def _on_activate(self, app):
-        SpiritLevelWindow(settings=load_settings(), application=app).present()
+        window = SpiritLevelWindow if LevelWidget else MissingWindow
+        (app.get_active_window() or window(settings=load_settings(), application=app)).present()
 
 
 if __name__ == "__main__":

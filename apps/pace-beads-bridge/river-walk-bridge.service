@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# User unit, started on request over the session bus; there is nothing to enable
+[Unit]
+Description=Walk mode: step counter for Pace Beads
+
+[Service]
+Type=dbus
+BusName=com.nokia.SensorService
+ExecStart=%h/.local/share/river-apps/pedometer/river-walk-bridge
+# Back after a crash or a kill: it reports the walk that was cut off and lets the phone sleep again
+Restart=on-abnormal

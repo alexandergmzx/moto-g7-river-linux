@@ -1,0 +1,170 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+"""Builds Pace Beads, unchanged, for River (Alpine v3.25, aarch64, musl) on the PC.
+
+Usage: build-pace-beads FOLDER      (a work folder, for example build/river-apps/pace-beads; about 2.5 GB)
+
+Needs clang, git, tar, rustup and about 600 MB of downloads. Nothing is installed: the Rust toolchain, the crates and
+the Alpine packages (unpacked, never run) stay in FOLDER. The result is FOLDER/out, with the paths replaced for
+~/.local/share/river-apps/pedometer.
+
+Pinned: the commit of Pace Beads, its crates (Cargo.lock), the Rust version, and the Alpine packages by name, version
+and checksum in pace-beads-packages.txt. Alpine's index only offers its newest packages, so after an update there the
+build stops, names the differences and writes the new list to FOLDER/packages.txt. To accept it, copy it over
+pace-beads-packages.txt and build in an empty folder.
+"""
+import base64
+import hashlib
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import urllib.request
+import zlib
+
+PACKAGES = Path(__file__).resolve().with_name("pace-beads-packages.txt")
+ROOT = Path(__file__).resolve().parents[2]
+SOURCE = ROOT / "src/phone-apps/pace-beads.tgz"
+COMMIT = "184074a7c0aa392a10ed02ee849b08435360c9bc"
+RUST = "1.98.0"
+TARGET = "aarch64-unknown-linux-musl"
+MIRROR = "https://dl-cdn.alpinelinux.org/alpine/v3.25"
+NEED = ["musl-dev", "gcc", "gtk4.0-dev", "libadwaita-dev", "glib-dev", "gettext-dev"]
+APP = "io.github.x_vlad_x.PaceBeads"
+
+
+def get(url, file):
+    if not file.exists():
+        part = file.with_suffix(".part")
+        with urllib.request.urlopen(url, timeout=60) as r, open(part, "wb") as f:
+            shutil.copyfileobj(r, f)
+        part.replace(file)
+    return file
+
+
+def streams(data):
+    """An apk file is three gzip streams in a row: signature, control, data."""
+    while data:
+        z = zlib.decompressobj(31)
+        plain = z.decompress(data) + z.flush()
+        yield data[:len(data) - len(z.unused_data)], plain
+        data = z.unused_data
+
+
+def check(file, wanted):
+    parts = list(streams(file.read_bytes()))
+    control, info = parts[-2]
+    if "Q1" + base64.b64encode(hashlib.sha1(control).digest()).decode() != wanted:
+        sys.exit(f"{file.name}: not the package from the index; delete it and try again")
+    if f"datahash = {hashlib.sha256(parts[-1][0]).hexdigest()}".encode() not in info:
+        sys.exit(f"{file.name}: damaged")
+
+
+def choose(work):
+    """The packages that NEED asks for, with all they depend on; only if they are the pinned ones."""
+    packages, provided = {}, {}
+    for repo in ("main", "community"):
+        index = get(f"{MIRROR}/{repo}/aarch64/APKINDEX.tar.gz", work / f"dl/{repo}.tar.gz")
+        text = subprocess.run(["tar", "-xzOf", index, "APKINDEX"], check=True, capture_output=True, text=True).stdout
+        for entry in text.split("\n\n"):
+            p = dict(line.split(":", 1) for line in entry.splitlines() if ":" in line)
+            if "P" in p:
+                p["repo"] = repo
+                packages[p["P"]] = p
+                for name in p.get("p", "").split():
+                    provided.setdefault(name.split("=")[0], p["P"])
+    todo, chosen = list(NEED), set()
+    while todo:
+        name = todo.pop()
+        for sign in "=<>~":
+            name = name.split(sign)[0]
+        if name.startswith(("!", "/")):
+            continue
+        name = name if name in packages else provided[name]
+        if name not in chosen:
+            chosen.add(name)
+            todo += packages[name].get("D", "").split()
+    chosen = {name: packages[name] for name in sorted(chosen)}
+    pinned = [line for line in PACKAGES.read_text().splitlines() if not line.startswith("#")]
+    found = [f"{name} {p['V']} {p['C']}" for name, p in chosen.items()]
+    if found != pinned:
+        (work / "packages.txt").write_text("\n".join(found) + "\n")
+        changes = [f"  - {line}" for line in pinned if line not in found]
+        changes += [f"  + {line}" for line in found if line not in pinned]
+        sys.exit("\n".join([f"Alpine's packages are not the ones in {PACKAGES.name}:", *changes,
+                            f"The new list is in {work / 'packages.txt'}"]))
+    return chosen
+
+
+def sysroot(work):
+    packages = choose(work)
+    root = work / "sysroot"
+    root.mkdir(exist_ok=True)
+    for name, p in packages.items():
+        full = f"{name}-{p['V']}"
+        done = work / f"dl/{full}.unpacked"
+        if not done.exists():
+            apk = get(f"{MIRROR}/{p['repo']}/aarch64/{full}.apk", work / f"dl/{full}.apk")
+            check(apk, p["C"])
+            subprocess.run(["tar", "-xzf", apk, "-C", root, "--no-same-owner", "--exclude=.PKGINFO", "--exclude=.SIGN*",
+                            "--exclude=.pre-*", "--exclude=.post-*", "--exclude=.trigger",
+                            "--warning=no-unknown-keyword"], check=True)
+            done.touch()
+    print(f"{len(packages)} packages; GTK {packages['gtk4.0-dev']['V']}, libadwaita {packages['libadwaita-dev']['V']}")
+    return root
+
+
+def main():
+    if len(sys.argv) != 2:
+        sys.exit(__doc__)
+    work = Path(sys.argv[1]).resolve()
+    for d in ("dl", "bin", "source"):
+        (work / d).mkdir(parents=True, exist_ok=True)
+    tar = subprocess.run(["gzip", "-dc", SOURCE], check=True, capture_output=True).stdout
+    found = subprocess.run(["git", "get-tar-commit-id"], input=tar, capture_output=True).stdout.decode().strip()
+    if found != COMMIT:
+        sys.exit(f"{SOURCE} is not commit {COMMIT}")
+    source = work / "source"
+    subprocess.run(["tar", "-xf", "-", "-C", source, "--strip-components=1"], input=tar, check=True)
+
+    root = sysroot(work)
+    env = dict(os.environ, RUSTUP_HOME=str(work / "rustup"), CARGO_HOME=str(work / "cargo"),
+               CARGO_TARGET_DIR=str(work / "target"), RUSTUP_INIT_SKIP_PATH_CHECK="yes")
+    subprocess.run(["rustup", "toolchain", "install", RUST, "--profile", "minimal", "--target", TARGET,
+                    "--no-self-update"], env=env, check=True)
+    lld = next((work / "rustup").glob("toolchains/*/lib/rustlib/x86_64*/bin/rust-lld"))
+    (work / "bin/ld.lld").unlink(missing_ok=True)
+    (work / "bin/ld.lld").symlink_to(lld)
+    gcc = next(root.glob("usr/lib/gcc/*/*/crtbeginS.o")).parent
+    cc = work / "bin/cc"
+    cc.write_text(f'#!/bin/sh\nexec clang --target=aarch64-alpine-linux-musl "--sysroot={root}" "-B{work}/bin" "-B{gcc}" '
+                  f'"-L{gcc}" -fuse-ld=lld -Wno-unused-command-line-argument "$@"\n')
+    cc.chmod(0o755)
+    name = TARGET.replace("-", "_")
+    env |= {f"CC_{name}": str(cc), f"AR_{name}": "ar", f"CARGO_TARGET_{name.upper()}_LINKER": str(cc),
+            "RUSTFLAGS": "-C target-feature=-crt-static", "PKG_CONFIG_ALLOW_CROSS": "1",
+            "PKG_CONFIG_SYSROOT_DIR": str(root),
+            "PKG_CONFIG_LIBDIR": f"{root}/usr/lib/pkgconfig:{root}/usr/share/pkgconfig"}
+    subprocess.run(["cargo", f"+{RUST}", "build", "--locked", "--release", "--target", TARGET], cwd=source, env=env,
+                   check=True)
+
+    out = work / "out"
+    out.mkdir(exist_ok=True)
+    for program in ("pace-beads", "pace-beads-recorder"):
+        shutil.copy2(work / f"target/{TARGET}/release" / program, out / program)
+    shutil.copy(source / "LICENSE", out / "LICENSE.pace-beads")
+    shutil.copy(source / "design/pace-beads.svg", out / f"{APP}.svg")
+    shutil.copy(source / "design/pace-beads-symbolic.svg", out / f"{APP}-symbolic.svg")
+    home = "%h/.local/share/river-apps/pedometer"
+    for file, old, new in ((f"{APP}.desktop", "Exec=pace-beads", "Exec=@APPDIR@/pace-beads"),
+                           ("pace-beads-recorder.service", "@BINDIR@", home),
+                           (f"{APP}.Recorder.service", "Exec=@BINDIR@/pace-beads-recorder", "Exec=/bin/false")):
+        text = (source / "data" / file).read_text()
+        assert old in text, file
+        (out / file).write_text(text.replace(old, new))
+    print("ready:", out)
+
+
+if __name__ == "__main__":
+    main()

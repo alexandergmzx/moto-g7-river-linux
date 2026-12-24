@@ -8,16 +8,9 @@ gi.require_version("Adw", "1")
 
 from gi.repository import Adw
 
-APP_ID      = "de.cais.SensorSuite"
+APP_ID      = "local.river.SpiritLevel"
 CONFIG_DIR  = os.path.expanduser(f"~/.config/{APP_ID}")
 CONFIG_FILE = os.path.join(CONFIG_DIR, "settings.json")
-
-# ── About / packaging metadata ──────────────────────────────────────────────
-APP_NAME    = "Sensor Suite"
-APP_VERSION = "1.0"
-APP_ICON    = "find-location-symbolic"
-DEVELOPER   = "misc-de"
-LICENSE     = "MIT License"
 
 
 def load_settings():

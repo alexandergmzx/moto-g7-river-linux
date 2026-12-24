@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Spirit Level
+Comment=Shows with the motion sensor whether a surface is level
+Exec=@APPDIR@/spirit_level.py
+Icon=local.river.SpiritLevel
+Terminal=false
+Categories=Utility;
+Keywords=level;bubble;tilt;angle;
+StartupNotify=true
+X-Purism-FormFactor=Workstation;Mobile;

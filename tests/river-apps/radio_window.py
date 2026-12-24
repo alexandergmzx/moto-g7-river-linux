@@ -162,6 +162,11 @@ def walk(win):
     win.play_button.emit("clicked")
     yield 500
     assert not win.wanted and win.player is None
+    # the same from outside; asking twice changes nothing
+    for name, playing in (("play", True), ("play", True), ("stop", False), ("stop", False)):
+        a.activate_action(name, None)
+        yield 600
+        assert win.wanted == playing == bool(win.player), (name, win.wanted, win.player)
     # the sound fails to start
     fault["unit"] = 3
     win.play_button.emit("clicked")

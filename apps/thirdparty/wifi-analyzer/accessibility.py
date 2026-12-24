@@ -43,7 +43,7 @@ class AccessibilityManager:
                 border: 2px solid @accent_color;
                 font-weight: bold;
             }"""
-        self._css.load_from_string(css.encode())
+        self._css.load_from_string(css)
 
     def _zoom_in(self):
         self._font_scale = min(self._font_scale + 0.1, 3.0)

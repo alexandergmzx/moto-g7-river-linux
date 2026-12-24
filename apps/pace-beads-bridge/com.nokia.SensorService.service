@@ -1,0 +1,4 @@
+[D-BUS Service]
+Name=com.nokia.SensorService
+Exec=/bin/false
+SystemdService=river-walk-bridge.service

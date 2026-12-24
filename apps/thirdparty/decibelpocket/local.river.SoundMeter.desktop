@@ -1,10 +1,11 @@
 [Desktop Entry]
-Name=DecibelPocket
-Comment=Sound level & decibel meter (dBA/dBC/dBZ, FAST/SLOW, Leq, sessions)
-Exec=qmlscene qml/Main.qml
-Icon=assets/icon.png
-Terminal=false
 Type=Application
-Categories=AudioVideo;Audio;Utility;
-X-Lomiri-Touch=true
-X-Lomiri-Default-Department-ID=utilities
+Name=Sound Level
+Comment=Measure how loud it is
+Exec=@APPDIR@/sound-meter
+Icon=local.river.SoundMeter
+Terminal=false
+Categories=AudioVideo;Audio;
+Keywords=sound;noise;level;decibel;dB;meter;
+StartupNotify=true
+X-Purism-FormFactor=Workstation;Mobile;

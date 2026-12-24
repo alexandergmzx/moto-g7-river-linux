@@ -1,0 +1,134 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Alexander Gomez
+"""The Walk Mode window: starts and stops counting in river-walk-bridge and shows the steps of the walk.
+
+The daily total, goals and history are in Pace Beads. Closing this window does not end the walk.
+"""
+import sys
+
+sys.dont_write_bytecode = True
+import gi  # noqa: E402
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402
+
+APP_ID = "local.river.WalkMode"
+WALK = ("com.nokia.SensorService", "/local/river/Walk", "local.river.Walk")
+RECORDER = ("io.github.x_vlad_x.PaceBeads.Recorder", "/io/github/x_vlad_x/PaceBeads/Recorder",
+            "io.github.x_vlad_x.PaceBeads.Recorder")
+
+
+class Window(Adw.ApplicationWindow):
+    def __init__(self, app):
+        super().__init__(application=app, title="Walk Mode", default_width=360, default_height=600)
+        self.bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+        self.walking = False
+        self.busy = False       # a start or stop is on its way
+        self.failed = ""
+        self.shown = None
+
+        self.steps = Gtk.Label(label="0", css_classes=["title-1", "numeric"], attributes=big())
+        self.unit = Gtk.Label(css_classes=["dim-label"])
+        self.today = Gtk.Label(css_classes=["heading"], wrap=True, justify=Gtk.Justification.CENTER, margin_top=18)
+        self.button = Gtk.Button(halign=Gtk.Align.CENTER, margin_top=24)
+        self.button.connect("clicked", self.on_button)
+        self.note = Gtk.Label(wrap=True, justify=Gtk.Justification.CENTER, css_classes=["dim-label"], margin_top=18)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, valign=Gtk.Align.CENTER, margin_top=24,
+                      margin_bottom=24, margin_start=18, margin_end=18)
+        for child in (self.steps, self.unit, self.today, self.button, self.note):
+            box.append(child)
+        self.banner = Adw.Banner()
+        view = Adw.ToolbarView(content=Gtk.ScrolledWindow(child=Adw.Clamp(child=box, maximum_size=420),
+                                                          hscrollbar_policy=Gtk.PolicyType.NEVER))
+        view.add_top_bar(Adw.HeaderBar())
+        view.add_top_bar(self.banner)
+        self.set_content(view)
+        self.show_walk(False, 0, 0, "")
+        self.refresh()
+        self.timer = GLib.timeout_add_seconds(2, self.on_timer)
+        self.connect("notify::suspended", lambda *_: self.on_timer())
+        self.connect("close-request", self.on_close)
+
+    def on_close(self, *_):
+        GLib.source_remove(self.timer)
+
+    def on_timer(self):
+        if not self.is_suspended():
+            self.refresh()
+        return True
+
+    def call(self, target, method, reply, done, start=False):
+        def finish(bus, result):
+            try:
+                done(bus.call_finish(result).unpack(), None)
+            except GLib.Error as e:
+                done(None, e)
+        flags = Gio.DBusCallFlags.NONE if start else Gio.DBusCallFlags.NO_AUTO_START
+        self.bus.call(target[0], target[1], target[2], method, None, GLib.VariantType(reply) if reply else None, flags,
+                      10000, None, finish)
+
+    def refresh(self):
+        def walk(state, _error):        # an error: the bridge is not running, so nobody is counting
+            if not self.busy:
+                if state:
+                    self.show_walk(*state)
+                elif self.walking:
+                    self.show_walk(False, None, None, "Walk mode ended unexpectedly")
+
+        def today(state, _error):
+            self.today.set_visible(bool(state))
+            if state:
+                paused = " (paused there)" if state[1] != "running" else ""
+                self.today.set_label(f"{state[0]:,} steps today in Pace Beads{paused}")
+        self.call(WALK, "GetState", "(buus)", walk)
+        self.call(RECORDER, "GetState", None, today)
+
+    def show_walk(self, walking, steps, seconds, problem):
+        problem = self.failed or problem
+        minutes = None if seconds is None else seconds // 60
+        if (walking, steps, minutes, problem) == self.shown:
+            return
+        self.shown = walking, steps, minutes, problem
+        self.walking = walking
+        if steps is not None:
+            self.steps.set_label(f"{steps:,}")
+            self.unit.set_label(f"steps in {minutes} min" if walking or seconds else "steps")
+        self.button.set_label("Stop" if walking else "Start Walk")
+        self.button.set_css_classes(["pill", "destructive-action" if walking else "suggested-action"])
+        self.note.set_label("Counting. The phone stays awake, which uses more battery. You can close this window or "
+                            "switch the screen off." if walking else
+                            "Steps are counted only between Start and Stop. The count begins after six even steps.")
+        self.banner.set_title(problem)
+        self.banner.set_revealed(bool(problem))
+
+    def on_button(self, _button):
+        self.busy = True
+        self.button.set_sensitive(False)
+
+        def done(_reply, error):
+            self.busy = False
+            self.button.set_sensitive(True)
+            # without the "GDBus.Error:local.river.Walk.Error: " in front
+            self.failed = error.message.split(".Error: ", 1)[-1] if error else ""
+            self.refresh()
+            if error:
+                self.show_walk(False, 0, 0, self.failed)
+        self.call(WALK, "Stop" if self.walking else "Start", None, done, start=not self.walking)
+
+
+def big():
+    from gi.repository import Pango
+    attributes = Pango.AttrList()
+    attributes.insert(Pango.attr_scale_new(3))
+    return attributes
+
+
+def main():
+    app = Adw.Application(application_id=APP_ID)
+    app.connect("activate", lambda a: (a.get_active_window() or Window(a)).present())
+    return app.run(sys.argv)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

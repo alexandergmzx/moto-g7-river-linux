@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Walk Mode
+Comment=Count steps during a walk
+Exec=@APPDIR@/walk-mode
+Icon=local.river.WalkMode
+Terminal=false
+Categories=GTK;Utility;
+Keywords=steps;pedometer;walking;
+StartupNotify=true
+X-Purism-FormFactor=Workstation;Mobile;

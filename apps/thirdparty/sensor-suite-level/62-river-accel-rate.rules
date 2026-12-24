@@ -1,0 +1,18 @@
+# river (Moto G7): run the LSM6DSM accelerometer at 104 Hz instead of 12.5 Hz, for the spirit level.
+#
+# Without an interrupt line every raw value is a single measurement: the driver switches the sensor on, waits 3 to 4
+# periods, reads one axis and switches it off (st_lsm6dsx_read_oneshot). Three axes take 0.72 to 0.96 s at 12.5 Hz
+# and 0.09 to 0.12 s at 104 Hz, which is about 8 to 10 readings a second. 52 Hz would give about 4 to 5; 208 Hz only
+# adds noise, as the level shows 10 readings a second at most.
+#
+# iio-sensor-proxy reads the same chip for the screen rotation, one set every 0.7 s. It changes the rate only if it is
+# below 10 Hz, so it leaves 104 Hz alone, and it reads the same values. Each of its readings gets shorter, so the sensor
+# is on for less time than before.
+#
+# The pedometer's 63-river-accel-walk.rules sets 416 Hz and wins when both are installed. The level works the same with
+# it: a set takes less time, but there are still 10 a second at most.
+#
+# The rate is written when the sensor appears. Only the accelerometer is changed, not the gyroscope.
+ACTION=="remove", GOTO="river_accel_end"
+SUBSYSTEM=="iio", KERNEL=="iio*", ATTR{name}=="lsm6dsm_accel", ATTR{sampling_frequency}="104"
+LABEL="river_accel_end"

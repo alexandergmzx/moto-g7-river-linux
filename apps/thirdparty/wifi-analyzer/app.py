@@ -1,4 +1,8 @@
-"""WiFi Analyzer — WiFi Network Analysis Tool."""
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Daniel Nylander
+# SPDX-FileCopyrightText: 2026 Alexander Gomez
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""WiFi Analyzer — WiFi Network Analysis Tool. Changed for River, see ORIGIN.md."""
 import gettext
 import ipaddress
 import json
@@ -19,19 +23,16 @@ import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Gdk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gdk, Gio, GLib, Gtk
+from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango, PangoCairo
 
-if __package__ in (None, ""):
-    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-    from wifi_analyzer import __version__
-    from wifi_analyzer.accessibility import AccessibilityManager
-    from wifi_analyzer.export_helper import export_csv, export_html_report, export_json
-else:
-    from . import __version__
-    from .accessibility import AccessibilityManager
-    from .export_helper import export_csv, export_html_report, export_json
+sys.dont_write_bytecode = True  # leave no files behind in the app's folder
+from accessibility import AccessibilityManager
+from export_helper import export_csv, export_html_report, export_json
 
-APP_ID = "io.github.yeager.wifi-analyzer"
+__version__ = "0.1.38"
+MONITOR_SECONDS = 10
+HISTORY_SECONDS = 60  # between two snapshots while monitoring
+APP_ID = "local.river.WifiAnalyzer"
 GETTEXT_DOMAIN = "wifi-analyzer"
 _locale_dir = os.environ.get("WIFI_ANALYZER_LOCALE_DIR")
 if not _locale_dir or not os.path.isdir(_locale_dir):
@@ -127,7 +128,7 @@ def parse_iw_wifi_standard(output, frequency=0):
                              ("HE", "Wi-Fi 6/6E (802.11ax)"),
                              ("VHT", "Wi-Fi 5 (802.11ac)"),
                              ("HT", "Wi-Fi 4 (802.11n)")):
-        if re.search(rf"\b{marker}-MCS\b", upper):
+        if re.search(r"\bMCS\b" if marker == "HT" else rf"\b{marker}-MCS\b", upper):  # iw writes plain MCS for HT
             return standard
     if bitrate_lines:
         return "802.11a/g/b (legacy)" if frequency else "Legacy Wi-Fi"
@@ -157,6 +158,40 @@ def connected_radio_standard(interface=None):
             if standard:
                 return standard
     return ""
+
+
+def dbm_from_percent(percent):
+    """Undo NetworkManager's scale: 0 % is -100 dBm or less, 100 % is -40 dBm or more."""
+    return round(max(0, min(100, percent)) * 0.6 - 100)
+
+
+def parse_iw_scan_signals(output):
+    """Read ``{(BSSID, MHz): dBm}`` from ``iw dev ... scan dump`` output."""
+    signals = {}
+    bssid = freq = None
+    for line in output.splitlines():
+        match = re.match(r"BSS ([0-9a-fA-F:]{17})", line)
+        if match:
+            bssid, freq = match.group(1).upper(), None
+            continue
+        match = re.match(r"\s+freq: (\d+)", line)
+        if match:
+            freq = int(match.group(1))
+            continue
+        match = re.match(r"\s+signal: (-\d+(?:\.\d+)?) dBm", line)
+        if match and bssid and freq:
+            signals[bssid, freq] = round(float(match.group(1)))
+    return signals
+
+
+def command_output(command):
+    """Return a program's output, or an empty string when it is missing or fails."""
+    try:
+        result = subprocess.run(command, capture_output=True, text=True, errors="replace",
+                                timeout=5, check=False)
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    return result.stdout if result.returncode == 0 else ""
 
 
 def parse_regulatory_ranges(output):
@@ -266,7 +301,7 @@ def recommend_channels(networks, band, regulatory_ranges=()):
             else:
                 frequency = 5950 + candidate * 5
             if frequency is None or not any(
-                start <= frequency <= end
+                start <= frequency - 10 and frequency + 10 <= end  # all 20 MHz must be allowed
                 and not any(
                     restricted in flags.upper()
                     for restricted in ("NO-IR", "PASSIVE-SCAN", "NO-BEACON")
@@ -405,14 +440,6 @@ def parse_connection_diagnostics(route_output, dns_output, address_output="", li
 
 
 def connection_diagnostics():
-    try:
-        route = subprocess.run(["ip", "route"], capture_output=True, text=True, timeout=2, check=False).stdout
-        route6 = subprocess.run(["ip", "-6", "route"], capture_output=True, text=True, timeout=2, check=False).stdout
-        dns = subprocess.run(["resolvectl", "dns"], capture_output=True, text=True, timeout=2, check=False).stdout
-        addresses = subprocess.run(["ip", "-brief", "address"], capture_output=True, text=True, timeout=2, check=False).stdout
-    except (FileNotFoundError, subprocess.SubprocessError):
-        return {"gateway": "", "dns_servers": [], "ip_addresses": [], "link_rates": []}
-
     # Match link-rate diagnostics to the active NetworkManager radio when
     # several adapters are present. An inactive first radio may have no link.
     try:
@@ -425,16 +452,18 @@ def connection_diagnostics():
     except Exception:  # Keep gateway, DNS and IP details useful without D-Bus.
         interface = None
 
-    link = ""
-    if interface:
-        try:
-            link = subprocess.run(
-                ["iw", "dev", interface, "link"], capture_output=True,
-                text=True, timeout=2, check=False,
-            ).stdout
-        except (FileNotFoundError, subprocess.SubprocessError):
-            pass
-    return parse_connection_diagnostics(f"{route}\n{route6}", dns, addresses, link)
+    if not interface:
+        return parse_connection_diagnostics("", "")
+    # nmcli knows all of this; busybox ip and a system without resolvectl do not
+    show = command_output(["nmcli", "-t", "-e", "no", "-f", "IP4,IP6", "device", "show", interface])
+    fields = [line.partition(":")[::2] for line in show.splitlines()]
+    def values(kind):
+        return [value for name, value in fields if re.match(rf"IP[46]\.{kind}", name)]
+    return parse_connection_diagnostics(
+        "\n".join(f"default via {value}" for value in values("GATEWAY")),
+        "\n".join(values("DNS")), "\n".join(values("ADDRESS")),
+        command_output(["iw", "dev", interface, "link"]),
+    )
 
 
 def wifi_problem(networks, previous=()):
@@ -444,8 +473,7 @@ def wifi_problem(networks, previous=()):
             "scan-failed",
             _("Wi-Fi scan failed"),
             _(
-                "Check that NetworkManager is running and your Wi-Fi adapter is enabled. "
-                "For Flatpak, make sure the app can access NetworkManager."
+                "Check that NetworkManager is running and your Wi-Fi adapter is enabled."
             ),
         )
     if any(net.get("error_code") == "no-device" for net in networks):
@@ -525,7 +553,7 @@ def save_history_snapshot(networks, now=None, profile="Default"):
         handle = os.fdopen(descriptor, "w", encoding="utf-8")
         descriptor = None
         with handle:
-            json.dump(history[-100:], handle, ensure_ascii=False, indent=2)
+            json.dump(history[-100:], handle, ensure_ascii=False)
         os.chmod(temporary_path, 0o600)
         os.replace(temporary_path, path)
         temporary_path = None
@@ -653,7 +681,7 @@ def compare_scans(previous, current):
 def anonymize_network(network):
     """Return only allowlisted radio measurements without connection identifiers."""
     allowed_fields = (
-        "band", "freq", "channel", "width_mhz", "signal_pct", "dbm",
+        "band", "freq", "channel", "width_mhz", "signal_pct", "dbm", "dbm_source",
         "security", "channel_status",
     )
     record = {field: network[field] for field in allowed_fields if field in network}
@@ -700,6 +728,12 @@ def _security_string(flags, wpa_flags, rsn_flags):
     if flags & 0x1:
         return "WEP"
     return ""
+
+def network_name(ssid):
+    """Return an SSID's bytes as text that can be shown: any byte may be in it, also zero."""
+    name = ssid.decode("utf-8", errors="replace") if ssid.strip(b"\0") else ""
+    return re.sub(r"[\x00-\x1f\x7f-\x9f]", "\ufffd", name) or _("<Hidden>")
+
 
 def _find_wifi_device(nm_proxy):
     devices = nm_proxy.call_sync(
@@ -770,12 +804,17 @@ def scan_networks_dbus(regulatory_ranges=None):
         )
 
         previous_scan = _read_last_scan(wireless_proxy)
-        wireless_proxy.call_sync(
-            "RequestScan", GLib.Variant("(a{sv})", ({},)),
-            Gio.DBusCallFlags.NONE, 5000, None
-        )
-        if not wait_for_scan_completion(wireless_proxy, previous_scan):
-            raise TimeoutError(_("The Wi-Fi scan did not finish within 15 seconds."))
+        # NetworkManager refuses a scan while it connects or already scans. Its last list is still useful.
+        try:
+            wireless_proxy.call_sync(
+                "RequestScan", GLib.Variant("(a{sv})", ({},)),
+                Gio.DBusCallFlags.NONE, 5000, None
+            )
+            fresh = wait_for_scan_completion(wireless_proxy, previous_scan)
+        except GLib.Error:
+            fresh = False
+        # Signals as the radio measured them; reading the last results needs no root and starts no scan
+        measured = parse_iw_scan_signals(command_output(["iw", "dev", wifi_interface, "scan", "dump"]))
 
         ap_paths = wireless_proxy.call_sync(
             "GetAllAccessPoints", None, Gio.DBusCallFlags.NONE, -1, None
@@ -786,13 +825,15 @@ def scan_networks_dbus(regulatory_ranges=None):
                 Gio.BusType.SYSTEM, Gio.DBusProxyFlags.NONE, None,
                 NM_BUS_NAME, ap_path, "org.freedesktop.DBus.Properties", None
             )
-            props = ap_props_proxy.call_sync(
-                "GetAll", GLib.Variant("(s)", (NM_AP_IFACE,)),
-                Gio.DBusCallFlags.NONE, -1, None
-            ).unpack()[0]
+            try:
+                props = ap_props_proxy.call_sync(
+                    "GetAll", GLib.Variant("(s)", (NM_AP_IFACE,)),
+                    Gio.DBusCallFlags.NONE, -1, None
+                ).unpack()[0]
+            except GLib.Error:  # gone since the list was read
+                continue
 
-            ssid_bytes = bytes(props.get("Ssid", []))
-            ssid = ssid_bytes.decode("utf-8", errors="replace") or _("<Hidden>")
+            ssid = network_name(bytes(props.get("Ssid", [])))
             bssid = props.get("HwAddress", "")
             freq = props.get("Frequency", 0)
             signal_pct = props.get("Strength", 0)
@@ -806,17 +847,20 @@ def scan_networks_dbus(regulatory_ranges=None):
             connected = ap_path == active_ap
             announced_width = props.get("Bandwidth", 0)
             width_mhz = actual_width if connected and actual_width else announced_width or channel_width_mhz(freq)
-            # Convert signal % to approximate dBm
-            dbm = int(signal_pct / 2 - 100) if signal_pct else -100
+            dbm = measured.get((bssid.upper(), freq))
+            dbm_source = "estimated" if dbm is None else "measured"
+            if dbm is None:
+                dbm = dbm_from_percent(signal_pct)
 
             networks.append({
                 "ssid": ssid, "bssid": bssid, "freq": freq, "channel": channel,
-                "signal_pct": signal_pct, "dbm": dbm, "security": security,
+                "signal_pct": signal_pct, "dbm": dbm, "dbm_source": dbm_source, "security": security,
                 "band": band, "width_mhz": width_mhz,
                 "channel_status": channel_status(freq, channel, regulatory_ranges),
-                "last_seen": last_seen,
+                "last_seen": last_seen, "fresh": fresh,
                 "connected": connected,
-                "width_source": "measured" if connected and actual_width else "estimated",
+                "width_source": "measured" if connected and actual_width
+                                else "announced" if announced_width else "estimated",
                 "wifi_standard": active_standard if connected else "",
             })
     except (GLib.Error, TypeError, ValueError, TimeoutError) as error:
@@ -827,25 +871,29 @@ def scan_networks_dbus(regulatory_ranges=None):
 
 
 
-def _wlc_settings_path():
-    import os
-    xdg = os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config"))
-    d = os.path.join(xdg, "wifi-analyzer")
-    os.makedirs(d, exist_ok=True)
-    return os.path.join(d, "welcome.json")
+CHART_COLORS = [
+    (0.2, 0.6, 1.0), (1.0, 0.4, 0.3), (0.3, 0.9, 0.4), (1.0, 0.8, 0.2),
+    (0.8, 0.3, 0.9), (0.2, 0.9, 0.9), (1.0, 0.5, 0.0), (0.6, 0.6, 1.0),
+]
+_color_of = {}
 
-def _load_wlc_settings():
-    import os, json
-    p = _wlc_settings_path()
-    if os.path.exists(p):
-        with open(p) as f:
-            return json.load(f)
-    return {"welcome_shown": False}
 
-def _save_wlc_settings(s):
-    import json
-    with open(_wlc_settings_path(), "w") as f:
-        json.dump(s, f, indent=2)
+def network_color(net):
+    """Keep one colour per access point, the same in the chart and in the list."""
+    return CHART_COLORS[_color_of.setdefault(net.get("bssid"), len(_color_of)) % len(CHART_COLORS)]
+
+
+def chart_segments(band, channels):
+    """Return the channel ranges to draw. The wide empty parts of 5 GHz are left out."""
+    if band == "2.4 GHz":
+        return [(-1, 15)]
+    if band == "5 GHz":
+        blocks = [(32, 68), (96, 148), (145, 181)]
+        used = [b for b, (low, high) in zip(blocks, ((0, 80), (81, 146), (147, 999)))
+                if any(low <= channel <= high for channel in channels)]
+        return used or blocks[:1]
+    return [(min(channels) - 4, max(channels) + 4)] if channels else [(0, 1)]
+
 
 class ChannelDrawingArea(Gtk.DrawingArea):
     """Custom drawing area for channel overlap visualization."""
@@ -853,15 +901,14 @@ class ChannelDrawingArea(Gtk.DrawingArea):
         super().__init__()
         self.networks = []
         self.band_filter = "2.4 GHz"
-        self.zoom = 1.0
         self.on_channel_selected = None
         self.selectable_channels = []
         self.focused_channel = None
         self.set_draw_func(self._draw)
-        self.set_content_height(220)
+        self.set_content_height(280)
         self.set_focusable(True)
         self.set_accessible_role(Gtk.AccessibleRole.IMG)
-        instructions = _("Focus the chart and use the Left and Right Arrow keys to choose a channel. Press Home or End to jump to the first or last channel. Press Enter or Space to filter the network list. Scroll to zoom.")
+        instructions = _("Focus the chart and use the Left and Right Arrow keys to choose a channel. Press Home or End to jump to the first or last channel. Press Enter or Space to filter the network list. Tap a curve to filter by its channel, tap again to show all.")
         self.update_property(
             [Gtk.AccessibleProperty.LABEL, Gtk.AccessibleProperty.DESCRIPTION],
             [_("Channel overlap chart"), instructions],
@@ -870,12 +917,8 @@ class ChannelDrawingArea(Gtk.DrawingArea):
         keys.connect("key-pressed", self._on_key_pressed)
         self.add_controller(keys)
         click = Gtk.GestureClick.new()
-        click.connect("pressed", self._on_click)
+        click.connect("released", self._on_click)  # not at the start of a scroll
         self.add_controller(click)
-        scroll = Gtk.EventControllerScroll.new(Gtk.EventControllerScrollFlags.VERTICAL)
-        scroll.connect("scroll", self._on_scroll)
-        self.add_controller(scroll)
-        self.set_tooltip_text(instructions)
 
     def set_networks(self, networks, band="2.4 GHz", selectable_channels=None):
         self.networks = networks
@@ -932,42 +975,33 @@ class ChannelDrawingArea(Gtk.DrawingArea):
 
         return False
 
-    def _channel_bounds(self):
-        filtered = [n for n in self.networks if n["band"] == self.band_filter and n["channel"] > 0]
-        if self.band_filter == "2.4 GHz":
-            low, high = 0, 14
-        else:
-            channels = sorted(
-                {n["channel"] for n in filtered}
-                | set(self.selectable_channels)
-            )
-            low, high = (min(channels) - 4, max(channels) + 4) if channels else (0, 1)
-        center = (low + high) / 2
-        half_span = (high - low) / (2 * self.zoom)
-        return center - half_span, center + half_span
+    def _visible_channels(self):
+        return {n["channel"] for n in self.networks
+                if n["band"] == self.band_filter and n["channel"] > 0}
 
-    def _on_scroll(self, _controller, _dx, dy):
-        self.zoom = max(1.0, min(8.0, self.zoom * (1.25 if dy < 0 else 0.8)))
-        self.queue_draw()
-        return True
+    def _plot_segments(self, width):
+        """Return (first channel, last channel, left x, right x) for each part of the chart."""
+        segments = chart_segments(self.band_filter, self._visible_channels())
+        left, right, gap = 40, width - 8, 10
+        scale = (right - left - gap * (len(segments) - 1)) / sum(high - low for low, high in segments)
+        placed, x = [], left
+        for low, high in segments:
+            placed.append((low, high, x, x + (high - low) * scale))
+            x = placed[-1][3] + gap
+        return placed
 
     def _on_click(self, _gesture, _presses, x, y):
-        width = self.get_allocated_width()
-        plot_left, plot_right = 50, width - 20
-        if not plot_left <= x <= plot_right or not 20 <= y <= self.get_allocated_height() - 40:
+        visible_channels = self._visible_channels()
+        if not self.on_channel_selected:
             return
-        ch_min, ch_max = self._channel_bounds()
-        channel = round(ch_min + (x - 50) / max(width - 70, 1) * (ch_max - ch_min))
-        visible_channels = {
-            n["channel"] for n in self.networks
-            if n["band"] == self.band_filter and n["channel"] > 0
-        }
-        if self.on_channel_selected and visible_channels and channel > 0:
-            channel = min(visible_channels, key=lambda candidate: abs(candidate - channel))
-            self.focused_channel = channel
-            self.grab_focus()
-            self.queue_draw()
-            self.on_channel_selected(channel)
+        def distance(channel):
+            return min((abs(x0 + (channel - low) / (high - low) * (x1 - x0) - x)
+                        for low, high, x0, x1 in self._plot_segments(self.get_width())
+                        if low <= channel <= high), default=math.inf)
+        channel = min(visible_channels, key=distance, default=None)  # None on an empty chart: show all
+        self.focused_channel = channel
+        self.queue_draw()
+        self.on_channel_selected(channel)
 
     def _font_scale(self):
         """Follow the desktop text scale for Cairo-drawn chart labels."""
@@ -982,116 +1016,126 @@ class ChannelDrawingArea(Gtk.DrawingArea):
         cr.rectangle(0, 0, width, height)
         cr.fill()
 
+        cr.select_font_face("Sans", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_NORMAL)
+        cr.set_font_size(12 * font_scale)
         filtered = [n for n in self.networks if n["band"] == self.band_filter and n["channel"] > 0]
         if not filtered:
-            cr.set_source_rgb(0.6, 0.6, 0.6)
-            cr.select_font_face("Sans", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_NORMAL)
-            cr.set_font_size(14 * font_scale)
-            cr.move_to(width / 2 - 60, height / 2)
-            cr.show_text(_("No networks found"))
+            cr.set_source_rgb(0.75, 0.75, 0.75)
+            text = _("No networks found")
+            cr.move_to((width - cr.text_extents(text).width) / 2, height / 2)
+            cr.show_text(text)
             return
 
-        margin_left, margin_right, margin_top, margin_bottom = 50, 20, 20, 40
-        plot_w = width - margin_left - margin_right
-        plot_h = height - margin_top - margin_bottom
-
-        ch_min, ch_max = self._channel_bounds()
-
+        top, bottom = 24, height - 24 * font_scale
         dbm_min, dbm_max = -100, -20
 
-        def ch_to_x(ch):
-            return margin_left + (ch - ch_min) / max(ch_max - ch_min, 1) * plot_w
-
         def dbm_to_y(dbm):
-            return margin_top + plot_h - (dbm - dbm_min) / (dbm_max - dbm_min) * plot_h
+            return bottom - (max(dbm_min, min(dbm_max, dbm)) - dbm_min) / (dbm_max - dbm_min) * (bottom - top)
 
-        # Grid
-        cr.set_source_rgba(0.4, 0.4, 0.4, 0.3)
-        cr.set_line_width(0.5)
-        for dbm in range(-100, -10, 10):
+        for dbm in range(dbm_min, dbm_max + 1, 20):
             y = dbm_to_y(dbm)
-            cr.move_to(margin_left, y); cr.line_to(width - margin_right, y)
+            cr.set_source_rgba(0.5, 0.5, 0.5, 0.4)
+            cr.set_line_width(0.5)
+            cr.move_to(40, y)
+            cr.line_to(width - 8, y)
             cr.stroke()
-            cr.set_source_rgb(0.6, 0.6, 0.6)
-            cr.set_font_size(10 * font_scale)
-            cr.move_to(5, y + 4)
-            cr.show_text(f"{dbm}")
-            cr.set_source_rgba(0.4, 0.4, 0.4, 0.3)
+            cr.set_source_rgb(0.75, 0.75, 0.75)
+            cr.move_to(4, y + 4)
+            cr.show_text(str(dbm))
+        cr.move_to(4, 12 * font_scale)
+        cr.show_text("dBm")
 
-        if self.band_filter == "2.4 GHz":
-            ch_range = range(1, 14)
-        else:
-            ch_range = sorted(set(n["channel"] for n in filtered))
-        for ch in ch_range:
-            x = ch_to_x(ch)
-            cr.set_source_rgba(0.4, 0.4, 0.4, 0.3)
-            cr.move_to(x, margin_top); cr.line_to(x, height - margin_bottom)
-            cr.stroke()
-            cr.set_source_rgb(0.6, 0.6, 0.6)
-            cr.set_font_size(10 * font_scale)
-            cr.move_to(x - 5, height - margin_bottom + 15)
-            cr.show_text(str(ch))
+        # Channel numbers: those in use first, then the others where there is room
+        placed = self._plot_segments(width)
+        used = self._visible_channels()
+        labels = []
+        for low, high, x0, x1 in placed:
+            def ch_to_x(channel):
+                return x0 + (channel - low) / (high - low) * (x1 - x0)
+            others = range(1, 14) if self.band_filter == "2.4 GHz" else sorted(CHANNEL_FREQ_5)
+            for channel in sorted(used) + [c for c in others if c not in used]:
+                if not low <= channel <= high or (self.band_filter == "6 GHz" and channel not in used):
+                    continue
+                x = ch_to_x(channel)
+                half = cr.text_extents(str(channel)).x_advance / 2
+                if any(abs(x - other_x) < half + other_half + 3 for other_x, other_half in labels):
+                    continue
+                labels.append((x, half))
+                shade = 1.0 if channel in used else 0.6
+                cr.set_source_rgb(shade, shade, shade)
+                cr.move_to(x - half, height - 7 * font_scale)
+                cr.show_text(str(channel))
 
-        # Draw networks as bell curves
-        colors = [
-            (0.2, 0.6, 1.0), (1.0, 0.4, 0.3), (0.3, 0.9, 0.4), (1.0, 0.8, 0.2),
-            (0.8, 0.3, 0.9), (0.2, 0.9, 0.9), (1.0, 0.5, 0.0), (0.6, 0.6, 1.0),
-        ]
-        for i, net in enumerate(filtered):
-            color = colors[i % len(colors)]
-            cr.set_source_rgba(*color, 0.3)
-            cr.set_line_width(2)
+            # Draw networks as bell curves
+            cr.save()
+            cr.rectangle(x0, 0, x1 - x0, height)
+            cr.clip()
+            for net in filtered:
+                center = net["channel"]
+                if not low <= center <= high:
+                    continue
+                # Channels are 5 MHz apart. The curve reaches its baseline at
+                # approximately the advertised channel width.
+                bw = max(net.get("width_mhz", 20) / 10, 1)
+                peak_y = dbm_to_y(net["dbm"])
+                steps = 40
+                points = []
+                for s in range(steps + 1):
+                    ch = center - bw * 2 + (bw * 4) * s / steps
+                    dist = (ch - center) / bw
+                    points.append((ch_to_x(ch), bottom + (peak_y - bottom) * math.exp(-dist * dist * 2)))
+                cr.move_to(points[0][0], bottom)
+                for point in points:
+                    cr.line_to(*point)
+                cr.line_to(points[-1][0], bottom)
+                cr.close_path()
+                cr.set_source_rgba(*network_color(net), 0.15)
+                cr.fill()
+                cr.move_to(*points[0])
+                for point in points[1:]:
+                    cr.line_to(*point)
+                cr.set_source_rgba(*network_color(net), 0.9)
+                cr.set_line_width(2)
+                cr.stroke()
+            cr.restore()
 
-            center = net["channel"]
-            # Channels are 5 MHz apart. The curve reaches its baseline at
-            # approximately the advertised channel width.
-            bw = max(net.get("width_mhz", 20) / 10, 1)
-            peak_y = dbm_to_y(net["dbm"])
-            base_y = dbm_to_y(-100)
-
-            steps = 60
-            points = []
-            for s in range(steps + 1):
-                ch = center - bw * 2 + (bw * 4) * s / steps
-                x = ch_to_x(ch)
-                dist = (ch - center) / bw
-                amp = math.exp(-dist * dist * 2)
-                y = base_y + (peak_y - base_y) * amp
-                points.append((x, y))
-
-            # Fill
-            cr.move_to(points[0][0], base_y)
-            for x, y in points:
-                cr.line_to(x, y)
-            cr.line_to(points[-1][0], base_y)
-            cr.close_path()
-            cr.fill()
-
-            # Outline
-            cr.set_source_rgba(*color, 0.9)
-            cr.move_to(*points[0])
-            for x, y in points:
-                cr.line_to(x, y)
-            cr.stroke()
-
-            # Label
-            cr.set_source_rgb(*color)
-            cr.set_font_size(9 * font_scale)
-            label = net["ssid"][:18]
-            tx = ch_to_x(center)
-            cr.move_to(tx - len(label) * 2.5, peak_y - 6)
-            cr.show_text(label)
-
-        if self.focused_channel is not None:
-            x = ch_to_x(self.focused_channel)
-            if margin_left <= x <= width - margin_right:
+            if self.focused_channel is not None and low <= self.focused_channel <= high:
+                x = ch_to_x(self.focused_channel)
                 cr.set_source_rgb(1.0, 0.85, 0.1)
-                cr.set_line_width(3 * font_scale)
-                cr.set_dash([5 * font_scale, 3 * font_scale])
-                cr.move_to(x, margin_top)
-                cr.line_to(x, height - margin_bottom)
+                cr.set_line_width(2)
+                cr.set_dash([5, 3])
+                cr.move_to(x, top)
+                cr.line_to(x, bottom)
                 cr.stroke()
                 cr.set_dash([])
+
+        # Names on top of the curves, the strongest first; a name without room is only in the list
+        names = []
+        line = 14 * font_scale
+        # Pango finds a font for every script, cairo's own text does not
+        layout = PangoCairo.create_layout(cr)
+        font = Pango.FontDescription("Sans")
+        font.set_absolute_size(12 * font_scale * Pango.SCALE)
+        layout.set_font_description(font)
+        layout.set_single_paragraph_mode(True)
+        for net in sorted(filtered, key=lambda n: -n["dbm"]):
+            low, high, x0, x1 = next((p for p in placed if p[0] <= net["channel"] <= p[1]), placed[0])
+            label = net["ssid"][:14] + ("…" if len(net["ssid"]) > 14 else "")
+            layout.set_text(label, -1)
+            size = layout.get_pixel_size()[0]
+            x = x0 + (net["channel"] - low) / (high - low) * (x1 - x0) - size / 2
+            x = max(42, min(width - 8 - size, x))
+            y = dbm_to_y(net["dbm"]) - 5
+            for _try in range(3):
+                if all(abs(y - other_y) >= line or x + size + 4 < other_x or other_x + other_size + 4 < x
+                       for other_x, other_y, other_size in names):
+                    names.append((x, y, size))
+                    # Mixed with white, so it reads well on the curves
+                    cr.set_source_rgb(*((c + 1) / 2 for c in network_color(net)))
+                    cr.move_to(x, y)
+                    PangoCairo.show_layout_line(cr, layout.get_line_readonly(0))
+                    break
+                y += line
 
 
 class NetworkRow(Gtk.ListBoxRow):
@@ -1136,28 +1180,30 @@ class NetworkRow(Gtk.ListBoxRow):
 
         vbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
         vbox.set_hexpand(True)
-        ssid_label = Gtk.Label(label=net["ssid"], xalign=0)
+        ssid_label = Gtk.Label(xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR)
+        red, green, blue = (int(c * 255) for c in network_color(net))
+        ssid_label.set_markup(f'<span foreground="#{red:02x}{green:02x}{blue:02x}">●</span> '
+                              + GLib.markup_escape_text(net["ssid"]))
         ssid_label.add_css_class("heading")
-        ssid_label.set_tooltip_text(net.get("bssid", ""))
         if net.get("connected"):
             ssid_label.add_css_class("accent")
         vbox.append(ssid_label)
         width = net.get("width_mhz", 0)
-        width_source = _("measured") if net.get("width_source") == "measured" else _("estimated")
-        width_detail = f" · {width} MHz {width_source}" if width else ""
+        about = "≈ " if net.get("width_source") == "estimated" else ""
+        width_detail = " · " + _("{width} MHz wide").format(width=f"{about}{width}") if width else ""
         standard_detail = f" · {net['wifi_standard']}" if net.get("wifi_standard") else ""
         active_detail = _(" · Connected") if net.get("connected") else ""
-        detail = (_("Ch {channel} · {frequency} MHz{width}{active} · {dbm} dBm · {security} · {bssid}").format(
+        detail = (_("Ch {channel} · {frequency} MHz{width}{active} · {security} · {bssid}").format(
             channel=net["channel"], frequency=net.get("freq", 0), width=width_detail,
-            active=active_detail + standard_detail, dbm=net["dbm"], security=net["security"] or _("Open"),
+            active=active_detail + standard_detail, security=net["security"] or _("Open"),
             bssid=net.get("bssid", "")))
-        sub = Gtk.Label(label=detail, xalign=0)
+        sub = Gtk.Label(label=detail, xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR)
         sub.add_css_class("dim-label")
         vbox.append(sub)
         if net.get("access_point_count", 1) > 1:
             count_label = Gtk.Label(
                 label=_("{count} access points share this network name").format(count=net["access_point_count"]),
-                xalign=0,
+                xalign=0, wrap=True,
             )
             count_label.add_css_class("dim-label")
             vbox.append(count_label)
@@ -1169,9 +1215,16 @@ class NetworkRow(Gtk.ListBoxRow):
         box.append(vbox)
 
         # Signal bar
-        pct_label = Gtk.Label(label=f"{net['signal_pct']}%")
+        signal_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, valign=Gtk.Align.CENTER)
+        about = "" if net.get("dbm_source") == "measured" else "≈ "
+        dbm_label = Gtk.Label(label=f"{about}{net['dbm']} dBm", xalign=1)
+        dbm_label.add_css_class("numeric")
+        signal_box.append(dbm_label)
+        pct_label = Gtk.Label(label=f"{net['signal_pct']}%", xalign=1)
         pct_label.add_css_class("numeric")
-        box.append(pct_label)
+        pct_label.add_css_class("dim-label")
+        signal_box.append(pct_label)
+        box.append(signal_box)
 
         self.set_child(box)
 
@@ -1212,23 +1265,22 @@ class SignalHistoryDrawingArea(Gtk.DrawingArea):
             if index: cr.line_to(x, y)
             else: cr.move_to(x, y)
         cr.stroke()
+        cr.arc(x, y, 4, 0, 2 * math.pi)  # the latest one, also when it is the only one
+        cr.fill()
 
 
 class WifiAnalyzerWindow(Adw.ApplicationWindow):
     def __init__(self, app):
-        super().__init__(application=app, title=_("WiFi Analyzer"), default_width=950, default_height=750)
+        super().__init__(application=app, title=_("WiFi Analyzer"), default_width=540, default_height=1000)
         self.networks = []
         self.regulatory_ranges = []
         self.dark_mode = False
-        self._last_problem_code = None
+        self._monitor_source = None
         self._scanning = False
+        self._history_saved_at = -math.inf
         self.selected_channel = None
 
         header = Adw.HeaderBar()
-        # Theme toggle
-        theme_btn = Gtk.Button(icon_name="display-brightness-symbolic", tooltip_text=_("Toggle theme"))
-        theme_btn.connect("clicked", self._toggle_theme)
-        header.pack_end(theme_btn)
         # Menu
         menu = Gio.Menu()
         menu.append(_("Export CSV"), "win.export-csv")
@@ -1237,16 +1289,17 @@ class WifiAnalyzerWindow(Adw.ApplicationWindow):
         menu.append(_("Export diagnostic report"), "win.export-report")
         menu.append(_("Connection diagnostics"), "win.connection-diagnostics")
         menu.append(_("Clear local history"), "win.clear-history")
+        menu.append(_("Toggle theme"), "win.toggle-theme")
         menu.append(_("About"), "win.about")
         menu_btn = Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menu)
         header.pack_end(menu_btn)
         # Refresh
-        refresh_btn = Gtk.Button(label=_("Scan now"), icon_name="view-refresh-symbolic")
+        self.refresh_button = refresh_btn = Gtk.Button(icon_name="view-refresh-symbolic")
         refresh_btn.add_css_class("suggested-action")
         refresh_btn.set_tooltip_text(_("Scan nearby Wi-Fi networks now"))
         refresh_btn.connect("clicked", lambda b: self._scan())
         header.pack_end(refresh_btn)
-        self.monitor_button = Gtk.ToggleButton(label=_("Monitor"), tooltip_text=_("Scan every 60 seconds and notify about changes"))
+        self.monitor_button = Gtk.ToggleButton(label=_("Monitor"), tooltip_text=_("Scan every {seconds} seconds while the window is in use").format(seconds=MONITOR_SECONDS))
         self.monitor_button.connect("toggled", self._toggle_monitor)
         header.pack_start(self.monitor_button)
 
@@ -1258,6 +1311,7 @@ class WifiAnalyzerWindow(Adw.ApplicationWindow):
                                       ("export-anonymous-json", self._export_anonymous_json),
                                       ("export-report", self._export_report),
                                       ("connection-diagnostics", self._show_connection_diagnostics),
+                                      ("toggle-theme", self._toggle_theme),
                                       ("clear-history", self._clear_history)):
             action = Gio.SimpleAction.new(action_name, None)
             action.connect("activate", callback)
@@ -1266,26 +1320,31 @@ class WifiAnalyzerWindow(Adw.ApplicationWindow):
         main_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         main_box.append(header)
 
-        # Band selector. Adw.ToggleGroup keeps the choice mutually exclusive
-        # and exposes an accessible active-name for keyboard and assistive use.
+        # Everything below scrolls together, so the list can use the whole screen
+        page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        scroller = Gtk.ScrolledWindow(vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER)
+        scroller.set_child(page)
+        main_box.append(scroller)
+
+        # Band selector. River's radio has no 6 GHz band.
         band_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         band_box.set_margin_start(12); band_box.set_margin_end(12); band_box.set_margin_top(8)
-        self.band_selector = Adw.ToggleGroup()
-        for name, label in (("2.4 GHz", "2.4 GHz"), ("5 GHz", "5 GHz"), ("6 GHz", "6 GHz")):
-            toggle = Adw.Toggle.new()
-            toggle.set_name(name)
-            toggle.set_label(label)
-            self.band_selector.add(toggle)
-        self.band_selector.set_active_name("2.4 GHz")
-        self.band_selector.connect("notify::active-name", self._on_band_changed)
-        band_box.append(self.band_selector)
-        main_box.append(band_box)
+        band_box.add_css_class("linked")
+        band_box.set_spacing(0)
+        self.band_buttons = {}
+        for name in ("2.4 GHz", "5 GHz"):
+            toggle = Gtk.ToggleButton(label=name, hexpand=True, active=name == "2.4 GHz",
+                                      group=self.band_buttons.get("2.4 GHz"))
+            toggle.connect("toggled", self._on_band_changed)
+            self.band_buttons[name] = toggle
+            band_box.append(toggle)
+        page.append(band_box)
 
         self.search_entry = Gtk.SearchEntry(placeholder_text=_("Filter by name, BSSID, channel or security"))
         self.search_entry.set_margin_start(12); self.search_entry.set_margin_end(12)
         self.search_entry.set_margin_top(8)
         self.search_entry.connect("search-changed", self._on_search_changed)
-        main_box.append(self.search_entry)
+        page.append(self.search_entry)
 
         filters_expander = Gtk.Expander(label=_("Filters and profile"))
         filters_expander.set_margin_start(12); filters_expander.set_margin_end(12)
@@ -1300,18 +1359,24 @@ class WifiAnalyzerWindow(Adw.ApplicationWindow):
         filter_box.set_margin_top(8)
         filter_box.set_margin_bottom(8)
         signal_label = Gtk.Label(label=_("Minimum signal"))
-        filter_box.append(signal_label)
+        def add_pair(label, field):
+            pair = Gtk.Box(spacing=8)
+            label.set_xalign(0)
+            label.set_hexpand(True)
+            pair.append(label)
+            pair.append(field)
+            filter_box.append(pair)
+
         self.signal_threshold = Gtk.SpinButton.new_with_range(-100, 0, 5)
         self.signal_threshold.update_property(
             [Gtk.AccessibleProperty.LABEL], [_("Minimum signal")],
         )
         self.signal_threshold.set_value(-100)
-        self.signal_threshold.set_tooltip_text(_("Only show access points at or above this estimated dBm value"))
+        self.signal_threshold.set_tooltip_text(_("Only show access points at or above this dBm value"))
         self.signal_threshold.connect("value-changed", self._on_filter_changed)
-        filter_box.append(self.signal_threshold)
+        add_pair(signal_label, self.signal_threshold)
 
         security_label = Gtk.Label(label=_("Security"))
-        filter_box.append(security_label)
         self.security_filter = Gtk.DropDown.new_from_strings([
             _("All security"), _("Open"), "WEP", "WPA1", "WPA2", "WPA1/WPA2",
             "Enterprise (802.1X)", "WPA2/WPA3 Personal", "WPA2/WPA3 Enterprise",
@@ -1321,45 +1386,44 @@ class WifiAnalyzerWindow(Adw.ApplicationWindow):
             [Gtk.AccessibleProperty.LABEL], [_("Security")],
         )
         self.security_filter.connect("notify::selected", self._on_filter_changed)
-        filter_box.append(self.security_filter)
+        add_pair(security_label, self.security_filter)
 
         self.hidden_filter = Gtk.CheckButton(label=_("Hidden SSIDs only"))
         self.hidden_filter.connect("toggled", self._on_filter_changed)
         filter_box.append(self.hidden_filter)
 
         sort_label = Gtk.Label(label=_("Sort"))
-        filter_box.append(sort_label)
         self.sort_filter = Gtk.DropDown.new_from_strings([_("Signal"), _("Channel"), _("Security")])
         self.sort_filter.update_property(
             [Gtk.AccessibleProperty.LABEL], [_("Sort")],
         )
         self.sort_filter.connect("notify::selected", self._on_filter_changed)
-        filter_box.append(self.sort_filter)
+        add_pair(sort_label, self.sort_filter)
         profile_label = Gtk.Label(label=_("Profile"))
-        filter_box.append(profile_label)
         self.profile_entry = Gtk.Entry(text="Default", width_chars=10)
         self.profile_entry.set_max_length(MAX_HISTORY_PROFILE_LENGTH)
         self.profile_entry.update_property(
             [Gtk.AccessibleProperty.LABEL], [_("Profile")],
         )
         self.profile_entry.set_tooltip_text(_("Keep local scan history separate for this location"))
-        filter_box.append(self.profile_entry)
+        add_pair(profile_label, self.profile_entry)
         filters_expander.set_child(filter_box)
-        main_box.append(filters_expander)
+        page.append(filters_expander)
 
         recommendation_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
         recommendation_box.set_margin_start(12); recommendation_box.set_margin_end(12)
         recommendation_box.set_margin_top(6)
-        self.recommendation = Gtk.Label(xalign=0)
+        self.recommendation = Gtk.Label(xalign=0, wrap=True)
         self.recommendation.add_css_class("dim-label")
         self.recommendation_detail = Gtk.Label(xalign=0, wrap=True)
         self.recommendation_detail.add_css_class("dim-label")
         self.security_advice = Gtk.Label(xalign=0, wrap=True)
         self.security_advice.set_margin_top(4)
-        recommendation_box.append(self.recommendation)
-        recommendation_box.append(self.recommendation_detail)
+        # The explanation is long: tap the line to read it
+        recommendation_expander = Gtk.Expander(label_widget=self.recommendation, child=self.recommendation_detail)
+        recommendation_box.append(recommendation_expander)
         recommendation_box.append(self.security_advice)
-        main_box.append(recommendation_box)
+        page.append(recommendation_box)
 
         # Channel overlap visualization
         frame = Gtk.Frame()
@@ -1367,20 +1431,27 @@ class WifiAnalyzerWindow(Adw.ApplicationWindow):
         self.channel_chart = ChannelDrawingArea()
         self.channel_chart.on_channel_selected = self._select_channel
         frame.set_child(self.channel_chart)
-        main_box.append(frame)
+        page.append(frame)
+
+        self.channel_note = Gtk.Label(xalign=0, wrap=True, visible=False)
+        self.channel_note.set_margin_start(12); self.channel_note.set_margin_end(12)
+        self.channel_note.set_margin_top(8)
+        page.append(self.channel_note)
 
         # Network list
-        sw = Gtk.ScrolledWindow(vexpand=True)
-        sw.set_margin_start(12); sw.set_margin_end(12); sw.set_margin_top(8); sw.set_margin_bottom(4)
         self.listbox = Gtk.ListBox()
-        self.listbox.set_selection_mode(Gtk.SelectionMode.SINGLE)
-        self.listbox.connect("row-selected", self._on_network_selected)
+        self.listbox.set_margin_start(12); self.listbox.set_margin_end(12)
+        self.listbox.set_margin_top(8); self.listbox.set_margin_bottom(12)
+        self.listbox.set_selection_mode(Gtk.SelectionMode.NONE)
+        self.listbox.connect("row-activated", self._on_network_selected)
         self.listbox.add_css_class("boxed-list")
-        sw.set_child(self.listbox)
-        main_box.append(sw)
+        self.list_placeholder = Gtk.Label(wrap=True, margin_top=18, margin_bottom=18,
+                                          margin_start=12, margin_end=12)
+        self.listbox.set_placeholder(self.list_placeholder)
+        page.append(self.listbox)
 
         # Status bar
-        self.statusbar = Gtk.Label(label=_("Ready — click Scan"), xalign=0)
+        self.statusbar = Gtk.Label(xalign=0, wrap_mode=Pango.WrapMode.WORD_CHAR)
         self.statusbar.set_margin_start(12); self.statusbar.set_margin_end(12)
         self.statusbar.set_margin_top(4); self.statusbar.set_margin_bottom(4)
         self.statusbar.add_css_class("dim-label")
@@ -1394,16 +1465,18 @@ class WifiAnalyzerWindow(Adw.ApplicationWindow):
         ts = datetime.now().strftime("%H:%M:%S")
         self.statusbar.set_label(f"[{ts}] {msg}")
 
-    def _toggle_theme(self, btn):
+    def _toggle_theme(self, *_args):
         mgr = Adw.StyleManager.get_default()
-        self.dark_mode = not self.dark_mode
+        self.dark_mode = not mgr.get_dark()  # the first tap must change something in a dark system too
         mgr.set_color_scheme(Adw.ColorScheme.FORCE_DARK if self.dark_mode else Adw.ColorScheme.FORCE_LIGHT)
 
     def _get_band(self):
-        return self.band_selector.get_active_name() or "2.4 GHz"
+        return next((name for name, button in self.band_buttons.items() if button.get_active()), "2.4 GHz")
 
-    def _on_band_changed(self, selector, _param):
-        self._update_ui()
+    def _on_band_changed(self, button):
+        if button.get_active():
+            self.selected_channel = None
+            self._update_ui()
 
     def _on_search_changed(self, entry):
         self._update_ui()
@@ -1412,13 +1485,13 @@ class WifiAnalyzerWindow(Adw.ApplicationWindow):
         self._update_ui()
 
     def _select_channel(self, channel):
-        """Filter visible APs by a clicked channel; click it again to clear."""
+        """Filter visible APs by a clicked channel; click it again (or None) to clear."""
         self.selected_channel = None if self.selected_channel == channel else channel
         self._update_ui()
         return self.selected_channel == channel
 
     def _on_network_selected(self, _listbox, row):
-        if not row:
+        if not row.net.get("bssid"):
             return
         self._show_signal_history(row.net)
         contributors = interference_contributors(row.net, self.networks)
@@ -1462,14 +1535,21 @@ class WifiAnalyzerWindow(Adw.ApplicationWindow):
             history_scroll.set_child(history_list)
             content.append(history_scroll)
         page.set_child(content)
-        dialog.set_child(page)
+        view = Adw.ToolbarView()
+        view.add_top_bar(Adw.HeaderBar())
+        view.set_content(page)
+        dialog.set_child(view)
         dialog.present(self)
 
-    def _scan(self):
+    def _scan(self, monitoring=False):
         if self._scanning:
             return
+        # Monitoring would fill the history within minutes
+        save = not monitoring or time.monotonic() - self._history_saved_at >= HISTORY_SECONDS
         self._scanning = True
+        self.refresh_button.set_sensitive(False)
         self._set_status(_("Scanning..."))
+        profile = self.profile_entry.get_text().strip() or "Default"
         def worker():
             try:
                 regulatory_ranges = local_regulatory_ranges()
@@ -1479,27 +1559,35 @@ class WifiAnalyzerWindow(Adw.ApplicationWindow):
                 nets = [{"ssid": f"Error: {error}", "bssid": "", "freq": 0,
                          "channel": 0, "signal_pct": 0, "dbm": -100, "security": "", "band": "",
                          "error_code": "scan-failed", "error_message": str(error)}]
-            GLib.idle_add(self._on_scan_done, nets, regulatory_ranges)
+            saved = None
+            if save and any(net.get("bssid") for net in nets):
+                saved = save_history_snapshot(nets, profile=profile)
+            GLib.idle_add(self._on_scan_done, nets, regulatory_ranges, saved)
         threading.Thread(target=worker, daemon=True).start()
 
     def _toggle_monitor(self, button):
         if button.get_active():
-            self._monitor_source = GLib.timeout_add_seconds(60, self._monitor_scan)
-            self._monitor_scan()
-            button.set_label(_("Monitoring · 60 s"))
-            self._set_status(_("Monitoring enabled; scanning now and every 60 seconds"))
-        elif getattr(self, "_monitor_source", None):
+            self._monitor_source = GLib.timeout_add_seconds(MONITOR_SECONDS, self._monitor_scan)
+            self._scan(monitoring=True)
+        elif self._monitor_source:
             GLib.source_remove(self._monitor_source)
             self._monitor_source = None
-            button.set_label(_("Monitor"))
             self._set_status(_("Monitoring disabled"))
 
+    def _in_use(self):
+        return self.is_active() and not self.is_suspended()
+
     def _monitor_scan(self):
-        self._scan()
+        # Behind another app or with the screen off, scans would only cost battery
+        if self._in_use():
+            self._scan(monitoring=True)
         return True
 
-    def _on_scan_done(self, nets, regulatory_ranges=()):
+    def _on_scan_done(self, nets, regulatory_ranges=(), history_saved=None):
         self._scanning = False
+        self.refresh_button.set_sensitive(True)
+        if history_saved:
+            self._history_saved_at = time.monotonic()
         self.regulatory_ranges = regulatory_ranges
         previous = self.networks
         counts = {}
@@ -1511,12 +1599,9 @@ class WifiAnalyzerWindow(Adw.ApplicationWindow):
         self.networks = sorted(nets, key=lambda n: n["signal_pct"], reverse=True)
         scan_error = next((net for net in self.networks if net.get("error_code") == "scan-failed"), None)
         problem = wifi_problem(self.networks, previous)
-        history_saved = None
-        if any(net.get("bssid") for net in self.networks):
-            history_saved = save_history_snapshot(
-                self.networks,
-                profile=self.profile_entry.get_text().strip() or "Default",
-            )
+        band = self._get_band()
+        if not any(net["band"] == band and net["channel"] == self.selected_channel for net in self.networks):
+            self.selected_channel = None  # nothing left on it
         self._update_ui()
         changes = compare_scans(previous, self.networks) if previous else None
         suffix = _(" · {new} new, {gone} gone").format(
@@ -1526,40 +1611,31 @@ class WifiAnalyzerWindow(Adw.ApplicationWindow):
             self._set_status(_("Scan failed: {error}").format(error=scan_error["error_message"]))
         else:
             message = _("Found {count} networks{suffix}").format(
-                count=len(self.networks), suffix=suffix,
+                count=sum(bool(net.get("bssid")) for net in self.networks), suffix=suffix,
             )
-            if problem and problem[0] == "no-access-points":
-                message += " · " + problem[2]
+            if any(net.get("fresh") is False for net in self.networks):
+                message += " · " + _("no new scan just now, this is the last list")
+            if problem:
+                message += " · " + problem[1]
             if history_saved is False:
                 message += " · " + _("Local scan history could not be saved")
             self._set_status(message)
-        if changes and (changes["new"] or changes["gone"] or changes["changed"]):
-            notification = Gio.Notification.new(_("WiFi scan changed"))
-            notification.set_body(_("{new} new, {gone} gone, {changed} changed access points").format(
-                new=len(changes["new"]), gone=len(changes["gone"]), changed=len(changes["changed"])))
-            self.get_application().send_notification("wifi-scan-change", notification)
-        if problem:
-            code, title, remedy = problem
-            if code != self._last_problem_code:
-                notification = Gio.Notification.new(title)
-                notification.set_body(remedy)
-                notification.set_priority(Gio.NotificationPriority.URGENT)
-                self.get_application().send_notification("wifi-problem", notification)
-            self._last_problem_code = code
-        else:
-            self._last_problem_code = None
-
     def _update_ui(self):
         band = self._get_band()
+        # The reason for an empty list, in the list's place
+        self.list_placeholder.set_label(
+            _("Scanning...") if self._scanning
+            else _("No network matches the band and filters") if any(net.get("bssid") for net in self.networks)
+            else wifi_problem([])[2])
+        self.channel_note.set_visible(self.selected_channel is not None)
+        self.channel_note.set_label(
+            _("Only channel {channel}, tap the chart to show all").format(channel=self.selected_channel))
         # Update list
-        child = self.listbox.get_first_child()
-        while child:
-            nxt = child.get_next_sibling()
-            self.listbox.remove(child)
-            child = nxt
+        while row := self.listbox.get_row_at_index(0):  # rows only: the placeholder stays
+            self.listbox.remove(row)
         selected_security = self.security_filter.get_selected_item().get_string()
         filtered = [n for n in self.networks
-                    if n["band"] == band
+                    if n.get("error_code") or n["band"] == band
                     and (self.selected_channel is None or n["channel"] == self.selected_channel)
                     and n["dbm"] >= self.signal_threshold.get_value_as_int()
                     and (selected_security == _("All security")
@@ -1605,7 +1681,7 @@ class WifiAnalyzerWindow(Adw.ApplicationWindow):
         self.security_advice.set_visible(bool(security_advice))
 
     def _export_rows(self):
-        fields = ("ssid", "bssid", "band", "freq", "channel", "width_mhz", "signal_pct", "dbm", "security", "channel_status", "last_seen")
+        fields = ("ssid", "bssid", "band", "freq", "channel", "width_mhz", "signal_pct", "dbm", "dbm_source", "security", "channel_status", "last_seen")
         return [[net.get(field, "") for field in fields] for net in getattr(self, "visible_networks", self.networks) if net.get("bssid")]
 
     def _choose_export_path(self, title, filename, callback):
@@ -1614,6 +1690,7 @@ class WifiAnalyzerWindow(Adw.ApplicationWindow):
             title, self, Gtk.FileChooserAction.SAVE, _("Export"), _("Cancel"),
         )
         dialog.set_current_name(filename)
+        self._chooser = dialog  # keep it until it is answered
 
         def on_response(chooser, response):
             if response == Gtk.ResponseType.ACCEPT:
@@ -1630,14 +1707,14 @@ class WifiAnalyzerWindow(Adw.ApplicationWindow):
         dialog.show()
 
     def _export_csv(self, *_args):
-        headers = ["SSID", "BSSID", "Band", "Frequency MHz", "Channel", "Width MHz", "Signal %", "Estimated dBm", "Security", "Channel status", "Last seen s"]
+        headers = ["SSID", "BSSID", "Band", "Frequency MHz", "Channel", "Width MHz", "Signal %", "dBm", "dBm source", "Security", "Channel status", "Last seen s"]
         def write(path):
             export_csv(self._export_rows(), headers, path)
             self._set_status(_("Exported CSV to {path}").format(path=path))
         self._confirm_identifiable_export(_("Export CSV"), "wifi-analyzer.csv", write)
 
     def _export_json(self, *_args):
-        headers = ["ssid", "bssid", "band", "frequency_mhz", "channel", "width_mhz", "signal_percent", "estimated_dbm", "security", "channel_status", "last_seen_seconds"]
+        headers = ["ssid", "bssid", "band", "frequency_mhz", "channel", "width_mhz", "signal_percent", "dbm", "dbm_source", "security", "channel_status", "last_seen_seconds"]
         def write(path):
             export_json(self._export_rows(), headers, path)
             self._set_status(_("Exported JSON to {path}").format(path=path))
@@ -1695,7 +1772,11 @@ class WifiAnalyzerWindow(Adw.ApplicationWindow):
         self._confirm_identifiable_export(_("Export diagnostic report"), "wifi-analyzer-report.html", write)
 
     def _show_connection_diagnostics(self, *_args):
-        info = connection_diagnostics()
+        def worker():
+            GLib.idle_add(self._present_diagnostics, connection_diagnostics())
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _present_diagnostics(self, info):
         dns = ", ".join(info["dns_servers"]) or _("unavailable")
         addresses = ", ".join(info["ip_addresses"]) or _("unavailable")
         rates = "; ".join(info["link_rates"]) or _("unavailable")
@@ -1723,7 +1804,7 @@ class WifiAnalyzerWindow(Adw.ApplicationWindow):
             translator_credits="https://www.danielnylander.se/translations",
             developers=["Daniel Nylander"],
             copyright="© 2026 Daniel Nylander",
-            comments=_("WiFi Network Analysis Tool"),
+            comments=_("WiFi Network Analysis Tool") + "\n" + "Changed for River, see ORIGIN.md",
         )
         about.add_credit_section(_("Created by"), ["Daniel Nylander"])
         about.add_credit_section(_("With thanks to"), [
@@ -1737,18 +1818,14 @@ class WifiAnalyzerApp(Adw.Application):
     def __init__(self):
         super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
         GLib.set_application_name(_("WiFi Analyzer"))
-        self._wlc_settings = {}
 
     def do_activate(self):
         win = self.get_active_window()
         if not win:
             win = WifiAnalyzerWindow(self)
+            win._scan()
+            win._update_ui()
         win.present()
-        # Welcome dialog
-        self._wlc_settings = _load_wlc_settings()
-        if not self._wlc_settings.get("welcome_shown"):
-            self._show_welcome(self.props.active_window or self)
-
 
     def do_startup(self):
         Adw.Application.do_startup(self)
@@ -1758,35 +1835,6 @@ class WifiAnalyzerApp(Adw.Application):
         self.set_accels_for_action("app.quit", ["<Control>q"])
         self.set_accels_for_action("win.export-csv", ["<Control><Shift>e"])
         self.set_accels_for_action("win.connection-diagnostics", ["<Control>d"])
-
-    def _show_welcome(self, win):
-        dialog = Adw.Dialog()
-        dialog.set_title(_("Welcome"))
-        dialog.set_content_width(420)
-        dialog.set_content_height(480)
-        page = Adw.StatusPage()
-        page.set_icon_name("network-wireless-symbolic")
-        page.set_title(_("Welcome to WiFi Analyzer"))
-        page.set_description(_("Analyze WiFi networks.\n\n✓ Scan nearby networks\n✓ Signal strength monitoring\n✓ Channel overlap detection"))
-        btn = Gtk.Button(label=_("Get Started"))
-        btn.add_css_class("suggested-action")
-        btn.add_css_class("pill")
-        btn.set_halign(Gtk.Align.CENTER)
-        btn.set_margin_top(12)
-        btn.connect("clicked", self._on_welcome_close, dialog)
-        page.set_child(btn)
-        box = Adw.ToolbarView()
-        hb = Adw.HeaderBar()
-        hb.set_show_title(False)
-        box.add_top_bar(hb)
-        box.set_content(page)
-        dialog.set_child(box)
-        dialog.present(win)
-
-    def _on_welcome_close(self, btn, dialog):
-        self._wlc_settings["welcome_shown"] = True
-        _save_wlc_settings(self._wlc_settings)
-        dialog.close()
 
 
 def main():

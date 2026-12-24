@@ -17,7 +17,7 @@ SSH = r"""#!/bin/bash
 for a; do cmd=$a; done
 exec unshare -Urm --propagation private bash -c 'set -e
   mount --bind "$T/phone/usr/local" /usr/local; mount --bind "$T/phone/etc/systemd" /etc/systemd
-  mount --bind "$T/phone/home" /home
+  mount --bind "$T/phone/home" /home; mount --bind "$T/phone/etc/udev" /etc/udev
   HOME=/home/user PATH="$T/bin:$PATH" exec busybox sh -c "uname() { echo 7.1.3-riverX12-g1; }; $1"' - "$cmd"
 """
 SUDO = f"""#!/bin/sh
@@ -38,16 +38,27 @@ class Install(unittest.TestCase):
             (self.repo / "scripts").mkdir(parents=True, exist_ok=True)
             shutil.copy(REPO / f, self.repo / f)
         shutil.copytree(REPO / "apps", self.repo / "apps", ignore=shutil.ignore_patterns("__pycache__"))
+        shutil.copytree(REPO / "LICENSES", self.repo / "LICENSES")
+        out = self.repo / "build/river-apps/pace-beads/out"     # stands for the built Pace Beads
+        app = "io.github.x_vlad_x.PaceBeads"
+        for f in ("pace-beads", "pace-beads-recorder", "LICENSE.pace-beads", "pace-beads-recorder.service",
+                  f"{app}.Recorder.service", f"{app}.svg", f"{app}-symbolic.svg", f"{app}.desktop"):
+            self.put(out / f, "Exec=@APPDIR@/pace-beads\n", 0o755)
         self.put(self.repo / "scripts/river-battery-check.sh", '#!/bin/sh\n[ ! -e "$T/battery-low" ]\n', 0o755)
         self.put(t / "pin", PIN + "\n", 0o600)
         for name, text in (("ssh", SSH), ("sudo", SUDO), 
-                           ("systemctl", '#!/bin/sh\necho "$*" >> "$T/systemctl"\n'), ("pgrep", "#!/bin/sh\nexit 1\n"),
+                           ("systemctl", '#!/bin/sh\necho "$*" >> "$T/systemctl"\n'
+                            'case "$*" in *is-active*) [ -e "$T/playing" ] ;; esac\n'), ("pgrep", '#!/bin/sh\n[ -e "$T/open" ]\n'),
+                           ("udevadm", '#!/bin/sh\necho "udevadm $*" >> "$T/systemctl"\n'),
+                           ("gdbus", '#!/bin/sh\necho gdbus >> "$T/systemctl"\n'),
                            ("gtk-update-icon-cache", "#!/bin/sh\n")):
             self.put(t / "bin" / name, text, 0o755)
         # what is there before, and must be there after a removal
         self.put(self.phone / "home/user/.local/share/applications/other.desktop", "other\n")
         self.put(self.phone / "etc/systemd/system/other.service", "other\n")
         self.put(self.phone / "usr/local/share/x", "x\n")
+        self.put(self.phone / "etc/udev/rules.d/60-other.rules", "other\n")
+        (self.phone / "home/user/.local/share/systemd/user").mkdir(parents=True)
         self.before = self.files()
 
     def put(self, path, text, mode=0o644):
@@ -89,6 +100,60 @@ class Install(unittest.TestCase):
         self.assertFalse((self.phone / "home/user/.local/share/river-apps").exists())
         self.run_it("remove", "radio")           # again: nothing to do
 
+    def test_every_app_installs_and_leaves_nothing(self):
+        for app, program in (("wifi", "app.py"), ("scout", "network-scout"), ("level", "spirit_level.py"),
+                             ("sound", "sound-meter"), ("pedometer", "walk-mode")):
+            with self.subTest(app=app):
+                self.run_it("install", app, text=f"installed: {app}")
+                folder = self.phone / "home/user/.local/share/river-apps" / app
+                self.assertEqual((folder / program).stat().st_mode & 0o777, 0o755)
+                for f in (self.phone / "home/user/.local/share").rglob("*"):
+                    if f.is_file() and f.suffix in (".desktop", ".service"):
+                        self.assertNotIn("@APPDIR@", f.read_text(errors="replace"), f)
+                self.assertNotIn("FAILED", self.run_it("status", app))
+                self.run_it("remove", app, text=f"removed: {app}")
+                self.assertEqual(self.files(), self.before)
+                self.assertFalse(folder.exists())
+        said = (self.t / "systemctl").read_text()
+        for words in ("udevadm control --reload", "gdbus", "--user daemon-reload",
+                      "--user stop pace-beads-recorder.service river-walk-bridge.service"):
+            self.assertIn(words, said)
+
+    def test_two_sensor_rules(self):
+        self.run_it("install", "level")
+        self.run_it("install", "pedometer")
+        (self.t / "systemctl").unlink()
+        self.run_it("remove", "level")
+        self.assertIn("udevadm trigger", (self.t / "systemctl").read_text())
+        self.assertTrue((self.phone / "etc/udev/rules.d/63-river-accel-walk.rules").exists())
+        self.assertFalse((self.phone / "etc/udev/rules.d/62-river-accel-rate.rules").exists())
+        self.assertNotIn("FAILED", self.run_it("status", "pedometer"))
+
+    def test_an_open_app_is_not_removed(self):
+        self.run_it("install", "radio")
+        before = self.files()
+        for sign in ("open", "playing"):
+            self.put(self.t / sign, "")
+            self.run_it("remove", "radio", rc=3, text="close the app")
+            self.assertEqual(self.files(), before)
+            (self.t / sign).unlink()
+
+    def test_a_stage_changed_on_the_way_is_refused(self):
+        """The stage is the user's; root must take nothing from it that the PC did not send."""
+        real = (self.t / "bin/sudo").read_text()
+        old = set(Path("/tmp").glob("river-apps.*"))
+        for change, text in (('echo bad >> "$s/usr/local/libexec/river-fm-driver"', ""),
+                             ('echo bad >> "$s/usr/local/libexec/river-fm-driver"; (cd "$s"; find . -type f |'
+                              ' xargs sha256sum > "$s.sums")', "changed on the way")):
+            self.put(self.t / "bin/sudo", real.replace("shift 3;", 'shift 3; s=$(ls -d /tmp/river-apps.??????);'
+                                                       f" {change};"), 0o755)
+            self.run_it("install", "radio", rc=1, text=text)
+            driver = self.phone / "usr/local/libexec/river-fm-driver"
+            self.assertFalse(driver.exists())
+            self.assertFalse(driver.with_name(driver.name + ".new").exists())
+            for f in set(Path("/tmp").glob("river-apps.*")) - old:
+                shutil.rmtree(f) if f.is_dir() else f.unlink()
+
     def test_changed_file_is_shown_and_kept(self):
         self.run_it("install", "radio")
         f = self.phone / "home/user/.local/share/river-apps/radio/fm_tuner.py"
@@ -115,24 +180,28 @@ class Install(unittest.TestCase):
 class Driver(unittest.TestCase):
     """The root helper: loaded while connected, unloaded after, and only if it loaded the driver itself."""
 
-    def start(self, group="video", loaded=False, stubborn=0):
+    def start(self, group="video", loaded=False, stubborn=0, left=False, args=()):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.t = t = Path(tmp.name)
         (t / "bin").mkdir()
         (t / "module").mkdir()
+        if left:        # a helper that was killed: its driver is still loaded
+            (t / "marker").touch()
+            loaded = True
         if loaded:
             (t / "module/radio_wcnss_fm").mkdir()
         (t / "stubborn").write_text(str(stubborn))
-        for name, text in (("modprobe", 'echo "modprobe $1" >> $T/log; [ ! -e $T/broken ]'),
-                           ("rmmod", 'echo "rmmod $1" >> $T/log; n=$(cat $T/stubborn); echo $((n - 1)) > $T/stubborn; [ $n -le 0 ]'),
+        for name, text in (("modprobe", 'echo "modprobe $1" >> $T/log; mkdir -p $T/module/$1'),
+                           ("rmmod", 'echo "rmmod $1" >> $T/log; n=$(cat $T/stubborn); echo $((n - 1)) > $T/stubborn; [ $n -le 0 ] && rmdir $T/module/$1'),
                            ("stat", f"echo {group}"), ("sleep", "exit 0")):
             (t / "bin" / name).write_text(f"#!/bin/sh\n{text}\n")
             (t / "bin" / name).chmod(0o755)
         s = (REPO / "apps/river-fm-driver/river-fm-driver").read_text()
         # /dev/null is a character device that is always there
-        (t / "helper").write_text(s.replace("/sys/module", f"{t}/module").replace("/dev/radio0", "/dev/null"))
-        return subprocess.Popen(["dash", t / "helper"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+        (t / "helper").write_text(s.replace("/sys/module", f"{t}/module").replace("/dev/radio0", "/dev/null")
+                                .replace("/run/river-fm-driver.loaded", f"{t}/marker"))
+        return subprocess.Popen(["dash", t / "helper", *args], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                 stderr=subprocess.DEVNULL, text=True,
                                 env={"PATH": f"{t}/bin:{os.environ['PATH']}", "T": str(t)})
 
@@ -147,6 +216,22 @@ class Driver(unittest.TestCase):
         p.communicate()
         self.assertEqual(p.returncode, 0)
         self.assertEqual(self.log()[1:], ["rmmod radio_wcnss_fm"] * 4)
+        self.assertFalse((self.t / "marker").exists())
+
+    def test_after_a_killed_helper(self):
+        p = self.start(left=True, args=["unload"])      # ExecStopPost
+        p.communicate()
+        self.assertEqual((p.returncode, self.log()), (0, ["rmmod radio_wcnss_fm"]))
+        self.assertFalse((self.t / "marker").exists())
+        p = self.start(left=True)                       # or, if it was in use then, the next connection
+        self.assertEqual(p.stdout.readline(), "ready\n")
+        p.communicate()
+        self.assertIn("rmmod radio_wcnss_fm", self.log())
+
+    def test_unload_with_nothing_to_do(self):
+        p = self.start(loaded=True, args=["unload"])
+        p.communicate()
+        self.assertEqual((p.returncode, (self.t / "log").exists()), (0, False))
 
     def test_somebody_elses_driver_stays(self):
         p = self.start(loaded=True)

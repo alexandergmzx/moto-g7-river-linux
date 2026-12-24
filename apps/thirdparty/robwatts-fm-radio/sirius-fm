@@ -757,6 +757,20 @@ class App(Adw.Application):
         super().__init__(application_id=APP_ID,
                          flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
 
+    def do_startup(self):
+        """Also "play" and "stop" from outside: gapplication action local.river.FmRadio play."""
+        Adw.Application.do_startup(self)
+        for name, playing in (("play", False), ("stop", True)):
+            action = Gio.SimpleAction.new(name, None)
+            action.connect("activate", self.on_action, playing)
+            self.add_action(action)
+
+    def on_action(self, _action, _parameter, playing):
+        self.do_activate()
+        win = self.props.active_window
+        if win and win.wanted == playing:
+            win.on_play(None)
+
     def do_activate(self):
         win = self.props.active_window or Window(self)
         win.present()

@@ -1,0 +1,11 @@
+# river (Moto G7): run the LSM6DSM accelerometer at 416 Hz, for walk mode.
+#
+# Without an interrupt line the driver takes 3 to 4 sample times for every single value (st_lsm6dsx_read_oneshot).
+# Three axes take 22 to 29 ms at 416 Hz, which gives the 30 readings a second or so that counting steps needs. At
+# 104 Hz it would be 8 to 11, at the normal 12.5 Hz about one.
+#
+# The number sorts after the level's 62-river-accel-rate.rules, so with both installed this rate is used. The chip is
+# on only while a value is read. iio-sensor-proxy (screen rotation) reads the same values, only faster.
+ACTION=="remove", GOTO="river_accel_walk_end"
+SUBSYSTEM=="iio", KERNEL=="iio:device*", ATTR{name}=="lsm6dsm_accel", ATTR{sampling_frequency}="416"
+LABEL="river_accel_walk_end"

@@ -1,0 +1,1185 @@
+#!/usr/bin/env python3
+"""network-scout - the devices on this Wi-Fi and a few tools for the network (GTK4 + libadwaita).
+
+Network Scout by shatyrko, cut down for a phone (ORIGIN.md says what was left out and changed).
+
+- Devices: name, address and maker of every device on the network the phone is on. Nothing is sent before
+  "Scan" is pressed, and never to more than the 256 addresses around the phone's own.
+- Tools: ping with graph, traceroute, port scan, whois, DNS lookup.
+
+No root: ICMP through unprivileged ping sockets, TCP connect probes, the neighbour table (`ip neigh`),
+SSDP, BusyBox `nslookup`, `nmcli`. Used if installed: Avahi (`avahi-browse`, `avahi-resolve`),
+`nmblookup`, the OUI list from `hwdata`. Nothing is saved.
+
+    network-scout                    the device list
+    network-scout --tools [ADDRESS]  only the tools
+    network-scout --scan             one scan of the local network, printed as JSON
+"""
+import concurrent.futures as cf, errno, ipaddress, json, re, select, socket
+import struct, subprocess, sys, threading, time, urllib.parse, urllib.request
+import xml.etree.ElementTree as ET
+
+APP_ID = "local.river.NetworkScout"
+OUI_FILE = "/usr/share/hwdata/oui.txt"
+MAX_PREFIX = 24    # never scan more than the 256 addresses around our own
+JOBS = 16          # at most so many probes or lookups at a time
+# ------------------------------------------------------------------ device types
+TYPES = [  # id, label, icon
+    ("unknown", "Unknown", "network-wired-symbolic"),
+    ("router", "Router / access point", "network-wireless-symbolic"),
+    ("computer", "Computer", "computer-symbolic"),
+    ("laptop", "Laptop", "computer-symbolic"),
+    ("server", "Server", "network-server-symbolic"),
+    ("nas", "NAS / file server", "drive-harddisk-symbolic"),
+    ("phone", "Phone", "phone-symbolic"),
+    ("tablet", "Tablet", "tablet-symbolic"),
+    ("watch", "Watch", "preferences-system-time-symbolic"),
+    ("tv", "TV / media player", "tv-symbolic"),
+    ("speaker", "Speaker", "audio-speakers-symbolic"),
+    ("printer", "Printer / scanner", "printer-symbolic"),
+    ("camera", "Camera", "camera-web-symbolic"),
+    ("light", "Light", "display-brightness-symbolic"),
+    ("smarthome", "Smart home device", "weather-clear-symbolic"),
+    ("console", "Game console", "input-gaming-symbolic"),
+    ("vm", "Virtual machine / container", "network-workgroup-symbolic"),
+    ("internet", "Internet host", "web-browser-symbolic"),
+]
+TYPE_LABEL = {t: l for t, l, _ in TYPES}
+TYPE_ICON = {t: i for t, _, i in TYPES}
+PORTS = {
+    21: "FTP", 22: "SSH", 23: "Telnet", 25: "SMTP", 53: "DNS", 80: "HTTP", 88: "Kerberos", 110: "POP3",
+    111: "RPC", 135: "Windows RPC", 139: "NetBIOS", 143: "IMAP", 443: "HTTPS", 445: "SMB", 515: "LPD printing",
+    548: "AFP", 554: "RTSP", 587: "SMTP submission", 631: "IPP printing", 873: "rsync", 993: "IMAPS",
+    995: "POP3S", 1080: "SOCKS", 1194: "OpenVPN", 1883: "MQTT", 1900: "UPnP", 2049: "NFS", 3000: "HTTP (dev)",
+    3031: "Remote Apple Events", 3283: "Apple Remote Desktop", 3306: "MySQL", 3389: "Remote Desktop",
+    3689: "iTunes sharing", 5000: "HTTP (Synology DSM, UPnP)", 5001: "HTTPS (Synology DSM)", 5353: "mDNS",
+    5432: "PostgreSQL", 5900: "VNC / Screen sharing", 6379: "Redis", 7000: "AirPlay", 7100: "AirPlay",
+    8000: "HTTP (alt)", 8008: "HTTP (Chromecast)", 8009: "Chromecast", 8080: "HTTP (alt)", 8123: "Home Assistant",
+    8443: "HTTPS (alt)", 8883: "MQTT (TLS)", 8888: "HTTP (alt)", 9000: "HTTP (alt)", 9100: "Printer (raw)",
+    9443: "HTTPS (alt)", 10000: "Webmin", 32400: "Plex", 49152: "UPnP", 51820: "WireGuard", 62078: "iPhone / iPad sync",
+}
+# ------------------------------------------------------------------ small helpers
+def run(cmd, timeout=5):
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=timeout).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+
+
+_OUI = None
+
+
+def vendor_of(mac):
+    """Maker from the first three bytes of the MAC (hwdata's IEEE list); randomised MACs say so."""
+    global _OUI
+    if not mac:
+        return ""
+    if int(mac[1], 16) & 2:
+        return "Private MAC address"
+    if _OUI is None:
+        _OUI = {}
+        try:
+            with open(OUI_FILE, encoding="utf-8", errors="replace") as f:
+                for line in f:
+                    if "(hex)" in line:
+                        pre, _, name = line.partition("(hex)")
+                        _OUI[pre.strip().replace("-", ":").lower()] = name.strip()
+        except OSError:
+            pass
+    return _OUI.get(mac[:8].lower(), "")
+
+
+def unescape_avahi(s):
+    return re.sub(r"\\(\d{3})", lambda m: chr(int(m.group(1))), s)
+
+
+def ip_key(ip):
+    try:
+        a = ipaddress.ip_address(ip)
+        return (a.version, int(a))
+    except ValueError:
+        return (9, 0)
+
+
+# ------------------------------------------------------------------ the network we are on
+def parse_routes(text):
+    """`ip route show default` (iproute2 and BusyBox print the same words): [(metric, iface, gateway)]."""
+    res = []
+    for line in text.splitlines():
+        w = line.split()
+        if w[:1] == ["default"] and "dev" in w[:-1]:
+            get = lambda key: w[w.index(key) + 1] if key in w[:-1] else ""
+            res.append((int(get("metric") or 0), get("dev"), get("via")))
+    return res
+
+
+def parse_addr(text):
+    """`ip -4 addr show dev X`: the first address, as '172.16.42.20/24', or ''."""
+    m = re.search(r"(?m)^\s+inet (\d+\.\d+\.\d+\.\d+/\d+)", text)
+    return m.group(1) if m else ""
+
+
+def parse_neigh(text):
+    """`ip neigh show dev X`: [(ip, mac, state)]; iproute2 ends a line with the state, BusyBox puts counters before it."""
+    res = []
+    for line in text.splitlines():
+        w = line.split()
+        if "lladdr" in w[:-1]:
+            res.append((w[0], w[w.index("lladdr") + 1].lower(), next((s for s in reversed(w) if s.isupper()), "")))
+    return res
+
+
+def scan_range(address):
+    """The part of our own network that may be scanned: at most a /24."""
+    i = ipaddress.ip_interface(address)
+    return ipaddress.ip_network(f"{i.ip}/{max(i.network.prefixlen, MAX_PREFIX)}", strict=False)
+
+
+def link_kind(iface):
+    """'wlan', 'lan', or '' for what is not a local network (mobile data, VPN)."""
+    try:
+        with open(f"/sys/class/net/{iface}/type") as f:
+            if f.read().strip() != "1":
+                return ""
+        with open(f"/sys/class/net/{iface}/uevent") as f:
+            kind = re.search(r"(?m)^DEVTYPE=(\w+)", f.read())
+    except OSError:
+        return ""
+    kind = kind.group(1) if kind else ""
+    return {"wlan": "wlan", "wwan": ""}.get(kind, "lan")
+
+
+def local_network():
+    """{'iface', 'ip', 'gateway', 'subnet', 'scan_subnet', 'mac', 'ssid'} or None. Wi-Fi goes before cable."""
+    routes = [(link_kind(dev) != "wlan", metric, dev, gw)
+              for metric, dev, gw in parse_routes(run(["ip", "-4", "route", "show", "default"])) if link_kind(dev)]
+    for _, _, iface, gw in sorted(routes):
+        addr = parse_addr(run(["ip", "-4", "addr", "show", "dev", iface]))
+        if not addr:
+            continue
+        ssid = ""
+        for line in run(["nmcli", "-t", "-f", "GENERAL.CONNECTION", "device", "show", iface]).splitlines():
+            if line.startswith("GENERAL.CONNECTION:"):
+                ssid = re.sub(r"\\(.)", r"\1", line.split(":", 1)[1])
+        try:
+            with open(f"/sys/class/net/{iface}/address") as f:
+                mac = f.read().strip().lower()
+        except OSError:
+            mac = ""
+        return {"iface": iface, "ip": addr.split("/")[0], "gateway": gw, "mac": mac, "ssid": ssid,
+                "subnet": str(ipaddress.ip_interface(addr).network), "scan_subnet": str(scan_range(addr))}
+    return None
+
+
+# ------------------------------------------------------------------ probes
+GONE = (errno.ENETUNREACH, errno.EHOSTUNREACH, errno.ENETDOWN)   # given at once: the system has no way to send it
+
+
+class NoNetwork(OSError):
+    def __str__(self):
+        return "There is no network. Check the connection and try again."
+
+
+def start_connect(ip, port):
+    """(socket, errno) of a TCP connection that is begun but not waited for."""
+    s = socket.socket(socket.AF_INET6 if ":" in ip else socket.AF_INET, socket.SOCK_STREAM)
+    s.setblocking(False)
+    return s, s.connect_ex((ip, port))
+
+
+def icmp_checksum(b):
+    if len(b) % 2:
+        b += b"\0"
+    s = sum(struct.unpack(f"!{len(b) // 2}H", b))
+    s = (s >> 16) + (s & 0xFFFF)
+    s += s >> 16
+    return ~s & 0xFFFF
+
+
+def echo_request(seq):
+    body = b"network-scout"
+    pkt = struct.pack("!BBHHH", 8, 0, 0, 0, seq & 0xFFFF) + body
+    return struct.pack("!BBHHH", 8, 0, icmp_checksum(pkt), 0, seq & 0xFFFF) + body
+
+
+def ping_sweep(ips, timeout=1.2, rounds=2, stop=None):
+    """{ip: rtt_ms} for IPv4 hosts answering ICMP echo (unprivileged ping socket, no root). NoNetwork if it cannot send."""
+    ips = [ip for ip in ips if ":" not in ip]
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_ICMP)
+    s.setblocking(False)
+    sent, got = {}, {}
+
+    def read(seconds):
+        end = time.monotonic() + seconds
+        while time.monotonic() < end and len(got) < len(ips) and not (stop and stop.is_set()):
+            r, _, _ = select.select([s], [], [], min(0.1, seconds))
+            if not r:
+                continue
+            try:
+                data, addr = s.recvfrom(1024)
+            except OSError:
+                continue
+            if data and data[0] == 0 and addr[0] in sent and addr[0] not in got:
+                got[addr[0]] = round((time.monotonic() - sent[addr[0]]) * 1000, 1)
+    with s:
+        for rnd in range(rounds):
+            todo = [ip for ip in ips if ip not in got]
+            for i in range(0, len(todo), JOBS):
+                for seq, ip in enumerate(todo[i:i + JOBS], i + rnd * 8192):
+                    try:
+                        s.sendto(echo_request(seq), (ip, 0))
+                        sent[ip] = time.monotonic()
+                    except OSError as e:
+                        if e.errno in GONE:
+                            raise NoNetwork from e
+                if len(todo) > JOBS:
+                    read(0.1)
+            read(timeout)
+    return got
+
+
+def tcp_probe(ips, ports=(80, 443), timeout=0.8):
+    """Hosts that ignore ping: a refused or accepted TCP connection still proves they are there.
+    NoNetwork if not one connection could be begun."""
+    alive, socks, begun, gone = {}, {}, False, False
+    for ip in ips:
+        for p in ports:
+            t0 = time.monotonic()
+            s, err = start_connect(ip, p)
+            if err in (0, errno.EINPROGRESS):
+                socks[s] = (ip, t0)
+                begun = True
+                continue
+            s.close()   # it would look ready, without an error
+            if err == errno.ECONNREFUSED:
+                alive.setdefault(ip, round((time.monotonic() - t0) * 1000, 1))
+                begun = True
+            gone = gone or err in GONE
+        if len(socks) > JOBS - len(ports):
+            _drain(socks, alive, timeout)
+    _drain(socks, alive, timeout)
+    if gone and not begun:
+        raise NoNetwork
+    return alive
+
+
+def _drain(socks, alive, timeout):
+    end = time.monotonic() + timeout
+    while socks and time.monotonic() < end:
+        _, w, _ = select.select([], list(socks), [], 0.05)
+        for s in w:
+            ip, t0 = socks.pop(s)
+            err = s.getsockopt(socket.SOL_SOCKET, socket.SO_ERROR)
+            if err in (0, errno.ECONNREFUSED) and ip not in alive:
+                alive[ip] = round((time.monotonic() - t0) * 1000, 1)
+            s.close()
+    for s in list(socks):
+        s.close()
+    socks.clear()
+
+
+IP_RECVERR, MSG_ERRQUEUE = 11, 0x2000   # <linux/in.h>, <bits/socket.h>; Python has no names for them
+
+
+def parse_icmp_error(ancdata):
+    """(sender, ICMP type, ICMP code) from a socket's error queue (struct sock_extended_err, then the sender), or None."""
+    for level, kind, data in ancdata:
+        if level == socket.IPPROTO_IP and kind == IP_RECVERR and len(data) >= 24 and data[4] == 2:   # 2: from ICMP
+            return socket.inet_ntoa(data[20:24]), data[5], data[6]
+    return None
+
+
+def own_address(ip):
+    """The phone's address on the way to `ip`. Nothing is sent."""
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        s.connect((ip, 9))
+        return s.getsockname()[0]
+
+
+NOT_SENT = -1
+
+
+def trace_hop(ip, ttl, timeout=1.0, stop=None):
+    """One echo that may pass `ttl` routers: (who answered, ms, ICMP type), or None. Type 0: arrived, 11: a router on
+    the way, 3: a router that cannot or will not send it on, NOT_SENT: the phone itself found neither the address nor
+    the router. No root: a ping socket reports such errors to its owner."""
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_ICMP) as s:
+        s.setblocking(False)
+        s.setsockopt(socket.IPPROTO_IP, IP_RECVERR, 1)
+        s.setsockopt(socket.IPPROTO_IP, socket.IP_TTL, ttl)
+        own = own_address(ip)
+        t0 = time.monotonic()
+        s.sendto(echo_request(ttl), (ip, 0))
+        poll = select.poll()
+        poll.register(s, select.POLLIN)
+        while time.monotonic() < t0 + timeout and not (stop and stop.is_set()):
+            if not poll.poll(100):
+                continue
+            ms = round((time.monotonic() - t0) * 1000, 1)
+            try:
+                err = parse_icmp_error(s.recvmsg(512, 512, MSG_ERRQUEUE)[1])
+                if err:     # the kernel reports its own failure as if the phone were a router
+                    return err[0], ms, NOT_SENT if err[1] == 3 and err[0] == own else err[1]
+            except BlockingIOError:
+                pass
+            try:
+                data, addr = s.recvfrom(1024)
+                if data[:1] == b"\0":
+                    return addr[0], ms, 0
+            except OSError:   # the same error once more, already read above
+                pass
+    return None
+
+
+_SERVICES = None
+
+
+def port_name(p):
+    global _SERVICES
+    if p in PORTS:
+        return PORTS[p]
+    if _SERVICES is None:
+        _SERVICES = {}
+        try:
+            with open("/etc/services") as f:
+                for line in f:
+                    m = re.match(r"^(\S+)\s+(\d+)/tcp", line)
+                    if m:
+                        _SERVICES.setdefault(int(m.group(2)), m.group(1))
+        except OSError:
+            pass
+    return _SERVICES.get(p, "")
+
+
+def port_scan(ip, ports=None, timeout=1.0, stop=None, progress=None):
+    """Open TCP ports of one host: [(port, name)]. progress(port) for each one found. NoNetwork if the network goes away."""
+    todo = iter(list(ports or PORTS))
+    found, socks, more = [], {}, True
+    while more or socks:
+        if stop is not None and stop.is_set():
+            break
+        while more and len(socks) < JOBS:
+            p = next(todo, None)
+            if p is None:
+                more = False
+                break
+            s, err = start_connect(ip, p)
+            if err in (0, errno.EINPROGRESS):
+                socks[s] = p, time.monotonic() + timeout
+                continue
+            s.close()   # refused or not possible; it would look ready, without an error
+            if err in GONE:
+                for s in socks:
+                    s.close()
+                raise NoNetwork
+        _, ready, _ = select.select([], list(socks), [], 0.05)
+        for s in ready:
+            p, _ = socks.pop(s)
+            if s.getsockopt(socket.SOL_SOCKET, socket.SO_ERROR) == 0:
+                found.append(p)
+                if progress:
+                    progress(p)
+            s.close()
+        for s in [s for s, (_, end) in socks.items() if end < time.monotonic()]:
+            del socks[s]
+            s.close()
+    for s in socks:
+        s.close()
+    return [(p, port_name(p)) for p in sorted(found)]
+
+
+def neighbours(iface):
+    """{ip: (mac, state)} (IPv4) and {mac: [ipv6…]} from the kernel's neighbour table."""
+    v4, v6 = {}, {}
+    for ip, mac, st in parse_neigh(run(["ip", "-4", "neigh", "show", "dev", iface])):
+        if st not in ("FAILED", "INCOMPLETE"):
+            v4[ip] = (mac, st)
+    for ip, mac, st in parse_neigh(run(["ip", "-6", "neigh", "show", "dev", iface])):
+        if st not in ("FAILED", "INCOMPLETE"):
+            v6.setdefault(mac, []).append(ip)
+    return v4, v6
+
+
+def parse_txt(raw):
+    return [unescape_avahi(t) for t in re.findall(r'"((?:[^"\\]|\\.)*)"', raw or "")]
+
+
+def bonjour(timeout=7):
+    """Bonjour via Avahi: ({ip: {'host', 'services': [[type, name, port]], 'model', 'ipv6'}},
+    [{'type', 'name', 'host', 'ip', 'ipv6', 'port', 'txt': [...]}])."""
+    out = run(["avahi-browse", "-aprtk"], timeout=timeout)   # -k: raw types
+    by_ip, instances, v6 = {}, {}, {}
+    for line in out.splitlines():
+        if not line.startswith("="):
+            continue
+        f = line.split(";")
+        if len(f) < 9:
+            continue
+        proto, name, stype, host, addr, port = f[2], unescape_avahi(f[3]), f[4], f[6], f[7], f[8]
+        txt = parse_txt(";".join(f[9:]))
+        inst = instances.setdefault((stype, name), {"type": stype, "name": name, "host": host, "ip": "", "ipv6": [],
+                                                    "port": int(port) if port.isdigit() else 0, "txt": txt})
+        if proto == "IPv6":
+            if ":" not in addr:
+                continue
+            if addr not in inst["ipv6"]:
+                inst["ipv6"].append(addr)
+            v6.setdefault(host, set()).add(addr)
+            continue
+        inst["ip"] = addr
+        inst["txt"] = txt or inst["txt"]
+        d = by_ip.setdefault(addr, {"host": host, "services": [], "model": "", "osxvers": ""})
+        d["host"] = d["host"] or host
+        svc = [stype, name, inst["port"]]
+        if svc not in d["services"]:
+            d["services"].append(svc)
+        for t in txt:
+            k, _, v = t.partition("=")
+            if k.lower() == "model" and (stype == "_device-info._tcp" or not d["model"]):
+                d["model"] = v
+            if k.lower() == "osxvers":
+                d["osxvers"] = v
+    for inst in instances.values():   # IPv6-only instances: find their IPv4 through the host name
+        if not inst["ip"]:
+            inst["ip"] = next((ip for ip, d in by_ip.items() if d["host"] == inst["host"]), "")
+    for ip, d in by_ip.items():
+        d["ipv6"] = sorted(v6.get(d["host"], []))
+    return by_ip, sorted(instances.values(), key=lambda i: (i["type"], i["name"].lower()))
+
+
+def mdns_name(ip):
+    parts = run(["avahi-resolve", "-a", ip], timeout=3).split()
+    return parts[1] if len(parts) >= 2 else ""
+
+
+def dns_name(ip):
+    try:
+        name = socket.gethostbyaddr(ip)[0]
+    except OSError:
+        name = ""
+    return "" if name == ip else name   # musl gives the address back when there is no name
+
+
+def netbios(ip):
+    """(name, workgroup) via nmblookup (Windows PCs, Samba servers, NAS)."""
+    out = run(["nmblookup", "-A", ip], timeout=3)
+    name = group = ""
+    for line in out.splitlines():
+        m = re.match(r"\s+(\S+)\s+<(..)>\s+-\s+(<GROUP>)?", line)
+        if not m:
+            continue
+        if m.group(2) == "00" and m.group(3) and not group:
+            group = m.group(1)
+        elif m.group(2) in ("00", "20") and not m.group(3) and not name:
+            name = m.group(1)
+    return name, group
+
+
+def own_url(url, ip):
+    """Read a description only from the device that announced it: no other host, no file: or ftp: address."""
+    try:
+        u = urllib.parse.urlsplit(url)
+        return u.scheme == "http" and u.hostname == ip
+    except ValueError:
+        return False
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *_):
+        return None
+
+
+def ssdp(own_ip, timeout=2.5):
+    """UPnP devices: {ip: {'name', 'maker', 'model', 'url'}} (TVs, routers, media servers, consoles)."""
+    msg = ("M-SEARCH * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nMAN: \"ssdp:discover\"\r\n"
+           "MX: 2\r\nST: ssdp:all\r\n\r\n").encode()
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    s.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_TTL, 1)
+    s.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_IF, socket.inet_aton(own_ip))
+    s.settimeout(0.3)
+    locs = {}
+    try:
+        for _ in range(2):
+            s.sendto(msg, ("239.255.255.250", 1900))
+        end = time.monotonic() + timeout
+        while time.monotonic() < end:
+            try:
+                data, addr = s.recvfrom(4096)
+            except socket.timeout:
+                continue
+            m = re.search(rb"(?im)^location:\s*(\S+)", data)
+            if m and addr[0] not in locs and own_url(m.group(1).decode(errors="replace"), addr[0]):
+                locs[addr[0]] = m.group(1).decode(errors="replace")
+    except OSError:
+        pass
+    finally:
+        s.close()
+
+    def fetch(ip, url):
+        try:
+            with urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect).open(url, timeout=2) as r:
+                root = ET.fromstring(r.read(200000))
+        except Exception:
+            return ip, None
+
+        def find(tag):
+            el = next((e for e in root.iter() if e.tag.split("}")[-1] == tag), None)
+            return (el.text or "").strip() if el is not None else ""
+        return ip, {"name": find("friendlyName"), "maker": find("manufacturer"), "url": find("presentationURL"),
+                    "model": " ".join(x for x in (find("modelName"), find("modelNumber")) if x)}
+    res = {}
+    with cf.ThreadPoolExecutor(JOBS) as ex:
+        for ip, info in ex.map(lambda kv: fetch(*kv), locs.items()):
+            if info:
+                res[ip] = info
+    return res
+
+
+def guess_type(d, gateway):
+    """Device type from what it says about itself (services, names, maker)."""
+    if d.get("internet"):
+        return "internet"
+    if d.get("ip") == gateway:
+        return "router"
+    svcs = {s[0] for s in d.get("services", [])}
+    text = " ".join(str(d.get(k, "")) for k in ("mdns", "dns", "netbios", "model", "upnp_name",
+                                                "upnp_model", "vendor")).lower()
+    names = " ".join(s[1] for s in d.get("services", [])).lower() + " " + text
+    if d.get("self"):
+        return "phone"
+    rules = [
+        ("nas", lambda: "_adisk._tcp" in svcs or any(w in names for w in ("synology", "diskstation", "qnap", "xserve", " nas", "nas-"))),
+        ("printer", lambda: svcs & {"_ipp._tcp", "_ipps._tcp", "_printer._tcp", "_pdl-datastream._tcp", "_uscan._tcp"} or "printer" in names),
+        ("watch", lambda: "watch" in names),
+        ("tablet", lambda: "ipad" in names or "tablet" in names),
+        ("phone", lambda: any(w in names for w in ("iphone", "android", "galaxy", "pixel", "phone"))),
+        ("tv", lambda: any(w in names for w in ("appletv", "apple tv", "bravia", " tv", "tv-", "roku", "fire tv", "shield", "chromecast")) or "_googlecast._tcp" in svcs),
+        ("speaker", lambda: any(w in names for w in ("sonos", "homepod", "speaker", "echo"))),
+        ("camera", lambda: any(w in names for w in ("camera", "cam-", "-cam", "ipcam", "isa-camera"))),
+        ("light", lambda: any(w in names for w in ("lamp", "light", "bulb", "yeelink", "hue"))),
+        ("console", lambda: any(w in names for w in ("playstation", "xbox", "nintendo"))),
+        ("laptop", lambda: "macbook" in names or "laptop" in names or "notebook" in names),
+        ("vm", lambda: any(w in names for w in ("qemu", "vmware", "virtualbox", "docker", "parallels"))),
+        ("smarthome", lambda: svcs & {"_hap._tcp", "_hap._udp", "_miio._udp", "_matter._tcp", "_esphomelib._tcp"}
+                              or any(w in names for w in ("plug", "socket", "switch-", "sensor", "miio", "tuya", "shelly", "esp"))),
+        ("computer", lambda: any(w in names for w in ("raspberry pi", "pi.local", "nuc", "thinkcentre", "optiplex"))),
+        ("computer", lambda: svcs & {"_workstation._tcp", "_ssh._tcp", "_sftp-ssh._tcp", "_smb._tcp", "_rfb._tcp"}
+                             or any(w in names for w in ("imac", "mac mini", "macmini", "desktop", "pc"))),
+        ("router", lambda: any(w in names for w in ("router", "zenwifi", "fritz", "mesh", "access point", "gateway"))),
+    ]
+    for t, test in rules:
+        if test():
+            return t
+    return "unknown"
+
+
+# ------------------------------------------------------------------ one full scan
+def scan(progress=lambda step, frac: None, stop=None):
+    """Scan the local network. Returns (net, devices {key: observation}, bonjour_instances)."""
+    stop = stop or threading.Event()
+    net = local_network()
+    if net is None:
+        return None, {}, []
+    ips = [str(h) for h in ipaddress.ip_network(net["scan_subnet"]).hosts()]
+    progress("Looking for devices…", 0.05)
+
+    found_bonjour, instances, found_upnp = {}, [], {}
+
+    def bj():
+        b, i = bonjour()
+        found_bonjour.update(b)
+        instances.extend(i)
+    workers = [threading.Thread(target=bj, daemon=True),
+               threading.Thread(target=lambda: found_upnp.update(ssdp(net["ip"])), daemon=True)]
+    for w in workers:
+        w.start()
+
+    alive = ping_sweep(ips, stop=stop)
+    state = {ip: "ping" for ip in alive}
+    wanted = set(ips)
+    # Who ignores ping still had to answer ARP to be sent one. An old table entry is asked again by the kernel, which
+    # takes up to 8 s (DELAY, PROBE); wait for that, or a device that left would be listed.
+    for i in range(9):
+        v4, v6 = neighbours(net["iface"])
+        silent = {ip: st for ip, (_, st) in v4.items() if ip in wanted and ip not in alive}
+        if stop.is_set() or not {"DELAY", "PROBE"} & set(silent.values()):
+            break
+        progress("Asking devices that ignore ping…", 0.3 + i * 0.03)
+        stop.wait(1)
+    if stop.is_set():
+        return net, {}, []
+    for ip, st in silent.items():
+        if st in ("REACHABLE", "PERMANENT"):
+            alive[ip] = None
+            state[ip] = "arp"
+    alive.setdefault(net["ip"], 0.0)
+
+    devices = {}
+    for ip, rtt in alive.items():
+        mac = net["mac"] if ip == net["ip"] else v4.get(ip, ("", ""))[0]
+        # by address: a repeater answers for several devices with its own MAC
+        devices[ip] = {"ip": ip, "mac": mac, "rtt": rtt, "state": state.get(ip, "ping"),
+                       "ipv6": sorted(v6.get(mac, []), key=lambda a: a.startswith("fe80")),
+                       "vendor": vendor_of(mac), "self": ip == net["ip"]}
+
+    progress(f"{len(alive)} found, asking for names…", 0.6)
+    with cf.ThreadPoolExecutor(JOBS) as ex:
+        dn = dict(zip(alive, ex.map(dns_name, alive)))
+        nb = dict(zip(alive, ex.map(netbios, alive)))
+    for w in workers:
+        w.join(9)
+    progress(f"{len(alive)} found, collecting services…", 0.85)
+    missing = [ip for ip in alive if ip not in found_bonjour]
+    with cf.ThreadPoolExecutor(JOBS) as ex:
+        md = dict(zip(missing, ex.map(mdns_name, missing)))
+    for ip, d in devices.items():
+        b = found_bonjour.get(ip, {})
+        d["dns"] = dn.get(ip, "")
+        d["mdns"] = b.get("host") or md.get(ip, "")
+        d["netbios"], d["workgroup"] = nb.get(ip, ("", ""))
+        d["services"] = b.get("services", [])
+        d["model"] = b.get("model", "")
+        d["osxvers"] = b.get("osxvers", "")
+        for a in b.get("ipv6", []):
+            if a not in d["ipv6"]:
+                d["ipv6"].append(a)
+        u = found_upnp.get(ip, {})
+        d["upnp_name"], d["upnp_maker"], d["upnp_model"], d["upnp_url"] = (u.get("name", ""), u.get("maker", ""),
+                                                                           u.get("model", ""), u.get("url", ""))
+        d["type_guess"] = guess_type(d, net["gateway"])
+    progress("Done", 1.0)
+    return net, devices, instances
+
+
+# ------------------------------------------------------------------ how a device is shown
+GENERIC_UPNP = re.compile(r"(?i)\b(wps|access point|router|gateway|internetgatewaydevice|wireless|media server|upnp)\b")
+
+
+def pretty(name):
+    """Host names as people read them: no .local, no Xiaomi `_miio12345678` serial."""
+    name = (name or "").removesuffix(".").removesuffix(".local")
+    return re.sub(r"_miio\d+$", "", name)
+
+
+def display_name(d):
+    upnp = d.get("upnp_name") or ""
+    if GENERIC_UPNP.search(upnp):
+        upnp = ""
+    return upnp or pretty(d.get("mdns")) or d.get("netbios") or pretty((d.get("dns") or "").split(".")[0]) or d.get("ip") or "?"
+
+
+def device_vendor(d):
+    return d.get("vendor") or d.get("upnp_maker") or ""
+
+
+# ------------------------------------------------------------------ tools without a window
+def whois(query):
+    """Plain whois over TCP 43: IANA first, then the registry it points to."""
+    def ask(server, q):
+        with socket.create_connection((server, 43), timeout=8) as s:
+            s.sendall((q + "\r\n").encode())
+            chunks = []
+            while True:
+                b = s.recv(4096)
+                if not b:
+                    break
+                chunks.append(b)
+        return b"".join(chunks).decode(errors="replace")
+    first = ask("whois.iana.org", query)
+    m = re.search(r"(?im)^(?:refer|whois):\s*(\S+)", first)
+    if m:
+        try:
+            return ask(m.group(1), query)
+        except OSError as e:
+            return f"{first}\n{m.group(1)} knows more, but it could not be asked: {e}\n"
+    return first
+
+
+def parse_nslookup(text):
+    """The answer in BusyBox `nslookup` output, without the server and the headings."""
+    out = []
+    for line in text.partition("\n\n")[2].splitlines() if text.startswith("Server:") else text.splitlines():
+        line = line.removeprefix("Address: ").strip()
+        if line and not line.startswith(("Name:", "Non-authoritative answer")) and line not in out:
+            out.append(line)
+    return "\n".join(out)
+
+
+def dns_lookup(name, rtype="A"):
+    if not re.fullmatch(r"[\w.:][\w.:-]*", name):
+        return "That is not a name or an address."
+    try:
+        ipaddress.ip_address(name)
+        args, rtype = [], "PTR"   # an address: BusyBox makes the reverse question itself, but only without a type
+    except ValueError:
+        args = [f"-type={rtype.lower()}"]
+    out = run(["busybox", "nslookup", *args, name], timeout=12)
+    if not out.strip() or "no servers could be reached" in out:   # its own errors go to stderr
+        return "No DNS server could be asked. Check the connection and try again."
+    if "SERVFAIL" in out:   # also what a local resolver says when it has no network
+        return f"The DNS server got no answer for {name}. Check the connection and try again."
+    return parse_nslookup(out) or f"No {rtype} record for {name}."
+
+
+if len(sys.argv) > 1 and sys.argv[1] == "--scan":
+    try:
+        net, found, inst = scan(lambda step, frac: print(f"[{int(frac * 100):3d}%] {step}", file=sys.stderr))
+    except NoNetwork as e:
+        sys.exit(str(e))
+    print(json.dumps({"network": net, "devices": found, "bonjour": inst}, indent=1, sort_keys=True))
+    sys.exit(0)
+
+# ------------------------------------------------------------------ UI
+import gi  # noqa: E402
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import Adw, GLib, Gtk  # noqa: E402
+try:
+    gi.require_foreign("cairo")
+    CAN_DRAW = True
+except ImportError:   # no py3-cairo: ping shows its numbers without the graph
+    CAN_DRAW = False
+
+def esc(s):
+    return GLib.markup_escape_text(str(s))
+
+
+# ------------------------------------------------------------------ ping graph
+class PingGraph(Gtk.DrawingArea):
+    def __init__(self, height=110):
+        super().__init__(content_height=height, hexpand=True)
+        self.values = []   # ms or None (lost)
+        self.set_draw_func(self.draw)
+
+    def set_values(self, values):
+        self.values = list(values)[-120:]
+        self.queue_draw()
+
+    def draw(self, _area, cr, w, h):
+        fg = self.get_color()
+        cr.set_source_rgba(fg.red, fg.green, fg.blue, 0.08)
+        cr.rectangle(0, 0, w, h)
+        cr.fill()
+        vals = [v for v in self.values if v is not None]
+        if not self.values:
+            return
+        top = max(vals or [1]) * 1.2 or 1
+        n = max(len(self.values), 2)
+        step = w / (n - 1)
+        sm = Adw.StyleManager.get_default()   # libadwaita 1.6 or later; before that the style knows it
+        acc = sm.get_accent_color_rgba() if hasattr(sm, "get_accent_color_rgba") else self.get_style_context().lookup_color("accent_color")[1]
+        # grid line at the average
+        if vals:
+            avg = sum(vals) / len(vals)
+            y = h - avg / top * (h - 8) - 4
+            cr.set_source_rgba(fg.red, fg.green, fg.blue, 0.25)
+            cr.set_dash([4, 4])
+            cr.set_line_width(1)
+            cr.move_to(0, y)
+            cr.line_to(w, y)
+            cr.stroke()
+            cr.set_dash([])
+        pts = [(i * step, (h - v / top * (h - 8) - 4) if v is not None else None) for i, v in enumerate(self.values)]
+        cr.set_source_rgba(acc.red, acc.green, acc.blue, 0.25)
+        first = True
+        for x, y in pts:
+            if y is None:
+                continue
+            if first:
+                cr.move_to(x, h)
+                first = False
+            cr.line_to(x, y)
+        if not first:
+            cr.line_to(pts[-1][0], h)
+            cr.close_path()
+            cr.fill()
+        cr.set_source_rgba(acc.red, acc.green, acc.blue, 1)
+        cr.set_line_width(2)
+        first = True
+        for x, y in pts:
+            if y is None:
+                first = True
+                continue
+            if first:
+                cr.move_to(x, y)
+                first = False
+            else:
+                cr.line_to(x, y)
+        cr.stroke()
+        cr.set_source_rgba(0.95, 0.35, 0.4, 0.9)   # losses
+        for x, y in pts:
+            if y is None:
+                cr.rectangle(x - 1.5, h - 10, 3, 10)
+        cr.fill()
+
+
+def stats_text(values):
+    vals = [v for v in values if v is not None]
+    if not values:
+        return ""
+    loss = 100 * (len(values) - len(vals)) / len(values)
+    if not vals:
+        return f"no answer · {loss:.0f} % lost"
+    return f"min {min(vals):.0f} ms · avg {sum(vals) / len(vals):.0f} ms · max {max(vals):.0f} ms · {loss:.0f} % lost"
+
+
+# ------------------------------------------------------------------ tools panel
+def option_rows(*rows):
+    """Options below each other, a text left and its control right, so they fit a narrow screen."""
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+    for row in rows:
+        line = Gtk.Box(spacing=6)
+        for w in row:
+            line.append(Gtk.Label(label=w, xalign=0, hexpand=True, css_classes=["dim-label"]) if isinstance(w, str) else w)
+        box.append(line)
+    return box
+
+
+class ToolsPanel(Gtk.Box):
+    """Ping (graph), Traceroute, Port scan, Whois, Lookup for one target."""
+
+    def __init__(self, target="", tool="ping"):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin_top=8, margin_bottom=8,
+                         margin_start=10, margin_end=10)
+        self.stop = threading.Event()
+        self.pings = []
+        self.dropdown = Gtk.DropDown.new_from_strings(["Ping", "Traceroute", "Port scan", "Whois", "DNS lookup"])
+        self.dropdown.set_hexpand(True)
+        self.tools = ["ping", "trace", "ports", "whois", "lookup"]
+        top = Gtk.Box(spacing=6)
+        top.append(self.dropdown)
+        self.entry = Gtk.Entry(text=target, hexpand=True, placeholder_text="Address or name",
+                               input_purpose=Gtk.InputPurpose.URL, input_hints=Gtk.InputHints.NO_SPELLCHECK)
+        self.entry.connect("activate", self.on_go)
+        self.go = Gtk.Button(label="Start", css_classes=["suggested-action"])
+        self.go.connect("clicked", self.on_go)
+        top.append(self.go)
+        self.append(top)
+        self.append(self.entry)
+        # per-tool options
+        self.opts = Gtk.Stack(vhomogeneous=False, transition_type=Gtk.StackTransitionType.NONE)
+        self.count = Gtk.SpinButton.new_with_range(0, 10000, 1)
+        self.count.set_value(20)
+        self.every = Gtk.SpinButton.new_with_range(0.5, 60, 0.5)
+        self.every.set_digits(1)
+        self.every.set_value(1)
+        o = option_rows(("Pings, 0 = until Stop", self.count), ("Seconds between them", self.every))
+        self.opts.add_named(o, "ping")
+        self.names = Gtk.CheckButton(label="Host names", active=True)
+        self.hops = Gtk.SpinButton.new_with_range(1, 64, 1)
+        self.hops.set_value(30)
+        o = option_rows((self.names,), ("Stop after hops", self.hops))
+        self.opts.add_named(o, "trace")
+        self.common = Gtk.CheckButton(label="Common ports", active=True)
+        self.pfrom = Gtk.SpinButton.new_with_range(1, 65535, 1)
+        self.pfrom.set_value(1)
+        self.pto = Gtk.SpinButton.new_with_range(1, 65535, 1)
+        self.pto.set_value(1024)
+        o = option_rows((self.common,), ("Or from", self.pfrom), ("to", self.pto))
+        self.common.connect("toggled", lambda c: (self.pfrom.set_sensitive(not c.get_active()),
+                                                  self.pto.set_sensitive(not c.get_active())))
+        self.pfrom.set_sensitive(False)
+        self.pto.set_sensitive(False)
+        self.opts.add_named(o, "ports")
+        self.opts.add_named(Gtk.Label(label="Who owns a domain or a public IP address", xalign=0, css_classes=["dim-label"]), "whois")
+        self.rtype = Gtk.DropDown.new_from_strings(["A", "AAAA", "MX", "TXT", "NS", "CNAME", "SOA", "PTR", "SRV"])
+        o = option_rows(("Record", self.rtype))
+        self.opts.add_named(o, "lookup")
+        self.append(self.opts)
+        self.graph = PingGraph()
+        self.stats = Gtk.Label(xalign=0, css_classes=["caption", "dim-label", "numeric"])
+        self.append(self.graph)
+        self.append(self.stats)
+        self.buf = Gtk.TextBuffer()
+        self.end = self.buf.create_mark(None, self.buf.get_end_iter(), False)
+        self.view = Gtk.TextView(buffer=self.buf, editable=False, monospace=True, wrap_mode=Gtk.WrapMode.WORD_CHAR,
+                                 top_margin=6, bottom_margin=6, left_margin=8, right_margin=8)
+        self.append(Gtk.ScrolledWindow(child=self.view, vexpand=True, min_content_height=90, css_classes=["card"]))
+        self.dropdown.connect("notify::selected", self.on_tool)
+        self.dropdown.set_selected(self.tools.index(tool) if tool in self.tools else 0)
+        self.on_tool()
+
+    def on_tool(self, *_):
+        self.cancel()
+        self.stop = threading.Event()   # what still runs may not write any more
+        t = self.tools[self.dropdown.get_selected()]
+        self.opts.set_visible_child_name(t)
+        self.graph.set_visible(t == "ping" and CAN_DRAW)
+        self.stats.set_visible(t == "ping")
+        self.go.set_label("Start")
+        self.buf.set_text("")
+
+    def cancel(self):
+        self.stop.set()
+        self.go.set_label("Start")
+        self.go.remove_css_class("destructive-action")
+        self.go.add_css_class("suggested-action")
+
+    def say(self, text, stop):
+        GLib.idle_add(self._append, text, stop)
+
+    def _append(self, text, stop):
+        if stop is self.stop:   # not from an earlier run
+            self.buf.insert(self.buf.get_end_iter(), text)
+            self.buf.move_mark(self.end, self.buf.get_end_iter())
+            self.view.scroll_mark_onscreen(self.end)
+        return False
+
+    def show_pings(self, values, stop):
+        if stop is self.stop:
+            self.graph.set_values(values)
+            self.stats.set_label(stats_text(values))
+        return False
+
+    def finished(self, stop):
+        if stop is self.stop:
+            self.cancel()
+        return False
+
+    def on_go(self, *_):
+        if self.go.get_label() == "Stop":
+            self.cancel()
+            return
+        target = self.entry.get_text().strip()
+        if not target:
+            return
+        t = self.tools[self.dropdown.get_selected()]
+        self.stop = threading.Event()
+        self.buf.set_text("")
+        self.go.set_label("Stop")
+        self.go.remove_css_class("suggested-action")
+        self.go.add_css_class("destructive-action")
+        args = {"count": int(self.count.get_value()), "every": self.every.get_value(), "names": self.names.get_active(),
+                "hops": int(self.hops.get_value()), "common": self.common.get_active(),
+                "pfrom": int(self.pfrom.get_value()), "pto": int(self.pto.get_value()),
+                "rtype": self.rtype.get_selected_item().get_string()}
+        threading.Thread(target=self.work, args=(t, target, self.stop, args), daemon=True).start()
+
+    def work(self, t, target, stop, a):
+        say = lambda text: self.say(text, stop)
+        try:
+            if t == "whois":
+                say(f"whois {target} …\n\n")
+                say(whois(target))
+                return
+            if t == "lookup":
+                say(dns_lookup(target, a["rtype"]) + "\n")
+                return
+            try:
+                ip = socket.getaddrinfo(target, None, socket.AF_INET)[0][4][0]
+            except (OSError, UnicodeError) as e:
+                say(f"Unknown address: {e}\n")
+                return
+            {"ping": self.ping, "trace": self.trace, "ports": self.ports}[t](target, ip, stop, a, say)
+        except PermissionError:
+            say("This system does not let apps ping (net.ipv4.ping_group_range).\n")
+        except Exception as e:   # tools are best effort: show what went wrong
+            say(f"\n{NoNetwork()}\n" if getattr(e, "errno", None) in GONE or isinstance(e, NoNetwork) else f"\nError: {e}\n")
+        finally:
+            GLib.idle_add(self.finished, stop)
+
+    def ping(self, target, ip, stop, a, say):
+        pings, by_tcp = [], False
+        GLib.idle_add(self.show_pings, [], stop)
+        say(f"Pinging {target} ({ip})\n")
+        while not stop.is_set() and (a["count"] == 0 or len(pings) < a["count"]):
+            t0 = time.monotonic()
+            wait = min(2.0, max(0.5, a["every"] * 2))
+            lost = "no answer"
+            try:
+                rtt = None if by_tcp else ping_sweep([ip], timeout=wait, rounds=1, stop=stop).get(ip)
+                if rtt is None and (by_tcp or not pings) and not stop.is_set():
+                    rtt = tcp_probe([ip], timeout=wait).get(ip)
+                    if rtt is not None and not by_tcp:
+                        by_tcp = True
+                        say("It ignores ping. Timing connections to its ports 80 and 443 instead.\n")
+            except NoNetwork:
+                if not pings:
+                    raise
+                rtt, lost = None, "no network"   # it may come back
+            if stop.is_set():
+                break
+            pings.append(rtt)
+            say(f"{time.strftime('%H:%M:%S')}  {'%.1f ms' % rtt if rtt is not None else lost}\n")
+            GLib.idle_add(self.show_pings, list(pings), stop)
+            if len(pings) != a["count"]:
+                stop.wait(max(0, a["every"] - (time.monotonic() - t0)))
+        say(stats_text(pings) + "\n")
+
+    def trace(self, target, ip, stop, a, say):
+        say(f"The way to {target} ({ip})\n")
+        for ttl in range(1, a["hops"] + 1):
+            hop = trace_hop(ip, ttl, stop=stop) or trace_hop(ip, ttl, stop=stop)
+            if stop.is_set():
+                return
+            if hop is None:
+                say(f"{ttl:>2}  no answer\n")
+                continue
+            who, ms, kind = hop
+            if kind == NOT_SENT:
+                say("The phone reaches neither this address nor a router on the way to it.\n")
+                return
+            name = dns_name(who) if a["names"] else ""
+            say(f"{ttl:>2}  {who}  {ms} ms{'  ' + name if name else ''}\n")
+            if kind != 11:
+                say("Arrived.\n" if kind == 0 else "This router does not send it on.\n")
+                return
+        say(f"Not reached in {a['hops']} hops.\n")
+
+    def ports(self, target, ip, stop, a, say):
+        net = local_network()
+        if net is None:
+            raise NoNetwork
+        if ipaddress.ip_address(ip) not in ipaddress.ip_network(net["scan_subnet"]):
+            say(f"{ip} is not on your network. Only devices on the network you are connected to are scanned.\n")
+            return
+        ports = PORTS if a["common"] else range(min(a["pfrom"], a["pto"]), max(a["pfrom"], a["pto"]) + 1)
+        say(f"Scanning {len(ports)} ports of {ip} …\n\n")
+        found = port_scan(ip, ports, stop=stop, progress=lambda p: say(f"  {p:>5}/tcp  open   {port_name(p)}\n"))
+        say(f"\n{len(found)} open{' (stopped)' if stop.is_set() else ''}.\n")
+
+
+# ------------------------------------------------------------------ the window
+class ToolsPage(Adw.NavigationPage):
+    def __init__(self, target=""):
+        super().__init__(title="Tools")
+        tv = Adw.ToolbarView()
+        tv.add_top_bar(Adw.HeaderBar())
+        self.panel = ToolsPanel(target)
+        tv.set_content(self.panel)
+        self.set_child(tv)
+        self.connect("hidden", lambda *_: self.panel.cancel())
+        if target:   # do not open the keyboard when the address is known
+            self.connect("shown", lambda *_: self.panel.go.grab_focus())
+
+
+class DevicesPage(Adw.NavigationPage):
+    """One row for each device: name, address, maker. A tap opens the tools for it."""
+
+    def __init__(self):
+        super().__init__(title="Network Scout")
+        self.stop = None
+        tools = Gtk.Button(label="Tools")
+        tools.connect("clicked", lambda *_: self.open_tools())
+        bar = Adw.HeaderBar()
+        bar.pack_end(tools)
+        self.status = Gtk.Label(wrap=True, xalign=0, css_classes=["dim-label"])
+        self.bar = Gtk.ProgressBar(visible=False)
+        self.list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, valign=Gtk.Align.START, css_classes=["boxed-list"])
+        self.scan_button = Gtk.Button(halign=Gtk.Align.CENTER, margin_top=8, margin_bottom=12)
+        self.scan_button.connect("clicked", self.on_scan)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, margin_top=8, margin_bottom=12,
+                      margin_start=12, margin_end=12)
+        for w in (self.status, self.bar, self.list):
+            box.append(w)
+        self.empty = Adw.StatusPage(icon_name="network-wireless-symbolic", title="Who is on this network?",
+                                    description="The scan asks at most 254 addresses around your own.\nUse it only on networks "
+                                                "where you may do so.")
+        self.stack = Gtk.Stack()
+        self.stack.add_named(self.empty, "empty")
+        self.stack.add_named(Gtk.ScrolledWindow(child=Adw.Clamp(child=box), hscrollbar_policy=Gtk.PolicyType.NEVER), "list")
+        tv = Adw.ToolbarView(content=self.stack)
+        tv.add_top_bar(bar)
+        tv.add_bottom_bar(self.scan_button)
+        self.set_child(tv)
+        self.set_running(False)
+
+    def open_tools(self, target=""):
+        self.get_ancestor(Adw.NavigationView).push(ToolsPage(target))
+
+    def set_running(self, on):
+        self.scan_button.set_label("Stop" if on else "Scan this network")
+        self.scan_button.set_css_classes(["pill", "destructive-action" if on else "suggested-action"])
+        self.bar.set_visible(on)
+
+    def on_scan(self, *_):
+        if self.stop is not None:
+            self.cancel()
+            self.status.set_label("Stopped.")
+            return
+        self.stop = threading.Event()
+        self.list.remove_all()
+        self.list.set_visible(False)
+        self.stack.set_visible_child_name("list")
+        self.set_running(True)
+        threading.Thread(target=self.work, args=(self.stop,), daemon=True).start()
+
+    def cancel(self):
+        if self.stop is not None:
+            self.stop.set()
+            self.stop = None
+            self.set_running(False)
+
+    def work(self, stop):
+        try:
+            net, devices, _ = scan(lambda step, frac: GLib.idle_add(self.progress, step, frac, stop), stop)
+            error = ""
+        except PermissionError:
+            net, devices, error = None, {}, "This system does not let apps ping (net.ipv4.ping_group_range)."
+        except NoNetwork as e:
+            net, devices, error = None, {}, str(e)
+        except Exception as e:
+            net, devices, error = None, {}, f"The scan failed: {e}"
+        GLib.idle_add(self.done, net, devices, error, stop)
+
+    def progress(self, step, frac, stop):
+        if stop is self.stop:
+            self.status.set_label(step)
+            self.bar.set_fraction(frac)
+        return False
+
+    def done(self, net, devices, error, stop):
+        if stop is not self.stop:
+            return False
+        self.stop = None
+        self.set_running(False)
+        if net is None:
+            self.status.set_label(error or "Not connected to a local network. Turn on Wi-Fi and try again.")
+            return False
+        text = f"{net['ssid'] or net['iface']} · {net['scan_subnet']} · {len(devices)} found"
+        if net["scan_subnet"] != net["subnet"]:
+            text += f"\nOnly this part of {net['subnet']} was scanned."
+        self.status.set_label(text)
+        for d in sorted(devices.values(), key=lambda d: ip_key(d["ip"])):
+            self.list.append(self.row(d))
+        self.list.set_visible(True)
+        return False
+
+    def row(self, d):
+        name = display_name(d)
+        if d["self"]:
+            name = "This phone"
+        parts = [d["ip"] if name != d["ip"] else "", device_vendor(d) if not d["self"] else ""]
+        r = Adw.ActionRow(title=esc(name), subtitle=esc(" · ".join(p for p in parts if p)), activatable=True)
+        r.add_prefix(Gtk.Image(icon_name=TYPE_ICON[d["type_guess"]]))
+        r.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
+        r.connect("activated", lambda *_: self.open_tools(d["ip"]))
+        return r
+
+
+class Window(Adw.ApplicationWindow):
+    def __init__(self, app, tools=False, target=""):
+        super().__init__(application=app, title="Network Scout", default_width=540, default_height=800,
+                         width_request=360)
+        self.nav = Adw.NavigationView()
+        self.first = ToolsPage(target) if tools else DevicesPage()
+        self.nav.add(self.first)
+        self.set_content(self.nav)
+
+
+class App(Adw.Application):
+    def __init__(self, tools=False, target=""):
+        super().__init__(application_id=APP_ID)
+        self.win, self.options = None, (tools, target)
+
+    def do_activate(self):
+        if self.win is None:
+            self.win = Window(self, *self.options)
+        self.win.present()
+
+
+if __name__ == "__main__":
+    args = sys.argv[1:]
+    if args and (args[0] != "--tools" or len(args) > 2):
+        sys.exit(__doc__)
+    sys.exit(App(bool(args), args[1] if len(args) > 1 else "").run(sys.argv[:1]))

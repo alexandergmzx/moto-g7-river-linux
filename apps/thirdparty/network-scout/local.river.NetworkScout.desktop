@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Network Scout
+GenericName=Network scanner
+Comment=The devices on this Wi-Fi, and ping, traceroute, port scan, whois and DNS lookup
+Exec=@APPDIR@/network-scout
+Icon=local.river.NetworkScout
+Terminal=false
+Categories=Network;Monitor;Utility;
+Keywords=network;lan;scan;scanner;devices;ip;mac;ping;traceroute;ports;whois;dns;
+StartupNotify=true
+X-Purism-FormFactor=Workstation;Mobile;
