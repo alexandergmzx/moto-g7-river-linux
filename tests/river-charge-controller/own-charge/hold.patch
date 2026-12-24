@@ -1,0 +1,83 @@
+--- a/drivers/power/supply/qcom_smbx.c
++++ b/drivers/power/supply/qcom_smbx.c
+@@ -491,6 +491,19 @@
+ 		 "LOCAL TEST ONLY: arm the PMIC watchdog while charging, pet it on each confirmation (unproven)");
+ 
+ /*
++ * TEST MODULE ONLY, for one run without confirmations: with N seconds here the
++ * deadline is N instead of river_confirm_s (the backstop still 5 s later), and
++ * until then a bark is logged but does not stop, nor does the disabled state
++ * after it. So only the chip's own bite can end the current. Every other check
++ * stays. 0 = off, at most 160.
++ */
++static unsigned int river_test_hold_s;
++module_param(river_test_hold_s, uint, 0444);
++MODULE_PARM_DESC(river_test_hold_s,
++		 "TEST MODULE ONLY: seconds in which only the chip's timer ends a charge that nobody confirms");
++static bool river_test_barked;
++
++/*
+  * LOCAL TEST ONLY: the hand-over values to put back on a stop, one byte per
+  * saved register in the order of the "saved"/"baseline" log lines. Without it
+  * the values found in the chip at load time are used, which is only right if
+@@ -678,6 +691,15 @@
+ }
+ 
+ static void smb_local_stop(struct smb_chip *chip, const char *why, bool final);
++static s64 smb_local_confirm_ms(void);
++
++/* TEST MODULE ONLY: charging, and the deadline of the held run not reached */
++static bool smb_local_test_held(struct smb_chip *chip)
++{
++	return river_test_hold_s && chip->local_charging &&
++	       ktime_ms_delta(ktime_get_boottime(), chip->local_confirm) <
++		       smb_local_confirm_ms();
++}
+ 
+ static enum power_supply_property smb_properties[] = {
+ 	POWER_SUPPLY_PROP_MANUFACTURER,
+@@ -1739,6 +1761,10 @@
+ 				 state);
+ 			return PMI632_LOCAL_CHIP_HOLDS;
+ 		}
++		if (river_test_barked && smb_local_test_held(chip)) {
++			dev_warn_once(chip->dev, "TEST: state 7 after the bark, software stop held back\n");
++			return 0;
++		}
+ 		fallthrough;
+ 	case SMB5_TERMINATE_CHARGE:
+ 		dev_warn(chip->dev, "stopping session at charger state %u\n", state);
+@@ -1898,6 +1924,9 @@
+ 
+ static s64 smb_local_confirm_ms(void)
+ {
++	if (river_test_hold_s)
++		return min_t(s64, river_test_hold_s, 160) * MSEC_PER_SEC;
++
+ 	return (s64)clamp(river_confirm_s, PMI632_LOCAL_CONFIRM_MIN_S,
+ 			  PMI632_LOCAL_CONFIRM_MAX_S) * MSEC_PER_SEC;
+ }
+@@ -2222,6 +2251,11 @@
+ 
+ 	if (chip->match_data->local_strict) {
+ 		guard(mutex)(&chip->local_lock);
++		if (smb_local_test_held(chip)) {
++			river_test_barked = true;
++			dev_warn(chip->dev, "TEST: hardware watchdog bark, software stop held back\n");
++			return IRQ_HANDLED;
++		}
+ 		/*
+ 		 * Also with river_hw_deadman: a timer that is petted in time
+ 		 * never barks, so a bark means the pets did not work.
+@@ -2981,6 +3015,11 @@
+ 		return -ENODEV;
+ 	}
+ 
++	if (match_data && match_data->local_strict && river_test_hold_s &&
++	    !river_hw_deadman)
++		return dev_err_probe(&pdev->dev, -EINVAL,
++				     "TEST: river_test_hold_s needs river_hw_deadman=1; charger not touched\n");
++
+ 	/* One binding per module load: a stop is only undone by a reload */
+ 	if (match_data && match_data->local_strict &&
+ 	    atomic_read(&smb_local_tripped)) {
