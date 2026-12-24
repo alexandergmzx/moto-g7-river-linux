@@ -13,7 +13,7 @@ No text here is meant for submission. The kit is in `build/mobian/` (not in Git)
 | Boot | a RAM image, started from fastboot through lk2nd. Nothing is flashed |
 | Card | one ext4 partition, found by UUID on a disk that reports type `SD` |
 | Internal storage | write-protected before the root is mounted; no `fstab` entry, hidden from the desktop |
-| Way back | any ordinary restart starts riverX12. The trial also ends by itself after 30 minutes |
+| Way back | a restart, by hand or by the trial's 30-minute limit. It can stop once in Motorola's fastboot; the PC script then sends `fastboot reboot` (see [Way back](#way-back)) |
 | Access | SSH over USB at the usual address, user `mobian`, public key only. The screen password is random, in a file that Git ignores |
 
 apt checks the signatures of both repositories. The Mobian key was fetched from two of the project's hosts and was the same
@@ -53,6 +53,8 @@ one is the only calibration file; it is part of the installed root. No `modemst`
 - **Watchdog from the initramfs:** restarts the phone when nobody has fed it for 300 s. It outlives the change of root.
 - **Trial guard:** feeds the watchdog every 15 s. It restarts at the end of the time, at an estimated rest voltage below
   3.70 V or above 45 °C, and powers off below 3.60 V. `river-trial 60` gives 60 more minutes.
+- **All of these start in our initramfs or later.** Before that point (Motorola's fastboot, lk2nd, a kernel that hangs early)
+  there is no timer and no battery guard; only the script on the PC watches.
 - **Sleep is masked**, and the phone's event sounds are off (silent feedback profile).
 - Linux does not charge the battery here either.
 
@@ -64,8 +66,10 @@ one is the only calibration file; it is part of the installed root. No `modemst`
 | Units and udev rules | `systemd-analyze verify` shows nothing for ours; 4 of 4 rule files pass |
 | Root image | 3.4 GB, `e2fsck -fn` clean; owners, modes, set-uid and file capabilities spot-checked |
 | Boot image | kernel, device tree and scripts equal their sources; UUID equals the root's |
-| Initramfs parts | 15 checks: card found under both `mmcblk` numbers, internal storage refused even with the same UUID, watchdog, guard |
-| `provision.sh` | 13 checks with a stand-in for SSH: refuses an unknown card, personal files, a mounted card, a loaded charging test, and writing without a verified backup |
+| Initramfs parts | 16 checks: card found under both `mmcblk` numbers, internal storage refused even with the same UUID, write protection of the disk and its boot areas, watchdog, guard |
+| `provision.sh` | 20 checks with a stand-in for SSH: refuses an unknown card, personal files, a mounted card, a loaded charging test, and writing without a verified backup; reports a failed check or growth; writes again after a cut write |
+| `start.sh` | 9 checks with stand-ins for SSH and fastboot: each failed step, a restart that stops in fastboot, a kernel that hangs |
+| Growing the root | a copy of the real image grown to 118 GiB, `e2fsck -fn` clean |
 
 The PC tests do not show that the root starts on the phone. The udev rules' effect, `rmtfs` with the added name and the
 screen login are assumed until the first boot.
@@ -78,10 +82,23 @@ From the PC, cable and card in, riverX12 running. No hands needed until the scre
 bash build/mobian/provision.sh preflight   # reads only; prints unknown files on the card
 bash build/mobian/provision.sh backup      # card to PC, every file compared
 bash build/mobian/provision.sh write       # writes the card, reads it back
-bash build/mobian/start.sh go              # starts Mobian from RAM and prints the report
+bash build/mobian/start.sh go              # starts Mobian from RAM, prints the report, then waits for riverX12
 ```
 
 If `preflight` lists unknown files, read the list first. `--contents-seen` accepts them.
+
+After a write that was cut, run `write` again. `card-write.log` in the kit records that a write began and did not finish; the
+script then accepts the card by its UUID only, and `start.sh` refuses to boot it.
+
+Both scripts look for a loaded charging test before the battery check, because that check reads a value that
+[restarts the charger input](river-gauge-scale.md).
+
+### Way back
+
+The reason stored by `reboot bootloader` stays when lk2nd is started from RAM (see [device.md](../../devices/river/device.md)),
+so the restart that ends the trial can stop in Motorola's fastboot. There the phone charges by itself, without the lab's
+90 % limit. `start.sh go` therefore stays on the PC until riverX12 answers, and sends `fastboot reboot` when it sees the phone
+in a fastboot three times in a row. **Leave it running.** If it was interrupted, `start.sh home` does the same part.
 
 ## First-boot check list
 
@@ -90,7 +107,7 @@ If `preflight` lists unknown files, read the list first. `--contents-seen` accep
 **From the PC:**
 
 - [ ] kernel is riverX12's; root is the card, label `RIVERMOBIAN`
-- [ ] the disk of type `MMC` and its boot areas show `ro=1`; no mount of it is left
+- [ ] the disk of type `MMC` shows `ro=1`, and so do its two boot areas, which are listed with type `?`; no mount of it is left
 - [ ] watchdog alive, trial minutes counting down
 - [ ] failed units: none, or each explained
 - [ ] `wcnss` and `adsp` running; then the modem running
@@ -110,11 +127,12 @@ If `preflight` lists unknown files, read the list first. `--contents-seen` accep
 
 **Way back:**
 
-- [ ] an ordinary restart, `river-trial 1`, returns to riverX12
+- [ ] `river-trial 1` restarts the phone, and `start.sh` reports riverX12
 - [ ] riverX12's own checks pass afterwards: `scripts/river-apply-fixes.sh --check`
 
-If SSH does not come up, wait. The watchdog restarts into riverX12 within about 6 minutes, or the trial time ends it. Then
-read `/sys/fs/pstore` on riverX12.
+If SSH does not come up, leave `start.sh` running. The watchdog restarts the phone within about 6 minutes, or the trial time
+ends it. Then read `/sys/fs/pstore` on riverX12. If the script ends with `NOT BACK` and no fastboot, the kernel hung before
+our initramfs: hold Power until the phone restarts. This case needs a person.
 
 ## Open points
 

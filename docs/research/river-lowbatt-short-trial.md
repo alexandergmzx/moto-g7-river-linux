@@ -1,6 +1,7 @@
 # River low-battery guard: the short trial
 
-Prepared 2026-12-24. **Not run on the phone yet**; only the PC tests have. It shortens the
+Prepared 2026-12-24. **Part 1 (cable in, no hands) passed on riverX12 the same day**; part 2 has not run. Two tries before it stopped at once: the phone had just started, and
+an open SSH login holds a sleep blocker, so the sleep now starts from a unit of its own. It shortens the
 [full trial](river-lowbatt-phone-trial.md) from about 45 minutes of hands to about 5. The guard and the trial copy are
 unchanged: the script compares their SHA-256 with that page and refuses other versions.
 
@@ -72,11 +73,11 @@ Installing the guard still needs its own yes.
 
 ## Tests on the PC
 
-`python3 build/handson/lowbatt/test_lowbatt_short.py`: 14 tests, about 2 s, with recorders in place of systemd and a made-up
+`python3 build/handson/lowbatt/test_lowbatt_short.py`: 16 tests, about 2 s, with recorders in place of systemd and a made-up
 phone. They cover the order dry then live, no live check without a pull or after a replug, the end timer before the first sleep,
 refusals, clean-up, failed results, and that no sound or network program is called.
 
 ```text
 ee2728c10fce627549ef4334f9cffa38ad05004e42999da0c873b31dba2306ac  lowbatt.sh
-ea826c499b393bc4ad5900a2e359aac75fdf12e3a5fd57cd7dec6caaa82b65ec  lowbatt-phone.sh
+16980344b1a1aa3b55cfca7dd5dde4333c972bdd5e5f14bff67ce6ec1d6a90cf  lowbatt-phone.sh
 ```
