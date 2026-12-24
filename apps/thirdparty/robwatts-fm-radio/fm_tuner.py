@@ -4,7 +4,8 @@
 request() answers the same commands as that service did, so the window hardly had to change:
 status, tune, seek, scan, rds, audio, cancel, power. It uses class Radio of the lab's fm-radio
 client. Every command runs on the caller's thread and may take seconds, a seek up to 20 s, so call
-it from a worker thread; only status always answers at once, from the last known values.
+it from a worker thread; only status always answers at once, from the last known values. An argument may
+be a function: it is asked when the command's turn comes, so that quick taps end at the newest one.
 
 The driver is loaded on demand. Root does that behind a socket (river-fm-driver.socket): it is
 loaded while this process holds the connection, so it goes away after a crash too.
@@ -16,6 +17,7 @@ from importlib.machinery import SourceFileLoader
 from importlib.util import module_from_spec, spec_from_loader
 import os
 from pathlib import Path
+import select
 import signal
 import socket
 import struct
@@ -70,7 +72,13 @@ class Tuner:
     # --- the device ---------------------------------------------------------------------------
 
     def load_driver(self):
-        if self.driver or not os.path.exists(self.driver_socket):
+        if self.driver:
+            if select.select([self.driver], [], [], 0)[0]:      # it never says more: the helper has ended
+                self.driver.close()
+                self.driver = None
+            else:
+                return
+        if not os.path.exists(self.driver_socket):
             return      # without the socket: a driver that somebody loaded by hand
         end = time.monotonic() + DRIVER_WAIT
         while True:
@@ -167,6 +175,7 @@ class Tuner:
             return self.status()
         self.acquire()
         try:
+            kw = {k: v() if callable(v) else v for k, v in kw.items()}
             return getattr(self, "do_" + cmd)(stream=stream, **kw)
         except Cancelled:
             return {**self.last, "scanning": False, "stations": [], "cancelled": True}
@@ -260,9 +269,10 @@ class Tuner:
         return {"ok": True}         # taking the tuner has ended the seek or scan
 
     def do_power(self, on, stream=None):
+        """None: leave it as it is."""
         if on:
             self.open()
-        else:
+        elif on is not None:
             self.close()
         return {"ok": True}
 

@@ -254,6 +254,22 @@ class OutputRestore(unittest.TestCase):
                     self.app_post(r)
                     self.everything(r, SPK)
 
+    def test_app_step_refused_once_is_put_back_by_post(self):
+        for step in ("pactl suspend-source", "pactl set-sink-volume", "pactl set-card-profile",
+                     "amixer cset name=MultiMedia2 Mixer INTERNAL_FM_TX", "amixer cset name=MultiMedia2 Mixer SLIMBUS_0_TX"):
+            for profile, r in self.each(SPK, app=True):
+                with self.subTest(step=step):
+                    r.start("headphones")
+                    r.wait("live: ")
+                    (r.t / "refuse-once").write_text(step)
+                    r.stop()
+                    self.assertFalse((r.t / "refuse-once").exists())
+                    self.assertIn("WARNING: ", (r.t / "out").read_text())
+                    self.assertTrue((r.t / "river-fm/dirty").exists())
+                    self.app_post(r)
+                    self.everything(r, profile)
+                    self.assertFalse((r.t / "river-fm/dirty").exists())
+
     def test_app_owner_gone(self):
         for profile, r in self.each(SPK, app=True):
             owner = subprocess.Popen(["sleep", "60"])

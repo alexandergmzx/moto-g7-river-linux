@@ -4,9 +4,11 @@
 hidden display. Usage: radio_window.py FOLDER (screenshots go there)."""
 from importlib.machinery import SourceFileLoader
 from importlib.util import module_from_spec, spec_from_loader
+import os
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 
@@ -26,13 +28,14 @@ fault = {}
 
 
 def request(cmd, stream=None, **kw):
+    kw = {k: v() if callable(v) else v for k, v in kw.items()}
     calls.append((cmd, *kw.values()))
     if fault.get(cmd):
         raise app.fm_tuner.DaemonError(fault[cmd])
     if cmd == "tune":
         time.sleep(0.05)
         tuner.update(mhz=kw["mhz"], on=True)
-    if cmd == "power":
+    if cmd == "power" and kw["on"] is not None:
         tuner["on"] = kw["on"]
     if cmd == "rds":
         return {"ok": True, "ps": "XHXX FM", "text": "A made-up song title that is long enough to need a second line"}
@@ -67,7 +70,8 @@ def start_unit(kind):
     return units[-1]
 
 
-def stop_unit():
+def stop_unit(player=None):
+    assert player is (units[-1] if units else None), "the last player must be waited for"
     for u in units:
         try:
             u.terminate()
@@ -76,6 +80,7 @@ def stop_unit():
     time.sleep(0.1)
 
 
+real_stop_unit = app.stop_unit
 app.TUNER, app.request, app.start_unit, app.stop_unit = FakeTuner, request, start_unit, stop_unit
 app.keep_awake = lambda: None
 app.why_stopped = lambda: "V_est below 3.75 V: stop"
@@ -175,6 +180,14 @@ def walk(win):
     yield 600
     assert not win.wanted and win.player is None and "start" in win.play_button.get_icon_name()
     fault.clear()
+    # a seek or a scan that fails leaves the receiver off
+    for cmd, start in (("seek", lambda: win.seek(True)), ("scan", win.start_scan)):
+        fault[cmd] = "input/output error"
+        n = len(calls)
+        start()
+        yield 400
+        assert ("power", False) in since(n) and "error" in win.banner.get_title(), (cmd, since(n))
+        fault.clear()
     # a scan adds to the list
     n = len(calls)
     win.start_scan()
@@ -193,6 +206,22 @@ def walk(win):
     raise AssertionError("the app did not quit")
 
 
+def stop_right_after_start():
+    """The unit appears only after the first stop has found nothing."""
+    with tempfile.TemporaryDirectory() as t:
+        unit = Path(t, "unit")
+        Path(t, "systemctl").write_text(f"#!/bin/sh\necho x >> {t}/stops; [ -e {unit} ] && rm {unit}\n")
+        Path(t, "systemctl").chmod(0o755)
+        path, os.environ["PATH"] = os.environ["PATH"], f"{t}:{os.environ['PATH']}"
+        try:
+            player = subprocess.Popen(["sh", "-c", f"sleep 0.5; : > {unit}; while [ -e {unit} ]; do sleep 0.05; done"])
+            real_stop_unit(player)
+        finally:
+            os.environ["PATH"] = path
+        assert player.poll() == 0 and not unit.exists() and len(Path(t, "stops").read_text()) > 2
+
+
+stop_right_after_start()
 a = app.App()
 failure = []
 

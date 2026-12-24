@@ -5,6 +5,7 @@ CollectMode=inactive-or-failed
 
 [Service]
 ExecStart=/usr/local/libexec/river-fm-driver
+ExecStopPost=/usr/local/libexec/river-fm-driver unload
 StandardInput=socket
 StandardOutput=socket
 StandardError=journal

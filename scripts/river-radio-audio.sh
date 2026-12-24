@@ -22,7 +22,8 @@
 # App mode: with FM_V4L2_PID a V4L2 client owns the receiver instead of the legacy daemon. Then no PIN and
 # no sudo are needed; the kernel-log watch runs only if RIVER_PIN is set. What must be put back is kept as
 # files in $RUNTIME_DIRECTORY (of the user unit river-fm-audio), so that river-radio-post.sh can restore it
-# after a hard kill. "dirty" is there from the first change until cleanup has ended.
+# after a hard kill. "dirty" is there from the first change until cleanup
+# has put everything back; if one step fails, it stays and river-radio-post.sh tries again.
 owner=${FM_V4L2_PID:-}
 if [ -n "$owner" ]; then
 	case "$owner" in *[!0-9]*) exit 2 ;; esac
@@ -60,11 +61,12 @@ PROF0=$(LC_ALL=C pactl list cards | awk '/^Card #/ { f = 0 } $1 == "Name:" && $2
 	| sed -n 's/^[[:space:]]*Active Profile: //p' | head -1)
 [ -z "$PROF0" ] || printf '%s\n' "$PROF0" > "$O/profile-before"
 PROF0=${PROF0:-HiFi (Headphones, Mic)}
-switched=
+switched=; failed=
 restore_profile() {
 	[ -z "$switched" ] || pactl set-card-profile alsa_card.platform-sound "$PROF0" 2>/dev/null \
-		|| say "WARNING: sound output not restored, it was $PROF0"
+		|| { say "WARNING: sound output not restored, it was $PROF0"; failed=1; }
 }
+undo() { "$@" 2>/dev/null || { say "WARNING: not restored: $*"; failed=1; }; }
 want=
 case $OUT:$PROF0 in
 speaker:*) want='Mic, Speaker|Speaker, Mic' ;;
@@ -97,18 +99,19 @@ stop_audio() {
 }
 cleanup() {
 	stop_audio
-	[ -z "$routed" ] || amixer -q -c0 cset name='MultiMedia2 Mixer INTERNAL_FM_TX' 0
-	[ -n "$saved" ] && amixer -q -c0 cset name='MultiMedia2 Mixer SLIMBUS_0_TX' "$saved"
+	[ -z "$routed" ] || undo amixer -q -c0 cset name='MultiMedia2 Mixer INTERNAL_FM_TX' 0
+	[ -z "$saved" ] || undo amixer -q -c0 cset name='MultiMedia2 Mixer SLIMBUS_0_TX' "$saved"
 	if [ -n "$owner" ] && [ -n "$previous_volume" ]; then
 		# Restore the original per-channel volume before changing profiles.
-		pactl set-sink-volume "$SINK" $previous_volume
+		undo pactl set-sink-volume "$SINK" $previous_volume
 	fi
-	[ -n "$resumed" ] && pactl suspend-source "$SRC" 0 2>/dev/null
-	restore_profile
+	[ -z "$resumed" ] || undo pactl suspend-source "$SRC" 0
+	# after a failure the profile is left to river-radio-post.sh: the volume belongs to this profile's sink
+	[ -n "$owner" ] && [ -n "$failed" ] || restore_profile
 	rm -f "$FIFO"
 	[ "$(g 'MultiMedia2 Mixer INTERNAL_FM_TX')" = off ] || say "WARNING: INTERNAL_FM_TX not off"
 	say "cleanup: INTERNAL_FM_TX=$(g 'MultiMedia2 Mixer INTERNAL_FM_TX') SLIMBUS_0_TX=$(g 'MultiMedia2 Mixer SLIMBUS_0_TX') overruns $(grep -c -i overrun $O/arecord.err 2>/dev/null)"
-	rm -f "$O/dirty"
+	[ -n "$failed" ] || rm -f "$O/dirty"
 	if [ -n "$owner" ]; then
 		return
 	fi

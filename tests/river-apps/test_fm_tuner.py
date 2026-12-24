@@ -167,6 +167,28 @@ class TunerTest(unittest.TestCase):
         t.join(2)
         self.assertTrue(t.out["result"]["cancelled"])
 
+    def test_quick_taps_end_at_the_newest(self):
+        self.tuner.request("tune", mhz=97.7)
+        want = {"mhz": 97.7}
+        self.tuner.lock.acquire()       # something slow is running
+        taps = []
+        for mhz in (97.9, 98.1, 98.3):
+            want["mhz"] = mhz
+            taps.append(self.later("tune", mhz=lambda: want["mhz"]))
+        time.sleep(0.1)
+        self.tuner.lock.release()
+        for t in taps:
+            t.join(2)
+        self.assertEqual(self.rx.mhz, 98.3)
+        self.assertEqual({t.out["result"]["mhz"] for t in taps}, {98.3})
+
+    def test_power_off_that_is_no_longer_wanted(self):
+        self.tuner.request("tune", mhz=97.7)
+        self.tuner.request("power", on=lambda: None)
+        self.assertTrue(self.tuner.request("status")["on"])
+        self.tuner.request("power", on=lambda: False)
+        self.assertFalse(self.tuner.request("status")["on"])
+
     def test_cancel_at_any_moment(self):
         self.tuner.request("tune", mhz=97.7)
         self.rx.seek_ms = 5000

@@ -46,8 +46,18 @@ def fail(why):
     sys.exit(1)
 
 
+def refused_once(a):
+    """A change that fails the first time: $T/refuse-once holds the words it starts with."""
+    f = T / "refuse-once"
+    if f.exists() and " ".join([NAME, *a]).startswith(f.read_text()):
+        f.unlink()
+        log("REFUSED", *a)
+        fail("Timeout")
+
+
 def pactl():
     a = ARGS
+    refused_once(a)
     if a[:1] == ["set-card-profile"]:
         log(*a)
         if a[1] != CARD or a[2] not in PROFILES + ["off"] or S.get("refuse") == a[2]:
@@ -109,6 +119,7 @@ def amixer():
         for n in S["mixer"]:
             print(f"numid=1,iface=MIXER,name='{n}'")
         return
+    refused_once(a)
     name = a[1].removeprefix("name=")
     if a[0] == "cset":
         log(*a)

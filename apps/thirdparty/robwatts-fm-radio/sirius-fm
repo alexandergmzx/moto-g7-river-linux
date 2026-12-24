@@ -13,6 +13,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import threading
 import time
 
@@ -21,6 +22,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402
 
+sys.dont_write_bytecode = True      # so that removing the app leaves nothing behind
 import fm_tuner  # noqa: E402
 from fm_tuner import on_grid  # noqa: E402
 
@@ -95,9 +97,20 @@ def start_unit(kind):
         "/bin/sh", str(SCRIPTS / "river-radio-audio.sh")])
 
 
-def stop_unit():
-    """Returns when the sound card is as it was before."""
-    subprocess.run(["systemctl", "--user", "stop", AUDIO_UNIT], capture_output=True, timeout=40)
+def stop_unit(player=None):
+    """Returns when the sound card is as it was before. player: the last start_unit, which may not have
+    reached systemd yet; a single stop would miss it."""
+    end = time.monotonic() + 20
+    while True:
+        subprocess.run(["systemctl", "--user", "stop", AUDIO_UNIT], capture_output=True, timeout=40)
+        if player is None:
+            return
+        try:
+            player.wait(0.3)
+            return
+        except subprocess.TimeoutExpired:
+            if time.monotonic() > end:
+                raise RuntimeError("The sound does not stop") from None
 
 
 def why_stopped():
@@ -152,6 +165,7 @@ class Window(Adw.ApplicationWindow):
         self.mhz = on_grid(float(self.state["mhz"]))
         self.outputs = []
         self.player = None
+        self.last_player = None         # also after a stop, until the next start
         self.player_kind = None
         self.wanted = False             # the user wants sound: playing, or about to
         self.changing = False           # the sound is being started, moved or stopped
@@ -452,6 +466,7 @@ class Window(Adw.ApplicationWindow):
             self.scanning = False
             self.update_scan_label()
             self.show_error(e)
+            self.receiver_off()
 
         in_thread(lambda: request("scan", stream=progress), done, fail)
 
@@ -487,7 +502,7 @@ class Window(Adw.ApplicationWindow):
             if not self.player:
                 self.wanted = False
                 self.show_playing(False)
-        in_thread(lambda: request("tune", mhz=mhz), done, fail)
+        in_thread(lambda: request("tune", mhz=lambda: self.mhz), done, fail)
 
     def seek(self, up):
         """To the next station that the receiver finds; needs up to 20 s."""
@@ -525,6 +540,7 @@ class Window(Adw.ApplicationWindow):
             self.seeking = False
             self.show_seeking()
             self.show_error(e)
+            self.receiver_off()
         in_thread(work, done, fail)
 
     def cancel_seek(self):
@@ -545,8 +561,9 @@ class Window(Adw.ApplicationWindow):
 
     def receiver_off(self):
         """Not in use: off, so that the phone can sleep with the app open."""
-        in_thread(lambda: None if self.wanted or self.seeking or self.scanning
-                  else request("power", on=False))
+        def off():      # asked again when its turn comes: play may have been pressed meanwhile
+            return None if self.wanted or self.seeking or self.scanning else False
+        in_thread(lambda: None if off() is None else request("power", on=off))
 
     def fetch_name(self, mhz):
         def done(info):
@@ -650,13 +667,13 @@ class Window(Adw.ApplicationWindow):
             self.show_error(e)
             self.audio_ended()
         # an older unit may still be putting the sound card back
-        in_thread(lambda: (stop_unit(), request("audio", on=True)), done, fail)
+        old = self.last_player
+        in_thread(lambda: (stop_unit(old), request("audio", on=True)), done, fail)
 
     def spawn_player(self, kind):
-        self.player = start_unit(kind)
+        player = self.player = self.last_player = start_unit(kind)
         self.player_kind = kind
-        GLib.child_watch_add(GLib.PRIORITY_DEFAULT, self.player.pid,
-                             self.on_player_exit, self.player)
+        in_thread(player.wait, lambda status: self.on_player_exit(status, player))
 
     def restart_player(self):
         """Move playback to the output in use; the receiver stays on."""
@@ -672,9 +689,15 @@ class Window(Adw.ApplicationWindow):
                 self.spawn_player(output["kind"])
             else:
                 self.audio_ended()
-        in_thread(stop_unit, done, lambda _e: done(None))
 
-    def on_player_exit(self, _pid, status, player):
+        def fail(e):
+            self.changing = False
+            self.show_error(e)
+            self.audio_ended()
+        old = self.last_player
+        in_thread(lambda: stop_unit(old), done, fail)
+
+    def on_player_exit(self, status, player):
         if self.player is not player:
             return  # replaced by a restart, or stopped on purpose
         self.audio_ended()
@@ -689,7 +712,12 @@ class Window(Adw.ApplicationWindow):
         def done(_):
             if not self.wanted:         # else play was pressed again, and start_audio waits for the unit
                 self.audio_ended()
-        in_thread(stop_unit, done, done)
+
+        def fail(e):
+            self.show_error(e)
+            done(None)
+        old = self.last_player
+        in_thread(lambda: stop_unit(old), done, fail)
 
     def audio_ended(self):
         """Silence: everything back to how it was before the play button."""
@@ -713,10 +741,13 @@ class Window(Adw.ApplicationWindow):
         self.set_visible(False)
         app = self.get_application()
         app.hold()
+        old = self.last_player
 
         def work():
-            stop_unit()
-            TUNER.quit()
+            try:
+                stop_unit(old)
+            finally:
+                TUNER.quit()
         in_thread(work, lambda _: app.quit(), lambda _e: app.quit())
         return True
 
