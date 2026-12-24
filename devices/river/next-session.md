@@ -12,7 +12,7 @@ driver is not loaded, so it does not charge yet. Rules: [records](approvals/READ
 | # | What | Hands |
 | --- | --- | --- |
 | 1 | Done, passed 2026-12-24: [unplug and replug during an automatic charge](approvals/riverX13-replug.md) | none |
-| 2 | Done, passed 2026-12-24: [riverX14](approvals/riverX14.md) headphone plug, proximity, vibration, rotation. Left over: a hand right on the glass | 1 min, on the next kernel |
+| 2 | Done, passed 2026-12-24: [riverX14](approvals/riverX14.md) headphone plug, proximity, vibration, rotation. A hand flat on the glass [is seen too](approvals/riverX15-daily.md#outcome) | none |
 | 3 | Done, passed 2026-12-24: [low-battery guard](../../docs/research/river-lowbatt-short-trial.md), power-off with a raised limit | none |
 | 4 | Done 2026-12-24: first start of [Mobian](../../docs/research/river-mobian-port.md#first-start-2026-12-24) from the microSD card | none |
 

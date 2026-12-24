@@ -205,4 +205,6 @@ Approval: approved by Alexander on 2026-12-24 ("yes, install x15"): stage A as w
 - riverX12 was started once in between with the new near level rule: its own near level and charging off, as before.
 - Charger driver on the disk, blocked and not loaded; charge enable 00. Battery 4.061 V before, 4.056 V after, at most 27.9 °C.
 - No restart hung. The files are kept in `artifacts/river/riverX15/`, `daily-files.patch` is applied, and `river-apply-fixes.sh --upgrade-check` says OK.
-- Open: the checks by hand in the table above, and a hand flat on the glass.
+- **A hand flat on the glass, checked the same day: seen.** 3860 to 5864 counts touching, 235 to 243 free, 428 to 443 with a palm held about 3 cm
+  above (20 readings each). The near level is 500, so touching counts as near; that palm at 3 cm did not, unlike the one on riverX14.
+- Open: the other checks by hand in the table above.
