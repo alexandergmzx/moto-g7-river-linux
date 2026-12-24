@@ -119,8 +119,8 @@ The kit was rebuilt with these changes and the everyday apps ([below](#everyday-
 
 ## Everyday apps, 2026-12-24
 
-**State: on the card since 2026-12-24, read back equal and checked; not started on the phone yet.** Both scripts now accept riverX12
-or riverX15 as the installed kernel (`build/mobian/daily-kernels`); the card keeps riverX12's kernel.
+**State: on the card and started on the phone, 2026-12-24.** Both scripts now accept riverX12 or riverX15 as the installed
+kernel (`build/mobian/daily-kernels`); the card keeps riverX12's kernel.
 
 The first image had only ten visible apps: Mobian lists its everyday apps as recommendations, and the build leaves
 recommendations out. `mobian-phosh-extras` cannot be used, as it needs the blocked `fwupd`. The apps are therefore named in the kit:
@@ -139,6 +139,19 @@ recommendations out. `mobian-phosh-extras` cannot be used, as it needs the block
 - Each adapted app and seven of the packaged ones were started from the new root on a hidden display on the PC. All opened except
   Lingot, which stopped because there is no sound server there. This shows that they fit Debian's older GTK, not that they work
   with the phone's radio, sensors, microphone or cameras.
+
+On the phone, from the PC over SSH; no failed units, internal storage read-only, and the phone came back to riverX15 by itself:
+
+| Checked | Result |
+| --- | --- |
+| 32 apps started one by one | none crashed; Calls, Chats, Contacts, Calendar and Settings were not opened |
+| WiFi Analyzer, Spirit Level, Sound Level, Lingot | live readings from Wi-Fi, motion sensor and microphone |
+| FM Radio, Network Scout, Walk Mode, Pace Beads, Ptyxis | the window opens and fits; not used |
+| Clapper and Showtime, 720p clip | both show the picture, at about 220 to 230 % of one core by `ps`; smoothness not measured. Clapper on the installed system: 106 % |
+| Most of the ordinary apps | seen only as running programs, as the screenshots show the overview |
+| Camera | asks for permission; no live picture seen |
+| Radio playback, song finder, translator | not tried |
+| Modem | "No modems were found" in the report about 20 s after the start; not looked at again |
 
 Build order: `build-root.sh packages`, `apps`, `files`, `configure`, `image`.
 
