@@ -21,19 +21,12 @@ set -euo pipefail
 export LC_ALL=C
 umask 077
 cd "$(dirname "$(realpath "$0")")/.."
-SSH="${SSH:-ssh}"
-SUDO_PIN_FILE="${SUDO_PIN_FILE:-$HOME/.config/nura-river/sudo-pin}"
-host=user@172.16.42.1
-DAILY=riverX12
 HOLD=linux-postmarketos-qcom-msm8953=7.1.3-r2     # the same version as in river-apply-fixes.sh
-BACKUP_DAYS=3
 MENU=/boot/extlinux/extlinux.conf
 lists=devices/river/apps
 out=build/river-apps/packages
-lock=build/river-charge-own/state/lock            # shared with the charging kit: one phone, one user
 
 die() { echo "ERROR: $*" >&2; exit 1; }
-halt() { echo "STOP: $*" >&2; exit 3; }
 [[ $# == 1 ]] || { sed -n '3,20s/^# \{0,1\}//p' "$0" >&2; exit 2; }
 case $1 in check|prepare|simulate|install|remove) ;; *) sed -n '3,20s/^# \{0,1\}//p' "$0" >&2; exit 2 ;; esac
 
@@ -42,48 +35,14 @@ mapfile -t want < <(names "$lists/packages.list")
 (( ${#want[@]} )) || die "$lists/packages.list is empty"
 for n in "${want[@]}"; do [[ $n =~ ^[a-z0-9][a-z0-9+_.-]*$ ]] || die "odd package name '$n'"; done
 
-opts=(-o BatchMode=yes -o ConnectTimeout=5 -o ServerAliveInterval=5 -o ServerAliveCountMax=3
-      -o StrictHostKeyChecking=yes -o UpdateHostKeys=no -o UserKnownHostsFile=devices/river/.known_hosts)
-sq() { printf "'%s'" "${1//\'/\'\\\'\'}"; }
-phone() { "$SSH" "${opts[@]}" "$host" "$1" </dev/null; }
-as_root() { "$SSH" "${opts[@]}" "$host" "sudo -S -p '' sh -c $(sq "$1")" <"$SUDO_PIN_FILE"; }
-[[ -r $SUDO_PIN_FILE ]] || die "cannot read the sudo password file ($SUDO_PIN_FILE)"
-
-mkdir -p "$out" "${lock%/*}"
-# A caller that holds the lock for several commands passes it on as file descriptor 9
-[[ /proc/$$/fd/9 -ef $lock ]] || exec 9>"$lock"
-flock -n 9 || halt "another command holds the phone ($lock)"
-
-# --- may the phone be used? ---------------------------------------------------------------------
-busy=$(pgrep -af '^([^ ]*/)?((ba|da)?sh|python3)( -[^ ]+)* ([^ ]*/)?(build/(river[^ /]*|handson|roadmap)/[^ ]*\.(sh|py)|scripts/river-rootfs-backup\.sh)' |
-  grep -vE '/(build|build-modules?|pack-acceptance)\.sh' || true)
-[[ -z $busy ]] || halt "another phone run is active: ${busy:0:100}"
-if ! state=$(phone 'uname -r
-  for m in qcom_smbx river_pmi632_wdog_cutoff river_pmi632_charge_reset; do [ -d /sys/module/$m ] && echo "module $m"; done
-  for u in /run/systemd/transient/river-*.service /run/systemd/transient/x1[34]-*.service; do
-    u=${u##*/}; case $u in *"*"*|river-usb-awake.service|river-apps-*) continue ;; esac
-    systemctl is-active --quiet "$u" && echo "unit $u"
-  done
-  echo answered'); then halt "the phone did not answer"; fi
-[[ $state == *answered ]] || halt "the phone did not answer"
-[[ $(head -n1 <<<"$state") == *-"$DAILY"-* ]] || halt "the phone runs $(head -n1 <<<"$state"), not $DAILY"
-extra=$(sed '1d;$d' <<<"$state" | xargs)
-[[ -z $extra ]] || halt "busy on the phone: $extra"
-
-backup() { # a finished backup of the root filesystem, at most BACKUP_DAYS old
-  local newest age
-  newest=$(find backups/river -maxdepth 1 -type d -name '20??-??-??-rootfs' -printf '%f\n' 2>/dev/null | sort | tail -n1)
-  [[ -n $newest ]] || halt "no root filesystem backup"
-  age=$(( ($(date -d "$(date +%F)" +%s) - $(date -d "${newest%-rootfs}" +%s)) / 86400 ))
-  (( age <= BACKUP_DAYS )) || halt "the newest backup ($newest) is $age days old: scripts/river-rootfs-backup.sh --run"
-  echo "backup: $newest"
-}
-battery() { scripts/river-battery-check.sh write </dev/null || halt "battery check refused"; }
-upgrade_check() { scripts/river-apply-fixes.sh --upgrade-check </dev/null; }
+mkdir -p "$out"
+. scripts/river-phone-lib.sh      # may the phone be used? Stops here if not
 
 # --- reading apk ----------------------------------------------------------------------------------
-# "(3/36) Installing foo (1.2-r0)" -> "Installing foo"
-actions() { sed -nE 's/^\( *[0-9]+\/[0-9]+\) ([A-Za-z]+) ([^ ]+).*/\1 \2/p' "$1"; }
+# "(3/36) Installing foo (1.2-r0)" -> "Installing foo". apk 3 first counts its downloads in the same way,
+# "(3/36) Downloading foo-1.2-r0", also in a simulation: those lines change nothing
+plain() { grep -vE '^\( *[0-9]+/[0-9]+\) Downloading [^ ]+$' "$1" || true; }
+actions() { plain "$1" | sed -nE 's/^\( *[0-9]+\/[0-9]+\) ([A-Za-z]+) ([^ ]+).*/\1 \2/p'; }
 only() { # FILE VERB ALLOWED-LIST: every action has that verb and a name on the list
   local bad
   ! grep -qE '^(ERROR|WARNING)' "$1" || halt "apk complains: $(grep -m1 -E '^(ERROR|WARNING)' "$1")"
@@ -92,7 +51,7 @@ only() { # FILE VERB ALLOWED-LIST: every action has that verb and a name on the 
   bad=$(comm -23 <(actions "$1" | cut -d' ' -f2 | sort) <(names "$3") | xargs)
   [[ -z $bad ]] || halt "not on the expected list: $bad"
   # A line with a count that the pattern above cannot read must not pass unseen
-  [[ $(grep -cE '^\( *[0-9]+/' "$1" || true) == "$(actions "$1" | grep -c . || true)" ]] || halt "apk printed a line this script cannot read ($1)"
+  [[ $(plain "$1" | grep -cE '^\( *[0-9]+/' || true) == "$(actions "$1" | grep -c . || true)" ]] || halt "apk printed a line this script cannot read ($1)"
   grep -qE '^OK: ' "$1" || halt "apk did not end with OK ($1)"
 }
 apk_run() { # LOG ARGUMENTS

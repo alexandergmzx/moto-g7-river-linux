@@ -45,7 +45,9 @@ esac
 
 
 def lines(verb, *names):
-    return "".join(f"({i:>2}/{len(names)}) {verb} {n} (1.0-r0)\n" for i, n in enumerate(names, 1)) + "OK: 9 MiB\n"
+    """As apk 3.0.11 prints it on the phone, downloads first."""
+    down = "".join(f"({i:>2}/{len(names)}) Downloading {n}-1.0-r0\n" for i, n in enumerate(names, 1))
+    return (f"Downloading {len(names)} packages...\n{down}Proceeding with upgrade...\n" if verb == "Installing" else "") + "".join(f"({i:>2}/{len(names)}) {verb} {n} (1.0-r0)\n" for i, n in enumerate(names, 1)) + "OK: 9 MiB\n"
 
 
 class Packages(unittest.TestCase):
@@ -56,6 +58,7 @@ class Packages(unittest.TestCase):
         self.repo, self.phone = t / "repo", t / "phone"
         self.script = self.put(self.repo / "scripts/river-packages.sh",
                                (REPO / "scripts/river-packages.sh").read_text(), 0o755)
+        self.put(self.repo / "scripts/river-phone-lib.sh", (REPO / "scripts/river-phone-lib.sh").read_text())
         self.put(self.repo / "scripts/river-battery-check.sh", '#!/bin/sh\n[ ! -e "$T/battery-low" ]\n', 0o755)
         self.put(self.repo / "scripts/river-apply-fixes.sh",
                  '#!/bin/sh\ncat "$T/upgrade-rc" 2>/dev/null | grep -q . && exit 3\n'
@@ -141,9 +144,9 @@ class Packages(unittest.TestCase):
                  lambda: (self.phone / "sys/module/qcom_smbx").rmdir(), "module qcom_smbx"),
                 ("unit", lambda: self.put(self.phone / "run/systemd/transient/x13-watch.service", ""),
                  lambda: (self.phone / "run/systemd/transient/x13-watch.service").unlink(), "unit x13-watch"),
-                ("kit", lambda: self.put(self.t / "processes", "12 bash build/river-charge-own/own.sh charge\n"),
+                ("kit", lambda: self.put(self.t / "processes", "4194999 bash build/river-charge-own/own.sh charge\n"),
                  lambda: (self.t / "processes").unlink(), "another phone run"),
-                ("backup running", lambda: self.put(self.t / "processes", "12 bash scripts/river-rootfs-backup.sh --run\n"),
+                ("backup running", lambda: self.put(self.t / "processes", "4194999 bash scripts/river-rootfs-backup.sh --run\n"),
                  lambda: (self.t / "processes").unlink(), "another phone run"),
                 ("no answer", lambda: self.put(self.t / "ssh-down", ""), lambda: (self.t / "ssh-down").unlink(), "did not answer"),
                 ("upgrade check", lambda: self.put(self.t / "upgrade-rc", "3\n"),
@@ -156,8 +159,14 @@ class Packages(unittest.TestCase):
         self.run_it("install")
 
     def test_a_kernel_build_is_no_phone_run(self):
-        self.put(self.t / "processes", "12 bash build/riverX15/build.sh\n")
+        self.put(self.t / "processes", "4194999 bash build/riverX15/build.sh\n")
         self.run_it("simulate")
+
+    def test_a_test_copy_elsewhere_is_no_phone_run(self):
+        self.put(self.t / "processes", "12 /bin/bash /dev/shm/x/pc/build/river-charge-own/own.sh charge\n")
+        self.run_it("simulate")
+        self.put(self.t / "processes", f"12 /bin/bash {self.repo}/build/river-charge-own/own.sh charge\n")
+        self.run_it("simulate", 3, "another phone run")
 
     def test_own_units_do_not_count_as_busy(self):
         self.put(self.phone / "run/systemd/transient/river-usb-awake.service", "")

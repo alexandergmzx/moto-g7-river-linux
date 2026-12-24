@@ -209,6 +209,7 @@ are floor values, not the phone's limits.
 | 2026-12-24 | Charge controller without charging: cable out and back recognised ([record](approvals/riverX13-controller.md#step-2-2026-12-24)). Charge to the ceiling [rehearsed](approvals/riverX13-ceiling.md) from RAM without the driver: passed, back on riverX12 with charging off |
 | 2026-12-24 | Test kernel riverX14 from RAM (riverX12 with the proximity supply, headphone plug detection and the stronger vibration together): hands-free acceptance passed, 11 stages, volume caps unchanged ([record](approvals/riverX14.md#outcome)). Back on riverX12, nothing installed; the hand checks are pending |
 | 2026-12-24 | Low-battery guard, part without hands: passed on riverX12 ([page](../../docs/research/river-lowbatt-short-trial.md)). The microSD card's test root of 2026-12-17 was backed up (`build/mobian/card-backup`) and replaced by the Mobian root, read back equal and checked ([page](../../docs/research/river-mobian-port.md)); it has not been started. Internal storage unchanged |
+| 2026-12-24 | [Everyday apps](approvals/river-apps.md) installed on riverX12: 35 Alpine packages (recorder, notes, terminal, video, tuner, translator, song finder, `iw`, `tmux`), none upgraded or removed. Kernel package held at 7.1.3-r2; copy of the boot menu as `extlinux.conf.riverX12`; menu unchanged, no restart. Backup `2026-12-24-rootfs` taken before, with a second copy. The apps are not opened yet |
 | 2026-12-09 | Decision: the POCO F5 (marble) leaves the lab; the G7 is the development phone |
 
 ## Backups
