@@ -36,7 +36,7 @@ test copies of the charging kit in another folder for a real run. Both are fixed
 
 ### FM radio trial
 
-**2026-12-24, on riverX12, over the cable, nobody at the phone. Works, but the sound is too weak: open.**
+**2026-12-24, on riverX12, over the cable, nobody at the phone. The app works; the sound is too weak, with the lab tool too: open.**
 Two packages were added first (`hwdata-net`, `py3-cairo`); nothing was upgraded or removed.
 
 | Check | Result |
@@ -55,8 +55,11 @@ What is known about the level:
 - The loss between the phone's digital signal and the line-in, roughly 30 dB, fits earlier tone measurements. So the
   signal is already weak inside the phone: about -34 dBFS.
 - 107.3 and 91.3 MHz are as weak as 97.7, so it is not one quiet programme.
-- Not settled: the app, or the reception. The driver keeps the receiver's soft mute on, which lowers the sound when
-  reception is poor. Next: the same station with `scripts/fm-radio listen` under the same conditions, about 5 minutes.
+- **It is not the app.** The lab tool (`scripts/fm-radio listen 97.7 --profile river`), later the same day under the same
+  conditions, was as weak: every sound band within about 1 dB of the app, in the phone and at the line-in.
+- Likely, not proven: poor reception. The receiver had no RDS lock and no station name with either tool, and the driver keeps
+  its soft mute on, which lowers the sound when reception is poor. The plugged-in cable is the antenna, so its position counts.
+  Next: move the cable or plug in earphones, and measure again.
 
 The trial script's own result line said FAIL. Its check after Stop wrongly expected the driver to be unloaded while the app was
 still open. Its first run ended early because it looked for the start message in the wrong place.
