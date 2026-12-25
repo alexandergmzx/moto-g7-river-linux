@@ -103,6 +103,15 @@ Approval: approved by Alexander on 2026-12-24, part A only: one start of riverX1
 
 Open: everything in "What stays unknown until a real call".
 
+## Outcome of the trial of part B
+
+**Passed on 2026-12-25, without a SIM.** `stay` took under 3 minutes: the voice path opened 11 of 11 times again, the quiet call profile went in,
+and riverX16 stayed with no restart timer. The [outdoor kit](../../../tests/river-saturday-outdoor/)'s indoor rehearsal then ran on it to the end:
+sound in calls possible, sound output and levels readable, Wi-Fi back on, FM received and its driver unloaded. `home` was back on riverX15 with every check
+passed about a minute later. Automatic charging was off meanwhile and was switched on again afterwards.
+
+Still open, because they need the SIM: everything in "What stays unknown until a real call".
+
 ## Part B: riverX16 stays for one outdoor run with calls
 
 Part A passed. Part B starts riverX16 from RAM once more, with the SIM inside, repeats part A's checks, and then **stays**, so that the phone can be
