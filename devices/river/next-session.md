@@ -15,7 +15,7 @@ by itself from a PC port ([record](approvals/riverX15-charging.md#outcome)). Rul
 | 2 | Outside, with the laptop: GPS, mobile data, SMS, calls, FM with RDS ([record](approvals/riverX16.md)) | the run |
 | 3 | After: `build/saturday-desk/desk.sh back`. Power held during a charge, a pause of 22 min for sleep and waking by the cable, small checks, riverX12 once. About 1 h | about 20 min |
 
-Rounds 1 and 3 are [test 4 of the charging record](approvals/riverX15-charging.md#test-4-two-rounds-with-somebody-at-the-phone); both rehearsed 2026-12-25. They need its approval line.
+Rounds 1 and 3 are [test 4 of the charging record](approvals/riverX15-charging.md#test-4-two-rounds-with-somebody-at-the-phone); both rehearsed 2026-12-25. Approved 2026-12-25.
 
 ## The sitting before, done
 

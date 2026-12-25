@@ -173,7 +173,7 @@ not verified, charge enable was on at the start or the phone did not come back i
 
 ## Test 4: two rounds with somebody at the phone
 
-Approval test 4: pending
+Approval test 4: approved by Alexander on 2026-12-25 for 2026-12-26: both rounds with hands, the reset with the Power button during a charge and one start of riverX12 from memory included.
 
 `build/saturday-desk/desk.sh COMMAND`, prepared for 2026-12-26. The rehearsal needs no line of its own: it does nothing that tests 1 to 3 have not already done, except one start of riverX12 from
 memory. **It does not start riverX16**, because the [riverX16 record](riverX16.md) allows no other start before the outdoor run; it only looks whether `run.sh` would find something on the phone to
