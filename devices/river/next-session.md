@@ -4,10 +4,20 @@ Short list for the next time Alexander is available. The plan behind it is the
 [feature roadmap](../../docs/feature-roadmap.md), the full list the [worklist](worklist.md), the
 results are in the [records](approvals/README.md). Replace this file's contents each time.
 
-The installed default is **riverX15** ([record](approvals/riverX15-daily.md#outcome)); riverX12 is second in the menu. It charges
+The installed default is **riverX15** ([record](approvals/riverX15-daily.md#outcome)); riverX12 can be started from memory (there is no menu to choose from). It charges
 by itself from a PC port ([record](approvals/riverX15-charging.md#outcome)). Rules: [records](approvals/README.md).
 
-## Next sitting, about one hour, most of it waiting
+## 2026-12-26: the run outside, with one round before and one after
+
+| # | What | Hands |
+| --- | --- | --- |
+| 1 | Before: `build/saturday-desk/desk.sh leave`. Charging off, SIM in, riverX16 from memory for sound in calls. 13 min | about 4 min |
+| 2 | Outside, with the laptop: GPS, mobile data, SMS, calls, FM with RDS ([record](approvals/riverX16.md)) | the run |
+| 3 | After: `build/saturday-desk/desk.sh back`. Power held during a charge, a pause of 22 min for sleep and waking by the cable, small checks, riverX12 once. About 1 h | about 20 min |
+
+Rounds 1 and 3 are [test 4 of the charging record](approvals/riverX15-charging.md#test-4-two-rounds-with-somebody-at-the-phone); both rehearsed 2026-12-25. They need its approval line.
+
+## The sitting before, done
 
 | # | What | Hands |
 | --- | --- | --- |

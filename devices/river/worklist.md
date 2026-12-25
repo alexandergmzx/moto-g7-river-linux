@@ -138,7 +138,7 @@ driver) · **n/a** (not feasible or no hardware).
 - [x] Unplug and replug during an automatic charge ([record](approvals/riverX13-replug.md)), 2026-12-24: off within 1 s of the pull, a new charge by itself 133 s after the replug.
 - [x] **Automatic charging installed on riverX15** ([record](approvals/riverX15-charging.md#outcome)), 2026-12-24: kills, a sleep, a restart and an
   emergency restart during a charge passed, charging off each time.
-- [ ] Its checks by hand: Power held during a charge, off over a power-off, cable in while asleep, one start of riverX12.
+- [ ] Its checks by hand: Power held during a charge, off over a power-off, cable in while asleep, one start of riverX12. Kit rehearsed 2026-12-25 ([test 4](approvals/riverX15-charging.md#test-4-two-rounds-with-somebody-at-the-phone)).
 - [ ] Short current dips while charging (single samples, down to 145 mA): most likely short peaks in the phone's own draw at the
   500 mA input limit, not proven. Settle it with a faster read-only log during the next supervised charge.
 - [x] Charging step 3, what a reset leaves in charge enable ([record](approvals/river29-charge-reset.md#outcome-of-2026-12-23)), 2026-12-23: off after a crash and after a

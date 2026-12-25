@@ -232,6 +232,7 @@ are floor values, not the phone's limits.
 | 2026-12-24 | **Mobian on the microSD card charges by itself** ([record](approvals/mobian-charging.md#outcome)), with riverX15's kernel from RAM and Nura's driver, limits and guard. Passed: controller killed, guard killed, a restart during a charge. The first trial failed because the trial itself also killed the switch-off. An emergency restart during a charge passed too, and the card was undamaged; the next charge stopped by itself at 4.190 V |
 | 2026-12-24 | **Mobian's apps used one by one, with pictures** ([results](../../docs/guides/mobian-apps.md)). The Camera app works after adding a missing package; its video recording is far too slow. Not tested: internet apps, back camera pictures, calls |
 | 2026-12-25 | **Trial for the outdoor run** ([record](approvals/riverX16.md#outcome-of-the-trial-of-part-b)): riverX16 from RAM stayed up, the outdoor kit's indoor rehearsal passed on riverX15 and on riverX16, and the way back to riverX15 worked. No SIM, no call |
+| 2026-12-25 | **Rehearsal of the open charging checks** ([record](approvals/riverX15-charging.md#outcome)), nobody at the phone: off held over a restart; a hard restart during a charge left charging off and a fault; a charge came back after a sleep; riverX12 ran once from memory with charge enable off. Back on riverX15, automatic charging on |
 | 2026-12-09 | Decision: the POCO F5 (marble) leaves the lab; the G7 is the development phone |
 
 ## Backups

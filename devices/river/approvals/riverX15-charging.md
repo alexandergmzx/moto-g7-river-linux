@@ -160,7 +160,7 @@ somebody has switched off, so an `off` holds even if the trial could not be ende
 | 1 | `try` | none | 20 min | Files under `/run`, nothing enabled. On, a charge, the controller killed, its fault holds for 90 s and against `on`, cleared, a charge, the guard killed, a charge, a 60 s sleep ordered during it, a charge, off, all files away, settings as before. The phone does it alone and ends switched off, also without the PC. Start at 3.85 to 4.04 V at rest |
 | 2 | `enable`, then `restart` | none | 15 min | installed and running; one orderly restart **in the middle of a proven charge**: in the phone's log the controller ends the charge, it is read back as off, only then the driver goes; charge enable 00 at the start, driver loaded again, and after how many seconds. Without a charge within 7 min nothing is restarted and charging goes off |
 | 3 | `crash` | none | 12 min | an emergency restart during a charge: 00, a fault, no driver; loads again once the fault is cleared. Passed: charging stays on |
-| 4 | one sitting, **still open** | **yes** | 20 min | a) `river-charging off`, power off, on again by hand: driver not loaded; `on`. b) during a charge hold Power until the phone resets: 00 at the start and a fault, else the switch-off module. c) cable out, phone asleep, cable in: does it wake and charge? d) start riverX12 once from the menu: the check has run and charge enable reads 00 |
+| 4 | one sitting, **still open** | **yes** | 20 min | a) `river-charging off`, power off, on again by hand: driver not loaded; `on`. b) during a charge hold Power until the phone resets: 00 at the start and a fault, else the switch-off module. c) cable out, phone asleep, cable in: does it wake and charge? d) start riverX12 once from memory: the check has run and charge enable reads 00 |
 
 - **First the battery below 4.04 V at rest.** `try` needs 3.85 to 4.04 V; for `restart` and `crash` it must be low enough that a charge starts.
 - Between 2 and 3, if both parts of 2 passed, charging goes on by itself; the phone may be used.
@@ -170,6 +170,88 @@ somebody has switched off, so an `off` holds even if the trial could not be ende
 
 **Stop:** a reading of charge enable that is not 00 when it should be, a restart by itself, changed settings, or no contact after a restart. `charging.sh` then switches off. If off is
 not verified, charge enable was on at the start or the phone did not come back in time, it also writes `state/stop` and refuses every further step until the cause is written here.
+
+## Test 4: two rounds with somebody at the phone
+
+Approval test 4: pending
+
+`build/saturday-desk/desk.sh COMMAND`, prepared for 2026-12-26. The rehearsal needs no line of its own: it does nothing that tests 1 to 3 have not already done, except one start of riverX12 from
+memory. **It does not start riverX16**, because the [riverX16 record](riverX16.md) allows no other start before the outdoor run; it only looks whether `run.sh` would find something on the phone to
+refuse. The rounds with hands need the line above to begin with "Approval test 4: approved".
+
+| File | SHA-256 |
+| --- | --- |
+| `build/saturday-desk/SHA256SUMS` | `92853b246aa9b1c1db588f17aae6b2fc673fea5f7dd508b9c394a165b055a703` |
+
+After an edit: `build/saturday-desk/sums.sh`, and the new sum here.
+
+### Steps
+
+Times are estimates. Each round begins in a window on the PC with a Start button. Before Start the phone is not contacted. Every step for a hand waits for a click, and has "Skip this" and
+"Something is wrong". The buttons of a new page are dead for 0.8 s, against a double click. The PC makes no sound. On the phone: 1 buzz for the next step, 2 at the end, 3 for a stop.
+
+| | What happens | Hands | Passed if |
+| --- | --- | --- | --- |
+| **`leave`**, 13 min | | | |
+| 4 a | `charging.sh off`; cable out, power off, SIM in, power on, cable in | 4 min | still switched off, driver not loaded, `1042` 00 at the start and now, and the log of the start before ends with a power-off. If the power-off is skipped, the window still asks for the SIM. A phone that is on again before Power is pressed is noted |
+| sound | `charging.sh off` once more, then `build/riverX16-voice/run.sh stay` under its own record | none | `run.sh` says so. If not, riverX15 runs, and only sound in calls is missing. Not done if he goes without the SIM |
+| **`back`**, 1 h | | | |
+| home | `run.sh home` if riverX16 runs or its way home is not proven; then `river-charging on` | cable in | riverX15 runs, and the registers and the current show a charge |
+| 4 b | one minute into a charge Power is held until the phone resets; up to three tries, each during a charge. "No reset" counts as an answer only from 30 s of holding | 1 min | `1042` 00 at the start, a fault, no driver. Then that fault is cleared and a new charge starts |
+| 4 c | cable out for 22 min, nobody touches the phone and the PC does not contact it; cable in | 1 min | it slept by itself, the cable woke it, it charges. If it has not slept after 19 min, it gets one sleep ordered, so that the cable is still tested. "By itself" needs a named program that asked for the sleep, not the low-battery guard or the stay-awake helper. If he comes back early, what the phone wrote down still counts |
+| by hand | the small checks still open in the [record of stage A](riverX15-daily.md#not-covered-by-the-acceptance-run): Bluetooth keyboard and headphones, a photo, a video, a recording, the torch, a tap, the FM app | 15 min | what the person says, and what the phone shows where it can |
+| 4 d | `charging.sh off`; riverX12 started once **from memory**; then the way home | none | the check has run, `1042` 00, no driver |
+
+At the end automatic charging is on, riverX15 runs, and the helper that keeps the phone awake runs if it ran before.
+
+**4 d is not done from the boot menu, as test 4 says above and as the way back assumes: there is no menu to choose from.** lk2nd starts the default entry only. A start of riverX12 from the disk would need
+a changed boot menu, which is a write. From memory the same kernel and the same check on the disk run, and the next restart is riverX15. What stays open is only the start of riverX12 from the disk.
+
+**4 c comes after a charge of a few minutes.** Whether the phone also falls asleep after hours of charging is not shown.
+
+`desk.sh rehearse leave` and `rehearse back` go the same way with nobody there, about 4 and 20 min. An ordered restart stands for the power-off, `sysrq b` for the held Power button, and a sleep of 60 s by order,
+cable in, for the pause. **Not shown by a rehearsal:** riverX16, a power-off by hand and the SIM, the held button, sleep without an order, waking by the cable, all small checks.
+
+### What is written on the phone
+
+- `/tmp/river-desk`, in memory: two reading programs, the buzzer, one log. A transient unit `river-desk-nap`, at most 3 h, which ends by itself; on riverX12 `river-desk-alone`, a restart after 20 min
+  if the PC goes away. Both are gone after the round.
+- By the installed switch, as every day: `river-charging off` and `on`, and its files in `/var/lib/river-charging` and `/var/lib/river-charge`. After 4 b one fault is cleared, only if it is the
+  expected one ("orderly") and charge enable was found off.
+- 4 b is a hard reset with a mounted root filesystem, as in test 3; `sync` comes just before.
+- **No** package, no file on a partition besides these, no boot menu, no flashing, no register. The USB voltage is not read while the driver is loaded.
+
+### Stop rules
+
+| If | Then |
+| --- | --- |
+| charge enable is on at a start of the phone where it should be off, or charging is not ruled out after the reset | `charging.sh off`, and charging stays off, also in later rounds, until the cause is written here and `build/saturday-desk/state/DISTRUST` is removed by hand |
+| "off" cannot be proven, or the phone does not answer after the reset in 4 b | a red page: cable out. No other case shows it |
+| battery above 42.0 °C while a charge is waited for | off, end of the round, and charging stays off until somebody switches it on. The last page says so |
+| battery warmer than 34.0 °C, or 4 °C above the start of the running count | no charge begins; it waits up to 20 min, then 4 b is left out. At the end of the round charging is switched on as usual, with the controller's own limits |
+| battery at rest below 3.90 V / 3.85 V / 3.77 V / 3.75 V | no riverX16 / `leave` proposes to charge first / no 4 c / no 4 b and no 4 d, and `leave` ends |
+| a fault stands at the beginning of `back` | it is not cleared, charging stays as it is |
+| the charger driver is loaded | no ordered restart, except the wanted hard reset |
+
+After the first row riverX16 is not started either: the phone stays as it is, and only sound in calls is missing.
+
+A skipped or failed step does not end the round, except when the phone cannot be reached any more, for example because the cable stays out after 4 c. The ceiling of a charge is the usual one.
+
+### Way back
+
+- Closing the window, "Stop the round", Ctrl-C and every failure end the same way: riverX15, charging as it was before `leave`, own files away. A stopped `back` ends with automatic charging on, except after a fault, heat or
+  a reading that was not as it should be. `desk.sh safe` does that alone at any time and needs no approval.
+- **One exception: `leave` stops while its window is open.** Then the page says that he can still go, without sound in calls, and charging stays off, as after a whole `leave`. `back` or `safe` switches it on again.
+  Not with a battery below 3.85 V, because the outdoor run would refuse to start.
+- If the window is closed while `run.sh stay` works, that part first runs to its end; then the phone goes home to riverX15.
+- If the PC dies, nothing on the phone waits for it. A charge has the phone's own guard and the [strict set](#the-strict-set); any restart starts riverX15.
+- If the phone hangs: only Power, at most 30 s, then Power once. Never both volume keys.
+- Motorola's fastboot charges by itself. If the phone stops there after 4 b, it gets one `fastboot reboot`, at most two.
+
+### Tests on the PC
+
+In `tests/river-saturday-desk/`, 2026-12-25, all passed: `run.sh 1` and `2` for whole rounds of the real scripts against a made-up phone and a made-up person, and for the single parts; `run.sh 3` and `4` for 68 copies with one
+protection taken out, each noticed. **They cannot show** how long Power must be held, whether the cable wakes riverX15, whether the text of the window is pleasant to read (only its size was measured, in a hidden window), or the real times.
 
 ## Writes
 
@@ -185,7 +267,7 @@ not verified, charge enable was on at the start or the phone did not come back i
 ## Way back
 
 - `charging.sh off`, or `remove`. On the phone the same words after `sudo river-charging`.
-- If the phone does not start properly with it: riverX12 is the second menu entry; there nothing charges, and the check looks at its start. Then `remove`.
+- If the phone does not start properly with it: start riverX12 from memory (there is no menu to choose from: lk2nd starts only the default entry; [the way](riverX15-daily.md)); there nothing charges, and the check looks at its start. Then `remove`.
 - **After a crash or a hard reset, before starting another kernel: cable out.** Afterwards `sudo river-charging status` must say "charge enable: off" before the cable goes in again.
   On riverX12 the check does this by itself; on Nura's kernel nothing on the phone could end such a charge.
 - **Before an undo of stage A: `remove`.** Its script refuses while these units are there.
@@ -243,6 +325,13 @@ In `tests/river-x15-charging/`, 2026-12-24, all passed:
 | `enable` | first refused: `try` had left its own script and two empty folders in `/run/river-charging-try`. Removed by hand after checking that no trial ran, no unit was left and the driver was out. Then installed and running |
 | `restart` | passed. Restarted during a charge of 293 mA: controller ended the charge, driver out, settings as before; `1042` 00 at the start, driver loaded again 14 s after the start |
 | `crash` | passed. Emergency restart (`sysrq b`) during a charge: `1042` 00 at the start, a fault, no driver; on again after the fault was cleared |
+
+**Rehearsal of test 4 without hands, 2026-12-25: both rounds passed.** Test 4 itself stays open.
+
+| Command | Result |
+| --- | --- |
+| `desk.sh rehearse leave` | passed, 1.5 min. After an ordered restart still switched off, driver not loaded, `1042` 00; `run.sh` would find nothing to refuse |
+| `desk.sh rehearse back` | passed, 13 min. `sysrq b` during a charge: `1042` 00, a fault, no driver; fault cleared, a new charge. A sleep of 60 s by order during a charge, then a new charge. riverX12 once from memory: its check ran, `1042` 00, no driver; then riverX15 again. Charges of 254 to 294 mA, battery 27.0 to 27.3 °C at the readings |
 
 - After the emergency restart `0x1651` read 00, so the driver was not refused. That answers the open row above.
 - "Crash" here means a hard restart without any shutdown. A kernel that freezes is still untested.
