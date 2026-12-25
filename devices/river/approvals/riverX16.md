@@ -170,4 +170,4 @@ unplugged for hours: part A lasted 3 minutes on the cable.
 
 `tests/river-x16-voice/run.sh` and `tests/river-saturday-outdoor/run.sh`, all passed, with a made-up phone. Not tested: anything of part B on the phone.
 
-Approval part B: approved by Alexander on 2026-12-24: riverX16 from RAM for the outdoor run of 2026-12-26, with nothing installed.
+Approval part B: approved by Alexander on 2026-12-24: riverX16 from RAM for the outdoor run of 2026-12-26, with nothing installed. Approved on 2026-12-25 as well: one trial of `stay` and `home` before that day, without a SIM.
