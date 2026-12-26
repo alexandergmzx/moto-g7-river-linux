@@ -18,7 +18,7 @@ for a; do cmd=$a; done
 exec unshare -Urm --propagation private bash -c 'set -e
   mount --bind "$T/phone/usr/local" /usr/local; mount --bind "$T/phone/etc/systemd" /etc/systemd
   mount --bind "$T/phone/home" /home; mount --bind "$T/phone/etc/udev" /etc/udev
-  HOME=/home/user PATH="$T/bin:$PATH" exec busybox sh -c "uname() { echo 7.1.3-riverX12-g1; }; $1"' - "$cmd"
+  HOME=/home/user PATH="$T/bin:$PATH" exec busybox sh -c "uname() { echo 7.1.3-riverX18; }; $1"' - "$cmd"
 """
 SUDO = f"""#!/bin/sh
 [ "$1" = -S ] && [ "$2" = -p ] || exit 99

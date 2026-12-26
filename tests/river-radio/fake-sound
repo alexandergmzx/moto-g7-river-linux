@@ -22,7 +22,9 @@ def log(*words):
 
 
 def save():
-    (T / "state.json").write_text(json.dumps(S))
+    new = T / f"state.json.{os.getpid()}"        # whole or not at all: the tests kill this program at any moment
+    new.write_text(json.dumps(S))
+    os.replace(new, T / "state.json")
 
 
 def port():

@@ -10,7 +10,7 @@ The installed default is **riverX18** ([record](approvals/riverX18-daily.md#outc
 
 | # | What | Hands |
 | --- | --- | --- |
-| 1 | SIM in: phone off, SIM, phone on | 2 min |
+| 1 | Outside, never at the desk: phone off, SIM in, phone on | 2 min |
 | 2 | Outside, with the laptop: GPS, mobile data, SMS, calls with sound, FM with RDS. The run sets the quiet call volume by itself | the run |
 | 3 | After: `build/saturday-outdoor/kit.sh fetch`, then the results into the record and the timeline | cable in |
 
