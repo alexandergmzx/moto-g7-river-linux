@@ -292,6 +292,7 @@ def stays():
     order = [c.index(w) for w in ('--unit=x16-alone', 'unit=x16-boot', 'unit=x16-voice', 'unit=x16-after', 'cat > /tmp/voice/quiet-profile.sh', 'cat > /tmp/voice/HiFi-calltest.conf',
                                   'unit=x16-quiet', 'unit=x16-last', 'unit=river-usb-awake', 'systemctl stop x16-alone.timer')]
     check(order == sorted(order), 'the timer ends last', order)
+    check('-c \'sh /tmp/voice/mic-supply.sh && python3 -I -B /tmp/voice/check16.py boot' in c and c.index('cat > /tmp/voice/arizona-micsupp.ko') < c.index('unit=x16-boot'), 'the microphone supply before the checks', c)
     lab.clean('stays')
     check(lab.pending(), 'the way back is still open')
     for verb in ('run', 'stay'):

@@ -1,6 +1,6 @@
 # River: running the loudspeaker as Motorola did (2026-12-26)
 
-Written from sources, backups and earlier recordings. **Step 2 passed on the phone the same day** ([record](../../devices/river/approvals/riverX17.md#outcome)). **(source)** = read in code or data
+Written from sources, backups and earlier recordings. **Step 2 passed on the phone the same day** ([record](../../devices/river/approvals/riverX17.md#outcome)). **Sound through the firmware passed too**, on riverX18, limit unchanged ([record](../../devices/river/approvals/riverX18-sound.md#outcome)). **(source)** = read in code or data
 sheet, **(assumed)** = not measured on river, the rest comes from the recordings of 2026-12-11 and 2026-12-12.
 
 **Answer: yes, it can be done properly, by running the protection firmware inside the amplifier and raising the gain only after

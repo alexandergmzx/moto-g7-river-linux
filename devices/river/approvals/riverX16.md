@@ -93,6 +93,8 @@ Approval: approved by Alexander on 2026-12-24, part A only: one start of riverX1
 
 ## Outcome of part A
 
+Found later, on 2026-12-26: this image lacked the microphones' supply driver, so **its microphones recorded only noise**. The passes below hold for the call path, not for the microphone. [riverX18](riverX18.md) has the driver.
+
 **Passed on 2026-12-24, at the first try, in 3.5 minutes.** The audio processor takes the voice path.
 
 - riverX16 started from RAM with every check passed: no charger driver, charge enable 00, speaker ceilings 817 and 8, no new kernel warning.

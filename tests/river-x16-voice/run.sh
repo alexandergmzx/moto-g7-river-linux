@@ -7,7 +7,7 @@ cd "$(dirname "$0")/../.." || exit 2
 [[ -e build/riverX16-voice/run.sh && -e build/riverX16-voice/out/accept ]] || { echo "SKIPPED: no kit here"; exit 0; }
 rc=0 pids=()
 trap 'kill -KILL "${pids[@]}" 2> /dev/null; exit 1' INT TERM HUP     # the namespaces, with everything in them, end too (unshare ignores TERM)
-[[ $# -gt 0 ]] || set -- check quiet shell gates runs stays homes signals
+[[ $# -gt 0 ]] || set -- check quiet supply shell gates runs stays homes signals
 for s in "$@"; do
   nice -n 19 unshare --user --map-root-user --mount --net --ipc --pid --fork --kill-child --mount-proc bash -c '
     for t in ssh scp sftp rsync adb fastboot sudo su reboot systemd-run systemctl systemd-inhibit \
@@ -23,6 +23,7 @@ for s in "$@"; do
     export TMPDIR=/mnt
     if [[ $1 == check ]]; then exec python3 -I -B tests/river-x16-voice/test_check.py /mnt; fi
     if [[ $1 == quiet ]]; then exec python3 -I -B tests/river-x16-voice/test_quiet.py /mnt; fi
+    if [[ $1 == supply ]]; then exec python3 -I -B tests/river-x16-voice/test_supply.py /mnt; fi
     exec python3 -I -B tests/river-x16-voice/test_kit.py /mnt "$1"' _ "$s" &
   pids+=($!)
 done
