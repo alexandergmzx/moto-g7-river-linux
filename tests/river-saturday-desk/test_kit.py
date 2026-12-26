@@ -268,7 +268,7 @@ class Kit(unittest.TestCase):
 
     def test_window_closed_4(self):
         """Just after the reset: the fault that comes some seconds later is still seen and cleared."""
-        self.closed("back", "^Let go of Power. The phone starts again", late=1.5)
+        self.closed("back", "^Let go of Power. The phone starts again", late=3.5)
         self.home()
 
     def test_window_closed_while_the_phone_is_off(self):
@@ -569,14 +569,14 @@ class Kit(unittest.TestCase):
 
     def test_4b_late_lines(self):
         """The controller and its fault come some seconds after the driver's line, and so does the end of riverX12's check."""
-        self.phone(late=1.5)
+        self.phone(late=3.5)
         self.desk("back")
         v = self.verdicts()
         self.assertEqual((v["4b"], v["4b, after it"], v["4d"]), ("PASS",) * 3)
         self.home()
 
     def test_4b_late_controller(self):
-        self.phone(late=1.5, hold="menu")
+        self.phone(late=3.5, hold="menu")
         self.desk("back")
         self.assertIn("ordinary way (poweroff)", self.results()["4b"])
         self.home()
@@ -625,6 +625,45 @@ class Kit(unittest.TestCase):
         self.phone(lasts=3)
         self.desk("back", rc=1, T_CHARGE="4", T_PURE="4")
         self.assertEqual(self.results()["4b"], "NOT SHOWN. the charge ended before the test")
+
+    def test_4b_the_charge_ends_while_he_holds(self):
+        """As on 2026-12-26: no fault, the driver loads. The phone is right, and nothing is distrusted."""
+        self.phone(hold="after the end")
+        self.desk("back")
+        self.assertIn("the charge had ended by itself just before it", self.results()["4b"])
+        self.assertEqual(self.verdicts()["4b"], "NOT SHOWN")
+        self.assertEqual(self.verdicts()["4c charge"], "PASS")
+        self.home()
+
+    def test_4b_battery_too_full(self):
+        self.phone(mv=4170)
+        self.desk("back")
+        self.assertEqual(self.results()["4b"], "NOT SHOWN. the battery is too full: the charge would end by itself before the reset")
+        self.assertNotIn("Hold only Power", self.read("screens"))
+
+    def test_another_run_for_a_moment(self):
+        """run.sh sees something like another run while 4d wants to go home: once more, and no page asks him to hold Power."""
+        v = self.r / V / "run.sh"
+        text = v.read_text()
+        flag = self.t / "busy"
+        flag.write_text("2")
+        v.write_text(text.replace("[[ $# == 1 ]] || usage\n", f"""[[ $# == 1 ]] || usage
+n=$(cat {flag}); if [[ $1 == home ]] && (( n > 0 )); then echo $((n - 1)) > {flag}; echo "REFUSED: another phone run is active: python3 x.py"; exit 2; fi
+""", 1))
+        self.sums()
+        out = self.desk("back", says="another phone run is active, it says")
+        self.assertEqual(flag.read_text().strip(), "0", out)
+        self.assertNotIn("The phone is not back yet", self.read("screens"))
+        self.home()
+
+    def test_it_runs_but_not_home(self):
+        """The way home keeps refusing while the phone runs riverX12: he must not hold Power."""
+        v = self.r / V / "run.sh"
+        v.write_text(v.read_text().replace("[[ $# == 1 ]] || usage\n", "[[ $# == 1 ]] || usage\n[[ $1 != home ]] || { echo 'REFUSED: something else'; exit 2; }\n", 1))
+        self.sums()
+        self.desk("back", rc=4)
+        self.assertIn("Leave the phone as it is and press nothing", self.read("screens"))
+        self.assertNotIn("Hold only Power until it goes dark", self.read("screens"))
 
     def test_4b_never_back(self):
         self.phone(hold="gone")

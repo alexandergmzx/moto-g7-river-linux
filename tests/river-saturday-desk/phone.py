@@ -137,6 +137,9 @@ def hands(action):
                 start(p, "cut", "fastboot")
             elif how == "lost":
                 p["ready"] = time.time() + 2
+            elif how == "after the end":            # the charge reaches its end while he holds
+                p["enable"] = "00"
+                start(p, "cut")
             elif how == "works":
                 start(p, "cut")
             elif how == "second":                   # the first time he lets go too early
@@ -232,7 +235,7 @@ def tree(p):
     file("proc/bus/input/devices", "I: Bus=0005 Vendor=1\nH: Handlers=sysrq kbd event9\n\n" if p["hand"] == "keyboard" else "I: Bus=0019 Vendor=1\nH: Handlers=kbd event0\n\n")
     if p["hand"] == "radio":
         file("sys/module/radio_wcnss_fm/x", "")
-    for hand, name in (("photo", "Pictures/a.jpg"), ("recording", "Recordings/a.ogg")):
+    for hand, name in (("photo", "Pictures/a.jpg"), ("recording", ".local/share/org.gnome.SoundRecorder/Recording 1")):
         if p["hand"] == hand:
             file(f"home/user/{name}", "x")
             os.utime(ROOT / f"home/user/{name}", (time.time() + 5,) * 2)

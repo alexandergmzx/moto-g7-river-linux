@@ -138,7 +138,8 @@ driver) · **n/a** (not feasible or no hardware).
 - [x] Unplug and replug during an automatic charge ([record](approvals/riverX13-replug.md)), 2026-12-24: off within 1 s of the pull, a new charge by itself 133 s after the replug.
 - [x] **Automatic charging installed on riverX15** ([record](approvals/riverX15-charging.md#outcome)), 2026-12-24: kills, a sleep, a restart and an
   emergency restart during a charge passed, charging off each time.
-- [ ] Its checks by hand: Power held during a charge, off over a power-off, cable in while asleep, one start of riverX12. Kit rehearsed 2026-12-25 ([test 4](approvals/riverX15-charging.md#test-4-two-rounds-with-somebody-at-the-phone)).
+- [x] Its checks by hand, 2026-12-26: Power held during a charge (reset after about 11 s, charging off), asleep and woken by the cable, one start of riverX12 ([record](approvals/riverX15-charging.md#outcome)).
+- [ ] Left of test 4: off over a power-off, in round `leave`.
 - [ ] Short current dips while charging (single samples, down to 145 mA): most likely short peaks in the phone's own draw at the
   500 mA input limit, not proven. Settle it with a faster read-only log during the next supervised charge.
 - [x] Charging step 3, what a reset leaves in charge enable ([record](approvals/river29-charge-reset.md#outcome-of-2026-12-23)), 2026-12-23: off after a crash and after a
@@ -259,17 +260,19 @@ driver) · **n/a** (not feasible or no hardware).
 - [ ] Headset jack detection and buttons: port Madera accessory detection. **port**
   Plug in and out only: test kernel riverX09 ran from RAM 2026-12-19 and sees the plug
   ([outcome](approvals/riverX09.md#outcome)). Plug cycles by hand passed on riverX14 2026-12-24, also with nothing playing ([record](approvals/riverX14.md#outcome)). Microphone and buttons stay open.
-- [ ] Louder speaker: test kernel riverX11, silent gates passed 2026-12-20
-  ([record](approvals/riverX11.md)). Cap selectable from 8.5 dB (default) to stock's 17.5 dB.
-  The rehearsal at today's level stopped at its linearity limit with the phone screen down; nothing louder was
-  played. Next: the rehearsal again with the phone screen up, then the sitting with the owner.
+- [ ] Louder speaker, the proper way: Motorola's protection firmware inside the amplifier first, more gain only after it is shown to protect
+  ([research and steps](../../docs/research/river-loudspeaker-protection.md), 2026-12-26). Next: test kernel riverX17 from RAM, silent, limit unchanged at 8.5 dB.
+  riverX11 ([record](approvals/riverX11.md)), more gain without that firmware, is put aside.
+- [ ] Recordings are too quiet (speech at arm's length about -48 dBFS): try `IN1L Volume` 18 and +12 dB on the way to the phone, calls checked
+  on their own ([values](../../docs/research/river-loudspeaker-protection.md#without-a-new-kernel)).
 - [ ] Tests without SIM: done: speaker, earpiece (river27, -12 dB cap), headphones,
   bottom/top/back mics. Open: headset mic, 10 min without xruns, suspend/resume with the amp
   loaded, ADSP restart.
 
 #### Haptics
 
-- [ ] Stronger start for short vibrations: felt and wanted for every day (2026-12-24, [riverX14](approvals/riverX14.md#outcome)); goes into the next daily kernel. Test kernel riverX10, measured 2026-12-19
+- [x] Taps on the phone's keyboard are felt since 2026-12-26, with [a theme of our own](fixes/README.md#local-settings-and-test-files-2026-12-10).
+- [x] Stronger start for short vibrations: felt and wanted for every day (2026-12-24, [riverX14](approvals/riverX14.md#outcome)); in the daily kernel riverX15. Test kernel riverX10, measured 2026-12-19
   ([record](approvals/riverX10.md#outcome)): about 8 dB more at the start of a tap. Long vibrations
   already use stock's level. Next: a 1 min feel check.
 - [x] All vibrations come out at 75 to 78 % of what is asked (seen on riverX10). Very likely source, found
@@ -424,7 +427,7 @@ driver) · **n/a** (not feasible or no hardware).
 - [x] ~~Read-only pinmux check of the SSC buses~~ Dropped 2026-12-10 (pinctrl dumps are forbidden and would not show ownership); replaced by a pin-claim test kernel ([feature roadmap](../../docs/feature-roadmap.md), Track D2).
 - [x] Magnetometer MMC5603 (SSC i2c bus 4, 0x30) over i2c-gpio on GPIO 14/15, as sibling phones
   do. **dts** **Reads on Linux 2026-12-12** (river27, [log](logs/2026-12-12-river27.txt)); In the daily kernel river29; calibration in userspace still to do.
-- [ ] Proximity near level: 150 is too low once the emitter has its supply (free about 240); about 500 fits ([riverX14](approvals/riverX14.md#outcome)). Change it together with the next daily kernel, and test a hand right on the glass.
+- [x] Proximity near level: 500 from riverX14 on, installed with riverX15 on 2026-12-24 ([rule](fixes/proximity/61-river-proximity.rules)).
 - [ ] Light/proximity TMD3702 (0x49, IRQ GPIO 43): no mainline compatible yet. **new** Local polled driver (river28, 2026-12-12, [log](logs/2026-12-12-river28-light.txt)): chip answers, **proximity and light work** (1280 counts with the room light, 0 dark; [log](logs/2026-12-12-river-therm-and-light.txt)). In the daily kernel river29 since 2026-12-12; Proximity in iio-sensor-proxy since 2026-12-12: the near-level rule is installed and HasProximity reads true ([sheet](approvals/river29-quickwins.md)); the level 150 is provisional. Lux conversion and the final near level still to do. **2026-12-18: proximity does not respond** (97-107 counts covered, uncovered and with a hand at 3 cm; light dropped to 0 when covered): log STATUS/PDATA per read, read back the pulse and LED settings, check the stock device tree for an IR-LED supply before setting any level.
   **Cause found 2026-12-19** with test kernel riverX08 ([outcome](approvals/riverX08.md#outcome)): the
   infrared emitter lacks its `pm8953_l10` supply; with it on, 103 becomes 780 face down. Next: cover

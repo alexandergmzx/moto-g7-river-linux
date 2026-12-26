@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Charging checked by hand** (2026-12-26): holding Power for about 11 seconds during a charge resets the phone and leaves charging off. A sleeping
+  phone wakes when the cable goes in and charges. [Record](devices/river/approvals/riverX15-charging.md#outcome)
+- **Taps on the phone's keyboard are felt** (2026-12-26), with a stronger vibration theme.
+  [Files and undo](devices/river/fixes/README.md#local-settings-and-test-files-2026-12-10)
+- **How to make the loudspeaker louder safely** (2026-12-26): research only. The amplifier can run Motorola's protection firmware under the
+  Linux driver; not tried on the phone yet. [Notes](docs/research/river-loudspeaker-protection.md)
 - **Mobian charges by itself too** (2026-12-24): the same driver, limits and guard run on the microSD card. A killed controller, a killed
   guard, a restart and a forced crash during a charge all ended with charging off. [Record](devices/river/approvals/mobian-charging.md#outcome)
 - **The phone charges by itself under Linux** (2026-12-24): automatic charging is installed on riverX15. 300 mA from a PC USB port,

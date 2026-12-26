@@ -1,4 +1,4 @@
-# River next session (written 2026-12-24, after automatic charging was installed)
+# River next session (2026-12-26, after the charging checks)
 
 Short list for the next time Alexander is available. The plan behind it is the
 [feature roadmap](../../docs/feature-roadmap.md), the full list the [worklist](worklist.md), the
@@ -7,15 +7,19 @@ results are in the [records](approvals/README.md). Replace this file's contents 
 The installed default is **riverX15** ([record](approvals/riverX15-daily.md#outcome)); riverX12 can be started from memory (there is no menu to choose from). It charges
 by itself from a PC port ([record](approvals/riverX15-charging.md#outcome)). Rules: [records](approvals/README.md).
 
-## 2026-12-26: the run outside, with one round before and one after
+## The run outside, with one round before it
 
 | # | What | Hands |
 | --- | --- | --- |
-| 1 | Before: `build/saturday-desk/desk.sh leave`. Charging off, SIM in, riverX16 from memory for sound in calls. 13 min | about 4 min |
+| 1 | Before: `build/saturday-desk/desk.sh leave`. Charging off, SIM in, riverX16 from memory for sound in calls. 13 min. It also shows the last open charging check: off over a power-off | about 4 min |
 | 2 | Outside, with the laptop: GPS, mobile data, SMS, calls, FM with RDS ([record](approvals/riverX16.md)) | the run |
-| 3 | After: `build/saturday-desk/desk.sh back`. Power held during a charge, a pause of 22 min for sleep and waking by the cable, small checks, riverX12 once. About 1 h | about 20 min |
+| 3 | After: `build/saturday-desk/desk.sh back`, only what is left: back to riverX15, charging on | cable in |
 
-Rounds 1 and 3 are [test 4 of the charging record](approvals/riverX15-charging.md#test-4-two-rounds-with-somebody-at-the-phone); both rehearsed 2026-12-25. Approved 2026-12-25.
+Round `back` itself passed on 2026-12-26, before the run ([result](approvals/riverX15-charging.md#outcome)).
+
+## Loudspeaker
+
+Test kernel riverX17 from RAM, silent, limit unchanged ([steps](../../docs/research/river-loudspeaker-protection.md#steps)). No hands. Anything louder needs its own approval.
 
 ## The sitting before, done
 
@@ -30,7 +34,7 @@ Rounds 1 and 3 are [test 4 of the charging record](approvals/riverX15-charging.m
 
 | # | What | Hands |
 | --- | --- | --- |
-| 1 | A daily kernel that charges: [riverX15](approvals/riverX15.md) passed its acceptance and [an automatic charge](approvals/riverX15-controller-charge.md) from RAM on 2026-12-24. Installed the same day, and [automatic charging](approvals/riverX15-charging.md#outcome) with it. Next: its test 4 (Power held during a charge, cable in while asleep, one start of riverX12) | about 20 min (estimate) |
+| 1 | A daily kernel that charges: [riverX15](approvals/riverX15.md) passed its acceptance and [an automatic charge](approvals/riverX15-controller-charge.md) from RAM on 2026-12-24. Installed the same day, and [automatic charging](approvals/riverX15-charging.md#outcome) with it. Its test 4 passed on 2026-12-26, except off over a power-off, which comes with the run outside | about 4 min |
 | 2 | The [controller with the PC asleep](approvals/riverX13-controller.md#procedure), no charging | about 3 min (estimate) |
 | 3 | Optional: [supervised charge to the 4.20 V ceiling](approvals/riverX13-ceiling.md); without it the controller stops at about 75 % | nearby for about 50 min (estimate); approval line |
 
@@ -38,7 +42,6 @@ Rounds 1 and 3 are [test 4 of the charging record](approvals/riverX15-charging.m
 
 | What | Time | Note |
 | --- | --- | --- |
-| Louder speaker on riverX11, screen up, quiet room ([record](approvals/riverX11.md)) | 15 min | `gates` passed 2026-12-20; `rehearse` stopped at its linearity limit with the screen down |
 | riverX12 trial period ([record](approvals/riverX12-daily.md)): two normal long unplugged runs, 10 warm restarts with someone at the desk | runs of about 9 h; 15 min | the long-run script must be rehearsed for riverX12 first |
 
 Touch and speaker after a wake on riverX12 passed on 2026-12-20 ([record](approvals/riverX12.md)).

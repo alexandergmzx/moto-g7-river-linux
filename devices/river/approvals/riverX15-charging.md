@@ -181,14 +181,14 @@ refuse. The rounds with hands need the line above to begin with "Approval test 4
 
 | File | SHA-256 |
 | --- | --- |
-| `build/saturday-desk/SHA256SUMS` | `92853b246aa9b1c1db588f17aae6b2fc673fea5f7dd508b9c394a165b055a703` |
+| `build/saturday-desk/SHA256SUMS` | `75773a26f453392ddb85e727835bb1e7ec82fda6f58b8edcb703e6be36e5605d` |
 
 After an edit: `build/saturday-desk/sums.sh`, and the new sum here.
 
 ### Steps
 
 Times are estimates. Each round begins in a window on the PC with a Start button. Before Start the phone is not contacted. Every step for a hand waits for a click, and has "Skip this" and
-"Something is wrong". The buttons of a new page are dead for 0.8 s, against a double click. The PC makes no sound. On the phone: 1 buzz for the next step, 2 at the end, 3 for a stop.
+"Something is wrong". The buttons of a new page are dead for 0.8 s, against a double click. The PC chimes and the phone buzzes in the same way: 1 buzz for the next step, 2 at the end, 3 for a stop.
 
 | | What happens | Hands | Passed if |
 | --- | --- | --- | --- |
@@ -317,7 +317,7 @@ In `tests/river-x15-charging/`, 2026-12-24, all passed:
 2026-12-24, first `try`: ended before anything started, because the phone's `sha256sum` (BusyBox) does not know `--quiet`. Nothing was placed or charged.
 `charging.sh` now uses `-s`, the only change; its test unpacks and checks the files with BusyBox. The sum in the table is the corrected one.
 
-**Tests 1 to 3 passed on 2026-12-24, so automatic charging is installed and stays on.** Nobody was at the phone. Test 4, the one with hands, is open.
+**Tests 1 to 3 passed on 2026-12-24, so automatic charging is installed and stays on.** Nobody was at the phone. Test 4, the one with hands, was open then.
 
 | Command | Result |
 | --- | --- |
@@ -326,12 +326,31 @@ In `tests/river-x15-charging/`, 2026-12-24, all passed:
 | `restart` | passed. Restarted during a charge of 293 mA: controller ended the charge, driver out, settings as before; `1042` 00 at the start, driver loaded again 14 s after the start |
 | `crash` | passed. Emergency restart (`sysrq b`) during a charge: `1042` 00 at the start, a fault, no driver; on again after the fault was cleared |
 
-**Rehearsal of test 4 without hands, 2026-12-25: both rounds passed.** Test 4 itself stays open.
+**Rehearsal of test 4 without hands, 2026-12-25: both rounds passed.**
 
 | Command | Result |
 | --- | --- |
 | `desk.sh rehearse leave` | passed, 1.5 min. After an ordered restart still switched off, driver not loaded, `1042` 00; `run.sh` would find nothing to refuse |
 | `desk.sh rehearse back` | passed, 13 min. `sysrq b` during a charge: `1042` 00, a fault, no driver; fault cleared, a new charge. A sleep of 60 s by order during a charge, then a new charge. riverX12 once from memory: its check ran, `1042` 00, no driver; then riverX15 again. Charges of 254 to 294 mA, battery 27.0 to 27.3 °C at the readings |
+
+**Test 4, round `back` with somebody at the phone, 2026-12-26: passed, in two goes.** Of test 4 only a is left, off over a power-off; it belongs to round `leave`.
+
+| Part | First go | Second go |
+| --- | --- | --- |
+| 4 b, Power held during a charge | not shown: the charge had ended by itself just before | **passed**: reset after about 11 s of holding, `1042` 00 at the start, a fault, no driver; fault cleared, it charges again |
+| 4 c, asleep, then the cable | not done: the script had switched charging off after 4 b | **passed**: asleep by itself 15 min after the cable came out, for 7 min; the cable woke it, and it charged again |
+| 4 d, riverX12 from memory | passed: its check ran, `1042` 00, no driver | passed again |
+| Torch, photo, Bluetooth keyboard | passed | passed |
+| Bluetooth headphones, FM radio twice | passed | left out |
+| Video | seen and heard; the phone's side was looked at after it had ended | left out |
+| Sound recording | records, but far too quiet: speech about -33 to -40 dBFS | accepted; the level is still low ([why](../../../docs/research/river-loudspeaker-protection.md#without-a-new-kernel)) |
+| Tap on the phone's keyboard | hardly felt: the theme asks for 7 ms at 0.2 strength | **felt**, with [a theme of our own](../fixes/README.md#local-settings-and-test-files-2026-12-10): 20 ms at full strength |
+
+**Why the script called 4 b a failure in the first go, and why charging went on again.** It expected a fault and no driver, as after a reset during a charge. It found the driver loaded and no fault. The driver loads only
+if the controller's mark of a running charge is not on the disk (`river-charge-driver`), and the controller takes that mark away only after it has ended the charge and read it as off. So the charge was over
+before the reset. The readings fit: 4.159 V when the charge began, 4.185 V a minute later, and the controller stops at a reading of 4.19 V. Charge enable read 00 at every look, and no fault was missed. The
+script now calls this case "not shown", and leaves 4 b out when a reading is 4.165 V or more. The other mistake of that round: the way home after 4 d was refused because tests on the PC looked like another
+phone run, and the window then asked for a needless reset. It now tries again, and never asks for the Power button while the phone still answers.
 
 - After the emergency restart `0x1651` read 00, so the driver was not refused. That answers the open row above.
 - "Crash" here means a hard restart without any shutdown. A kernel that freezes is still untested.

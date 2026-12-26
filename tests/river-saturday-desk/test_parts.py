@@ -230,7 +230,7 @@ class Look(unittest.TestCase):
         self.file("sys/module/radio_wcnss_fm/x", "")
         self.file("sys/class/leds/white:flash/brightness", "9\n")
         self.file("home/user/Pictures/new.jpg", "")
-        self.file("home/user/Recordings/new.ogg", "")
+        self.file("home/user/.local/share/org.gnome.SoundRecorder/Recording 1", "")
         self.file("proc/bus/input/devices", "I: Bus=0019 V\nH: Handlers=e\n\nI: Bus=0005 V\nH: Handlers=sysrq kbd e\n")
         for what in ("torch", "photo", "sound", "keyboard", "headphones", "player", "radio"):
             self.assertEqual(self.look(what), ["seen yes", "answered"], what)
@@ -305,6 +305,31 @@ class Screen(unittest.TestCase):
         self.assertEqual(self.l.tick(now=0)[2], "about 17 min left\ns")
         self.assertEqual(self.l.tick(now=950)[2], "about 1 min left\ns")
         self.assertEqual(self.l.tick(now=1001)[2], "s")
+
+    def test_chimes(self):
+        """1 for a step, 2 at the end, 3 for a stop; once each; nothing on a page without anything to do."""
+        said = []
+        for n, (colour, until, big) in enumerate((("blue", 0, "Tap the torch"), ("grey", 0, "The phone starts"), ("grey", 10 ** 10, "You can go"), ("grey", 0, "Let go of Power. The phone starts again"),
+                                                  ("green", -1, "Finished"), ("grey", -1, "Finished, thank you"), ("grey", -1, "Unplug the phone and go"), ("grey", -1, "Stopped"), ("red", -1, "PULL")), 1):
+            self.page(n, colour=colour, until=until, big=big)
+            self.l.tick()
+            said.append(self.l.due)
+            self.l.due = 0
+            self.l.tick()
+            self.assertEqual(self.l.due, 0)                         # the same page does not chime again
+        self.assertEqual(said, [1, 0, 0, 1, 2, 2, 2, 3, 3])
+        self.assertTrue(Path(window.CHIME).is_file())
+
+    def test_a_hidden_window_is_silent(self):
+        played = []
+        self.addCleanup(setattr, window, "play", window.play)
+        window.play = played.append
+        for hidden in (True, False):
+            w = object.__new__(window.Window)
+            w.logic, w.hidden, w.logic.due = self.l, hidden, 2
+            w.logic.tick = lambda: None
+            w.draw()
+        self.assertEqual(played, [2])
 
     def test_half_a_page(self):
         for text in ("", "1\nblue\n", "1\nblue\nok=Done\n0\nbig\n", "1\npink\nok=Done\n0\nbig\n--\n", "x\nblue\n\n0\nbig\n--\n"):
