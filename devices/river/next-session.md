@@ -4,7 +4,7 @@ Short list for the next time Alexander is available. The plan behind it is the
 [feature roadmap](../../docs/feature-roadmap.md), the full list the [worklist](worklist.md), the
 results are in the [records](approvals/README.md). Replace this file's contents each time.
 
-The installed default is **riverX18** ([record](approvals/riverX18-daily.md#outcome)), riverX15 the second entry. lk2nd shows no menu: the default starts. riverX18 does not charge by itself yet. Rules: [records](approvals/README.md).
+The installed default is **riverX18** ([record](approvals/riverX18-daily.md#outcome)), riverX15 the second entry. lk2nd shows no menu: the default starts. It charges by itself from a PC port ([record](approvals/riverX18-charging.md#outcome)). Rules: [records](approvals/README.md).
 
 ## The run outside
 
@@ -18,7 +18,7 @@ Left from the charging checks: off over a power-off by hand ([record](approvals/
 
 ## After it
 
-- Automatic charging on riverX18: its units name riverX15.
+- One whole charge on riverX18 up to its own stop.
 - Recordings are too quiet: 15 to 20 dB more, in software ([what was measured](approvals/riverX18-sound.md#outcome)).
 - Loudspeaker: show that the firmware protects, before anything louder ([steps](../../docs/research/river-loudspeaker-protection.md#steps)). Anything louder needs its own yes.
 

@@ -17,13 +17,13 @@ patches, device configuration, and hardware testing.
 | Audio | Codec unavailable. | Headphones, loudspeaker, earpiece, and three internal microphones. Calls connect without audio. |
 | Cameras | No streams. | Main, front, and rear depth sensors stream through libcamera. Camera app integration is open. |
 | Sensors and controls | Hardware bring-up pending. | Motion, compass, light, five board thermistors, vibration, torch, and tested strobe. Automatic rotation, proximity, and GPS validation are open. |
-| Battery | No gauge. | Voltage, current, and temperature readings. The battery percentage follows use since riverX12 (it froze on river29). Since 2026-12-24 it charges by itself from a PC USB port, slowly (300 mA) and up to about 75 % ([record](devices/river/approvals/riverX15-charging.md#outcome)). Wall chargers do not work under Linux yet; Motorola's fastboot is the way for those ([how](docs/guides/river-fastboot-topup.md)). |
+| Battery | No gauge. | Voltage, current, and temperature readings. The battery percentage follows use since riverX12 (it froze on river29). Since 2026-12-24 it charges by itself from a PC USB port, slowly (300 mA) and up to about 75 % ([record](devices/river/approvals/riverX18-charging.md#outcome)). Wall chargers do not work under Linux yet; Motorola's fastboot is the way for those ([how](docs/guides/river-fastboot-topup.md)). |
 | FM radio | No receiver support. | Experimental, tested on the RAM-boot X06 kernel. riverX12 includes the driver but does not load it by itself. V4L2 compliance passed 48/48 checks and packed RDS was verified on two stations. Playback was tested on X03 and X04. |
 
 The results are from the river29 kernel, with the FM experiments shown separately in the
 table. Since 2026-12-24 the daily kernel is riverX15: riverX12 (FM, a battery percentage that follows use,
 touch that recovers with the screen) plus proximity, headphone plug detection and a stronger vibration
-([record](devices/river/approvals/riverX15-daily.md#outcome)). Since 2026-12-26 it is riverX18, which adds the sound path for calls; no call has been made on it yet, and it does not charge by itself yet
+([record](devices/river/approvals/riverX15-daily.md#outcome)). Since 2026-12-26 it is riverX18, which adds the sound path for calls; no call has been made on it yet. It charges by itself from a PC port too
 ([record](devices/river/approvals/riverX18-daily.md#outcome)). LTE, SMS and calls were tested on Nura's own
 kernel and have not been repeated on river29.
 

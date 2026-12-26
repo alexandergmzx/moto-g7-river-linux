@@ -84,6 +84,12 @@ def phone():
         elif cmd.startswith("sh /tmp/river-rescue-menu.sh"):
             q = subprocess.run(["busybox", "ash", f / "root/tmp/river-rescue-menu.sh", *cmd.split()[2:]], env={"PATH": "/usr/bin:/bin", "RIVER_TEST_ROOT": str(f / "root")}, capture_output=True, text=True)
             end(q.returncode, q.stdout + q.stderr)
+        elif cmd.startswith("/usr/local/sbin/river-charging "):
+            word = cmd.split()[1]
+            assert word in ("status", "on", "off")
+            if word == "on" and p["fault"]:
+                end(1, "NOT switched on, a fault stands: x\n")
+            end(0, f"did {word}\n")
         else:
             raise SystemExit("unknown root " + cmd)
         end()
@@ -93,12 +99,12 @@ def phone():
         data = sys.stdin.buffer.read()
         (f / "root" / m[1][1:]).write_bytes(data[:-1] if p["damage"] else data)
         end()
-    known = {"uname -r": p["kernel"], "cat /proc/sys/kernel/random/boot_id": str(p["id"]), "cut -d. -f1 /proc/uptime": "50", "cat /sys/class/power_supply/qcom-qg/voltage_now": str(p["uv"]),
+    known = {"uname -r": p["kernel"], "cat /proc/sys/kernel/random/boot_id": str(p["id"]), "cut -d. -f1 /proc/uptime": "50", "cat /sys/class/power_supply/qcom-qg/voltage_now": str(p["uv"]), "cat /sys/class/power_supply/qcom-qg/current_now": str(p["ua"]),
              "systemctl --failed --no-legend --plain": ""}
     if cmd in known:
         end(0, known[cmd] + "\n")
     if "qcom_smbx" in cmd:
-        end(0, "loaded\n" if p["charger"] else "none\n")
+        end(0, ("none", "loaded", "service")[p["charger"]] + "\n")
     if cmd.startswith("tar -C"):
         end(subprocess.run(["tar", "-C", f / "summary", "-cf", "-", "."]).returncode)
     raise SystemExit("unknown " + cmd)
@@ -132,7 +138,7 @@ class Rescue(unittest.TestCase):
         (self.f / "bin").mkdir()
         for n in ("ssh", "fastboot", "roottool"):
             (self.f / "bin" / n).symlink_to(Path(__file__).resolve())
-        self.p = dict(mode="up", next="", at=0, id=1, kernel=X18, default=X18, slot="a", device="river", boots=1, stops=0, damage=0, charger=0, uv=4060000)
+        self.p = dict(mode="up", next="", at=0, id=1, kernel=X18, default=X18, slot="a", device="river", boots=1, stops=0, damage=0, charger=0, uv=4060000, ua=0, fault=0)
         self.set()
 
     def art(self, name, text=None):
@@ -164,7 +170,10 @@ class Rescue(unittest.TestCase):
         return (self.f / "calls").read_text() if (self.f / "calls").exists() else ""
 
     def test_look(self):
-        self.go("look", says=("right system", "4060 mV"))
+        self.go("look", says=("right system", "4060 mV", "does not charge now"))
+        self.set(ua=292511)
+        self.go("look", says="charges now, 292 mA")
+        self.set(ua=-120000)
         self.set(kernel=X15, uv=3700000)
         self.go("look", says=("except sound in calls", "battery is low"))
         self.set(mode="fastboot")
@@ -209,6 +218,8 @@ class Rescue(unittest.TestCase):
         (self.f / "calls").write_text("")
         self.go("reboot", rc=1, says="charger driver is loaded")
         self.assertNotIn("root", self.calls())
+        self.set(charger=2, stops=0)                             # automatic charging: its service takes the driver out by itself
+        self.go("reboot", says="GOOD: River runs " + X18)
         self.set(charger=0, mode="off")
         self.go("reboot", rc=1, says="does not see River")
 
@@ -236,6 +247,19 @@ class Rescue(unittest.TestCase):
         self.set(mode="off")
         self.go("menu18", rc=1, says="does not see River")
         self.assertEqual(self.menu.read_bytes(), before)
+
+    def test_charging_in_river(self):
+        for word, does in (("charging", "status"), ("charge-on", "on"), ("charge-off", "off")):
+            self.go(word, says="did " + does)
+        self.go(stdin="11\n12\n13\nq\n", says=("did status", "did on", "did off"))
+        self.set(fault=1)
+        self.go("charge-on", rc=1, says=("a fault stands", "tell the desktop", "fastboot screen"))
+        (self.f / "calls").write_text("")
+        self.set(mode="fastboot")
+        self.go("charge-on", rc=1, says="charges by itself")
+        self.set(mode="off")
+        self.go("charge-on", rc=1, says=("does not see River", "Battery empty"))
+        self.assertNotIn("root", self.calls())
 
     def test_charge_save_and_the_list(self):
         self.go("save", says="20261226-140000.txt")

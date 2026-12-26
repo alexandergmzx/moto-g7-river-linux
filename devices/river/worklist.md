@@ -263,7 +263,9 @@ driver) · **n/a** (not feasible or no hardware).
 - [ ] Louder speaker, the proper way: Motorola's protection firmware inside the amplifier first, more gain only after it is shown to protect
   ([research and steps](../../docs/research/river-loudspeaker-protection.md), 2026-12-26). **The firmware runs on the phone**, in silence, on test kernel riverX17 from RAM ([record](approvals/riverX17.md#outcome)). Sound through it passed on riverX18, limit unchanged at 8.5 dB: clean, no rattle, as good as without it or better ([record](approvals/riverX18-sound.md#outcome)). Next: show that it protects, before any more gain.
   riverX11 ([record](approvals/riverX11.md)), more gain without that firmware, is put aside.
-- [ ] Automatic charging on riverX18: its units name riverX15. Until then charge with `build/riverX18-daily/install.sh undo` or in Motorola's fastboot.
+- [x] **Automatic charging on riverX18**, 2026-12-26 ([record](approvals/riverX18-charging.md#outcome)).
+- [ ] A whole charge on riverX18 up to its own stop at about 76 to 78 %, watched.
+- [ ] Charging above that: first one supervised charge to the chip's 4.20 V ([plan](approvals/riverX13-ceiling.md)), about 86 % at rest. More than that needs a higher limit in the driver, and only after that stop is proven.
 - [ ] The main back camera sometimes does not answer at a start (timeout on its control bus), and then no camera is listed: once in 24 starts of riverX12, once in riverX18's first starts. A restart helps.
   Look for a second try in the driver or the bus.
 - [ ] Recordings are too quiet (speech at arm's length about -48 dBFS). +12 dB tried 2026-12-26: -37 dBFS, better but still too quiet, nothing clipped ([record](approvals/riverX18-sound.md#outcome)); 15 to 20 dB more needed, in software. Then `IN1L Volume` 18, calls checked

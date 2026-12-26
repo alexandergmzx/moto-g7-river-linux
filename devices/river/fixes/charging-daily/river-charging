@@ -92,16 +92,19 @@ remove() {
 	"$SYSTEMCTL" disable river-charge.service river-charge-sleep.service river-charge-driver.service river-charge-check.service 2>/dev/null
 	"$SYSTEMCTL" --runtime disable river-charge-sleep.service 2>/dev/null        # the trial's
 	(cd "$UNITS" || exit 1
-	for f in river-charge.service.d/10-riverX15.conf river-charge-sleep.service.d/10-riverX15.conf \
+	for f in river-charge.service.d/10-kernels.conf river-charge-sleep.service.d/10-kernels.conf \
 		river-charge.service river-charge-sleep.service river-charge-guard.service river-charge-driver.service river-charge-check.service; do rm -f "./${f:?}"; done
 	rmdir river-charge.service.d river-charge-sleep.service.d 2>/dev/null)
 	"$SYSTEMCTL" daemon-reload
 	"$SYSTEMCTL" reset-failed $CHAIN river-charge-sleep.service river-charge-check.service 2>/dev/null
 	(cd "$CTRL" && for f in stopped fault faults session fault.new fault.guard faults.new session.new stopped.new count count.new; do rm -f "./${f:?}"; done)
 	(cd "$OWN" && for f in off loading loaded loading.new loaded.new; do rm -f "./${f:?}"; done)
-	(cd "$LIB" && rm -f ./river_pmi632_off.ko ./river_pmi632_off-x12.ko)
+	(cd "$LIB" && rm -f ./river_pmi632_off.ko ./river_pmi632_off-x15.ko ./river_pmi632_off-x12.ko)
 	(cd "$BIN" && for f in river-charge river-charge-off river-charge-driver river-charge-guard river-charging; do rm -f "./${f:?}"; done)
 	rmdir "$CTRL" "$OWN" "$LIB" 2>/dev/null
+	case $BIN in "$S"/run/river-charging-try/sbin)        # the trial's own script and folders: what is left of them would refuse an install
+		rm -f "${BIN%/*}/trial.sh"; rmdir "$BIN" "${BIN%/*}/lib" "${BIN%/*}" 2>/dev/null ;;
+	esac
 	sync
 	left=$(ls -d "$UNITS"/river-charge* "$BIN"/river-charge* "$BIN/river-charging" "$LIB" 2>/dev/null)
 	[ -z "$left" ] || { echo "still there: $left"; return 1; }

@@ -15,10 +15,17 @@
 set -u
 S=${RIVER_ROOT:-}
 TICK=${TICK:-1}
-REL=7.1.3-riverX15-gdfd7223a42f1
+KERNEL=$(cat "$S/proc/sys/kernel/osrelease")
+# Two kernels may charge: riverX18, and riverX15 as the way back. The driver is the same code in both, but each has its own files
+REL=7.1.3-riverX18
+KO_SUM=7d127968204d7c06cba7f8fe2a7a64e5c0ad7c9a843ccef329b69a5a61397b8d
+OFF_SUM=692a1b8daf60d56ceb361fbe3fa63bccb0fd1f0933f2c21e763290c0bd6a59c6
+OFF_FILE=river_pmi632_off.ko
+X15=7.1.3-riverX15-gdfd7223a42f1
+KO_X15_SUM=373e5f9995ee33ceb578c9597b82d3be43db334ccc6c87eec6e953bb37918ca1
+OFF_X15_SUM=ffc52ea9320cc5afb054c2d792018f3ec7f3e3df630720bce9f7b46251546fde
+if [ "$KERNEL" = "$X15" ]; then REL=$X15 KO_SUM=$KO_X15_SUM OFF_SUM=$OFF_X15_SUM OFF_FILE=river_pmi632_off-x15.ko; fi
 KO=$S/usr/lib/modules/$REL/kernel/drivers/power/supply/qcom_smbx.ko
-KO_SUM=373e5f9995ee33ceb578c9597b82d3be43db334ccc6c87eec6e953bb37918ca1
-OFF_SUM=ffc52ea9320cc5afb054c2d792018f3ec7f3e3df630720bce9f7b46251546fde
 BIN=$(cd "$(dirname "$0")" && pwd)
 X12=7.1.3-riverX12-g91c551eeacd7         # the way back; it has a switch-off module of its own
 OFF_X12_SUM=8b5b129877135d99f28941eaa28bef9592b6eaa04285f49062ad2651dbc80dca
@@ -26,7 +33,6 @@ LIB=$BIN/../lib/river-charge
 OWN=$S/var/lib/river-charging           # off, loading, loaded
 CTRL=$S/var/lib/river-charge            # the controller's: stopped, fault, faults, session
 RUN=$S/run/river-charging
-KERNEL=$(cat "$S/proc/sys/kernel/osrelease")
 SUPPLY=$S/sys/class/power_supply/pmi632-charger/device
 CTL=$SUPPLY/river_confirm
 MAP=$S/sys/kernel/debug/regmap/0-02/registers
@@ -54,7 +60,7 @@ fault() { # the controller's own fault file: it blocks every charge until "river
 }
 off_module() { # the module that writes 00 to 1042 and nothing else. The driver must be out
 	case $KERNEL in
-	"$REL") off_ko=$LIB/river_pmi632_off.ko off_sum=$OFF_SUM ;;
+	"$REL") off_ko=$LIB/$OFF_FILE off_sum=$OFF_SUM ;;
 	"$X12") off_ko=$LIB/river_pmi632_off-x12.ko off_sum=$OFF_X12_SUM ;;
 	*) say "no switch-off module for $KERNEL"; return 1 ;;
 	esac
@@ -126,7 +132,7 @@ load() {
 			exit 0
 		fi
 	fi
-	[ "$KERNEL" = "$REL" ] || refused "not on $REL"
+	[ "$KERNEL" = "$REL" ] || refused "neither on $REL nor on $X15"
 	[ "$(cat "$S/proc/sys/kernel/panic_on_oops")" = 1 ] || refused "panic_on_oops is not 1"
 	[ "$(sha256sum < "$KO" 2>/dev/null)" = "$KO_SUM  -" ] || refused "the driver is missing or not the recorded one"
 	n=0                                     # no fault: nothing was tried, and the next start may do better

@@ -219,7 +219,7 @@ cable was back. Not yet seen on the phone: its own suspend after 15 minutes with
 
 ## Automatic charging from a PC port (2026-12-24)
 
-Installed on riverX15 after its tests passed ([record](../approvals/riverX15-charging.md#outcome)). 300 mA, stop at about 75 %. On other kernels
+Installed on riverX15 on 2026-12-24 ([record](../approvals/riverX15-charging.md#outcome)), since 2026-12-26 for riverX18 and riverX15 ([record](../approvals/riverX18-charging.md#outcome)). 300 mA, stop at about 75 %. On other kernels
 nothing charges; there one check at the start reads charge enable back as off.
 
 | File here | On the phone |
@@ -227,8 +227,8 @@ nothing charges; there one check at the start reads charge enable back as off.
 | [river-charge.py](charge/river-charge.py), [river-charge-off.sh](charge/river-charge-off.sh) | `/usr/local/sbin/river-charge`, `river-charge-off` |
 | `river-charge-driver`, `river-charge-guard`, `river-charging` in [charging-daily/](charging-daily/) | `/usr/local/sbin/` |
 | The five `.service` files in `charge/` and `charging-daily/` | `/etc/systemd/system/` |
-| `river-charge.conf`, `river-charge-sleep.conf` in `charging-daily/` | `river-charge.service.d/10-riverX15.conf`, `river-charge-sleep.service.d/10-riverX15.conf` there |
-| Two switch-off modules (built, not in git) | `/usr/local/lib/river-charge/` |
+| `river-charge.conf`, `river-charge-sleep.conf` in `charging-daily/` | `river-charge.service.d/10-kernels.conf`, `river-charge-sleep.service.d/10-kernels.conf` there |
+| Three switch-off modules, one per kernel (built, not in git) | `/usr/local/lib/river-charge/` |
 
     sudo river-charging status      # what it does now, faults
     sudo river-charging off         # holds over restarts, until: on
