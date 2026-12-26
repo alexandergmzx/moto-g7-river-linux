@@ -51,4 +51,12 @@ controller's mark leaves the mark. The next start then finds an unfinished charg
 
 After that the phone began the next charge by itself: 291 mA, 27.4 °C.
 
+**From a laptop's USB port, the same day:** 293 mA with the phone's screen dark; 40 to 100 mA with the screen on and bright, when the phone itself draws about 510 mA. Going into Motorola's fastboot
+during a charge, with `reboot bootloader`: charge ended, driver out, settings as before; the screen there said "Battery OK (Charging)". After `fastboot reboot` the driver was loaded again and no fault stood.
+
+**A false fault:** the cable was moved to another port within about a second during a charge. The controller's check for a pulled cable waits 1 s and then saw a cable again, so it stored "the chip does not charge,
+state 7". Charging was off, the safe side. Cleared once the cause was known. To be mended ([worklist](../worklist.md)); until then: cable out for 10 s when changing ports.
+
+The first long charge reached 4.189 V, about 4.105 V at rest, before the cable was moved: just short of the controller's stop at 4.19 V.
+
 **Not shown:** a whole charge up to the stop on riverX18, and the same installation on riverX15 (tested on the PC only).

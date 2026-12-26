@@ -265,6 +265,7 @@ driver) · **n/a** (not feasible or no hardware).
   riverX11 ([record](approvals/riverX11.md)), more gain without that firmware, is put aside.
 - [x] **Automatic charging on riverX18**, 2026-12-26 ([record](approvals/riverX18-charging.md#outcome)).
 - [ ] A whole charge on riverX18 up to its own stop at about 76 to 78 %, watched.
+- [ ] A quick swap of the USB port during a charge (cable back within about a second) is taken for a fault, "the chip does not charge, state 7", seen on 2026-12-26 with charging safely off. The controller should look at the driver again after its 1 s wait: paused by the driver is an interruption, not a fault.
 - [ ] Charging above that: first one supervised charge to the chip's 4.20 V ([plan](approvals/riverX13-ceiling.md)), about 86 % at rest. More than that needs a higher limit in the driver, and only after that stop is proven.
 - [ ] The main back camera sometimes does not answer at a start (timeout on its control bus), and then no camera is listed: once in 24 starts of riverX12, once in riverX18's first starts. A restart helps.
   Look for a second try in the driver or the bus.
