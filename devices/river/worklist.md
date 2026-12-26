@@ -261,9 +261,12 @@ driver) · **n/a** (not feasible or no hardware).
   Plug in and out only: test kernel riverX09 ran from RAM 2026-12-19 and sees the plug
   ([outcome](approvals/riverX09.md#outcome)). Plug cycles by hand passed on riverX14 2026-12-24, also with nothing playing ([record](approvals/riverX14.md#outcome)). Microphone and buttons stay open.
 - [ ] Louder speaker, the proper way: Motorola's protection firmware inside the amplifier first, more gain only after it is shown to protect
-  ([research and steps](../../docs/research/river-loudspeaker-protection.md), 2026-12-26). **The firmware runs on the phone**, in silence, on test kernel riverX17 from RAM ([record](approvals/riverX17.md#outcome)). Next: sound through it, limit unchanged at 8.5 dB.
+  ([research and steps](../../docs/research/river-loudspeaker-protection.md), 2026-12-26). **The firmware runs on the phone**, in silence, on test kernel riverX17 from RAM ([record](approvals/riverX17.md#outcome)). Sound through it passed on riverX18, limit unchanged at 8.5 dB: clean, no rattle, as good as without it or better ([record](approvals/riverX18-sound.md#outcome)). Next: show that it protects, before any more gain.
   riverX11 ([record](approvals/riverX11.md)), more gain without that firmware, is put aside.
-- [ ] Recordings are too quiet (speech at arm's length about -48 dBFS): try `IN1L Volume` 18 and +12 dB on the way to the phone, calls checked
+- [ ] Automatic charging on riverX18: its units name riverX15. Until then charge with `build/riverX18-daily/install.sh undo` or in Motorola's fastboot.
+- [ ] The main back camera sometimes does not answer at a start (timeout on its control bus), and then no camera is listed: once in 24 starts of riverX12, once in riverX18's first starts. A restart helps.
+  Look for a second try in the driver or the bus.
+- [ ] Recordings are too quiet (speech at arm's length about -48 dBFS). +12 dB tried 2026-12-26: -37 dBFS, better but still too quiet, nothing clipped ([record](approvals/riverX18-sound.md#outcome)); 15 to 20 dB more needed, in software. Then `IN1L Volume` 18, calls checked
   on their own ([values](../../docs/research/river-loudspeaker-protection.md#without-a-new-kernel)).
 - [ ] Tests without SIM: done: speaker, earpiece (river27, -12 dB cap), headphones,
   bottom/top/back mics. Open: headset mic, 10 min without xruns, suspend/resume with the amp

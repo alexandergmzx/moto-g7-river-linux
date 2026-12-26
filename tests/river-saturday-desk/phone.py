@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
 """A made-up phone in $FAKE/phone.json. Called as "ssh" or "fastboot" it answers desk.sh and charging.sh; what belongs to run.sh goes on to the
-made-up phone of tests/river-x16-voice. It runs the real look.sh and the real rules of nap.py. person.py uses hands(). No socket, no USB."""
+made-up phone of tests/river-x18-calls. It runs the real look.sh and the real rules of nap.py. person.py uses hands(). No socket, no USB."""
 import fcntl
 import hashlib
 import importlib.util
@@ -18,7 +18,7 @@ import uuid
 F = Path(os.environ["FAKE"])
 ROOT = F / "root"               # what look.sh sees as /
 USB, WIFI = "172.16.42.1", "10.9.8.7"
-X12, X15, X16 = "7.1.3-riverX12-g91c551eeacd7", "7.1.3-riverX15-gdfd7223a42f1", "7.1.3-riverX16"
+X12, X15, X16 = "7.1.3-riverX12-g91c551eeacd7", "7.1.3-riverX15-gdfd7223a42f1", "7.1.3-riverX18"
 SOON = 0.4                      # s until a charge starts
 NEW = dict(mode="up", release=X15, reason=0, ready=0, boot_id="first", boot_seen="first", n={}, faults={}, state=[], enable="00", jobs={}, units=[], module="Y", awake=True,
            unplugged=0, asleep=0, switch="on", fault="", count_temp=250, temp=260, mv=3950, full=0, charge_at=0, driver_unit="active", guard="active", controller="active", check="inactive",
@@ -148,7 +148,7 @@ def hands(action):
                 p["charge_at"] = time.time() + 999
         elif action == "off":
             start(p, "cut", "off")
-        elif action == "kernel":                    # riverX16 has crashed outside: the usual system from its storage
+        elif action == "kernel":                    # riverX18 has crashed outside: the usual system from its storage
             start(p, "cut")
         else:
             p["hand"] = action

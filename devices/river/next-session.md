@@ -1,25 +1,26 @@
-# River next session (2026-12-26, after the charging checks)
+# River next session (2026-12-26, before the outdoor run)
 
 Short list for the next time Alexander is available. The plan behind it is the
 [feature roadmap](../../docs/feature-roadmap.md), the full list the [worklist](worklist.md), the
 results are in the [records](approvals/README.md). Replace this file's contents each time.
 
-The installed default is **riverX15** ([record](approvals/riverX15-daily.md#outcome)); riverX12 can be started from memory (there is no menu to choose from). It charges
-by itself from a PC port ([record](approvals/riverX15-charging.md#outcome)). Rules: [records](approvals/README.md).
+The installed default is **riverX18** ([record](approvals/riverX18-daily.md#outcome)), riverX15 the second entry. lk2nd shows no menu: the default starts. riverX18 does not charge by itself yet. Rules: [records](approvals/README.md).
 
-## The run outside, with one round before it
+## The run outside
 
 | # | What | Hands |
 | --- | --- | --- |
-| 1 | Before: `build/saturday-desk/desk.sh leave`. Charging off, SIM in, riverX16 from memory for sound in calls. 13 min. It also shows the last open charging check: off over a power-off | about 4 min |
-| 2 | Outside, with the laptop: GPS, mobile data, SMS, calls, FM with RDS ([record](approvals/riverX16.md)) | the run |
-| 3 | After: `build/saturday-desk/desk.sh back`, only what is left: back to riverX15, charging on | cable in |
+| 1 | SIM in: phone off, SIM, phone on | 2 min |
+| 2 | Outside, with the laptop: GPS, mobile data, SMS, calls with sound, FM with RDS. The run sets the quiet call volume by itself | the run |
+| 3 | After: `build/saturday-outdoor/kit.sh fetch`, then the results into the record and the timeline | cable in |
 
-Round `back` itself passed on 2026-12-26, before the run ([result](approvals/riverX15-charging.md#outcome)).
+Left from the charging checks: off over a power-off by hand ([record](approvals/riverX15-charging.md#outcome)).
 
-## Loudspeaker
+## After it
 
-The silent test on riverX17 passed on 2026-12-26 ([record](approvals/riverX17.md#outcome)). Next: test tones and listening through the firmware, limit unchanged ([steps](../../docs/research/river-loudspeaker-protection.md#steps)). Anything louder needs its own approval.
+- Automatic charging on riverX18: its units name riverX15.
+- Recordings are too quiet: 15 to 20 dB more, in software ([what was measured](approvals/riverX18-sound.md#outcome)).
+- Loudspeaker: show that the firmware protects, before anything louder ([steps](../../docs/research/river-loudspeaker-protection.md#steps)). Anything louder needs its own yes.
 
 ## The sitting before, done
 

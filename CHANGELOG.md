@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **riverX18 is the daily kernel** (2026-12-26): riverX15 plus the sound path for calls. Every check passed from RAM and from the disk; riverX15 stays as the way back.
+  No call has been made on it yet, and automatic charging does not run on it yet. [Record](devices/river/approvals/riverX18-daily.md#outcome)
+- **Sound through the loudspeaker's protection firmware** (2026-12-26): clean at the usual limit and no rattle in a hidden comparison. The firmware is off in daily use, and the
+  volume limit is unchanged. [Record](devices/river/approvals/riverX18-sound.md#outcome)
 - **Charging checked by hand** (2026-12-26): holding Power for about 11 seconds during a charge resets the phone and leaves charging off. A sleeping
   phone wakes when the cable goes in and charges. [Record](devices/river/approvals/riverX15-charging.md#outcome)
 - **Taps on the phone's keyboard are felt** (2026-12-26), with a stronger vibration theme.

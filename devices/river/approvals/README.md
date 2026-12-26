@@ -59,6 +59,7 @@ Still with their own yes: charging above the controller's stop, wall chargers, a
 ### Added on 2026-12-24: call sound outdoors, phone sound, battery range
 
 - riverX16 may be started from RAM for the outdoor run of 2026-12-26, so that calls have sound. Nothing of it is installed; a restart brings back riverX15.
+- Changed on 2026-12-26: riverX18, which replaces riverX16, may be [installed](riverX18-daily.md) instead of started from memory; riverX15 stays in the boot menu.
 - Tests may play any sound they need on the phone and use its vibration, microphones and temperature sensors without a yes for each.
   The written volume caps that protect the speaker stay.
 - Every test keeps the battery between 20 % and 90 %, judged by the voltage at rest. The controller's own stop at about 75 % is unchanged.

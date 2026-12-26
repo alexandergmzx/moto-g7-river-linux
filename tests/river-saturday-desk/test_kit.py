@@ -21,10 +21,10 @@ REPO = HERE.parents[1]
 sys.path.insert(0, str(REPO / "tests/river-charge-controller/own-charge"))
 import sandbox      # noqa: E402
 
-K, V, C = "build/saturday-desk", "build/riverX16-voice", "build/riverX15-charging"
+K, V, C = "build/saturday-desk", "build/riverX18", "build/riverX15-charging"
 APPROVALS = "devices/river/approvals"
-IMAGE = "318d2bca88e430dc2030ef8fa508218bb9682ff308742a01a8a5dc62ee167e5f"
-X12, X15, X16 = "7.1.3-riverX12-g91c551eeacd7", "7.1.3-riverX15-gdfd7223a42f1", "7.1.3-riverX16"
+IMAGE = next(x[10:74] for x in (REPO / V / 'run.sh').read_text().splitlines() if x.startswith('image_sum='))
+X12, X15, X16 = "7.1.3-riverX12-g91c551eeacd7", "7.1.3-riverX15-gdfd7223a42f1", "7.1.3-riverX18"
 STUB = {"systemctl": '#!/bin/sh\n[ "$1" = is-active ] || exit 1\ns=$(sed -n "s/^$2 //p" "$FAKE/units")\necho "$s"\n[ "$s" = active ]\n',
         "journalctl": '#!/bin/sh\ncase "$*" in *"-b -1"*) cat "$FAKE/journal.1" ;; *) cat "$FAKE/journal.0" ;; esac\n',
         "runuser": '#!/bin/sh\ncat "$FAKE/sinks"\n'}
@@ -47,7 +47,7 @@ class Kit(unittest.TestCase):
         self.addCleanup(shutil.rmtree, t, ignore_errors=True)
         self.addCleanup(sandbox.end, t)
         for n in (REPO / V).iterdir():
-            if n.name in ("out", "next", "linux", "orig", "riverX16.patch"):
+            if n.name in ("out", "next", "linux", "orig", "riverX18.patch"):
                 (r / V).mkdir(parents=True, exist_ok=True)
                 (r / V / n.name).symlink_to(n)
             elif n.name in ("phone", "ucm", "tests"):
@@ -80,7 +80,7 @@ class Kit(unittest.TestCase):
         self.sums()
         for n in ("ssh", "fastboot"):
             put(f / "bin" / n, (HERE / "phone.py").read_text())
-            put(f / "x16" / n, (REPO / "tests/river-x16-voice/fake.py").read_text())
+            put(f / "x16" / n, (REPO / "tests/river-x18-calls/fake.py").read_text())
         put(f / "phone.py", (HERE / "phone.py").read_text())
         put(f / "bin/sleep", "#!/bin/sh\nexec /usr/bin/sleep 0.05\n")
         put(f / "bin/systemd-inhibit", '#!/bin/bash\nwhile [[ $1 == --* ]]; do shift; done\nexec "$@"\n')
@@ -105,10 +105,11 @@ class Kit(unittest.TestCase):
         for kit, base in ((V, r / V), (C, r)):
             lines = [x.split(None, 1) for x in (REPO / kit / "SHA256SUMS").read_text().splitlines()]
             put(r / kit / "SHA256SUMS", "".join(f"{sha(base / name) if '/river-battery' in name or '/river-rootfs' in name else s}  {name}\n" for s, name in lines), 0o644)
-        names = [x.split(None, 1)[1] for x in (REPO / K / "SHA256SUMS").read_text().splitlines()]
+        listed = (REPO / K / "sums.sh").read_text().replace("$K/", K + "/").split("\nsha256sum ", 1)[1].split(" > ")[0]
+        names = [x for x in listed.split() if x != "\\"]
         put(r / K / "SHA256SUMS", "".join(f"{sha(r / n)}  {n}\n" for n in names), 0o644)
         put(r / C / "state/passed-crash", sha(r / C / "SHA256SUMS") + "\n")
-        put(r / APPROVALS / "riverX16.md", f"| image | `{IMAGE}` |\n| `SHA256SUMS` | `{sha(r / V / 'SHA256SUMS')}` |\n\nApproval: approved by a test\n{part_b}\n")
+        put(r / APPROVALS / "riverX18.md", f"| image | `{IMAGE}` |\n| `SHA256SUMS` | `{sha(r / V / 'SHA256SUMS')}` |\n\nApproval: approved by a test\n{part_b}\n")
         put(r / APPROVALS / "riverX15-charging.md", f"{charging}\n\n`{sha(r / C / 'SHA256SUMS')}`\n\n{test4}\n\n`{sha(r / K / 'SHA256SUMS')}`\n")
 
     def phone(self, **values):
@@ -205,7 +206,7 @@ class Kit(unittest.TestCase):
         self.assertIn("The memory card lies in the same tray", self.read("screens"))
         c = self.read("calls")
         self.assertTrue(c.startswith("CLICK start\n"), "something ran before Start")
-        # A click before every hand step; power-off only with the cable out; the second "off" before riverX16
+        # A click before every hand step; power-off only with the cable out; the second "off" before riverX18
         self.order("CLICK start", "river-charging off", "CLICK ok", "no answer", "CLICK ok", "CLICK dark", "CLICK ok", "look.sh start", "river-charging off", "reboot bootloader", "fastboot boot ramboot-" + X16)
         self.assertEqual((p["buzzes"][-1], p["buzzes"].count(2), p["buzzes"].count(3)), (2, 1, 0))
         self.desk("check", rc=2, says="First: build/saturday-desk/desk.sh back, or safe")
@@ -227,6 +228,25 @@ class Kit(unittest.TestCase):
         self.assertIn("[green] 'Finished. Thank you. Leave the phone on the cable'", self.read("screens"))
         self.assertIn("Wet? Wait until it is dry", self.read("screens").splitlines()[0])
         self.assertIn("do you hear it in the headphones?", self.read("screens"))
+
+    def test_leave_before_the_install(self):
+        """riverX18 is approved for the storage and not there yet: SIM and start by hand only, riverX18 is not started, charging stays off."""
+        daily = self.r / APPROVALS / "riverX18-daily.md"
+        put(daily, "Approval: approved by a test\n")
+        out = self.desk("leave")
+        self.assertEqual(self.verdicts(), {"4a": "PASS", "sound": "NOT SHOWN"}, out)
+        screens = self.read("screens")
+        self.assertIn("Leave the phone on the cable: riverX18 gets installed now", screens)
+        self.assertNotIn("Unplug the phone and go", screens)
+        self.assertNotIn("fastboot boot", self.read("calls"))
+        p = self.now()
+        self.assertEqual((p["release"], p["switch"], p["enable"]), (X15, "off", "00"))
+
+    def test_leave_after_the_install_or_without_its_yes(self):
+        put(self.r / APPROVALS / "riverX18-daily.md", "Approval: approved by a test\n")
+        put(self.r / "build/riverX18-daily/state/INSTALLED", "x\n")
+        self.desk("leave")
+        self.assertEqual(self.verdicts(), {"4a": "PASS", "sound": "PASS"})
 
     def test_leave_with_charging_off_before(self):
         self.phone(switch="off", module="", driver_unit="active", controller="inactive", guard="inactive", awake=False)
@@ -355,7 +375,7 @@ class Kit(unittest.TestCase):
         (self.f / "calls").unlink()
         self.person(["^Pull the USB cable out of the phone", "", "skip"], ["^Is the SIM in the phone", "", "without"])
         self.desk("leave")
-        self.assertEqual(self.results()["sound"], "NOT SHOWN. no SIM in the phone, so riverX16 was not started")
+        self.assertEqual(self.results()["sound"], "NOT SHOWN. no SIM in the phone, so riverX18 was not started")
         self.assertIn("Unplug the phone and go. No SIM: outside only GPS and radio can be tested", self.read("screens"))
         self.assertNotIn("The SIM's PIN: only outside", self.read("screens"))
         self.assertNotIn("fastboot boot", self.read("calls"))
@@ -418,7 +438,7 @@ class Kit(unittest.TestCase):
         self.phone(off_start="01")                  # charge enable on after a start with "off"
         out = self.desk("leave", rc=1)
         self.assertTrue(self.results()["4a"].startswith("FAIL. charge enable was on"), out)
-        self.assertEqual(self.results()["sound"], "NOT SHOWN. charging was not as it should be, so riverX16 was not started")
+        self.assertEqual(self.results()["sound"], "NOT SHOWN. charging was not as it should be, so riverX18 was not started")
         self.assertNotIn("fastboot boot", self.read("calls"))
         self.assertTrue((self.r / K / "state/DISTRUST").exists())
         self.assertIn("[grey] 'Unplug the phone and go. ", self.read("screens").replace('"', "'"))
@@ -776,9 +796,9 @@ n=$(cat {flag}); if [[ $1 == home ]] && (( n > 0 )); then echo $((n - 1)) > {fla
     def test_rehearse_leave(self):
         self.sums(test4="Approval test 4: pending")
         out = self.desk("rehearse", "leave", DISPLAY="")
-        self.assertEqual(self.verdicts(), {"4a": "PASS", "ready for riverX16": "PASS", "sound": "NOT SHOWN"})
+        self.assertEqual(self.verdicts(), {"4a": "PASS", "ready for riverX18": "PASS", "sound": "NOT SHOWN"})
         self.assertIn("BY MACHINE: an ordered restart in place of power-off, SIM and power-on by hand", out)
-        self.assertNotIn("fastboot boot", self.read("calls"))       # riverX16 is not started
+        self.assertNotIn("fastboot boot", self.read("calls"))       # riverX18 is not started
         self.assertEqual(self.read("screens"), "")
         self.assertEqual(self.now()["buzzes"], [1])
         self.home()

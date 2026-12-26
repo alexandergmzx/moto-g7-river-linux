@@ -69,9 +69,9 @@ for later. The December 10 track order below is historical.
 | 4 | Plasma Mobile | **Dropped 2026-12-17; Phosh stays.** Reached: simulated package transaction, staged package root, nested smoke test under Phosh with software rendering; no native session |
 | 5 | Hardware completion | Bluetooth, USB hub, keys and microSD checked 2026-12-18. Cause found for proximity ([riverX08](../devices/river/approvals/riverX08.md#outcome)), likely cause for rotation; a plug is detected on [riverX09](../devices/river/approvals/riverX09.md#outcome); short vibrations are stronger on [riverX10](../devices/river/approvals/riverX10.md#outcome). All four wait for a short check by hand. Open: GPS, a camera app, compass |
 | 6 | Mobian on the microSD card | **Resumed 2026-12-24**, in parallel. Reached by 2026-12-17: Debian trixie arm64 root on the TF card boots natively under the touch-gauge test kernel and returns to river29; firmware subset staged. No login, no Mobian interface |
-| 7 | Daily-driver candidate | [riverX15](../devices/river/approvals/riverX15-daily.md) is the default, riverX12 the way back. Five cold starts passed on riverX12. Check warm restart reliability (a [rare hang](../devices/river/worklist.md#shutdown-hang) when restarting into fastboot is unexplained) and recovery to riverX12. |
+| 7 | Daily-driver candidate | [riverX18](../devices/river/approvals/riverX18-daily.md) is the default since 2026-12-26, [riverX15](../devices/river/approvals/riverX15-daily.md) the way back. Automatic charging must come to riverX18. Five cold starts passed on riverX12. Check warm restart reliability (a [rare hang](../devices/river/worklist.md#shutdown-hang) when restarting into fastboot is unexplained) and recovery to riverX15. |
 | 8 | Upstream contributions | Collect validation and evidence for each submission |
-| 9 | Voice calls | Defer two-way audio and live network testing until SIM credit is available |
+| 9 | Voice calls | riverX18 has the sound path for calls, shown without a call ([record](../devices/river/approvals/riverX18.md)). Next: a real call, both ways |
 | 10 | Fingerprint reader | Investigate the TrustZone route (desk research only, no hardware access). The reader is an Egistec ET516 on TrustZone-owned SPI (GPIO 96-99); matching runs in a closed TrustZone app |
 
 Continue independent work across milestones while a hardware test is waiting.

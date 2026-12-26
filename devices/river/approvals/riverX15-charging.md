@@ -181,7 +181,7 @@ refuse. The rounds with hands need the line above to begin with "Approval test 4
 
 | File | SHA-256 |
 | --- | --- |
-| `build/saturday-desk/SHA256SUMS` | `75773a26f453392ddb85e727835bb1e7ec82fda6f58b8edcb703e6be36e5605d` |
+| `build/saturday-desk/SHA256SUMS` | `25048639e84bc2f7eac298a4f677c84ef20d54983b5c2fb61e9116bccc87ed36` |
 
 After an edit: `build/saturday-desk/sums.sh`, and the new sum here.
 

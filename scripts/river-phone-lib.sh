@@ -6,7 +6,7 @@
 SSH="${SSH:-ssh}"
 SUDO_PIN_FILE="${SUDO_PIN_FILE:-$HOME/.config/nura-river/sudo-pin}"
 host=user@172.16.42.1
-DAILY=riverX15
+DAILY=riverX18
 BACKUP_DAYS=3
 lock=build/river-charge-own/state/lock            # shared with the charging kit: one phone, one user
 halt() { echo "STOP: $*" >&2; exit 3; }
@@ -40,7 +40,7 @@ if ! state=$(phone 'uname -r
   done
   echo answered'); then halt "the phone did not answer"; fi
 [[ $state == *answered ]] || halt "the phone did not answer"
-[[ $(head -n1 <<<"$state") == *-"$DAILY"-* ]] || halt "the phone runs $(head -n1 <<<"$state"), not $DAILY"
+[[ $(head -n1 <<<"$state")- == *-"$DAILY"-* ]] || halt "the phone runs $(head -n1 <<<"$state"), not $DAILY"
 extra=$(sed '1d;$d' <<<"$state" | xargs)
 [[ -z $extra ]] || halt "busy on the phone: $extra"
 

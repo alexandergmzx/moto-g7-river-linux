@@ -19,11 +19,12 @@ import unittest.mock
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+REPO = Path(__file__).resolve().parents[2]
 KIT = HERE.parents[1] / "build/saturday-outdoor"
 FAKES = ("mmcli qmicli nmcli systemctl systemd-run systemd-inhibit gdbus amixer dmesg pactl parec ping curl pgrep runuser").split()
 REAL = "python3 sh env cat sleep dd mkdir rm sed head".split()
 SHELLS = [s for s in (["dash"], ["busybox", "ash"]) if shutil.which(s[0])]
-KERNEL, CALLS_KERNEL = "7.1.3-riverX15-gdfd7223a42f1", "7.1.3-riverX16"
+KERNEL, CALLS_KERNEL = "7.1.3-riverX15-gdfd7223a42f1", "7.1.3-riverX18"
 # Plainly made-up numbers, put together from parts so that no whole number stands in this file
 AREA, ZEROS, END = "55", "0" * 4, "1234"
 LOCAL = AREA + ZEROS + END
@@ -276,9 +277,9 @@ class Runs(Base):
     def test_refusals(self):
         for change, text in ((lambda: self.battery(3750000), "battery is too low"),
                              (lambda: self.battery(4000000, temp=430), "above 42 C"),
-                             (lambda: self.env.update(SATURDAY_KERNEL="7.1.3-riverX12-g91c551eeacd7"), "not riverX15 or riverX16"),
-                             (lambda: self.env.update(SATURDAY_KERNEL="7.1.3-riverX15-gffffffffffff"), "not riverX15 or riverX16"),
-                             (lambda: self.env.update(SATURDAY_KERNEL="7.1.3-riverX16-g000000000000"), "not riverX15 or riverX16")):
+                             (lambda: self.env.update(SATURDAY_KERNEL="7.1.3-riverX12-g91c551eeacd7"), "not riverX15, riverX16 or riverX18"),
+                             (lambda: self.env.update(SATURDAY_KERNEL="7.1.3-riverX15-gffffffffffff"), "not riverX15, riverX16 or riverX18"),
+                             (lambda: self.env.update(SATURDAY_KERNEL="7.1.3-riverX16-g000000000000"), "not riverX15, riverX16 or riverX18")):
             shutil.rmtree(self.kit / "summary", ignore_errors=True)
             self.battery(4000000)
             change()
@@ -469,11 +470,10 @@ class Runs(Base):
 
     def test_sheet_agrees_with_the_program(self):
         sheet = (KIT / "README.md").read_text()
-        self.assertLess(sheet.index("(#before-saturday)"), sheet.index("run.sh stay"))
-        self.assertLess(sheet.index("## Before Saturday"), sheet.index("kit.sh deploy"))
-        for name in sat.KERNELS.values():
-            self.assertIn(name, sheet)
-        self.assertLess(sheet.index("run.sh stay"), sheet.index("Unplug"))
+        self.assertNotIn("](#", sheet)          # no links inside: the laptop shows it as plain text
+        for text in ("SIM in, power it on", "sets the quiet call volume by itself", "riverX15", "riverX18", "kit.sh fetch"):
+            self.assertIn(text, sheet)
+        self.assertLess(sheet.index("SIM in, power it on"), sheet.index("## Outdoors"))
         self.assertIn(f"at most about {round((sat.COLD_S + sat.PAUSE_S + sat.WARM_S) / 60)} min", sheet)
         self.assertIn(f"after {sat.TOTAL_S // 60} min", sheet)
 
@@ -562,7 +562,7 @@ class Runs(Base):
 
 
 class CallSound(Base):
-    """riverX16: the sound step of the calls part, with a made-up sound server and mixer."""
+    """riverX18: the sound step of the calls part, with a made-up sound server and mixer."""
 
     LEVELS = ("Speaker Digital Volume", "HPOUT1 Digital Volume", "SPK Digital PCM Volume", "SPK Analog PCM Volume")
     TESTS = [(r"Sound test 2 of 3.*Plug the headset in", ""), (r"Sound test 3 of 3", ""), (r"loudspeaker\? y = yes", "y"),
@@ -610,7 +610,7 @@ class CallSound(Base):
         for text in ("sound in calls possible: yes", "sound output and levels put back: yes", "earpiece level: 84", "headset level: 76",
                      "loudspeaker digital level, ceiling 817: 577", "loudspeaker analog level, ceiling 8: 0", "call 2  hears the second phone: yes",
                      "call 2  second phone hears this one: yes", "call 2  level: 84", "earpiece level kept when the call began: yes",
-                     "call 2  this phone rang aloud: skipped", "call 2  call path opened: yes", "kernel: 7.1.3-riverX16"):
+                     "call 2  this phone rang aloud: skipped", "call 2  call path opened: yes", "kernel: 7.1.3-riverX18"):
             self.assertIn(text, s)
         self.assertNotIn("withheld", s)
         self.assertNotIn(LOCAL, s)
@@ -626,6 +626,22 @@ class CallSound(Base):
         self.assertEqual(set(self.read("buzz")), {"1", "2"})
         self.assert_sound_back()
         self.assert_put_back()
+
+    def test_nobody_hears_river(self):
+        """A dead microphone ends the sound tests after the first call, unless the user wants to go on and listen"""
+        code, screen = self.go((r"tapping in the second phone", "n"), (r"The second phone heard nothing", ""))
+        self.assertEqual(code, 0, screen)
+        s = self.summary()
+        self.assertIn("earpiece second phone hears this one: no", s)
+        self.assertIn("earpiece microphone: SLIMTX1 Input 1: ", s)
+        self.assertIn("calls   other sound tests: left out, the second phone heard nothing", s)
+        self.assertNotIn("headset states", s)
+        self.assert_sound_back()
+        shutil.rmtree(self.kit / "summary")
+        code, screen = self.go((r"tapping in the second phone", "n"), (r"The second phone heard nothing", "g"))
+        self.assertEqual(code, 0, screen)
+        self.assertIn("headset states", self.summary())
+        self.assert_sound_back()
 
     def test_no_call_without_enter(self):
         """Each call waits for its own Enter; silence or s is no call."""
@@ -929,7 +945,7 @@ class Desk(Base):
             p = self.do("deploy")
             self.assertEqual(p.returncode, 0, p.stderr)
             self.assertEqual({f.name for f in kit.iterdir()} - {"summary", "private"},
-                             {"start", "saturday.py", "fm.py", "guard.sh", "buzz.py", "speaker-call.sh"})
+                             {"start", "saturday.py", "fm.py", "guard.sh", "buzz.py", "speaker-call.sh", "root.sh", "quiet-profile.sh", "HiFi-calltest.conf"})
             self.assertTrue(os.access(kit / "start", os.X_OK))
             for d, f in (("summary", "20261226-120000.txt"), ("private", "log.txt")):
                 (kit / d).mkdir(exist_ok=True)
@@ -1003,9 +1019,36 @@ class Start(Base):
         self.assertIn("options were NOT used: --only fm", text)
         self.assertNotIn("HELLO", text)
 
+    def test_call_volume_first(self):
+        """root.sh: on riverX18 the quiet call profile once per start of the phone, never on another kernel; a failure is said and does not stop the run."""
+        kit, mark = self.kit, self.t / "calls-set"
+        (kit / "saturday.py").write_text("import sys\nprint('RUN', sys.argv[1:])\n")
+        bindir = self.t / "rootbin"
+        bindir.mkdir()
+
+        def go(kernel, code):
+            (bindir / "uname").write_text(f"#!/bin/sh\necho {kernel}\n")
+            (bindir / "uname").chmod(0o755)
+            (kit / "quiet-profile.sh").write_text(f'test -s "$B/HiFi-calltest.conf" || exit 9\necho PASS x\n[ {code} = 0 ] || echo "STOP a reason"\nexit {code}\n')
+            p = subprocess.run(["sh", str(kit / "root.sh"), "--only", "fm"], env={"PATH": f"{bindir}:/usr/bin:/bin", "RIVER_CALLS_SET": str(mark)}, capture_output=True, text=True)
+            self.assertEqual(p.returncode, 0, p.stderr)
+            self.assertIn("RUN ['--only', 'fm']", p.stdout)
+            return p.stdout
+        self.assertNotIn("volume", go("7.1.3-riverX15-gdfd7223a42f1", 3))
+        out = go("7.1.3-riverX18", 3)
+        self.assertIn("STOP a reason", out)
+        self.assertIn("NOT set", out)
+        self.assertFalse(mark.exists())
+        self.assertIn("volume: set", go("7.1.3-riverX18", 0))
+        self.assertNotIn("volume", go("7.1.3-riverX18", 3))         # once is enough until the next restart
+
+    def test_quiet_profile_is_the_reviewed_one(self):
+        for ours, theirs in (("quiet-profile.sh", "phone/quiet-profile.sh"), ("HiFi-calltest.conf", "ucm/HiFi-calltest.conf")):
+            self.assertEqual((KIT / "phone" / ours).read_bytes(), (REPO / "build/riverX18" / theirs).read_bytes())
+
     def test_shells_and_arguments(self):
         for shell in SHELLS:
-            for f in ("start", "guard.sh", "speaker-call.sh"):
+            for f in ("start", "guard.sh", "speaker-call.sh", "root.sh", "quiet-profile.sh"):
                 self.assertEqual(subprocess.run([*shell, "-n", str(KIT / "phone" / f)]).returncode, 0)
             p = subprocess.run([*shell, str(KIT / "phone/start"), "run;reboot"], capture_output=True, text=True)
             self.assertEqual(p.returncode, 2)

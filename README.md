@@ -23,7 +23,8 @@ patches, device configuration, and hardware testing.
 The results are from the river29 kernel, with the FM experiments shown separately in the
 table. Since 2026-12-24 the daily kernel is riverX15: riverX12 (FM, a battery percentage that follows use,
 touch that recovers with the screen) plus proximity, headphone plug detection and a stronger vibration
-([record](devices/river/approvals/riverX15-daily.md#outcome)). LTE, SMS and calls were tested on Nura's own
+([record](devices/river/approvals/riverX15-daily.md#outcome)). Since 2026-12-26 it is riverX18, which adds the sound path for calls; no call has been made on it yet, and it does not charge by itself yet
+([record](devices/river/approvals/riverX18-daily.md#outcome)). LTE, SMS and calls were tested on Nura's own
 kernel and have not been repeated on river29.
 
 [Device status and evidence](devices/river/device.md#what-works) · [Changelog](CHANGELOG.md)
@@ -42,8 +43,9 @@ kernel and have not been repeated on river29.
 
 - **First boot.** Diagnosed and recovered touch on the replacement Himax panel, then enabled Wi-Fi and mobile connectivity. [Device timeline](devices/river/device.md#timeline)
 - **river29.** Integrated camera streaming, audio, and sensors into the daily test kernel. [Installed fixes and evidence](devices/river/fixes/README.md)
-- **riverX15.** The daily kernel since 2026-12-24, with all hardware fixes so far. It charges by itself from a PC port ([record](devices/river/approvals/riverX15-charging.md#outcome)). [Record](devices/river/approvals/riverX15-daily.md#outcome)
-- **riverX12.** The daily kernel from 2026-12-20 to 2026-12-24, now the way back. It counts the current, so the battery percentage moves with use. [Record](devices/river/approvals/riverX12-daily.md#outcome)
+- **riverX18.** The daily kernel since 2026-12-26: riverX15 plus the sound path for calls and, switched off, the loudspeaker's protection firmware. [Record](devices/river/approvals/riverX18-daily.md#outcome)
+- **riverX15.** The daily kernel from 2026-12-24 to 2026-12-26, now the way back, with all hardware fixes so far. It charges by itself from a PC port ([record](devices/river/approvals/riverX15-charging.md#outcome)). [Record](devices/river/approvals/riverX15-daily.md#outcome)
+- **riverX12.** The daily kernel from 2026-12-20 to 2026-12-24. It counts the current, so the battery percentage moves with use. [Record](devices/river/approvals/riverX12-daily.md#outcome)
 - **X06.** Tested the WCNSS FM receiver, RDS, and restart recovery on a separate RAM-boot kernel. [FM driver and test guide](docs/guides/fm-radio.md)
 
 [Illustrated project tour](docs/showcase.md) · [Technical guides](docs/guides/README.md) · [Upstream contribution notes](docs/upstream/README.md)
