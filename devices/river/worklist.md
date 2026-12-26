@@ -261,7 +261,7 @@ driver) · **n/a** (not feasible or no hardware).
   Plug in and out only: test kernel riverX09 ran from RAM 2026-12-19 and sees the plug
   ([outcome](approvals/riverX09.md#outcome)). Plug cycles by hand passed on riverX14 2026-12-24, also with nothing playing ([record](approvals/riverX14.md#outcome)). Microphone and buttons stay open.
 - [ ] Louder speaker, the proper way: Motorola's protection firmware inside the amplifier first, more gain only after it is shown to protect
-  ([research and steps](../../docs/research/river-loudspeaker-protection.md), 2026-12-26). Next: test kernel riverX17 from RAM, silent, limit unchanged at 8.5 dB.
+  ([research and steps](../../docs/research/river-loudspeaker-protection.md), 2026-12-26). **The firmware runs on the phone**, in silence, on test kernel riverX17 from RAM ([record](approvals/riverX17.md#outcome)). Next: sound through it, limit unchanged at 8.5 dB.
   riverX11 ([record](approvals/riverX11.md)), more gain without that firmware, is put aside.
 - [ ] Recordings are too quiet (speech at arm's length about -48 dBFS): try `IN1L Volume` 18 and +12 dB on the way to the phone, calls checked
   on their own ([values](../../docs/research/river-loudspeaker-protection.md#without-a-new-kernel)).

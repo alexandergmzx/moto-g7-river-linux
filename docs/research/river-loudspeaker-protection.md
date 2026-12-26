@@ -1,11 +1,11 @@
 # River: running the loudspeaker as Motorola did (2026-12-26)
 
-PC work on sources, backups and earlier recordings; nothing here was tried on the phone yet. **(source)** = read in code or data
+Written from sources, backups and earlier recordings. **Step 2 passed on the phone the same day** ([record](../../devices/river/approvals/riverX17.md#outcome)). **(source)** = read in code or data
 sheet, **(assumed)** = not measured on river, the rest comes from the recordings of 2026-12-11 and 2026-12-12.
 
 **Answer: yes, it can be done properly, by running the protection firmware inside the amplifier and raising the gain only after
-that.** Other devices do it with the same Linux driver. We hold Motorola's own firmware for this phone. That this 2018 firmware
-runs under Linux on river is likely, not shown.
+that.** Other devices do it with the same Linux driver. We hold Motorola's own firmware for this phone. This 2018 firmware
+runs under Linux on river, shown in silence only.
 
 ## Why the speaker is quiet today
 

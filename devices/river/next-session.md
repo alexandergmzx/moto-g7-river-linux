@@ -19,7 +19,7 @@ Round `back` itself passed on 2026-12-26, before the run ([result](approvals/riv
 
 ## Loudspeaker
 
-Test kernel riverX17 from RAM, silent, limit unchanged ([steps](../../docs/research/river-loudspeaker-protection.md#steps)). No hands. Anything louder needs its own approval.
+The silent test on riverX17 passed on 2026-12-26 ([record](approvals/riverX17.md#outcome)). Next: test tones and listening through the firmware, limit unchanged ([steps](../../docs/research/river-loudspeaker-protection.md#steps)). Anything louder needs its own approval.
 
 ## The sitting before, done
 
