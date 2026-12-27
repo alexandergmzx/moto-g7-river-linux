@@ -122,4 +122,24 @@ Calls do not pass PulseAudio, so its mute and its volume on the loudspeaker did 
 A review before the install found that a UCM `PlaybackVolume` on `AIF1TX1 Input 1 Volume` would write the volume into the routing selector of
 the same name (alsa-lib merges the two). The helper therefore writes the gain with `amixer cset`.
 
-Open: a real phone call with the buttons, a real WhatsApp call, plugging headphones in during a call.
+Open: a real phone call with the buttons, plugging headphones in during a call.
+
+### WhatsApp calls and a 4-pole headset, 2026-12-27
+
+One person with River and a second phone, over Wi-Fi, no SIM. By ear, one direction at a time.
+
+| Check | Result |
+| --- | --- |
+| Call from River | connects |
+| Call to River, WhatsApp open | rings, answered on River |
+| Loudspeaker, River's microphone | clear at the other end |
+| Loudspeaker, River's sound | clear, no echo at the other end |
+| Headset, both ears | left and right correct; the call's sound clear |
+| Headset microphone | **not shown to work.** The recording holds only noise at -81 dBFS with and without a voice, and the codec sees nothing connected at the plug's microphone contact (`0x402`) |
+| Headset button | 3 presses, none seen |
+
+In the call the headset's microphone was judged clear, but the snapshot taken after the switch shows no WhatsApp recording stream, and the
+recording before it was silent. So that answer does not count as proof. Plugging in gives a short contact that the codec does see, so its
+measurement works. Not known: whether the headset or River's jack leaves the contact open. Next: the same headset in another phone.
+
+The page's 3D graphics (WebGL) froze the whole window; they are now off in this profile. The page is drawn at 1.4 so that its right edge is not cut off.

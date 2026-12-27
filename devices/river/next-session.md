@@ -10,7 +10,7 @@ The installed default is **riverX18** ([record](approvals/riverX18-daily.md#outc
 
 | # | What | Hands |
 | --- | --- | --- |
-| 1 | The 4-pole headset at the desk, no SIM: both ears, plug in and out, and its microphone. The microphone has never worked under Linux: what blocks it has to be cleared before the sitting | to be planned |
+| 1 | Both ears work; the microphone and the button were not seen ([record](approvals/river-apps.md#whatsapp-calls-and-a-4-pole-headset-2026-12-27)). Try the same headset's microphone in another phone with a jack: it tells the headset from River's jack | 2 min, no River |
 
 ## Left from the run outside
 

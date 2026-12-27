@@ -383,7 +383,8 @@ driver) · **n/a** (not feasible or no hardware).
   off/on. Its input device came only after an off/on following the pairing, and it dropped
   once for about 4 s.
 - [ ] Headset: headphone playback works; plug detection waits for Madera jack detection; the
-  headset mic needs a 4-pole headset.
+  headset mic: a 4-pole headset gave no voice and no button on 2026-12-27, its contact reads open
+  ([record](approvals/river-apps.md#whatsapp-calls-and-a-4-pole-headset-2026-12-27)). Next: the same headset in another phone.
 
 #### SIM-dependent (later; no SIM in the phone since 2026-12-11)
 

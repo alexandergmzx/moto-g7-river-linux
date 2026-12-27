@@ -4,6 +4,7 @@
 
 - **Call buttons that act on the call** (2026-12-27): Speaker, Mute and the volume keys now reach the sound of a phone call, and the output from before comes back afterwards.
   Checked on the phone without a call; a real call is next. [Record](devices/river/approvals/river-apps.md#call-buttons-and-whatsapp-web-2026-12-27)
+- **WhatsApp calls work both ways on the loudspeaker, without echo, and incoming calls ring** (2026-12-27). A headset's two ears work in a call too
 - **WhatsApp Web as an app of its own** (2026-12-27): it opens as on a computer and keeps the phone awake while open. Firefox on the phone carried an internet call with itself
   without losing a packet. No account linked yet. [Record](devices/river/approvals/river-apps.md#call-buttons-and-whatsapp-web-2026-12-27)
 - **Phone calls with sound** (2026-12-26): on riverX18, calls in and out, heard in both directions on the earpiece and the headset.

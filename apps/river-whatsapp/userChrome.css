@@ -1,4 +1,4 @@
 /* SPDX-License-Identifier: MIT */
 /* user.js makes everything in this window small, so that WhatsApp's wide page fits. This brings Firefox's own
-   buttons, menus and questions (the microphone) back to the size of River's other apps: 1.6 x 1.25 = 2. */
-#navigator-toolbox, menupopup, panel { zoom: 1.6; }
+   buttons, menus and questions (the microphone) back to the size of River's other apps: 1.4 x 1.4, about 2. */
+#navigator-toolbox, menupopup, panel { zoom: 1.4; }
