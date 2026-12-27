@@ -2,6 +2,7 @@
 // Read at every start by the WhatsApp profile only; see the script "whatsapp".
 user_pref("general.useragent.override", "Mozilla/5.0 (X11; Linux x86_64; rv:@VERSION@.0) Gecko/20100101 Firefox/@VERSION@.0");
 user_pref("layout.css.devPixelsPerPx", "1.25");             // the page is made for a wide window
+user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);    // userChrome.css: Firefox's own controls stay big
 user_pref("media.autoplay.default", 0);                     // the ringtone of an incoming call
 user_pref("media.getusermedia.aec_enabled", true);          // echo, noise and level of the microphone
 user_pref("media.getusermedia.noise_enabled", true);

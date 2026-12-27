@@ -9,6 +9,7 @@ mkdir -p "$profile" && chmod 700 "$profile" || exit 1
 v=$(firefox-esr --version | sed -n 's/.*Firefox \([0-9]*\)\..*/\1/p')
 [ -n "$v" ] || { echo "no Firefox" >&2; exit 1; }
 sed "s/@VERSION@/$v/g" "$here/user.js" >"$profile/user.js.new" && mv "$profile/user.js.new" "$profile/user.js" || exit 1
+mkdir -p "$profile/chrome" && cp "$here/userChrome.css" "$profile/chrome/userChrome.css" || exit 1
 
 # On the loudspeaker, the top microphone hears it far less than the bottom one; back when WhatsApp closes
 now() { LC_ALL=C pactl list cards | sed -n 's/^\tActive Profile: //p'; }

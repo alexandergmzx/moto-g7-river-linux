@@ -115,6 +115,7 @@ whatsapp)
   src=apps/river-whatsapp id=local.river.WhatsApp dir=.local/share/river-apps/whatsapp
   put 755 $src/whatsapp "$user/$dir/whatsapp"
   put 644 $src/user.js "$user/$dir/user.js"
+  put 644 $src/userChrome.css "$user/$dir/userChrome.css"
   launcher $src ;;
 video)
   # musl does not search GStreamer's folder, where Clapper's modules expect to find this library
