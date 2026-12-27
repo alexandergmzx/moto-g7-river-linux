@@ -1,11 +1,11 @@
 # River: one charge to about 95 % on riverX18
 
-Approval: pending
+Approval: approved 2026-12-27 for one charge, after the headset and calls session
 Rehearsal: passed 2026-12-27, with the files of the table below
 Outcome: pending
 
 The way to [95 % every day](README.md#changed-on-2026-12-27-95--every-day-100--on-request), after [the proven hold at 4.20 V](riverX18-ceiling.md).
-**The charge needs its own yes.** So does everything after it: installing the new driver, and higher limits in the daily controller and guard.
+The charge has its own yes, given after the rehearsal. Everything after it needs another one: installing the new driver, and higher limits in the daily controller and guard.
 
 ## Question
 
