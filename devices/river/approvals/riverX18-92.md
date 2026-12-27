@@ -1,6 +1,6 @@
 # riverX18: charging by itself to about 92 %
 
-Approval: not yet approved. Built and tested on the PC; nothing of it is on the phone.
+Approval: approved by Alexander on 2026-12-27: take the 75 % files off, run the trial, and if it passes install it, do the two restarts and the first whole charge to about 92 %.
 
 The [automatic charging of riverX18](riverX18-charging.md) with a higher end: about 92 % instead of about 75 %, at the 4.33 V setting that [one charge has shown](riverX18-95.md#outcome-2026-12-27).
 Parts, failure table and way back are those of [riverX15](riverX15-charging.md); this page has what differs.
