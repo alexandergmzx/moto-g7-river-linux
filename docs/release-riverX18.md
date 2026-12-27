@@ -5,7 +5,15 @@ before you try it. It is named after its kernel, riverX18, the phone's daily ker
 
 Like the [X12 preview](release-riverX12.md), it is source, tools, hardware results and a kernel kit for the Moto G7 (`river`), **not an installable system**.
 
-**For whom:** people who can start a kernel from RAM, have a [backup](guides/backups.md), and can bring back a phone that does not start. Not for a phone you depend on.
+**What it is for:**
+
+- **Robots with their own local AI.** The goal is a robot that sees, listens and decides on the phone itself. The cameras, microphones and motion sensors work today; running AI models on the phone is the next thing to try.
+- **Cheap old phones that stay useful.** The software stops long before the hardware does.
+- **Anyone who wants to learn, fix or build on it.** The full source patch, configuration and test records are public.
+
+On the way: [Mobian](research/river-mobian-port.md#first-start-2026-12-24), which already starts on the lab's phone from a microSD card, and a move to the latest kernel.
+
+This first alpha is a kernel for developers to build on, not an installer yet. Make a [backup](guides/backups.md) and start it from RAM first.
 
 ## New since X12
 
