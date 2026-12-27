@@ -64,6 +64,16 @@ Still with their own yes: charging above the controller's stop, wall chargers, a
   The written volume caps that protect the speaker stay.
 - Every test keeps the battery between 20 % and 90 %, judged by the voltage at rest. The controller's own stop at about 75 % is unchanged.
 
+### Changed on 2026-12-27: 95 % every day, 100 % on request
+
+Alexander wants the most of this battery: a daily stop at about 95 %, and 100 % for one charge when asked. This replaces "never above 90 %" above.
+
+- The way there goes in steps: 4.20 V first ([record](riverX18-ceiling.md)), then about 4.35 V, then 4.40 V, which is Motorola's own maximum. **Each step has its own yes** and starts as a
+  supervised charge of at most one hour at the phone. Until a step has passed and is installed, the daily stop stays at about 75 %.
+- The phone is badly damaged; the battery's case is flat. **The temperature sensors decide**: above today's stop the limits are stricter than in daily charging, and a missing, stuck or
+  odd sensor means no charge.
+- Wall chargers, installs of a higher limit and pushes still need their own yes.
+
 ## Apps and packages: Alexander's decision of 2026-12-24
 
 Any app or package may be installed on River's Nura system without a yes for each one. Unchanged: a fresh verified

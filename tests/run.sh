@@ -412,6 +412,7 @@ for t in "$here/fm-radio/test_cli.py" "$here/publish-guard/test_guard.py" "$here
          "$here/river-charge-controller/test_controller.py" "$here/river-charge-controller/test_process.py" \
          "$here/river-charge-controller/test_driver_pause.py" "$here/river-charge-controller/first-run/test_first_run.py" \
          "$here/river-charger/ceiling/test_pc.py" "$here/river-charger/ceiling/test_phone.py" \
+         "$here/river-x18-ceiling/test_verdict.py" "$here/river-x18-ceiling/test_phone.py" "$here/river-x18-ceiling/test_pc.py" \
          "$here/river-apps/test_packages.py" "$here/river-apps/test_install.py" "$here/river-call-audio/test_call_audio.py" \
          "$here/river-apps/test_fm_tuner.py" "$here/river-apps/test_radio_window.py" \
          "$here/river-apps/test_wifi_analyzer.py" "$here/river-apps/test_network_scout.py" \
