@@ -1,0 +1,83 @@
+/* SPDX-License-Identifier: MIT */
+/* The marks are set by view.js. Without them nothing here applies, but for the call window and the questions. */
+
+/* WhatsApp never gets narrower than 748 or lower than 512 by itself */
+[data-phone="around"], [data-phone="root"] {
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-width: 100vw !important;
+  overflow: hidden !important;
+}
+
+/* The chats, beside the narrow bar with the symbols */
+[data-phone="list"] {
+  flex: 1 1 0 !important;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+}
+html:not([data-phone-top="chat"]) [data-phone="chat"] { display: none !important; }
+
+/* One chat, the whole screen */
+html[data-phone-top="chat"] :is([data-phone="rail"], [data-phone="list"], [data-phone="left"]),
+html[data-phone-top="right"] :is([data-phone="rail"], [data-phone="list"], [data-phone="left"]),
+html[data-phone-top="middle"] :is([data-phone="rail"], [data-phone="list"], [data-phone="left"]) { display: none !important; }
+html[data-phone-top="chat"] [data-phone="chat"] {
+  flex: 1 1 100% !important;
+  width: 100vw !important;
+  min-width: 0 !important;
+  max-width: none !important;
+}
+html[data-phone-top="chat"] #main > header { padding-inline-start: 52px !important; }
+
+/* Settings, a new chat, the calls: over the chats, the bar stays */
+[data-phone="left"] {
+  width: calc(100vw - var(--navbar-width, 64px)) !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  flex: 1 1 auto !important;
+}
+html[data-phone-top="left"] [data-phone="middle"] { display: none !important; }
+[data-phone="full"] { max-width: calc(100vw - var(--navbar-width, 64px)) !important; }
+
+/* The person's or the group's page; a photo before it is sent */
+html[data-phone-top="right"] [data-phone="right"], html[data-phone-top="middle"] [data-phone="middle"] {
+  position: fixed !important;      /* its own parent begins beside the bar */
+  inset: 0 !important;
+  z-index: 300 !important;
+  width: 100vw !important;
+  min-width: 0 !important;
+  max-width: none !important;
+}
+
+/* Back */
+#phone-back {
+  position: fixed;
+  z-index: 250;
+  inset-inline-start: 2px;
+  width: 48px;
+  height: 48px;
+  margin: 0;
+  padding: 10px;
+  border: 0;
+  border-radius: 24px;
+  background: transparent;
+  color: inherit;
+}
+#phone-back[hidden] { display: none; }
+#phone-back:active { background: rgba(127, 127, 127, .3); }
+#phone-back svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* The window of a call cannot be moved by finger: under the header, clear of Back and of the message box */
+html[data-phone-top] [data-testid="move_resize_component"] {
+  left: 8px !important;
+  top: 72px !important;
+  bottom: auto !important;
+  width: calc(100vw - 16px) !important;
+}
+
+/* Questions */
+html[data-phone-top] :is([role="dialog"], [role="alertdialog"], [data-animate-modal-popup="true"]) {
+  min-width: 0 !important;
+  max-width: 100vw !important;
+}

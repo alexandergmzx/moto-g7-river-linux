@@ -1,0 +1,11 @@
+{
+  "manifest_version": 2,
+  "name": "Phone view for WhatsApp Web",
+  "description": "One thing at a time on a phone's screen: the chats, or one chat with a way back.",
+  "version": "1.0",
+  "browser_specific_settings": { "gecko": { "id": "@river-phone-view", "strict_min_version": "140.0" } },
+  "background": { "scripts": ["zoom.js"] },
+  "content_scripts": [
+    { "matches": ["https://web.whatsapp.com/*"], "js": ["view.js"], "css": ["view.css"], "run_at": "document_idle" }
+  ]
+}

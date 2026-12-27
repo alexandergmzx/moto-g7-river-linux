@@ -44,7 +44,7 @@ launcher() { # the icon and the desktop file of $id from FOLDER
   put 644 "$1/$id.desktop" "$user/.local/share/applications/$id.desktop"
 }
 after_install="" before_remove="" after_remove=""   # as root
-stop_first="" reload_user="" more_folders=""        # as the user
+stop_first="" reload_user="" more_folders="" inner_folders=""        # as the user
 end_after="" ends_itself=""                         # a program to end after installing; one that this script may end
 link="" link_to="" root_folders=""                  # a link that root makes; folders to remove if empty
 accel='for d in /sys/bus/iio/devices/iio:device*; do [ "$(cat "$d/name")" != lsm6dsm_accel ] || echo 12.5 >"$d/sampling_frequency"; done'
@@ -113,9 +113,13 @@ calls)      # its D-Bus file comes before callaudiod's in /usr/share; both start
   reload_user=1 end_after='callaudiod' ends_itself=1 ;;
 whatsapp)
   src=apps/river-whatsapp id=local.river.WhatsApp dir=.local/share/river-apps/whatsapp
+  inner_folders=$dir/phone-view
   put 755 $src/whatsapp "$user/$dir/whatsapp"
   put 644 $src/user.js "$user/$dir/user.js"
   put 644 $src/userChrome.css "$user/$dir/userChrome.css"
+  for f in manifest.json view.css view.js zoom.js; do    # the add-on "phone view": one pane at a time
+    put 644 $src/phone-view/$f "$user/$dir/phone-view/$f"
+  done
   launcher $src ;;
 video)
   # musl does not search GStreamer's folder, where Clapper's modules expect to find this library
@@ -211,7 +215,7 @@ remove)
     [ $app != radio ] || ! systemctl --user is-active -q river-fm-audio.service || echo playing; echo asked") || halt "the phone did not answer"
   [[ $running == asked ]] || halt "close the app on the phone first"
   rc=0
-  [[ ! -d $user ]] || phone "$(remove_script "$home" "$usums" "$dir $more_folders")" || rc=1
+  [[ ! -d $user ]] || phone "$(remove_script "$home" "$usums" "$inner_folders $dir $more_folders")" || rc=1
   if [[ -d $root ]]; then
     [[ -z $before_remove ]] || as_root "$before_remove" 2>/dev/null || true
     as_root "$(remove_script "" "$rsums" "usr/local/share/river-apps $root_folders")" || rc=1

@@ -9,6 +9,27 @@ mkdir -p "$profile" && chmod 700 "$profile" || exit 1
 v=$(firefox-esr --version | sed -n 's/.*Firefox \([0-9]*\)\..*/\1/p')
 [ -n "$v" ] || { echo "no Firefox" >&2; exit 1; }
 sed "s/@VERSION@/$v/g" "$here/user.js" >"$profile/user.js.new" && mv "$profile/user.js.new" "$profile/user.js" || exit 1
+# The add-on "phone view", packed anew only when it changed. Without it the page is WhatsApp's own wide one
+python3 -I - "$here/phone-view" "$profile/extensions" <<'END' || echo "phone view: not packed" >&2
+import io, os, sys, zipfile
+src, out = sys.argv[1:]
+new = io.BytesIO()
+with zipfile.ZipFile(new, "w") as z:
+    for name in ("manifest.json", "view.css", "view.js", "zoom.js"):
+        with open(os.path.join(src, name), "rb") as f:
+            z.writestr(zipfile.ZipInfo(name), f.read())
+path = os.path.join(out, "@river-phone-view.xpi")
+os.makedirs(out, exist_ok=True)
+try:
+    with open(path, "rb") as f:
+        old = f.read()
+except OSError:
+    old = None
+if old != new.getvalue():
+    with open(path + ".new", "wb") as f:
+        f.write(new.getvalue())
+    os.replace(path + ".new", path)
+END
 mkdir -p "$profile/chrome" && cp "$here/userChrome.css" "$profile/chrome/userChrome.css" || exit 1
 
 # On the loudspeaker, the top microphone hears it far less than the bottom one; back when WhatsApp closes
