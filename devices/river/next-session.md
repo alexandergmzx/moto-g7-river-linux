@@ -10,7 +10,7 @@ The installed default is **riverX18** ([record](approvals/riverX18-daily.md#outc
 
 | # | What | Hands |
 | --- | --- | --- |
-| 1 | Both ears work; the microphone and the button were not seen ([record](approvals/river-apps.md#whatsapp-calls-and-a-4-pole-headset-2026-12-27)). Try the same headset's microphone in another phone with a jack: it tells the headset from River's jack | 2 min, no River |
+| 1 | Both ears work; the microphone was heard in a call but not in a recording, the button was not seen ([record](approvals/river-apps.md#whatsapp-calls-and-a-4-pole-headset-2026-12-27)). Tap the headset's microphone during a recording and in a call, with the microphone in use logged | 3 min |
 
 ## Left from the run outside
 

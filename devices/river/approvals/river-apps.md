@@ -135,11 +135,12 @@ One person with River and a second phone, over Wi-Fi, no SIM. By ear, one direct
 | Loudspeaker, River's microphone | clear at the other end |
 | Loudspeaker, River's sound | clear, no echo at the other end |
 | Headset, both ears | left and right correct; the call's sound clear |
-| Headset microphone | **not shown to work.** The recording holds only noise at -81 dBFS with and without a voice, and the codec sees nothing connected at the plug's microphone contact (`0x402`) |
+| Headset microphone, in the call | **heard**: the voice clear, and taps on the headset's microphone heard at the other end |
+| Headset microphone, recorded before the call | nothing: only noise at -81 dBFS, with and without a voice; the codec saw nothing connected at the microphone contact (`0x402`) |
 | Headset button | 3 presses, none seen |
 
-In the call the headset's microphone was judged clear, but the snapshot taken after the switch shows no WhatsApp recording stream, and the
-recording before it was silent. So that answer does not count as proof. Plugging in gives a short contact that the codec does see, so its
-measurement works. Not known: whether the headset or River's jack leaves the contact open. Next: the same headset in another phone.
+The two microphone results disagree. Either the contact was open during the recording and closed in the call, or WhatsApp was back on one of
+River's own microphones, which also picked up the taps; the snapshot right after the switch shows no WhatsApp recording stream. Next: a
+recording with taps, then a call with the microphone in use logged. The button stays unseen.
 
 The page's 3D graphics (WebGL) froze the whole window; they are now off in this profile. The page is drawn at 1.4 so that its right edge is not cut off.
