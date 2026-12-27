@@ -1,8 +1,8 @@
 # River: one supervised charge to 4.20 V on riverX18
 
-Approval: pending
+Approval: used 2026-12-27 for one charge; a repeat needs a new one
 Rehearsal: passed 2026-12-27, with the files of the table below
-Outcome: pending
+Outcome: cut short 2026-12-27 after 16 min by a restart of the PC; the hold was seen for 8 min, **not proven** ([below](#outcome-2026-12-27))
 
 The plan was approved on 2026-12-27, with the rehearsal; **the charge itself needs its own yes**, given after the rehearsal and just before the sitting.
 It follows [the plan for riverX13](riverX13-ceiling.md), which was rehearsed but never run. "Driver" is the installed charger module, "loop" the script on the phone.
@@ -104,3 +104,26 @@ Two things to know for the charge:
 
 `build/riverX18-ceiling/ceiling.sh back`: loop ended, driver out, registers read and compared, River's own charging on again. If the driver does not unload or
 charging reads on: cable out. After a crash the switch "off" on the phone's disk keeps the driver out at the next start.
+
+## Outcome, 2026-12-27
+
+The PC was restarted 16 min into the charge. The phone stopped by itself ("STOPPED signal", "charging off verified", `rc=1`), no fault. Settings equal before and after, River's own charging on again.
+No verdict by the rules above: 15 min of hold are needed, and the log ends before the rest phase.
+
+| | Seen |
+| --- | --- |
+| Start | 4.061 V at rest, 23.0 °C |
+| Whole current | 292 to 294 mA until about 8 min |
+| Chip state | constant current, then **"taper" from 361 s to the end at 967 s**, the first time on River |
+| Voltage from 496 s on | 4.224 to 4.226 V, flat |
+| Current from 496 s on | 292 falling to 245 mA (16 %, 47 mA) |
+| Charged | 74 mAh |
+| Warmest | battery 23.7 °C, +0.7 °C |
+| Afterwards | 4.109 V at rest after 6 min |
+
+**To be explained before a higher setting: the hold sits 25 mV above 4.20 V**, and the rule here allows 15 mV. So a full repeat would not count as proven either, as long as this stands.
+At rest the gauge and the charger chip's own converter (`vbat_sns`) agree: five pairs at 4.103 V, each within about 1.5 mV, on average within 1 mV. That makes a wrong gauge unlikely, but both sit in the same chip and may share a reference.
+Likely explanation: the charger's own control is less exact than the gauge. Qualcomm's driver for the older PMI8994 gives [1 % for this loop, and corrects the setting from the gauge's readings](https://gitlab.e.foundation/e/devices/android_kernel_sony_msm8994/-/commit/08a898acb4378bf85593361575362139f4648c77) (read as a search excerpt, the page itself refused; no figure found for River's PMI632).
+25 mV is 0.6 %. For a higher setting this means: choose it by the gauge, about 25 mV below the wanted voltage, and measure the difference again there.
+The software's stop at 4.23 V is only 4 mV above the hold.
+
