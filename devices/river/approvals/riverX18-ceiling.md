@@ -1,8 +1,8 @@
 # River: one supervised charge to 4.20 V on riverX18
 
-Approval: approved 2026-12-27, one repeat, watched by the sensors and limits alone ([changes](#the-repeat-2026-12-27)); the first charge is used up
+Approval: used 2026-12-27 for two charges; another one needs a new yes
 Rehearsal: passed 2026-12-27, with the files of the table below
-Outcome: cut short 2026-12-27 after 16 min by a restart of the PC; the hold was seen for 8 min, **not proven** ([below](#outcome-2026-12-27))
+Outcome: **the hold is proven** with the second charge, 2026-12-27 ([below](#outcome-of-the-repeat-2026-12-27)). The first one was cut short after 16 min by a restart of the PC ([below](#outcome-2026-12-27))
 
 The plan was approved on 2026-12-27, with the rehearsal; **the charge itself needs its own yes**, given after the rehearsal and just before the sitting.
 It follows [the plan for riverX13](riverX13-ceiling.md), which was rehearsed but never run. "Driver" is the installed charger module, "loop" the script on the phone.
@@ -135,3 +135,28 @@ Approved after the first charge, with two changes. Every limit of the phone's lo
   for the whole time (`QUIET=1 LEASE_S=2700 ASK_S=99999 MOST_S=2640 ceiling.sh go seated`; the word "seated" is only the script's switch). The log therefore shows no hand on the back.
 - **The verdict accepts a hold up to 30 mV above 4.20 V**, instead of 15 mV; 15 mV below stays. This was changed after the first result was known, for the reason given there. It judges the log and stops nothing.
   Old sum of `verdict.py`: `b9a357eda25106ecc3af9889935e30994b9065c7b10c92c038480b44baccb84d`.
+
+## Outcome of the repeat, 2026-12-27
+
+**River's charging chip holds a constant voltage by itself and lets the current fall.** `verdict.py`: HOLD PROVEN. A second, separate calculation from the raw log confirms it and could not explain the fall in
+another way (a weaker port, a changed setting, the phone's load, temperature).
+
+| | Seen |
+| --- | --- |
+| Start | 4.064 V at rest, 25.5 °C |
+| Hold | about 560 s to the end at 2641 s, **35 min**: median 4.2252 V, spread 0.4 mV, chip state "taper" throughout |
+| Current in the hold | 293 falling to 142 mA |
+| Highest voltage | 4.2277 V in the fast log, 2.3 mV below the software's stop |
+| Charged | 161 mAh |
+| Temperatures | battery never above its 25.5 °C at the start, hottest board sensor 27.0 °C |
+| Afterwards | 4.156 V after 5 min of rest, still falling slowly; 0.42 ohm after 1 min |
+| End | the time limit, off verified, settings equal, no fault, River's own charging on again |
+
+`verdict.py` names 403 to 1299 s: it stops at the first 15 min that pass, and its start is too early, the voltage still rose until about 560 s.
+
+**Both charges held at the same voltage**, 0.1 mV apart, so the 25 mV above the setting repeat. The gauge is the only voltmeter used; "4.225 V" is its reading. With the first rule of 15 mV the result would have been "unclear".
+
+Not shown: the chip's own stop at about 102 mA (by extrapolation 17 to 30 min later), and any setting above 4.20 V.
+
+For the next step: the end of a charge is to be judged by the falling current, and a stop only 5 mV above the hold is too close. The software's stops have to move with the setting.
+
