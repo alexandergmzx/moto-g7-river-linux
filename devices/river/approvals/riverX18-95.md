@@ -1,7 +1,7 @@
 # River: one charge to about 95 % on riverX18
 
 Approval: pending
-Rehearsal: pending
+Rehearsal: passed 2026-12-27, with the files of the table below
 Outcome: pending
 
 The way to [95 % every day](README.md#changed-on-2026-12-27-95--every-day-100--on-request), after [the proven hold at 4.20 V](riverX18-ceiling.md).
@@ -78,6 +78,11 @@ Behind the script: the driver ends a charge 20 s after the last confirmation, an
 | `build/river-charger/supervised-trial/check-preflight.py` | `6456f4b9ac544d86c648b735dad9ce734c8a1e1bfe3636e1194d94492f3b6b06` |
 
 `charge.sh` refuses the charge until the `Approval:` line starts with "approved", the `Rehearsal:` line with "passed", and every file matches this table.
+
+## Rehearsal, 2026-12-27
+
+On River, 3 min and 1 min of rest, the new driver loaded and never confirmed: charge enable `00` in all 49 looks, no charge. The driver reported 4.33 V, 300 mA and 500 mA, register `1070` read `49` with it and
+`3c` (4.20 V) after it was unloaded. Looks at most 6 s apart (limit 15 s), all sensors read, battery 24.3 °C, board at most 25.6 °C. Settings equal before and after, no fault, River's own charging on again.
 
 ## Way back
 
