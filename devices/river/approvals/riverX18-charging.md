@@ -59,4 +59,6 @@ state 7". Charging was off, the safe side. Cleared once the cause was known. To 
 
 The first long charge reached 4.189 V, about 4.105 V at rest, before the cable was moved: just short of the controller's stop at 4.19 V.
 
-**Not shown:** a whole charge up to the stop on riverX18, and the same installation on riverX15 (tested on the PC only).
+**Its own stop, the same day:** the charge that followed the restarts ended by itself at 4190 mV, rested at 4.084 V and was not started again. Counted together with the interrupted parts before it: 34 min, 189 mAh.
+
+**Not shown:** one unbroken charge from low to the stop on riverX18, and the same installation on riverX15 (tested on the PC only).

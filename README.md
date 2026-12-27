@@ -14,18 +14,18 @@ patches, device configuration, and hardware testing.
 | Area | First Nura boot | Current results |
 | --- | --- | --- |
 | Touch and connectivity | Display worked. Touch, Wi-Fi, and the modem needed fixes. | Working touch, Wi-Fi, LTE data, two-way SMS, USB SSH, Bluetooth audio and keyboard, and USB OTG through a hub (storage, keyboard, mouse, Ethernet). |
-| Audio | Codec unavailable. | Headphones, loudspeaker, earpiece, and three internal microphones. Calls connect without audio. |
+| Audio | Codec unavailable. | Headphones, loudspeaker, earpiece, and three internal microphones. Phone calls in and out with sound in both directions ([record](devices/river/approvals/riverX18-outdoor.md)). |
 | Cameras | No streams. | Main, front, and rear depth sensors stream through libcamera. Camera app integration is open. |
-| Sensors and controls | Hardware bring-up pending. | Motion, compass, light, five board thermistors, vibration, torch, and tested strobe. Automatic rotation, proximity, and GPS validation are open. |
+| Sensors and controls | Hardware bring-up pending. | Motion, compass, light, five board thermistors, vibration, torch, and tested strobe. Proximity and automatic rotation work since riverX14. GPS finds its position. |
 | Battery | No gauge. | Voltage, current, and temperature readings. The battery percentage follows use since riverX12 (it froze on river29). Since 2026-12-24 it charges by itself from a PC USB port, slowly (300 mA) and up to about 75 % ([record](devices/river/approvals/riverX18-charging.md#outcome)). Wall chargers do not work under Linux yet; Motorola's fastboot is the way for those ([how](docs/guides/river-fastboot-topup.md)). |
-| FM radio | No receiver support. | Experimental, tested on the RAM-boot X06 kernel. riverX12 includes the driver but does not load it by itself. V4L2 compliance passed 48/48 checks and packed RDS was verified on two stations. Playback was tested on X03 and X04. |
+| FM radio | No receiver support. | Experimental, tested on the RAM-boot X06 kernel. riverX12 includes the driver but does not load it by itself. V4L2 compliance passed 48/48 checks and packed RDS was verified on two stations. Playback was tested on X03 and X04. On riverX18, outdoors, 3 of 3 stations were good by ear and RDS showed the station's name. |
 
 The results are from the river29 kernel, with the FM experiments shown separately in the
 table. Since 2026-12-24 the daily kernel is riverX15: riverX12 (FM, a battery percentage that follows use,
 touch that recovers with the screen) plus proximity, headphone plug detection and a stronger vibration
-([record](devices/river/approvals/riverX15-daily.md#outcome)). Since 2026-12-26 it is riverX18, which adds the sound path for calls; no call has been made on it yet. It charges by itself from a PC port too
-([record](devices/river/approvals/riverX18-daily.md#outcome)). LTE, SMS and calls were tested on Nura's own
-kernel and have not been repeated on river29.
+([record](devices/river/approvals/riverX15-daily.md#outcome)). Since 2026-12-26 it is riverX18, which adds sound in calls. It charges by itself from a PC port too
+([record](devices/river/approvals/riverX18-daily.md#outcome)). Calls with sound, SMS, LTE data, GPS and FM
+work on it, tested outdoors ([record](devices/river/approvals/riverX18-outdoor.md)).
 
 [Device status and evidence](devices/river/device.md#what-works) · [Changelog](CHANGELOG.md)
 
@@ -43,7 +43,7 @@ kernel and have not been repeated on river29.
 
 - **First boot.** Diagnosed and recovered touch on the replacement Himax panel, then enabled Wi-Fi and mobile connectivity. [Device timeline](devices/river/device.md#timeline)
 - **river29.** Integrated camera streaming, audio, and sensors into the daily test kernel. [Installed fixes and evidence](devices/river/fixes/README.md)
-- **riverX18.** The daily kernel since 2026-12-26: riverX15 plus the sound path for calls and, switched off, the loudspeaker's protection firmware. [Record](devices/river/approvals/riverX18-daily.md#outcome)
+- **riverX18.** The daily kernel since 2026-12-26: riverX15 plus sound in calls and, switched off, the loudspeaker's protection firmware. [Record](devices/river/approvals/riverX18-daily.md#outcome)
 - **riverX15.** The daily kernel from 2026-12-24 to 2026-12-26, now the way back, with all hardware fixes so far. It charges by itself from a PC port ([record](devices/river/approvals/riverX15-charging.md#outcome)). [Record](devices/river/approvals/riverX15-daily.md#outcome)
 - **riverX12.** The daily kernel from 2026-12-20 to 2026-12-24. It counts the current, so the battery percentage moves with use. [Record](devices/river/approvals/riverX12-daily.md#outcome)
 - **X06.** Tested the WCNSS FM receiver, RDS, and restart recovery on a separate RAM-boot kernel. [FM driver and test guide](docs/guides/fm-radio.md)

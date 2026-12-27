@@ -2,10 +2,16 @@
 
 ## Unreleased
 
+- **Phone calls with sound** (2026-12-26): on riverX18, calls in and out, heard in both directions on the earpiece and the headset.
+  [Record](devices/river/approvals/riverX18-outdoor.md)
+- **SMS, mobile data, GPS and FM radio outdoors on riverX18** (2026-12-26): SMS both ways, LTE data at up to 1.87 MB/s, a GPS position after 2 to 3.5 minutes and after
+  18 to 25 seconds at a second start, and FM radio with the station's name on the screen. [Record](devices/river/approvals/riverX18-outdoor.md#outcome)
+- **riverX18 stops charging by itself** (2026-12-26): at 4.19 V, 4.084 V at rest, and it stayed off. It charges from a laptop too.
+  [Record](devices/river/approvals/riverX18-charging.md#outcome)
 - **riverX18 charges by itself** (2026-12-26): the automatic charging of riverX15, for both kernels now, with the same limits: 300 mA from a PC USB port, stop at about 75 %.
   Charging was off after a restart and after a hard restart during a charge. [Record](devices/river/approvals/riverX18-charging.md#outcome)
 - **riverX18 is the daily kernel** (2026-12-26): riverX15 plus the sound path for calls. Every check passed from RAM and from the disk; riverX15 stays as the way back.
-  No call has been made on it yet. [Record](devices/river/approvals/riverX18-daily.md#outcome)
+  [Record](devices/river/approvals/riverX18-daily.md#outcome)
 - **Sound through the loudspeaker's protection firmware** (2026-12-26): clean at the usual limit and no rattle in a hidden comparison. The firmware is off in daily use, and the
   volume limit is unchanged. [Record](devices/river/approvals/riverX18-sound.md#outcome)
 - **Charging checked by hand** (2026-12-26): holding Power for about 11 seconds during a charge resets the phone and leaves charging off. A sleeping

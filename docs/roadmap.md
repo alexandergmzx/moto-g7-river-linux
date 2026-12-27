@@ -24,7 +24,7 @@ The POCO F5 Pro plan is in [POCO F5 Pro](devices/poco-f5-pro.md), and the archiv
 
 ## Decision: the POCO F5 leaves the lab
 
-Decided on December 9, 2026: the Moto G7 runs Nura with Wi-Fi, LTE data, SMS, calls (no audio yet) and touch, after four fixes kept in the local repository. The POCO F5 leaves the lab. The decision, its evidence and the F5 plan are in [POCO F5 (legacy)](archive/poco-f5.md).
+Decided on December 9, 2026: the Moto G7 runs Nura with Wi-Fi, LTE data, SMS, calls (with sound since 2026-12-26) and touch, after four fixes kept in the local repository. The POCO F5 leaves the lab. The decision, its evidence and the F5 plan are in [POCO F5 (legacy)](archive/poco-f5.md).
 
 The G7 boots the generic MSM8953 mainline port (kernel 7.1.3) with Wi-Fi, mobile data, SMS and GPS working; audio and every sensor are broken ([Nura wiki: Moto G7](<https://wiki.nura.eco/wiki/Motorola_Moto_G7_(motorola-river)>)).
 
@@ -38,7 +38,7 @@ The table started as this unit's state on Nura's own kernel 7.1.3-msm8953 (Nura 
 | Wi-Fi, Bluetooth | Works | Wi-Fi after fix 1; Bluetooth controller up (hci0); on river29 a headphone paired and played audio (2026-12-18) |
 | Mobile data, SMS | Works | After fixes 2 and 3; LTE, 3G and 2G register on Telcel; data needs a SIM with a data plan |
 | GPS | Untested | The wiki lists it as working. Ready on this unit except the SIM (2026-12-10); outdoor test planned |
-| Calls | Partial | Calls connect; no audio path |
+| Calls | Works | In and out, sound both ways on riverX18 ([record](../devices/river/approvals/riverX18-outdoor.md)) |
 | Battery | Partial: no charging under Linux | RiverX12, the daily kernel since 2026-12-20, reads voltage, current and temperature, and its percentage follows the current; on river29 the percentage stayed at its boot value. Nura v26.12's kernel has no gauge or charger driver; the voltage can be read from the PMI632 ADC (4.08 V on USB, 2026-12-10). The fuel gauge on [draft PR #239](https://github.com/msm8953-mainline/linux/pull/239) overreacts to voltage swings; the route is Val Packett's QGauge series with OCV tables already converted for river ([custom-kernel.md](guides/custom-kernel.md)). **Never boot PR #239's charger code on river (about 4.82 V float)** **2026-12-10, on a self-built test kernel booted from RAM:** Val Packett's QGauge series reads voltage, current and temperature on river and Phosh shows a percentage, but that percentage never moves after boot (no resting sample in 55 min of s2idle). The battery **does not charge while Linux runs** (charger disabled from the hand-over on; Motorola's fastboot charges). The PMI632 flash series works: torch at 100 mA. See [worklist](../devices/river/worklist.md), Track 1. |
 | Camera | Works (river29 daily) | All three stream through libcamera: main OV12A10 720p 30 fps, front S5K4H7 8 MP, depth S5K5E9 5 MP. Not yet: a photo from a camera app, autofocus (VCM), 12 MP mode on the main camera, flash with a capture, daylight image check. See the [feature roadmap](feature-roadmap.md), Track B |
 | Audio, haptics | Partial (river29 daily) | CS47L35 codec over SLIMbus with CS35L41 amp: headphones (default), Speaker and Bottom/Top/Back mics in the installed UCM profile (mics-spk), sound server PulseAudio. Earpiece plays at its cap and is in the profile since 2026-12-12; clear at the ear on 2026-12-18. Vibration: AW8691 via the local aw8695 driver, buzzes. Not yet: call audio, jack detection, stronger short vibrations. Plan in [audio-plan.md](guides/audio-plan.md) |
@@ -122,7 +122,7 @@ If USB networking works but the screen stays black, the packaged lk2nd predates 
 - [ ] SMS in both directions (done) and a GPS fix (untested)
 - [x] Copy `modemst1`, `modemst2`, `fsg` and `persist` off the phone with `dd` before changing anything else; they hold the IMEI and calibration (done with `fastboot fetch` from lk2nd instead, 58 partitions)
 - [x] Adreno 506 firmware: not needed by hand; the image's firmware loads after the rootfs mounts (a530_pm4/pfp, 2026-12-09)
-- [ ] Calls: switch to the earpiece profile manually in the audio settings, since output switching does not follow the dialer (calls connect; no audio on mainline)
+- [ ] Calls: switch to the earpiece profile manually in the audio settings, since output switching does not follow the dialer (sound in calls since riverX18)
 
 ## Phase 1b — Cameras
 

@@ -1,4 +1,4 @@
-# River next session (2026-12-26, before the outdoor run)
+# River next session (2026-12-27)
 
 Short list for the next time Alexander is available. The plan behind it is the
 [feature roadmap](../../docs/feature-roadmap.md), the full list the [worklist](worklist.md), the
@@ -6,19 +6,21 @@ results are in the [records](approvals/README.md). Replace this file's contents 
 
 The installed default is **riverX18** ([record](approvals/riverX18-daily.md#outcome)), riverX15 the second entry. lk2nd shows no menu: the default starts. It charges by itself from a PC port ([record](approvals/riverX18-charging.md#outcome)). Rules: [records](approvals/README.md).
 
-## The run outside
+## The headset
 
 | # | What | Hands |
 | --- | --- | --- |
-| 1 | Outside, never at the desk: phone off, SIM in, phone on | 2 min |
-| 2 | Outside, with the laptop: GPS, mobile data, SMS, calls with sound, FM with RDS. The run sets the quiet call volume by itself | the run |
-| 3 | After: `build/saturday-outdoor/kit.sh fetch`, then the results into the record and the timeline | cable in |
+| 1 | The 4-pole headset at the desk, no SIM: both ears, plug in and out, and its microphone. The microphone has never worked under Linux: what blocks it has to be cleared before the sitting | to be planned |
 
-Left from the charging checks: off over a power-off by hand ([record](approvals/riverX15-charging.md#outcome)).
+## Left from the run outside
+
+The run of 2026-12-26 passed ([record](approvals/riverX18-outdoor.md)). Left: GPS under open sky (no SIM needed).
+
+Left from the charging checks: off over a power-off by hand ([record](approvals/riverX15-charging.md#outcome)). With the cable in the phone starts again by itself.
 
 ## After it
 
-- One whole charge on riverX18 up to its own stop.
+- The port swap fault and the guard's false temperature fault ([worklist](worklist.md)).
 - Recordings are too quiet: 15 to 20 dB more, in software ([what was measured](approvals/riverX18-sound.md#outcome)).
 - Loudspeaker: show that the firmware protects, before anything louder ([steps](../../docs/research/river-loudspeaker-protection.md#steps)). Anything louder needs its own yes.
 

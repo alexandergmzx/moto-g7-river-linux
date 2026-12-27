@@ -71,7 +71,7 @@ for later. The December 10 track order below is historical.
 | 6 | Mobian on the microSD card | **Resumed 2026-12-24**, in parallel. Reached by 2026-12-17: Debian trixie arm64 root on the TF card boots natively under the touch-gauge test kernel and returns to river29; firmware subset staged. No login, no Mobian interface |
 | 7 | Daily-driver candidate | [riverX18](../devices/river/approvals/riverX18-daily.md) is the default since 2026-12-26, [riverX15](../devices/river/approvals/riverX15-daily.md) the way back. Both charge by themselves from a PC port ([record](../devices/river/approvals/riverX18-charging.md#outcome)). Five cold starts passed on riverX12. Check warm restart reliability (a [rare hang](../devices/river/worklist.md#shutdown-hang) when restarting into fastboot is unexplained) and recovery to riverX15. |
 | 8 | Upstream contributions | Collect validation and evidence for each submission |
-| 9 | Voice calls | riverX18 has the sound path for calls, shown without a call ([record](../devices/river/approvals/riverX18.md)). Next: a real call, both ways |
+| 9 | Voice calls | **Done on 2026-12-26:** real calls in and out on riverX18, sound both ways ([record](../devices/river/approvals/riverX18-outdoor.md)). Next: a call that wakes the phone |
 | 10 | Fingerprint reader | Investigate the TrustZone route (desk research only, no hardware access). The reader is an Egistec ET516 on TrustZone-owned SPI (GPIO 96-99); matching runs in a closed TrustZone app |
 
 Continue independent work across milestones while a hardware test is waiting.

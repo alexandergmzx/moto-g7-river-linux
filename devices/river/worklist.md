@@ -76,7 +76,7 @@ driver) · **n/a** (not feasible or no hardware).
   ([device.md, Network](device.md#network-telcel-measured-2026-12-09-indoors-weak-reception-spot))
 - [x] Bands: LTE 1/2/3/4/5/7/12/17/28/66 (all of Telcel's 4/7/66), WCDMA 1/2/4/5/8, GSM quad-band
 - [x] SMS sent and received (own number, lands in Chatty); a line without credit gets RP cause 21
-- [x] Voice call connects (`*264` went active); no sound (call audio through q6voice not done yet; see Audio, Voice calls)
+- [x] Voice call connects (`*264` went active); sound since riverX18, see Audio, Voice calls
 - [x] SIM: PIN handling, swap needs a reboot, APN `internet.itelcel.com`
 - [x] Bluetooth controller up (`hci0`, powered)
 - [x] GPU Adreno 506 running with its firmware; display and backlight work
@@ -256,7 +256,7 @@ driver) · **n/a** (not feasible or no hardware).
   `motorola-river`. **dts+drv**
   **Done** (river-madera.c, test-only; caps for HPOUT1, inputs, speaker).
 - [ ] UCM2 profile: speaker, earpiece (start quiet), headphones, mics. **config** Installed 2026-12-12 with headphones, three mics and speaker (`fixes/ucm-drafts/mics-spk`); earpiece added the same day (`fixes/ucm-drafts/mics-spk-ep`, [sheet](approvals/river29-quickwins.md)). Earpiece clear at the ear in both rounds on 2026-12-18 ([log](logs/2026-12-18-unplugged-and-handson.txt)); the open audio items are below. Speaker first in the profile: drafted, not installed; the silent amplifier's battery cost has to be measured first.
-- [ ] Voice calls: q6voice SLIMbus ports. **dts+drv** The path opens on riverX16 from RAM, 2026-12-24 ([record](approvals/riverX16.md#outcome-of-part-a)). Next: a real call with a SIM
+- [x] Voice calls: q6voice SLIMbus ports. **dts+drv** Sound in both directions on riverX18, 2026-12-26 ([record](approvals/riverX18-outdoor.md)).
 - [ ] Headset jack detection and buttons: port Madera accessory detection. **port**
   Plug in and out only: test kernel riverX09 ran from RAM 2026-12-19 and sees the plug
   ([outcome](approvals/riverX09.md#outcome)). Plug cycles by hand passed on riverX14 2026-12-24, also with nothing playing ([record](approvals/riverX14.md#outcome)). Microphone and buttons stay open.
@@ -264,8 +264,10 @@ driver) · **n/a** (not feasible or no hardware).
   ([research and steps](../../docs/research/river-loudspeaker-protection.md), 2026-12-26). **The firmware runs on the phone**, in silence, on test kernel riverX17 from RAM ([record](approvals/riverX17.md#outcome)). Sound through it passed on riverX18, limit unchanged at 8.5 dB: clean, no rattle, as good as without it or better ([record](approvals/riverX18-sound.md#outcome)). Next: show that it protects, before any more gain.
   riverX11 ([record](approvals/riverX11.md)), more gain without that firmware, is put aside.
 - [x] **Automatic charging on riverX18**, 2026-12-26 ([record](approvals/riverX18-charging.md#outcome)).
-- [ ] A whole charge on riverX18 up to its own stop at about 76 to 78 %, watched.
-- [ ] A quick swap of the USB port during a charge (cable back within about a second) is taken for a fault, "the chip does not charge, state 7", seen on 2026-12-26 with charging safely off. The controller should look at the driver again after its 1 s wait: paused by the driver is an interruption, not a fault.
+- [x] riverX18 ends a charge by itself: 4190 mV, 4.084 V at rest, 2026-12-26.
+- [ ] A false charging fault after an interrupted charge: the guard goes on with the first starting temperature, also hours and a restart later, and a phone warmed by use is then "+6 °C" at once. Seen on 2026-12-26 with charging safely off.
+- [ ] With the cable in, River starts again 15 to 30 s after it is switched off. Wanted, or should it stay off?
+- [ ] A quick swap of the USB port during a charge (cable back within about a second) is taken for a fault, "the chip does not charge, state 7", seen on 2026-12-26 with charging safely off. The driver had not noticed the swap either, so its state does not help; the kernel's count of plug interrupts does. A draft exists, not installed.
 - [ ] Charging above that: first one supervised charge to the chip's 4.20 V ([plan](approvals/riverX13-ceiling.md)), about 86 % at rest. More than that needs a higher limit in the driver, and only after that stop is proven.
 - [ ] The main back camera sometimes does not answer at a start (timeout on its control bus), and then no camera is listed: once in 24 starts of riverX12, once in riverX18's first starts. A restart helps.
   Look for a second try in the driver or the bus.
@@ -391,8 +393,9 @@ driver) · **n/a** (not feasible or no hardware).
 - [ ] GPS outdoors (memshare, which the modem's GPS needs, is already loaded):
   `mmcli -m any --location-enable-gps-nmea`, time to first fix; engine lock
   (`qmicli -d qrtr://0 --loc-set-engine-lock=none`) and XTRA injection if needed; geoclue and
-  GNOME Maps.
-- [ ] Incoming call while idle and while suspended; SMS from another number.
+  GNOME Maps. Works on 2026-12-26, but not under open sky ([record](approvals/riverX18-outdoor.md)); one run under open sky is left, no SIM needed.
+- [x] Incoming call while awake, SMS from another number: 2026-12-26.
+- [ ] Incoming call and SMS while suspended.
 
 ### Track 2: touch upstream (decided: all three, in order)
 
