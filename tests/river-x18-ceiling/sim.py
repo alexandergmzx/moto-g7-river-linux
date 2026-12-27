@@ -18,7 +18,7 @@ SIM = dict((x.split("=", 1) + [""])[:2] for x in os.environ.get("SIM", "").split
 CTL = ROOT / "sys/class/power_supply/pmi632-charger/device/river_confirm"
 REGS = {0x1004: 2, 0x1005: 0x80, 0x1006: 0x47, 0x1007: 8, 0x1051: 0x2d, 0x1060: 3, 0x1061: 0x06, 0x1070: 0x3c, 0x1072: 1, 0x1107: 10,
         0x1108: 10, 0x110b: 0x95, 0x1110: 0x80, 0x1310: 0x10, 0x1362: 0xc, 0x1366: 3, 0x1370: 10, 0x1380: 0xc8, 0x1653: 0x8f}
-OHM, MAH_PER_V, FLOAT = float(SIM.get("ohm", 0.285)), float(SIM.get("size", 300)), 4.2
+OHM, MAH_PER_V, FLOAT = float(SIM.get("ohm", 0.285)), float(SIM.get("size", 300)), float(SIM.get("float", 4.2))
 ZONES = ("chg", "msm", "pa", "xo", "quiet")
 
 
@@ -84,6 +84,8 @@ def step(s, dt):
     cell = 27000 + warm
     if since(s, "hot"):                              # a slow rise, 1 C in 5 min
         cell += (age - float(SIM["hot"])) * 1000 / 300
+    if "resthot" in SIM and s["off_at"]:             # warm only after the charge has ended
+        cell += min(12000, (s["now"] - s["off_at"]) * 100)
     if since(s, "burst"):                            # a fast one, 2 C in 4 min
         cell += min(3000, (age - float(SIM["burst"])) * 2000 / 240)
     if since(s, "jump"):
@@ -120,8 +122,10 @@ def step(s, dt):
             off(s, "stop (safety check failed): charging disabled until the module is reloaded")
     regs = dict(REGS)
     regs[0x1061] = 6 if (CTL.exists() or CTL.is_symlink()) and not s["latched"] else 0x14      # 300 mA while the driver is loaded, else as Motorola left it
+    if FLOAT != 4.2 and regs[0x1061] == 6:           # the driver was loaded with another voltage
+        regs[0x1070] = round((FLOAT - 3.6) * 100)
     if since(s, "fv"):
-        regs[0x1070] = 0x49
+        regs[0x1070] = 0x4b if FLOAT != 4.2 else 0x49
     if since(s, "icl"):
         regs[0x1107] = 7
     regs[0x1006] = 0x40 | s["state"]

@@ -1,0 +1,84 @@
+# River: one charge to about 95 % on riverX18
+
+Approval: pending
+Rehearsal: pending
+Outcome: pending
+
+The way to [95 % every day](README.md#changed-on-2026-12-27-95--every-day-100--on-request), after [the proven hold at 4.20 V](riverX18-ceiling.md).
+**The charge needs its own yes.** So does everything after it: installing the new driver, and higher limits in the daily controller and guard.
+
+## Question
+
+Does the chip hold the voltage at a higher setting too, how far above the setting, and does ending the charge by the falling current leave the battery at about 95 %?
+
+## The setting: 4.33 V
+
+At the 4.20 V setting the chip holds 4.225 V. With the same 25 mV above it, and 0.42 ohm for the battery (both measured on 2026-12-27), on the 25 °C table:
+
+| Setting | Holds, expected | At rest after ending at 120 mA | Charged |
+| --- | --- | --- | --- |
+| 4.20 V | 4.225 V, measured | 4.175 V | 84 % |
+| **4.33 V** | **4.355 V** | **4.305 V** | **94 to 95 %** |
+| 4.35 V | 4.375 V | 4.325 V | 96 % |
+| 4.40 V | 4.425 V, **above the battery's 4.40 V** | | not a setting to use, also not for 100 % |
+
+For 100 % on request this means a setting of about 4.37 V, not 4.40 V. That is a later step, chosen from this charge's numbers.
+
+## What is new
+
+- **The driver** takes the voltage when it is loaded: `river_float_mv`, 0 (as before), 4200 or 4330, anything else is refused. An orderly stop puts 4.20 V back, also when an earlier hard end had left the
+  higher value in the chip. After a crash, or if charge enable cannot be read back as off, the higher value can stay, so register `1070` is read after any hard end. Its own voltage limit moves along: 4.38 V.
+  For this charge it is copied to `/tmp` on the phone. Nothing is installed, and a restart of the phone removes it.
+- **The end by the current:** the chip reports "taper", the voltage is there (4.325 V or more) and the current is between 50 and 120 mA, in 12 looks in a row (1 min). Before the chip's own stop at about
+  102 mA, because Qualcomm's driver [marks this chip as one that needs a workaround for it](https://android.googlesource.com/kernel/msm.git/+/e3d20b6a0b0ced654fd9e035cda7b1c74a7d1281/drivers/power/supply/qcom/qpnp-smb5.c)
+  (`CHG_TERMINATION_WA`). If the chip is first, that ends the charge too.
+- **Nobody has to be there.** No window, no question, no sound. The PC renews its permission every 30 s, only while the phone's readings arrive; without it the phone ends the charge after 120 s.
+
+## Limits
+
+The temperature limits are those of the 4.20 V charge: battery 15 to 35 °C, at most 4 °C above its start, 1.5 °C in 5 min for each sensor, board 38 °C, no sensor missing, stuck, jumping or 8 °C apart.
+
+| | This charge |
+| --- | --- |
+| Start | 4.00 to 4.20 V at rest, 17 to 30 °C, board at most 34 °C |
+| Voltage | off above 4.37 V, 15 mV over the expected hold and 30 mV under the battery's maximum; the driver at 4.38 V |
+| Current | 300 mA from at most 500 mA of the port; off above 450 mA |
+| Time and charge | at most 4 h and 800 mAh. Expected from 80 %: 2 to 3 h, about 400 mAh |
+| Afterwards | 30 min of rest voltage |
+
+Behind the script: the driver ends a charge 20 s after the last confirmation, and the chip's timer about 137 s after it.
+
+## Pass and fail
+
+[verdict.py](../../../tests/river-x18-95/verdict.py) judges the hold with the rules of the 4.20 V charge, around the new setting (15 mV below to 38 mV above it).
+
+| Verdict | Then |
+| --- | --- |
+| **95 % CHARGE PROVEN**: the voltage stood, the current fell, the phone ended by it | the daily controller can be built with these numbers |
+| NOT PROVEN | the log first, before any repeat |
+| NO HOLD: above 4.37 V | nothing higher; River's own charging stays off |
+| WARM AFTER THE CHARGE: a temperature limit in the 30 min of rest | nothing further before the reason is known; own charging stays off |
+| ENDED EARLY: a limit | no repeat before the reason is known; own charging stays off |
+| FAILED: off not verified | the way out of the installed driver runs; own charging stays off |
+
+## Files
+
+| File | SHA-256 |
+| --- | --- |
+| `build/riverX18-95/charge.sh` | `1e1dbb6ac1817931ad1243fbf1383ab7a872d308fe788c4dac4e4660befc0fc3` |
+| `build/riverX18-95/phone.sh` | `ab0b9d1ed3d10c4ab3e532a37202390c52547c3997f298aeb5fc41ab13774f40` |
+| `build/riverX18-95/fast-log.py` | `c2d1ef06a7ac40696795e7502e988b1a5a0ee3dd649964057d09a8e8229a84f3` |
+| `build/riverX18-95/start.py` | `44007cebe8e904de89b8b53aa704bbac8d7a9a11fc04e779c5bdca72a8ddd17a` |
+| `build/riverX18-95/qcom_smbx.ko` | `5889827184ac829fc98b69698e3f47b977e15a1dd118071830e5b1a94916e236` |
+| `build/riverX18-95/driver/qcom_smbx.c` | `d60dde8c8039eb96a518a8a7b8cafc15c11c1c92e04f6f0098e0d0be8756f8e1` |
+| `tests/river-x18-95/verdict.py` | `cdc134177cc61ad73fbed4e0ef0be7684b501aeab710158d62b476c029090d9d` |
+| `tests/river-charger/watchdog-cutoff/river-wdog-cutoff-phone.sh` | `c9cda3b4796145aedcd72d814c3f9ad72b027246de8c779bc3c87dc42228687b` |
+| `tests/river-x18-ceiling/verdict.py` | `81e6d8da31bb97d5af6ba92d15c4df6e9af41a4e334927dbac3c9988feb68d01` |
+| `tests/river-charger/ceiling/analyse_ceiling.py` | `78ac02e593aa1a032e3e244467db380a8ac7f74f8c6edf363a65fb893e29c679` |
+| `build/river-charger/supervised-trial/check-preflight.py` | `6456f4b9ac544d86c648b735dad9ce734c8a1e1bfe3636e1194d94492f3b6b06` |
+
+`charge.sh` refuses the charge until the `Approval:` line starts with "approved", the `Rehearsal:` line with "passed", and every file matches this table.
+
+## Way back
+
+`build/riverX18-95/charge.sh back`: script ended, driver out, registers read and compared, River's own charging on again.
