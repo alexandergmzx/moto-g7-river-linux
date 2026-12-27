@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-Nothing yet.
+- **A charge to 92 % under Linux** (2026-12-27): the charger held 4.356 V by itself and the phone ended the charge when the current had fallen, at most 26.8 °C. The daily stop stays at about 75 %.
+  [Record](devices/river/approvals/riverX18-95.md#outcome-2026-12-27)
 
 ## River X18 alpha (2026-12-27)
 

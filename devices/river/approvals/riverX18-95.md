@@ -1,8 +1,8 @@
 # River: one charge to about 95 % on riverX18
 
-Approval: approved 2026-12-27 for one charge, after the headset and calls session
+Approval: used on 2026-12-27; it was for one charge, after the headset and calls session. Another charge needs a new one
 Rehearsal: passed 2026-12-27, with the files of the table below
-Outcome: pending
+Outcome: 2026-12-27, the method is proven; the battery ended at 92 %, not at 95 % ([below](#outcome-2026-12-27))
 
 The way to [95 % every day](README.md#changed-on-2026-12-27-95--every-day-100--on-request), after [the proven hold at 4.20 V](riverX18-ceiling.md).
 The charge has its own yes, given after the rehearsal. Everything after it needs another one: installing the new driver, and higher limits in the daily controller and guard.
@@ -87,3 +87,23 @@ On River, 3 min and 1 min of rest, the new driver loaded and never confirmed: ch
 ## Way back
 
 `build/riverX18-95/charge.sh back`: script ended, driver out, registers read and compared, River's own charging on again.
+
+## Outcome, 2026-12-27
+
+**The method works; the estimate of the end was 3 points too high.** The chip held the voltage by itself, the current fell, and the phone ended the charge at the planned current.
+Numbers recomputed from the raw log.
+
+| | Expected | Measured |
+| --- | --- | --- |
+| Voltage held at the 4.33 V setting | 4.355 V | 4.356 V, highest reading 4.358 V |
+| End | 120 mA | 12 looks in a row at or below 120 mA, the last ones 117 to 119 mA |
+| At rest | 4.305 V | **4.273 V after 30 min**, still falling 4 mV in the last 10 min |
+| Charged | 94 to 95 % | **92 %** on the 25 °C table |
+| Battery temperature | at most 35 °C | at most 26.8 °C, falling during the charge |
+
+- **Two parts.** The first gave 60 mAh from the desktop and was ended by hand because that PC was to be shut down; the second gave 296 mAh from the laptop in 78 min. Both used the same files and limits,
+  and the charge limit of the second was lowered by what the first had given. Charging off was proven after each, settings as before, no fault.
+- **Why 92 %:** 0.42 ohm describes the battery within seconds. Over half an hour the voltage falls further: from 4.357 V at 118 mA to 4.273 V, as if it were 0.7 ohm.
+- River's own charging is on again with its old limits: it stops at about 75 % and starts again below 4.03 V.
+
+**For the daily stop:** 4.33 V with this end is a proven charge to about 92 %. About 95 % needs a slightly higher setting, near 4.35 V, or an end at a lower current; neither is tested.
