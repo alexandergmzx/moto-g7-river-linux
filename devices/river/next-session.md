@@ -16,8 +16,7 @@ The installed default is **riverX18** ([record](approvals/riverX18-daily.md#outc
 
 | # | What | Hands |
 | --- | --- | --- |
-| 1 | Install [the add-on for a phone's screen](approvals/river-apps.md#whatsapp-on-a-phones-screen-2026-12-27), check it on the real page | none |
-| 2 | One call with it, with a chat open and with the list open | about 5 min |
+| 1 | One call with [the add-on](approvals/river-apps.md#whatsapp-on-a-phones-screen-2026-12-27), with a chat open and with the list open; a video in a chat | about 5 min |
 
 ## Left from the run outside
 
@@ -46,7 +45,7 @@ Left from the charging checks: off over a power-off by hand ([record](approvals/
 | --- | --- | --- |
 | 1 | A daily kernel that charges: [riverX15](approvals/riverX15.md) passed its acceptance and [an automatic charge](approvals/riverX15-controller-charge.md) from RAM on 2026-12-24. Installed the same day, and [automatic charging](approvals/riverX15-charging.md#outcome) with it. Its test 4 passed on 2026-12-26, except off over a power-off, which comes with the run outside | about 4 min |
 | 2 | The [controller with the PC asleep](approvals/riverX13-controller.md#procedure), no charging | about 3 min (estimate) |
-| 3 | 95 % every day: [the hold is proven](approvals/riverX18-ceiling.md#outcome-of-the-repeat-2026-12-27) at the 4.20 V setting. A charge at the 4.33 V setting ended by the falling current [at 92 %](approvals/riverX18-95.md#outcome-2026-12-27). Next: decide between 92 % and another test for 95 %, then the daily controller and guard, with their own yes | none |
+| 3 | A higher daily stop: [the hold is proven](approvals/riverX18-ceiling.md#outcome-of-the-repeat-2026-12-27) at the 4.20 V setting. A charge at the 4.33 V setting ended by the falling current [at 92 %](approvals/riverX18-95.md#outcome-2026-12-27). Decided: 92 % every day for now. Next: the daily controller and guard for it, tested; the install needs its own yes | none |
 
 ## Later, also with hands
 

@@ -7,13 +7,12 @@
 (() => {
   const html = document.documentElement;
   const NAMES = { left: "drawer-left", middle: "drawer-middle", right: "drawer-right", full: "drawer-fullscreen" };
-  const TYPING = 'input, textarea, [contenteditable="true"], [contenteditable=""]';
   const find = (id, from = document) => from.querySelector(`[data-testid="${id}"]`);
   const filled = drawer => !!drawer && !!drawer.querySelector("span > *");      // a closed drawer holds empty spans only
   let root = null, on = null;
+  let conversation = null;                                      // the place of the chat, also while it is empty
   let hadChat = false, hadLeft = false, last = "list";          // what opened last lies on top
   let stayOnList = false;                                       // Back was pressed, but WhatsApp kept the chat open
-  let quietUntil = 0;                                           // the keyboard stays closed while a chat opens
 
   const childOf = (parent, node) => {
     while (node && node.parentElement !== parent) node = node.parentElement;
@@ -22,20 +21,24 @@
   const mark = (node, name) => { if (node && node.dataset.phone !== name) node.dataset.phone = name; };
 
   function panes() {
-    const side = document.getElementById("side");
+    // A page of the bar (calls, settings) has a list and a welcome panel of its own, in the drawers: not those
+    const outside = what => [...document.querySelectorAll(what)].find(x => !x.closest('[data-testid^="drawer-"]'));
+    const side = outside('[id="side"]');
     const top = side && side.closest(".two, .three");
     if (!top) return null;
     const list = childOf(top, side);
     const main = document.getElementById("main");
-    const chat = childOf(top, main || find("intro-panel"));
+    const chat = childOf(top, main || outside('[data-testid="intro-panel"]')) || (conversation && conversation.parentElement === top ? conversation : null);
+    conversation = chat;
     const rail = [...top.children].find(x => x.tagName === "HEADER");
     if (!list || chat === list || (main && !chat)) return null;
-    const found = { top, list, main, chat, rail };
+    const found = { top, list, main, chat, rail, header: main && main.querySelector("header") };
     for (const [name, id] of Object.entries(NAMES)) found[name] = find(id, top);
     return found;
   }
 
   function off() {
+    openBox();
     for (const x of document.querySelectorAll("[data-phone]")) delete x.dataset.phone;
     delete html.dataset.phoneTop;
     button.remove();
@@ -44,7 +47,7 @@
 
   function which(p) {
     const chat = !!p.main, left = filled(p.left);
-    if (chat && !hadChat) { last = "chat"; stayOnList = false; quietUntil = Date.now() + 1500; }
+    if (chat && !hadChat) { last = "chat"; stayOnList = false; }
     if (left && !hadLeft) last = "left";
     hadChat = chat; hadLeft = left;
     // The middle one is the empty right half of a wide screen while the left one is open, except when a photo is being sent
@@ -61,7 +64,9 @@
     else {
       if (root !== p.top) { root = p.top; mark(root, "root"); }
       for (let x = root.parentElement; x && x !== document.body; x = x.parentElement) mark(x, "around");
-      for (const name of ["list", "chat", "rail", ...Object.keys(NAMES)]) mark(p[name], name);
+      const current = new Set([p.top, p.list, p.chat, p.rail, p.header, ...Object.keys(NAMES).map(name => p[name])]);
+      for (const x of root.querySelectorAll("[data-phone]")) if (!current.has(x)) delete x.dataset.phone;
+      for (const name of ["list", "chat", "rail", "header", ...Object.keys(NAMES)]) mark(p[name], name);
       const now = which(p);
       if (html.dataset.phoneTop !== now) html.dataset.phoneTop = now;
       placeBack(p, now);
@@ -86,7 +91,7 @@
 
   function placeBack(p, now) {
     if (button.parentNode !== document.body) document.body.append(button);
-    const header = now === "chat" && p.main.querySelector("header");
+    const header = now === "chat" && p.header;
     const box = header && header.getBoundingClientRect();
     let show = !!box && box.height > 0;
     if (show) {
@@ -132,14 +137,26 @@
     }
   }, true);
 
-  // --- WhatsApp puts the cursor into the message box of each chat, which brings the phone's keyboard up
-  let touched = 0;
+  // --- WhatsApp puts the cursor into the message box of each chat, and again whenever it is taken out; that brings the
+  // phone's keyboard up. So the box of a chat that opens takes no text until the first touch below the messages.
+  const seen = new WeakSet();
+  let shut = null;
+  function shutBox() {
+    const box = document.querySelector('#main footer [contenteditable="true"]');
+    if (!box || seen.has(box)) return;
+    seen.add(box);
+    shut = box;
+    box.contentEditable = "false";
+  }
+  function openBox() {
+    if (!shut) return;
+    const box = shut;
+    shut = null;
+    if (document.activeElement === box) box.blur();      // the touch selects it anew, now with the keyboard
+    box.contentEditable = "true";
+  }
   document.addEventListener("pointerdown", event => {
-    if (event.target.closest && event.target.closest(TYPING)) touched = Date.now();
-  }, true);
-  document.addEventListener("focusin", event => {
-    const now = Date.now();
-    if (now < quietUntil && now - touched > 1000 && event.target.matches(TYPING) && event.target.closest("#main")) event.target.blur();
+    if (shut && event.target.closest && event.target.closest("#main footer")) openBox();
   }, true);
 
   // --- at most ten looks a second
@@ -149,6 +166,7 @@
   }
   // A chat that opens is seen at once: its cursor comes in the same moment
   new MutationObserver(() => {
+    if (root) shutBox();
     if (!hadChat && document.getElementById("main")) { clearTimeout(timer); timer = 0; update(); } else soon();
   }).observe(html, { childList: true, subtree: true });
   addEventListener("resize", soon);

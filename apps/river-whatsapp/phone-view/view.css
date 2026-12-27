@@ -28,7 +28,7 @@ html[data-phone-top="chat"] [data-phone="chat"] {
   min-width: 0 !important;
   max-width: none !important;
 }
-html[data-phone-top="chat"] #main > header { padding-inline-start: 52px !important; }
+html[data-phone-top="chat"] [data-phone="header"] { padding-inline-start: 52px !important; }
 
 /* Settings, a new chat, the calls: over the chats, the bar stays */
 [data-phone="left"] {

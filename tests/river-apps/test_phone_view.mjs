@@ -27,11 +27,11 @@ body{margin:0;font:15px sans-serif;--navbar-width:64px} #app,.wrap{height:100vh;
 [data-testid=drawer-middle]{flex:1;background:#fed}
 .col{flex:0 0 45%;max-width:45%;order:2;border-right:1px solid #ccc} .conv{flex:1;order:3;position:relative;min-width:0;background:#efeae2}
 .right{order:4;flex:0 0 0;background:#fde} .three .right{flex:0 0 30%}
-#main{height:100%;display:flex;flex-direction:column} #main>header{height:64px;background:#fff;display:flex;align-items:center;gap:10px;padding:0 16px}
+#main,.drop{height:100%;display:flex;flex-direction:column} #main header{height:64px;background:#fff;display:flex;align-items:center;gap:10px;padding:0 16px}
 #main .msgs{flex:1} #main footer{height:60px;background:#fff} [role=row]{display:block;height:72px;padding:20px;box-sizing:border-box}
 [role=dialog]{position:fixed;inset:0;min-width:748px;background:#0008;z-index:1000}
 </style></head><body><div id=app><div class=wrap><div data-testid=wa-web-main-screen></div></div></div><script>
-const T={}; let opened=0, ignoreEscape=false;
+const T={}; let opened=0, focuses=0, ignoreEscape=false;
 const top_=document.querySelector('[data-testid=wa-web-main-screen]'); top_.style.height='100%';
 function login(){top_.innerHTML='<div id=login style="width:600px">Scan the code</div>'}
 function app(){top_.innerHTML='<div class=two><div class=over><div data-testid=drawer-left><span></span></div><div data-testid=drawer-middle><span></span></div></div>'+
@@ -40,7 +40,8 @@ function app(){top_.innerHTML='<div class=two><div class=over><div data-testid=d
  '<div class=conv><div data-testid=intro-panel>WhatsApp for computers</div></div><div data-testid=drawer-right class=right><span></span></div></div>';
  for(const r of document.querySelectorAll('[role=row]')) r.onclick=()=>chat(r.textContent)}
 const conv=()=>document.querySelector('.conv');
-function chat(n){opened++; conv().innerHTML='<div id=main><header><b id=name>'+n+'</b><button id=call>Call</button></header><div class=msgs></div><footer><div contenteditable=true id=box style="width:200px;height:30px"></div></footer></div>'; setTimeout(()=>document.getElementById('box')?.focus(),50)}
+function chat(n){opened++; conv().innerHTML='<div id=main><div class=drop data-testid=conversation-panel-file-drop-surface><header><b id=name>'+n+'</b><button id=call>Call</button></header><div class=msgs></div><footer><div contenteditable=true id=box style="width:200px;height:30px"></div></footer></div></div>'; const b=document.getElementById('box'), t=Date.now(); focuses=0; b.tabIndex=10;
+ const again=()=>{if(b.isConnected&&Date.now()-t<3000){focuses++; b.focus()}}; b.addEventListener('blur',()=>setTimeout(again,5)); setTimeout(again,50)}
 function noChat(){conv().innerHTML='<div data-testid=intro-panel>WhatsApp for computers</div>'}
 const drawer=(d,x)=>{document.querySelector('[data-testid=drawer-'+d+'] span').innerHTML=x; if(d=='right'){const r=document.querySelector('.two,.three'); r.className=x?'three':'two'}};
 function call(){const d=document.createElement('div'); d.dataset.testid='move_resize_component'; d.style='position:fixed;left:8px;bottom:8px;width:400px;height:120px;background:#123;z-index:600'; d.innerHTML='<button id=hang>Hang up</button>'; document.querySelector('.two,.three').append(d)}
@@ -114,8 +115,15 @@ await test("chat: a tap on a row shows it alone, with Back over its header", asy
   await tap("#row1"); await until("document.documentElement.dataset.phoneTop==='chat'", "the chat"); await until("!document.querySelector('#phone-back').hidden", "Back");
   const w = await width(), c = await box("#main"), b = await box("#phone-back"), name = await box("#name"), call = await box("#call");
   assert.ok(c.x === 0 && Math.abs(c.w - w) < 2); assert.ok(!(await box(".rail")).shown && !(await box("#side")).shown); assert.ok(b.w >= 48 && b.y >= 0 && b.y + b.h <= 64); assert.ok(name.x >= b.x + b.w - 1); assert.ok(call.shown); await picture("chat"); });
-await test("keyboard: the box WhatsApp selects is let go, a tap on it works", async () => {
-  await sleep(300); assert.equal(await run("return document.activeElement.id"), ""); await tap("#box"); await sleep(200); assert.equal(await run("return document.activeElement.id"), "box"); });
+// WhatsApp selects the box and selects it again whenever it is let go: no fight over it, it just takes no text yet
+await test("keyboard: stays away when a chat opens, a tap on the box brings it", async () => {
+  const typing = "document.activeElement.isContentEditable";
+  await sleep(400); assert.equal(await run("return " + typing), false); assert.ok(await run("return focuses") <= 2, "selected " + await run("return focuses") + " times");
+  await tap("#box"); await sleep(200); assert.equal(await run("return " + typing + " && document.activeElement.id"), "box");
+  await send("input.performActions", { context, actions: [{ type: "key", id: "k", actions: [{ type: "keyDown", value: "h" }, { type: "keyUp", value: "h" }] }] });
+  assert.equal(await run("return document.getElementById('box').textContent"), "h"); await run("keys.length=0; return 1"); });
+await test("keyboard: stays away in the next chat too", async () => {
+  await run("chat('Dora'); return 1"); await sleep(400); assert.equal(await run("return document.activeElement.isContentEditable"), false); });
 await test("Back: the list again, and the chat is closed in WhatsApp", async () => {
   await tap("#phone-back"); await until("document.documentElement.dataset.phoneTop==='list'", "the list"); assert.equal(await run("return !!document.getElementById('main')"), false);
   assert.deepEqual(await run("return keys[0]"), ["Escape", 27]); assert.ok(!(await box("#phone-back")).shown); });
@@ -133,6 +141,12 @@ await test("settings: over the list; a chat opened from there lies on top", asyn
   await fresh(); await run("drawer('left','<div role=listitem id=arch>Archived</div>'); return 1"); await until("document.documentElement.dataset.phoneTop==='left'", "the drawer");
   const w = await width(), l = await box("[data-testid=drawer-left]"); assert.ok(l.shown && l.x === 64 && Math.abs(l.x + l.w - w) < 2, JSON.stringify(l)); assert.ok((await box(".rail")).shown); await picture("settings");
   await run("chat('Cleo'); return 1"); await until("document.documentElement.dataset.phoneTop==='chat'", "the chat"); assert.ok(!(await box("[data-testid=drawer-left]")).shown); });
+await test("a page of the bar: shown, although WhatsApp's welcome panel and a second list sit in the drawers", async () => {
+  await fresh(); await run("conv().innerHTML=''; drawer('middle','<section data-testid=intro-panel>WhatsApp</section>'); drawer('left','<div id=side><div role=listitem id=calls>Calls</div></div>'); return 1"); await until("document.documentElement.dataset.phoneTop==='left'", "the page"); await sleep(250);
+  const w = await width(), l = await box("[data-testid=drawer-left]"); assert.ok(l.shown && l.x === 64 && Math.abs(l.x + l.w - w) < 2, JSON.stringify(l)); assert.ok(!(await box("[data-testid=drawer-middle]")).shown);
+  assert.equal(await run("return document.elementFromPoint(300,300).closest('[data-testid=drawer-left]')!==null"), true);
+  assert.deepEqual(await run("return [...document.querySelectorAll('[data-phone=list]')].map(x=>x.className)"), ["col"]);
+  await run("drawer('left',''); drawer('middle',''); noChat(); return 1"); await until("document.documentElement.dataset.phoneTop==='list'", "the list"); assert.ok(!(await box(".conv")).shown); });
 await test("contact page: the whole screen, no Back of ours; closing it shows the chat", async () => {
   await fresh(); await tap("#row1"); await until("document.documentElement.dataset.phoneTop==='chat'", "the chat"); await run("drawer('right','<header><button id=x>x</button></header>'); return 1"); await until("document.documentElement.dataset.phoneTop==='right'", "the page");
   const w = await width(), r = await box("[data-testid=drawer-right]"); assert.ok(r.shown && r.x === 0 && Math.abs(r.w - w) < 2, JSON.stringify(r)); assert.ok(!(await box("#phone-back")).shown); await run("drawer('right',''); return 1"); await until("document.documentElement.dataset.phoneTop==='chat'", "the chat"); });

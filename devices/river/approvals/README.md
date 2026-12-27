@@ -72,6 +72,8 @@ Alexander wants the most of this battery: a daily stop at about 95 %, and 100 % 
   supervised charge of at most one hour at the phone. Until a step has passed and is installed, the daily stop stays at about 75 %.
 - The phone is badly damaged; the battery's case is flat. **The temperature sensors decide**: above today's stop the limits are stricter than in daily charging, and a missing, stuck or
   odd sensor means no charge.
+- **For now 92 % is the daily goal**, decided on 2026-12-27 after [the charge that ended there](riverX18-95.md#outcome-2026-12-27): the 4.33 V setting, ended by the falling
+  current. 95 % would need another test. The controller and guard for it are not built yet.
 - Wall chargers, installs of a higher limit and pushes still need their own yes.
 
 ## Apps and packages: Alexander's decision of 2026-12-24

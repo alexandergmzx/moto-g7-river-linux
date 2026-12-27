@@ -152,8 +152,15 @@ WhatsApp Web shows the chats and one chat side by side, so each gets half of the
 of a call sits under the header. The keyboard stays closed until the message box is tapped. The panes are found by WhatsApp's own names, never by its
 generated class names; if one is missing, the add-on switches itself off and the normal page is back. It is loaded in this Firefox profile only.
 
-**State:** 14 checks pass in Firefox ESR 153.8 on the PC, the phone's version, on a page that imitates WhatsApp's
-([test](../../../tests/river-apps/test_phone_view.mjs)). Not installed on the phone yet.
+**State:** installed on 2026-12-27 and checked on the real page: the chats, a chat, Back, the keyboard on a tap, settings, calls, status, channels and
+communities. The real page showed three faults, fixed in version 1.1: the keyboard came up with every chat, the arrow lay on the contact's picture, and
+the pages of the side bar stayed hidden. The [test](../../../tests/river-apps/test_phone_view.mjs) now imitates these parts of the page: 16 checks pass in
+Firefox ESR 153.8 on the PC, the phone's version.
+
+- The very first start after the install showed WhatsApp's wide page; from the second start on the add-on was there.
+- With WhatsApp open, it uses about 1.2 GB with the files it keeps in memory; about 1.2 GB of the phone's 3.5 GB stay available.
+- Settings opens with the keyboard, because WhatsApp selects its search field.
+- Not tried yet: a call with the add-on, a video, sending a photo.
 
 **Ideas from:** [Karere](https://github.com/tobagin/karere), [PocketChat](https://github.com/xlr8abhi/whatsapp-web-mobile) and
 [whatsapp-web-ios](https://github.com/Etelis/whatsapp-web-ios).
@@ -163,8 +170,8 @@ generated class names; if one is missing, the add-on switches itself off and the
 | | Firefox with the add-on | ZapZap 7.5.3 | Karere 4.7.1 |
 | --- | --- | --- | --- |
 | Calls | work on River | on PCs, with an open report of [crackling](https://github.com/rafatosta/zapzap/issues/914) | [on a PC](https://github.com/tobagin/karere/issues/165); no report from a phone found |
-| Phone screen | one pane, not tried on River yet | [poor on Phosh](https://github.com/rafatosta/zapzap/issues/487), one report from before version 7 | [works on Phosh](https://github.com/tobagin/karere/issues/162), one report |
-| Memory | not measured | [1.2 to 2 GB on PCs](https://github.com/rafatosta/zapzap/issues/858), more in one case | [about 1.8 to 2.5 GB on a PC](https://github.com/tobagin/karere/pull/213) |
+| Phone screen | one pane, works on River | [poor on Phosh](https://github.com/rafatosta/zapzap/issues/487), one report from before version 7 | [works on Phosh](https://github.com/tobagin/karere/issues/162), one report |
+| Memory | about 1.2 GB on River | [1.2 to 2 GB on PCs](https://github.com/rafatosta/zapzap/issues/858), more in one case | [about 1.8 to 2.5 GB on a PC](https://github.com/tobagin/karere/pull/213) |
 | More storage | almost none | about 1.5 GB with its runtime | about 1.6 GB with its runtime |
 
 Choice: Firefox with the add-on. Karere is the one to try if it disappoints.

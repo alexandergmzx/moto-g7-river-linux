@@ -13,8 +13,8 @@ What works and what is missing: [release page](docs/release-riverX18.md).
   Checked on the phone without a call; a real call is next. [Record](devices/river/approvals/river-apps.md#call-buttons-and-whatsapp-web-2026-12-27)
 - **WhatsApp calls work both ways on the loudspeaker, without echo, and incoming calls ring** (2026-12-27). A headset's two ears work in a call too.
   [Record](devices/river/approvals/river-apps.md#whatsapp-calls-and-a-4-pole-headset-2026-12-27)
-- **WhatsApp made for a phone's screen** (2026-12-27): an add-on for its Firefox profile shows the chats or one chat at a time, larger and with a Back button. It passes its
-  14 checks in the phone's version of Firefox on a PC; the phone is next. [Record](devices/river/approvals/river-apps.md#whatsapp-on-a-phones-screen-2026-12-27)
+- **WhatsApp made for a phone's screen** (2026-12-27): an add-on for its Firefox profile shows the chats or one chat at a time, larger and with a Back button. The
+  keyboard comes only when the message box is tapped. Installed and checked on the real page. [Record](devices/river/approvals/river-apps.md#whatsapp-on-a-phones-screen-2026-12-27)
 - **A charger driver with a selectable voltage** (2026-12-27): made for one charge to about 95 %, and rehearsed on the phone without charging. The daily stop stays at about 75 %.
   [Record](devices/river/approvals/riverX18-95.md)
 - **WhatsApp Web as an app of its own** (2026-12-27): it opens as on a computer and keeps the phone awake while open. Firefox on the phone carried an internet call with itself
