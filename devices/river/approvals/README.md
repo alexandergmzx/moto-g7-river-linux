@@ -68,7 +68,7 @@ Still with their own yes: charging above the controller's stop, wall chargers, a
 
 Alexander wants the most of this battery: a daily stop at about 95 %, and 100 % for one charge when asked. This replaces "never above 90 %" above.
 
-- The way there goes in steps: 4.20 V first ([record](riverX18-ceiling.md)), then about 4.35 V, then 4.40 V, which is Motorola's own maximum. **Each step has its own yes** and starts as a
+- The way there goes in steps: 4.20 V first ([record](riverX18-ceiling.md)), then 4.33 V for about 95 % ([record](riverX18-95.md)), then about 4.37 V for 100 %. The chip holds about 25 mV more than its setting, so 4.40 V, Motorola's own maximum, is not a setting to use. **Each step has its own yes** and starts as a
   supervised charge of at most one hour at the phone. Until a step has passed and is installed, the daily stop stays at about 75 %.
 - The phone is badly damaged; the battery's case is flat. **The temperature sensors decide**: above today's stop the limits are stricter than in daily charging, and a missing, stuck or
   odd sensor means no charge.

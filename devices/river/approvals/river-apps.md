@@ -144,3 +144,27 @@ River's own microphones, which also picked up the taps; the snapshot right after
 recording with taps, then a call with the microphone in use logged. The button stays unseen.
 
 The page's 3D graphics (WebGL) froze the whole window; they are now off in this profile. The page is drawn at 1.4 so that its right edge is not cut off.
+
+### WhatsApp on a phone's screen, 2026-12-27
+
+WhatsApp Web shows the chats and one chat side by side, so each gets half of the screen. The add-on
+[phone view](../../../apps/river-whatsapp/phone-view/view.js) shows one at a time: the chats, or a chat with a Back button, 1.4 times larger. The window
+of a call sits under the header. The keyboard stays closed until the message box is tapped. The panes are found by WhatsApp's own names, never by its
+generated class names; if one is missing, the add-on switches itself off and the normal page is back. It is loaded in this Firefox profile only.
+
+**State:** 14 checks pass in Firefox ESR 153.8 on the PC, the phone's version, on a page that imitates WhatsApp's
+([test](../../../tests/river-apps/test_phone_view.mjs)). Not installed on the phone yet.
+
+**Ideas from:** [Karere](https://github.com/tobagin/karere), [PocketChat](https://github.com/xlr8abhi/whatsapp-web-mobile) and
+[whatsapp-web-ios](https://github.com/Etelis/whatsapp-web-ios).
+
+**Other apps, compared from their sources and reports; none tried on the phone:**
+
+| | Firefox with the add-on | ZapZap 7.5.3 | Karere 4.7.1 |
+| --- | --- | --- | --- |
+| Calls | work on River | on PCs, with an open report of [crackling](https://github.com/rafatosta/zapzap/issues/914) | [on a PC](https://github.com/tobagin/karere/issues/165); no report from a phone found |
+| Phone screen | one pane, not tried on River yet | [poor on Phosh](https://github.com/rafatosta/zapzap/issues/487), one report from before version 7 | [works on Phosh](https://github.com/tobagin/karere/issues/162), one report |
+| Memory | not measured | [1.2 to 2 GB on PCs](https://github.com/rafatosta/zapzap/issues/858), more in one case | [about 1.8 to 2.5 GB on a PC](https://github.com/tobagin/karere/pull/213) |
+| More storage | almost none | about 1.5 GB with its runtime | about 1.6 GB with its runtime |
+
+Choice: Firefox with the add-on. Karere is the one to try if it disappoints.

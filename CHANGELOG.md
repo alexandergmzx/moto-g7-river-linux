@@ -4,9 +4,14 @@
 
 - **Call buttons that act on the call** (2026-12-27): Speaker, Mute and the volume keys now reach the sound of a phone call, and the output from before comes back afterwards.
   Checked on the phone without a call; a real call is next. [Record](devices/river/approvals/river-apps.md#call-buttons-and-whatsapp-web-2026-12-27)
-- **WhatsApp calls work both ways on the loudspeaker, without echo, and incoming calls ring** (2026-12-27). A headset's two ears work in a call too
+- **WhatsApp calls work both ways on the loudspeaker, without echo, and incoming calls ring** (2026-12-27). A headset's two ears work in a call too.
+  [Record](devices/river/approvals/river-apps.md#whatsapp-calls-and-a-4-pole-headset-2026-12-27)
+- **WhatsApp made for a phone's screen** (2026-12-27): an add-on for its Firefox profile shows the chats or one chat at a time, larger and with a Back button. It passes its
+  14 checks in the phone's version of Firefox on a PC; the phone is next. [Record](devices/river/approvals/river-apps.md#whatsapp-on-a-phones-screen-2026-12-27)
+- **A charger driver with a selectable voltage** (2026-12-27): made for one charge to about 95 %, and rehearsed on the phone without charging. The daily stop stays at about 75 %.
+  [Record](devices/river/approvals/riverX18-95.md)
 - **WhatsApp Web as an app of its own** (2026-12-27): it opens as on a computer and keeps the phone awake while open. Firefox on the phone carried an internet call with itself
-  without losing a packet. No account linked yet. [Record](devices/river/approvals/river-apps.md#call-buttons-and-whatsapp-web-2026-12-27)
+  without losing a packet. [Record](devices/river/approvals/river-apps.md#call-buttons-and-whatsapp-web-2026-12-27)
 - **Phone calls with sound** (2026-12-26): on riverX18, calls in and out, heard in both directions on the earpiece and the headset.
   [Record](devices/river/approvals/riverX18-outdoor.md)
 - **SMS, mobile data, GPS and FM radio outdoors on riverX18** (2026-12-26): SMS both ways, LTE data at up to 1.87 MB/s, a GPS position after 2 to 3.5 minutes and after

@@ -12,6 +12,13 @@ The installed default is **riverX18** ([record](approvals/riverX18-daily.md#outc
 | --- | --- | --- |
 | 1 | Both ears work; the microphone was heard in a call but not in a recording, the button was not seen ([record](approvals/river-apps.md#whatsapp-calls-and-a-4-pole-headset-2026-12-27)). Tap the headset's microphone during a recording and in a call, with the microphone in use logged | 3 min |
 
+## WhatsApp
+
+| # | What | Hands |
+| --- | --- | --- |
+| 1 | Install [the add-on for a phone's screen](approvals/river-apps.md#whatsapp-on-a-phones-screen-2026-12-27), check it on the real page | none |
+| 2 | One call with it, with a chat open and with the list open | about 5 min |
+
 ## Left from the run outside
 
 The run of 2026-12-26 passed ([record](approvals/riverX18-outdoor.md)). Left: GPS under open sky (no SIM needed).
@@ -39,7 +46,7 @@ Left from the charging checks: off over a power-off by hand ([record](approvals/
 | --- | --- | --- |
 | 1 | A daily kernel that charges: [riverX15](approvals/riverX15.md) passed its acceptance and [an automatic charge](approvals/riverX15-controller-charge.md) from RAM on 2026-12-24. Installed the same day, and [automatic charging](approvals/riverX15-charging.md#outcome) with it. Its test 4 passed on 2026-12-26, except off over a power-off, which comes with the run outside | about 4 min |
 | 2 | The [controller with the PC asleep](approvals/riverX13-controller.md#procedure), no charging | about 3 min (estimate) |
-| 3 | 95 % every day: [the hold is proven](approvals/riverX18-ceiling.md#outcome-of-the-repeat-2026-12-27) at the 4.20 V setting. Next: a driver with a selectable voltage and an end by the falling current, first charge with its own yes | plug the cable in, then nothing |
+| 3 | 95 % every day: [the hold is proven](approvals/riverX18-ceiling.md#outcome-of-the-repeat-2026-12-27) at the 4.20 V setting. The driver with a selectable voltage is built and rehearsed, one charge is approved ([record](approvals/riverX18-95.md)). After its result: the daily controller and guard, with their own yes | none |
 
 ## Later, also with hands
 

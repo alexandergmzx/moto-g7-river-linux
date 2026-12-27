@@ -14,7 +14,7 @@ patches, device configuration, and hardware testing.
 | Area | First Nura boot | Current results |
 | --- | --- | --- |
 | Touch and connectivity | Display worked. Touch, Wi-Fi, and the modem needed fixes. | Working touch, Wi-Fi, LTE data, two-way SMS, USB SSH, Bluetooth audio and keyboard, and USB OTG through a hub (storage, keyboard, mouse, Ethernet). |
-| Audio | Codec unavailable. | Headphones, loudspeaker, earpiece, and three internal microphones. Phone calls in and out with sound in both directions ([record](devices/river/approvals/riverX18-outdoor.md)). |
+| Audio | Codec unavailable. | Headphones, loudspeaker, earpiece, and three internal microphones. Phone calls in and out with sound in both directions ([record](devices/river/approvals/riverX18-outdoor.md)). WhatsApp calls too, on the loudspeaker ([record](devices/river/approvals/river-apps.md#whatsapp-calls-and-a-4-pole-headset-2026-12-27)). |
 | Cameras | No streams. | Main, front, and rear depth sensors stream through libcamera. Camera app integration is open. |
 | Sensors and controls | Hardware bring-up pending. | Motion, compass, light, five board thermistors, vibration, torch, and tested strobe. Proximity and automatic rotation work since riverX14. GPS finds its position. |
 | Battery | No gauge. | Voltage, current, and temperature readings. The battery percentage follows use since riverX12 (it froze on river29). Since 2026-12-24 it charges by itself from a PC USB port, slowly (300 mA) and up to about 75 % ([record](devices/river/approvals/riverX18-charging.md#outcome)). Wall chargers do not work under Linux yet; Motorola's fastboot is the way for those ([how](docs/guides/river-fastboot-topup.md)). |
