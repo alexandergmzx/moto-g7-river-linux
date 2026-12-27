@@ -15,6 +15,13 @@ from unittest import mock
 from sim import Sim, ocv, rc
 
 
+def higher_ceiling(uv=4_210_000):
+    """For the version with one set of numbers, and for the one with a set for each voltage setting."""
+    if hasattr(rc, "SETS"):
+        return mock.patch.dict(rc.SETS, {0x3C: rc.SETS[0x3C]._replace(ceiling=uv)})
+    return mock.patch.object(rc, "CEILING_UV", uv)
+
+
 class Case(unittest.TestCase):
     def setUp(self):
         self.t = Path(tempfile.mkdtemp(prefix="river-charge-"))
@@ -142,7 +149,7 @@ class Normal(Case):
 
     def test_target_through_the_falling_current(self):
         """With the higher ceiling the chip holds 4.20 V and the estimate ends the charge near 80 %."""
-        with mock.patch.object(rc, "CEILING_UV", 4_210_000):
+        with higher_ceiling():
             self.phone(percent=70)
             self.until("hold", 6 * 3600)
         self.assertTrue(78 <= self.p.percent <= 80.5, self.p.percent)
@@ -439,7 +446,7 @@ class Dips(Case):
 
     def test_dip_near_the_target_is_not_full(self):
         """A dip without a voltage dip makes the estimate jump up, by 41 mV at 145 mA and 0.28 ohm."""
-        with mock.patch.object(rc, "CEILING_UV", 4_210_000):
+        with higher_ceiling():
             for ua in (225_000, 145_000, 0):
                 with self.subTest(ua=ua):
                     p = self.phone(percent=70); p.dip_uv = False
@@ -565,6 +572,10 @@ class Faults(Case):
         self.one(lambda p: setattr(p, "temp", 431), "temperature")
 
     def test_fast_rise(self):
+        if hasattr(rc, "COOL"):         # a pause in the later version
+            p = self.charging(); p.temp = 351; p.show(); self.c.round()
+            self.assertEqual((p.enable, self.c.state, (p.keep / "fault").exists()), (0, "wait", False))
+            return self.assertIn("temperature", self.c.last_end)
         self.one(lambda p: setattr(p, "temp", 351), "temperature")
 
     def test_battery_out_of_range(self):

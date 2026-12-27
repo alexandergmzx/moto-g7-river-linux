@@ -6,9 +6,10 @@ cable and a PC, never two starts without a rest, never above the float voltage.
 """
 import errno
 import importlib.util
+import os
 from pathlib import Path
 
-FIXES = Path(__file__).resolve().parents[2] / "devices/river/fixes/charge"
+FIXES = Path(os.environ.get("RIVER_CHARGE") or Path(__file__).resolve().parents[2] / "devices/river/fixes/charge")      # another folder: a version not installed yet
 SCRIPT = FIXES / "river-charge.py"
 spec = importlib.util.spec_from_file_location("river_charge", SCRIPT)
 rc = importlib.util.module_from_spec(spec)
@@ -142,7 +143,7 @@ class Sim(rc.Phone):
             self.file(path, path.name, f"{value}\n")
         chip = self.chip if self.chip is not None else 3 if self.flows() else 7
         for a, v in ((0x1310, 0x10 if self.cable else 0), (0x1042, self.enable), (0x1006, 0x40 | chip),
-                     (0x1307, self.detected[0]), (0x1308, self.detected[1])):
+                     (0x1070, 0x3C), (0x1307, self.detected[0]), (0x1308, self.detected[1])):
             with open(self.sys / "kernel/debug/regmap/0-02/registers", "a+b"):
                 pass
             with open(self.sys / "kernel/debug/regmap/0-02/registers", "r+b") as f:
