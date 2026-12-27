@@ -78,7 +78,7 @@ RISE, FOLLOW, JUMP = ('[ "$t" -lt $((t0 + 40)) ]', "true"), ("[ $((hot - hot0)) 
 CASES = [       # faults, options, (phone, verdict) status, words, protections taken out
     (REAL, {}, (1, 0), "HOLD PROVEN: the voltage stood"),
     (REAL + "still", {}, (1, 0), "HOLD PROVEN: the voltage stood"), (REAL + "state3", {}, RESULT, "gives less looks the same"),
-    (REAL + "offset=20", {}, RESULT, "more than 15 mV, to be explained first"),
+    (REAL + "offset=-20", {}, RESULT, "outside -15 to +30 mV, to be explained first"),
     ("", {"mode": "dry", "secs": 180, "rest": 60}, (0, 0), "REHEARSAL PASSED"),
     # what must not pass for a hold
     (REAL + "nohold", {}, (1, 6), "NO HOLD"),

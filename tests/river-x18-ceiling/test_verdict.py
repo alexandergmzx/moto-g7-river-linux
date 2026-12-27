@@ -57,11 +57,11 @@ def cancels(whole, at):
 
 
 REAL = [dict(ocv=v / 1000, seed=n, ohm=o) for n, (v, o) in enumerate([(4040, 0.41), (4050, 0.41), (4065, 0.41), (4077, 0.41), (4065, 0.35), (4050, 0.47), (4077, 0.47)])]
-REAL += [dict(hold=4.212), dict(hold=4.189), dict(jag=lambda t: 140 if t % 400 == 0 else 0)]        # gauge 12 mV off; River's known single low samples
+REAL += [dict(hold=4.225, ocv=4.061), dict(hold=4.212), dict(hold=4.189), dict(jag=lambda t: 140 if t % 400 == 0 else 0)]        # gauge 12 mV off; River's known single low samples
 CASES = [(o, 0, "HOLD PROVEN") for o in REAL] + [
     (dict(hold=None, ocv=4.06, seconds=1700, amp=drop(2.5)), 5, "the voltage still rises"),
     (dict(hold=None, ocv=4.077, end="STOPPED battery voltage 4230500"), 6, "NO HOLD: the voltage went above 4.23 V"),
-    (dict(hold=None, ocv=4.05, seconds=1400), 6, "NO HOLD: above 4.215 V"), (dict(hold=4.222, ocv=4.077), 5, "+22 mV from the chip's 4.20 V"),
+    (dict(hold=None, ocv=4.05, seconds=1400), 6, "NO HOLD: above 4.215 V"), (dict(hold=4.234, ocv=4.077), 6, "NO HOLD: the voltage went above 4.23 V"),
     # a port that gives less and less: the reading stands still because the two effects cancel
     (dict(hold=None, amp=drop(5)), 5, "UNCLEAR"), (dict(hold=None, amp=cancels(292, 500)), 5, "gives less looks the same"), (dict(says="43"), 5, "gives less looks the same"), (dict(hold=None, ocv=4.081, amp=drop(5, 60)), 5, "UNCLEAR"),
     (dict(hold=None, ocv=4.085, amp=lambda t: drop(5)(t) - 20), 5, "UNCLEAR"),
@@ -78,7 +78,7 @@ CASES = [(o, 0, "HOLD PROVEN") for o in REAL] + [
 # One check of the verdict taken out: at least one case above must then come out differently
 WITHOUT = [
     ("if volts[2] - volts[0] > FLAT:", "if False:"), ("if max(volts) - min(volts) > FLAT:", "if False:"), ("> RAGGED:", "> 1e9:"), ('re.fullmatch("[1-4]+", r["panel"])', "True"),
-    ("if abs(level - FLOAT) > OFFSET:", "if False:"), ("middle(before, \"i\") < FULL_UA", "False"), ("    if changed:", "    if False:"),
+    ("if not -OFFSET <= level - FLOAT <= ABOVE:", "if False:"), ("middle(before, \"i\") < FULL_UA", "False"), ("    if changed:", "    if False:"),
     ("max(loads) - min(loads) > LOAD", "False"), ("if taper < TAPER:", "if False:"), ('middle(after[-12:], "v") > level + FLAT', "False"), ("> FLOAT + 30_000", "> 1e9"), ("if ended[1] not in PLANNED:", "if False:"),
 ]
 

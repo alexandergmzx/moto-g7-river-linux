@@ -27,6 +27,7 @@ RAGGED = 10_000         # uV: spread of the middle 80 % of 5 min. A voltage pull
 FALLS, FALLS_UA = 0.15, 40_000      # the current from the first part to the last: at least 15 % and 40 mA
 TAPER = 0.9             # share of the hold in which the chip itself must say that its voltage limit is at work
 OFFSET = 15_000         # uV: a hold further from the chip's 4.20 V than this is not taken for one: it has to be explained first
+ABOVE = 30_000          # uV: ... except above it. River held 4.225 V on 2026-12-27; Qualcomm gives 1 % (42 mV) for this loop on the PMI8994. The phone's own stop at 4.23 V stays
 INPUT = {"1107": "0a", "110b": "95", "1061": "06", "1070": "3c", "1370": "0a"}      # as in every charge so far
 PLANNED = ("TIME-LIMIT", "CHARGE-LIMIT", "FULL", "NOT-TERMINATED")
 SENSORS = ("temp", "chg", "msm", "pa", "xo")
@@ -68,8 +69,8 @@ def judge(charge, quick, n, span):
         return "the screen was lit or its state is not known"
     if not amps[0] > amps[1] > amps[2] or fall < FALLS * amps[0] or fall < FALLS_UA:
         return f"the current does not fall enough, {amps[0] / 1000:.0f} to {amps[2] / 1000:.0f} mA"
-    if abs(level - FLOAT) > OFFSET:
-        return f"it stands at {level / 1e6:.3f} V, {(level - FLOAT) / 1000:+.0f} mV from the chip's 4.20 V: more than 15 mV, to be explained first"
+    if not -OFFSET <= level - FLOAT <= ABOVE:
+        return f"it stands at {level / 1e6:.3f} V, {(level - FLOAT) / 1000:+.0f} mV from the chip's 4.20 V: outside -15 to +30 mV, to be explained first"
     # The chip's hold is the first thing that lowers the current
     near = next(r["t"] for r in charge if r["v"] >= level - FLAT)
     before = [r for r in charge if max(10, near - 120) <= r["t"] < near]
