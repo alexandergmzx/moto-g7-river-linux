@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+Nothing yet.
+
+## River X18 alpha (2026-12-27)
+
+What works and what is missing: [release page](docs/release-riverX18.md).
+
 - **Call buttons that act on the call** (2026-12-27): Speaker, Mute and the volume keys now reach the sound of a phone call, and the output from before comes back afterwards.
   Checked on the phone without a call; a real call is next. [Record](devices/river/approvals/river-apps.md#call-buttons-and-whatsapp-web-2026-12-27)
 - **WhatsApp calls work both ways on the loudspeaker, without echo, and incoming calls ring** (2026-12-27). A headset's two ears work in a call too.

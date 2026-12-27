@@ -7,7 +7,7 @@ initial Nura boot with a dead touchscreen to touch, LTE, working audio, and
 three camera streams. It combines local kernel work, existing upstream
 patches, device configuration, and hardware testing.
 
-[Progress since first boot](#progress-since-first-boot) · [Photos and screenshots](#photos-and-screenshots) · [Engineering notes](#engineering-notes) · [River X12 preview](docs/release-riverX12.md)
+[Progress since first boot](#progress-since-first-boot) · [Photos and screenshots](#photos-and-screenshots) · [Engineering notes](#engineering-notes) · [River X18 alpha](docs/release-riverX18.md)
 
 ## Progress since first boot
 
@@ -52,7 +52,7 @@ work on it, tested outdoors ([record](devices/river/approvals/riverX18-outdoor.m
 
 ## Build and test
 
-The [River X12 preview](docs/release-riverX12.md) lists what works and what is missing. The
+The [River X18 alpha](docs/release-riverX18.md) lists what works and what is missing. The
 [0.1 preview](docs/release-preview.md) documents build prerequisites. Run `tests/run.sh` for the offline test suite.
 
 Hands-on tests on the phone use fixed [vibration cues](devices/river/approvals/README.md#cues-in-hands-on-tests-since-2026-12-23):
