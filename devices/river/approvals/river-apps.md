@@ -100,3 +100,26 @@ Started the way a tap on the icon does, both players had the new settings. Boot 
 After a later restart the settings were still active and both players played a 720p clip.
 The first series of measurements did not count: the lock screen was in front, and the player's own frame counter reads 30 per second
 even then. The repeated series checked the lock and counted painted frames.
+
+### Call buttons and WhatsApp Web, 2026-12-27
+
+`scripts/river-apps.sh install calls` and `install whatsapp` on riverX18, and the audio profile with the call routes, after a full
+backup of the root filesystem. Automatic charging was off during the installs and is on again. Two restarts.
+
+**Why:** every output of River is a card profile of its own, and callaudiod only changes ports, so its speaker button changed nothing.
+Calls do not pass PulseAudio, so its mute and its volume on the loudspeaker did not reach them.
+
+| Checked on the phone, without a call and without sound | Result |
+| --- | --- |
+| A call starts and ends | earpiece and bottom microphone; afterwards the output from before |
+| Speaker button | loudspeaker and top microphone, amplifier at the usual limits; off: back to the earpiece |
+| Mute | the recording is exactly zero, also after a change of output; the room is heard again after unmuting |
+| Volume | slider at three quarters: gain 32 to 25 (-7 dB); the routing stays; back to 32 |
+| Repeated | 5 rounds before and 1 after the second restart, nothing wrong |
+| WhatsApp Web | the sign-in page of a computer opens; top microphone while it is open on the loudspeaker |
+| An internet call in Firefox with itself | connected with Opus, 774 packets, none lost, echo cancelling on |
+
+A review before the install found that a UCM `PlaybackVolume` on `AIF1TX1 Input 1 Volume` would write the volume into the routing selector of
+the same name (alsa-lib merges the two). The helper therefore writes the gain with `amixer cset`.
+
+Open: a real phone call with the buttons, a real WhatsApp call, plugging headphones in during a call.

@@ -25,7 +25,8 @@ The apps in Mobian, with pictures: [mobian-apps.md](mobian-apps.md).
 | Sound meter | the engine of [DecibelPocket](https://github.com/plomakin/decibelpocket), MIT, with a small new window | adapted: [apps/thirdparty](../../apps/thirdparty/decibelpocket/ORIGIN.md) | works, relative values; lets go of the microphone when the phone locks |
 | Network analyzer | [Network Scout](https://github.com/shatyrko/network-scout), MIT | adapted: [apps/thirdparty](../../apps/thirdparty/network-scout/ORIGIN.md) | works: device scan done, tools page opens; tools not tried one by one |
 | Pedometer | [Pace Beads](https://github.com/x-vlad-x/pace-beads), GPL-3.0-only, unchanged, and a [bridge to the motion sensor](../../apps/pace-beads-bridge/ORIGIN.md) with a step detector from [Chronograph](https://github.com/Wunderfitz/harbour-chronograph), GPL-3.0-or-later | adapted | walk mode starts, stops and blocks sleep only in between; not walked with yet |
-| Internet calls | WhatsApp Web in Firefox | installed browser | not tried |
+| Internet calls | WhatsApp Web in a Firefox profile of its own | [apps/river-whatsapp](../../apps/river-whatsapp/whatsapp) | installed; the sign-in page opens as on a computer; no account linked and no call made yet |
+| Phone call buttons | [river-call-audio](../../apps/river-call-audio/river-call-audio) in place of callaudiod | own | installed; output, microphone, volume and mute checked without a call |
 
 ## Installing the Alpine packages
 
@@ -59,6 +60,7 @@ What an app saved stays after `remove`; delete it by hand for a full undo:
 | level | `~/.config/local.river.SpiritLevel` (zero point) |
 | sound | `~/.config/river-sound-meter` (calibration) |
 | pedometer | what Pace Beads and the bridge keep: see its [ORIGIN.md](../../apps/pace-beads-bridge/ORIGIN.md) |
+| whatsapp | `~/.local/share/river-whatsapp` (the link to the account, messages) |
 
 To see the radio window on the PC, without a radio and on a hidden display:
 `tests/river-apps/test_radio_window.py FOLDER` puts screenshots there. If the GTK 4 typelibs are not installed, unpack

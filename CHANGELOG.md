@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Call buttons that act on the call** (2026-12-27): Speaker, Mute and the volume keys now reach the sound of a phone call, and the output from before comes back afterwards.
+  Checked on the phone without a call; a real call is next. [Record](devices/river/approvals/river-apps.md#call-buttons-and-whatsapp-web-2026-12-27)
+- **WhatsApp Web as an app of its own** (2026-12-27): it opens as on a computer and keeps the phone awake while open. Firefox on the phone carried an internet call with itself
+  without losing a packet. No account linked yet. [Record](devices/river/approvals/river-apps.md#call-buttons-and-whatsapp-web-2026-12-27)
 - **Phone calls with sound** (2026-12-26): on riverX18, calls in and out, heard in both directions on the earpiece and the headset.
   [Record](devices/river/approvals/riverX18-outdoor.md)
 - **SMS, mobile data, GPS and FM radio outdoors on riverX18** (2026-12-26): SMS both ways, LTE data at up to 1.87 MB/s, a GPS position after 2 to 3.5 minutes and after

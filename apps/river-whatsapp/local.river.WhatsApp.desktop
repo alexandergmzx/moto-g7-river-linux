@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=WhatsApp Web
+Comment=Messages and calls over the internet
+Exec=@APPDIR@/whatsapp
+Icon=local.river.WhatsApp
+StartupWMClass=local.river.WhatsApp
+Categories=Network;Chat;
+X-Purism-FormFactor=Workstation;Mobile;

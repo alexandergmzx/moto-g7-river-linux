@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: MIT
+// Read at every start by the WhatsApp profile only; see the script "whatsapp".
+user_pref("general.useragent.override", "Mozilla/5.0 (X11; Linux x86_64; rv:@VERSION@.0) Gecko/20100101 Firefox/@VERSION@.0");
+user_pref("layout.css.devPixelsPerPx", "1.25");             // the page is made for a wide window
+user_pref("media.autoplay.default", 0);                     // the ringtone of an incoming call
+user_pref("media.getusermedia.aec_enabled", true);          // echo, noise and level of the microphone
+user_pref("media.getusermedia.noise_enabled", true);
+user_pref("media.getusermedia.agc_enabled", true);
+user_pref("browser.startup.homepage", "https://web.whatsapp.com/");
+user_pref("browser.startup.page", 1);
+user_pref("browser.sessionstore.resume_from_crash", false);
+user_pref("browser.shell.checkDefaultBrowser", false);
+user_pref("browser.aboutwelcome.enabled", false);
+user_pref("datareporting.policy.dataSubmissionEnabled", false);
+user_pref("signon.rememberSignons", false);

@@ -1,0 +1,23 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# WhatsApp Web with calls, in a Firefox profile of its own. WhatsApp offers calls to computers only, and River's
+# Firefox says it is a phone, so this profile says it is Firefox on a Linux computer. The normal Firefox stays as it is.
+# While it is open the phone does not go to sleep by itself: a call could not ring otherwise.
+here=$(dirname "$(realpath "$0")")
+profile=${XDG_DATA_HOME:-$HOME/.local/share}/river-whatsapp      # holds the link to the account; stays on removal
+mkdir -p "$profile" && chmod 700 "$profile" || exit 1
+v=$(firefox-esr --version | sed -n 's/.*Firefox \([0-9]*\)\..*/\1/p')
+[ -n "$v" ] || { echo "no Firefox" >&2; exit 1; }
+sed "s/@VERSION@/$v/g" "$here/user.js" >"$profile/user.js.new" && mv "$profile/user.js.new" "$profile/user.js" || exit 1
+
+# On the loudspeaker, the top microphone hears it far less than the bottom one; back when WhatsApp closes
+now() { LC_ALL=C pactl list cards | sed -n 's/^\tActive Profile: //p'; }
+use() { pactl set-card-profile alsa_card.platform-sound "$1"; }
+back() { if [ -n "$changed" ] && now | grep -qxF 'HiFi (Mic2, Speaker)'; then use 'HiFi (Mic, Speaker)'; fi; }
+changed=
+if now | grep -qxF 'HiFi (Mic, Speaker)'; then use 'HiFi (Mic2, Speaker)' && changed=1; fi
+trap back EXIT
+trap 'kill "$!" 2>/dev/null; exit 1' HUP INT TERM
+gnome-session-inhibit --inhibit suspend --reason "WhatsApp is open" \
+  firefox-esr --profile "$profile" --name local.river.WhatsApp "${1:-https://web.whatsapp.com/}" &
+wait "$!"

@@ -52,6 +52,7 @@ class Install(unittest.TestCase):
                             'case "$*" in *is-active*) [ -e "$T/playing" ] ;; esac\n'), ("pgrep", '#!/bin/sh\n[ -e "$T/open" ]\n'),
                            ("udevadm", '#!/bin/sh\necho "udevadm $*" >> "$T/systemctl"\n'),
                            ("gdbus", '#!/bin/sh\necho gdbus >> "$T/systemctl"\n'),
+                           ("pkill", '#!/bin/sh\necho "pkill $*" >> "$T/systemctl"\n'), ("sleep", "#!/bin/sh\n"),
                            ("gtk-update-icon-cache", "#!/bin/sh\n")):
             self.put(t / "bin" / name, text, 0o755)
         # what is there before, and must be there after a removal
@@ -118,7 +119,8 @@ class Install(unittest.TestCase):
 
     def test_every_app_installs_and_leaves_nothing(self):
         for app, program in (("wifi", "app.py"), ("scout", "network-scout"), ("level", "spirit_level.py"),
-                             ("sound", "sound-meter"), ("pedometer", "walk-mode")):
+                             ("sound", "sound-meter"), ("pedometer", "walk-mode"), ("calls", "river-call-audio"),
+                             ("whatsapp", "whatsapp")):
             with self.subTest(app=app):
                 self.run_it("install", app, text=f"installed: {app}")
                 folder = self.phone / "home/user/.local/share/river-apps" / app
@@ -132,7 +134,8 @@ class Install(unittest.TestCase):
                 self.assertFalse(folder.exists())
         said = (self.t / "systemctl").read_text()
         for words in ("udevadm control --reload", "gdbus", "--user daemon-reload",
-                      "--user stop pace-beads-recorder.service river-walk-bridge.service"):
+                      "--user stop pace-beads-recorder.service river-walk-bridge.service",
+                      "pkill -x callaudiod", "pkill -f [.]local/share/river-apps/calls/"):
             self.assertIn(words, said)
 
     def test_video(self):

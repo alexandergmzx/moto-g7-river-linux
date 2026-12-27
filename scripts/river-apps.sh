@@ -11,6 +11,8 @@
 #   level      the spirit level (apps/thirdparty/sensor-suite-level) and a faster accelerometer rate
 #   sound      the sound level meter (apps/thirdparty/decibelpocket)
 #   pedometer  walk mode (apps/pace-beads-bridge) and Pace Beads, built with its build-pace-beads
+#   calls      no app: the outputs, the speaker button and the mute button of phone calls (apps/river-call-audio)
+#   whatsapp   WhatsApp Web with calls, in a Firefox profile of its own (apps/river-whatsapp)
 #   video      no app: lets Clapper find its picture modules, turns the freezing hardware decoder off and
 #              lets both players draw with the graphics chip (devices/river/fixes/video)
 #
@@ -43,6 +45,7 @@ launcher() { # the icon and the desktop file of $id from FOLDER
 }
 after_install="" before_remove="" after_remove=""   # as root
 stop_first="" reload_user="" more_folders=""        # as the user
+end_after="" ends_itself=""                         # a program to end after installing; one that this script may end
 link="" link_to="" root_folders=""                  # a link that root makes; folders to remove if empty
 accel='for d in /sys/bus/iio/devices/iio:device*; do [ "$(cat "$d/name")" != lsm6dsm_accel ] || echo 12.5 >"$d/sampling_frequency"; done'
 udev='udevadm control --reload && udevadm trigger --action=change --subsystem-match=iio'
@@ -103,6 +106,16 @@ pedometer)
   after_install=$udev after_remove="$accel; $udev"
   stop_first='pace-beads-recorder.service river-walk-bridge.service' reload_user=1
   more_folders=.local/share/systemd/user/pace-beads-recorder.service.d ;;
+calls)      # its D-Bus file comes before callaudiod's in /usr/share; both start on demand
+  src=apps/river-call-audio dir=.local/share/river-apps/calls
+  put 755 $src/river-call-audio "$user/$dir/river-call-audio"
+  put 644 $src/org.mobian_project.CallAudio.service "$user/.local/share/dbus-1/services/org.mobian_project.CallAudio.service"
+  reload_user=1 end_after='callaudiod' ends_itself=1 ;;
+whatsapp)
+  src=apps/river-whatsapp id=local.river.WhatsApp dir=.local/share/river-apps/whatsapp
+  put 755 $src/whatsapp "$user/$dir/whatsapp"
+  put 644 $src/user.js "$user/$dir/user.js"
+  launcher $src ;;
 video)
   # musl does not search GStreamer's folder, where Clapper's modules expect to find this library
   link=/usr/local/lib/libgstclapper.so link_to=/usr/lib/gstreamer-1.0/libgstclapper.so
@@ -164,6 +177,8 @@ remove_script() { # BASE SUMS FOLDERS (removed if empty)
     done < $2
     rm $2; for d in $3; do rmdir \"$1/\$d\" 2>/dev/null; done; rmdir ${2%/*} 2>/dev/null; exit \$rc"
 }
+# [.]: so that the command does not find itself
+end_own="pkill -f '[.]local/share/river-apps/$app/'; sleep 1; true"
 user_bus='export XDG_RUNTIME_DIR=/run/user/$(id -u); export DBUS_SESSION_BUS_ADDRESS=unix:path=$XDG_RUNTIME_DIR/bus'
 tell_user_services() { # new or removed units and D-Bus files
   [[ -z $reload_user ]] || phone "$user_bus; systemctl --user daemon-reload
@@ -182,13 +197,16 @@ install)
   if [[ -d $root ]]; then send "$root" "" "$rsums" as_root; as_root "$after_install" || die "starting it failed: $0 remove $app"; fi
   [[ ! -d $user ]] || send "$user" "$home" "$usums" as_user
   tell_user_services || die "the user's services were not told: $0 remove $app"
+  [[ -z $end_after ]] || phone "pkill -x $end_after; true"
+  [[ -z $ends_itself ]] || phone "$end_own"        # an older copy; the new one starts on demand
   phone 'gtk-update-icon-cache -qtf "$HOME/.local/share/icons/hicolor" 2>/dev/null; true'
   echo "installed: $app" ;;
 remove)
   battery
   [[ -z $stop_first ]] || phone "$user_bus; systemctl --user stop $stop_first 2>/dev/null; true"
+  [[ -z $ends_itself ]] || phone "$end_own"
   # [.]: so that the command does not find itself
-  running=$(phone "$user_bus; pgrep -f '[.]local/share/river-apps/$app/' >/dev/null && echo open
+  running=$(phone "$user_bus; pgrep -f '[.]local/share/river-(apps/$app/|$app )' >/dev/null && echo open
     [ $app != radio ] || ! systemctl --user is-active -q river-fm-audio.service || echo playing; echo asked") || halt "the phone did not answer"
   [[ $running == asked ]] || halt "close the app on the phone first"
   rc=0
