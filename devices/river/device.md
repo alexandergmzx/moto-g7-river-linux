@@ -241,6 +241,7 @@ are floor values, not the phone's limits.
 | 2026-12-26 | **riverX18 charges by itself** ([record](approvals/riverX18-charging.md#outcome)): the automatic charging of riverX15, now for both kernels, with the same driver code and limits. Passed: kills, a sleep, a restart and an emergency restart during a charge; charging was off each time. Not shown yet: a whole charge up to the stop |
 | 2026-12-26 | **Calls with sound, SMS, mobile data and FM with RDS work on riverX18**, outside with a SIM ([record](approvals/riverX18-outdoor.md)). GPS finds its position |
 | 2026-12-26 | riverX18 ended a charge by itself at 4.19 V, 4.084 V at rest ([record](approvals/riverX18-charging.md#outcome)) |
+| 2026-12-27 | Rehearsed without charging, passed: [the supervised charge to 4.20 V](approvals/riverX18-ceiling.md#rehearsal-2026-12-27). Nothing installed |
 | 2026-12-27 | Installed after a full backup of the root filesystem: audio profile with the call routes, call buttons, WhatsApp Web ([record](approvals/river-apps.md#call-buttons-and-whatsapp-web-2026-12-27)). Two restarts; automatic charging on again |
 | 2026-12-09 | Decision: the POCO F5 (marble) leaves the lab; the G7 is the development phone |
 

@@ -1,7 +1,7 @@
 # River: one supervised charge to 4.20 V on riverX18
 
 Approval: pending
-Rehearsal: pending
+Rehearsal: passed 2026-12-27, with the files of the table below
 Outcome: pending
 
 The plan was approved on 2026-12-27, with the rehearsal; **the charge itself needs its own yes**, given after the rehearsal and just before the sitting.
@@ -89,6 +89,16 @@ A rising charge gained about 2.2 mV a minute near 4.18 V, so 20 mV and more in 1
 | `tests/river-x18-ceiling/verdict.py` | `b9a357eda25106ecc3af9889935e30994b9065c7b10c92c038480b44baccb84d` |
 
 The PC script refuses the charge until the `Approval:` line starts with "approved", the `Rehearsal:` line with "passed", and every file matches this table.
+
+## Rehearsal, 2026-12-27
+
+On River, 3 min and 1 min of rest, driver loaded and never confirmed: charge enable `00` in all 48 looks, no charge. Looks 5 to 6 s apart (limit 15 s), all sensors read, screen dark, load 1 %,
+the input registers as the verdict expects them. Settings equal before and after, no fault, River's own charging on again.
+
+Two things to know for the charge:
+
+- River's own charging starts fresh afterwards and then charges at once if the battery is below its usual stop, here from 4.061 V. After the charge to 4.20 V the battery is above that.
+- The screen has no timeout of its own and stays lit after the kit: switch it off by hand.
 
 ## Way back
 

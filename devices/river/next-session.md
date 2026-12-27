@@ -39,7 +39,7 @@ Left from the charging checks: off over a power-off by hand ([record](approvals/
 | --- | --- | --- |
 | 1 | A daily kernel that charges: [riverX15](approvals/riverX15.md) passed its acceptance and [an automatic charge](approvals/riverX15-controller-charge.md) from RAM on 2026-12-24. Installed the same day, and [automatic charging](approvals/riverX15-charging.md#outcome) with it. Its test 4 passed on 2026-12-26, except off over a power-off, which comes with the run outside | about 4 min |
 | 2 | The [controller with the PC asleep](approvals/riverX13-controller.md#procedure), no charging | about 3 min (estimate) |
-| 3 | Optional: [supervised charge to the 4.20 V ceiling](approvals/riverX13-ceiling.md); without it the controller stops at about 75 % | nearby for about 50 min (estimate); approval line |
+| 3 | [Supervised charge to 4.20 V on riverX18](approvals/riverX18-ceiling.md), the first step to 95 % every day; rehearsed 2026-12-27. Needs its own yes just before | nearby, cable in reach, about 1 h |
 
 ## Later, also with hands
 
