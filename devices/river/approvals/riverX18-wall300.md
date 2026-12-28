@@ -22,7 +22,7 @@ Does River charge from a wall charger as it does from a PC, and does it stop by 
 
 | | This charge |
 | --- | --- |
-| Start | 3.75 to 4.00 V at rest, battery 17 to 30 °C, board at most 34 °C |
+| Start | 3.85 to 4.00 V at rest, battery 17 to 30 °C, board at most 34 °C |
 | Planned end | 4.15 V, 30 min or 150 mAh, whichever comes first (the script accepts at most 60 min and 300 mAh) |
 | Voltage | off above 4.20 V; the chip's own setting is 4.20 V |
 | Current | off above 450 mA |
@@ -37,14 +37,15 @@ Alexander stays with River the whole time, about 45 min: **only the hand on the 
 
 1. PC cable in, riverX18, no fault, own charging on. Both scripts to `/tmp/wall300/` on River.
 2. Alexander starts it with the PIN:
-   `sudo systemd-run --unit=river-wall300 --collect -p RuntimeMaxSec=12000 -p 'ExecStopPost=/usr/local/sbin/river-charge-driver out' systemd-inhibit --what=sleep:idle --mode=block --who=river --why="wall charge" sh /tmp/wall300/session.sh go run 1800 150 300`
+   `build/riverX18-wall300/start.sh dry`, later `start.sh run`. At its end systemd runs `river-charge-off`, which only switches off. **Not** `river-charge-driver out`: that may unload the driver at the charger.
 3. The log says `READY`: PC cable out, 10 s, charger in. It begins after 30 s of the same charger; within 10 min or not at all.
-4. The log says `PULL THE CHARGER'S CABLE OUT NOW`: cable out. After 5 s the driver goes out and River's own charging comes on again. PC cable in.
+4. The log says `PULL`: cable out, at River. After 5 s the driver goes out and River's own charging comes on again. PC cable in.
 
 The laptop follows `/tmp/river-wall300.log` and `/tmp/x18-ceiling.log` over Wi-Fi. A rehearsal comes first: the same with `dry 180 150 60`, no charging.
 
 ## Pull the cable out when
 
+- River restarts by itself: at once. Its driver is not loaded then;
 - the log says `STOPPED`, `REFUSED`, `ALARM` or `COULD NOT VERIFY`, or the Wi-Fi log stands still for 1 min;
 - anything is hot, smells or makes a noise.
 
@@ -60,7 +61,7 @@ this kind of charger; that is a change of the controller with its own yes. More 
 - [ ] The look: does this charger read `1308` = `08`? The script takes only that (`WALL` in `phone.sh`).
 - [ ] Does a PC-less session keep Wi-Fi up with the screen dark? Seen today with the PC cable in, not without.
 - [ ] `/tmp` is lost if River restarts: the logs are read out before anything else.
-- [ ] A second reading of both scripts, by somebody who did not write them.
+- [x] A second reading of both scripts, by somebody who did not write them (2026-12-28). Mended after it: the driver could be unloaded at the charger on two ways, the battery was checked only after River's own charging was off, and after a stop for good the call to pull the cable came after 5 min of rest.
 
 ## Files
 

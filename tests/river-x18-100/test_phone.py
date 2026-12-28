@@ -121,6 +121,8 @@ def limits(root, shell):
         assert t.phone(*args).returncode == 2, args
     code = re.sub(r"(^|\s)#\s.*$", "", (KIT / "phone.sh").read_text(), flags=re.M)
     assert not re.search(r"iio|in_voltage|usb_in|uevent|hwmon|quiet", code)
+    for line in ('[ "$v" -le 4400000 ] || why=', '[ "$v" -ge 4365000 ] && [ "$i" -le 120000 ]', 'top=4380000; [ "$el" -ge 15 ] || top=4400000'):     # the made-up battery does not notice a few mV
+        assert code.count(line) == 1, line
     assert (KIT / "fast-log.py").read_bytes() == (CEILING / "ceiling-log.py").read_bytes()
     return ""
 

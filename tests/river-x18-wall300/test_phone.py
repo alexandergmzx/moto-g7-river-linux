@@ -60,6 +60,7 @@ CASES = [       # faults, options, status, words
     ("pull=100", SHORT, 1, "ended STOPPED"),
     # the driver's own stops
     ("pause=100", SHORT, 1, "charger state 6"), ("pause=101 deaf", SHORT, 1, "charger state 6"), ("inhibit", SHORT, 1, "charger state 0"), ("refuse=100", SHORT, 1, "ended STOPPED"),
+    ("refuse=100", SHORT, 1, "PULL THE CHARGER'S CABLE OUT NOW"), ("refuse=100", SHORT, 1, "ended STOPPED"), ("quick=100", SHORT, 1, "PULL THE CHARGER'S CABLE OUT NOW"),       # Quick Charge is on again after a stop for good
     # temperatures
     ("hot=100", RUN, 1, "at the start"), ("burst=100", SHORT, 1, "sensor battery rose"), ("jump=100", SHORT, 1, "sensor battery jumped"), ("boardhot=100", RUN, 1, "the battery sensor has not followed"),
     ("boardburst=100", SHORT, 1, "sensor pa rose"), ("dead=100", RUN, 1, "in the sensors: xo"), ("frozen=100", RUN, 1, "in the sensors: chg msm pa xo"), ("gone=100", SHORT, 1, "a read failed"),
@@ -86,6 +87,7 @@ def one(root, shell, case):
     good = code == status and words in text and (not t.on() or "stuck" in faults) and kernel.count("charging enabled;") <= 1
     if options.get("mode") == "dry" or "REFUSED" in words:
         good = good and "charging enabled" not in kernel
+    good = good and ("PULL THE" in text) != ("rest t=" in text or "REFUSED" in text or status == 4)      # the pull is said at once, not after the rest
     top = max([int(x) for x in re.findall(r"^sample .*? v=(\d+)", text, re.M)] or [0])
     return "" if good and top < 4_215_000 else f"{shell[0]} {case}: status {code}, top {top}\n{text[:900]}\n...{text[-600:]}"
 

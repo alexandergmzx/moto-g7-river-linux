@@ -124,7 +124,7 @@ def whole(root):
 
 
 def not_started(root):
-    for faults, env, said in (("v=4.22", {}, "to begin between"), ("v=3.98", {}, "to begin between"), ("", {"NOARM": "1"}, "did not arm"), ("", {"SAYS": "4200000"}, "does not say 4.37 V"),
+    for faults, env, said in (("v=4.22", {}, "to begin between"), ("v=4.04", {}, "to begin between"), ("", {"NOARM": "1"}, "did not arm"), ("", {"SAYS": "4200000"}, "does not say 4.37 V"),
                               ("", {"LIT": "1"}, "did not go dark"), ("", {"OFFBAD": "1"}, "did not go off"), ("", {"KERNEL": "7.1.3-riverX12"}, "not on")):
         t = Tree(root, faults, **env)
         code, text, calls = t.pc("go")
@@ -143,6 +143,13 @@ def early(root):
     t = Tree(root, "burst=100")
     code, text, calls = t.pc("go")
     assert code == 1 and "sensor battery rose" in text and "STAYS OFF" in text and not t.own() and not t.on(), text
+    code, text, calls = t.pc("back")
+    assert code == 0 and "on again" in text and t.own(), text
+    t = Tree(root, "burst=100")         # the phone restarted meanwhile: its /tmp is empty
+    assert t.pc("go")[0] == 1
+    for f in t.t.rglob("river-regs.sh"):
+        if "repo" not in f.relative_to(t.t).parts:
+            f.unlink()
     code, text, calls = t.pc("back")
     assert code == 0 and "on again" in text and t.own(), text
 

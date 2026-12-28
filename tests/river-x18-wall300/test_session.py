@@ -13,7 +13,7 @@ HOOKS = r'''
 R=$RIVER_ROOT
 note() { echo "$*" >> "$R/calls"; }
 regs() { "$PY" -IS -c 'import sys; r=dict(a.split("=") for a in sys.argv[2:]); open(sys.argv[1],"w").write("".join("%04x: %s\n" % (a, r.get("%04x" % a, "00")) for a in range(0x1400)))' "$MAP" "$@"; }
-plug() { case $1 in pc) regs 1310=10 1308=01 ;; wall) regs 1310=10 1308=08 ;; none) regs 1310=00 ;; esac; echo "$1" > "$R/plug"; }
+plug() { case $1 in pc) regs 1310=10 1308=01 1042=$CE ;; wall) regs 1310=10 1308=08 1042=$CE ;; none) regs 1310=00 1042=$CE ;; esac; echo "$1" > "$R/plug"; }
 tick=0
 sleep() { tick=$((tick + 1)); for e in $PLAN; do [ "${e%%:*}" != $tick ] || { note "plug ${e#*:}"; plug "${e#*:}"; }; done; }
 insmod() { note "insmod with $(cat "$R/plug")"; [ -z "${NOLOAD:-}" ] || return 1; mkdir -p "$R/sys/module/qcom_smbx"; [ -n "${NOARM:-}" ] || : > "$R/sys/class/power_supply/pmi632-charger/device/river_confirm"; }
@@ -22,13 +22,14 @@ sh() { shift; note "phone $*"; case $1 in sensors) echo ok ;; wall) [ "$(cat "$R
 '''
 
 
-def session(shell, plan="", args=("go", "run", "1800", "150", "300"), start="pc", files=(), kernel="7.1.3-riverX18", ko=True, **env):
+def session(shell, plan="", args=("go", "run", "1800", "150", "300"), start="pc", files=(), kernel="7.1.3-riverX18", ko=True, volts="3950000", ce="00", **env):
     with tempfile.TemporaryDirectory(dir="/dev/shm" if os.access("/dev/shm", os.W_OK) else None) as d:
         root = Path(d)
-        for x in ("tmp", "dev", "proc/sys/kernel", "sys/module", "sys/kernel/debug/regmap/0-02", "sys/class/power_supply/pmi632-charger/device", "usr/local/sbin",
+        for x in ("tmp", "dev", "proc/sys/kernel", "sys/module", "sys/class/power_supply/qcom-qg", "sys/kernel/debug/regmap/0-02", "sys/class/power_supply/pmi632-charger/device", "usr/local/sbin",
                   "usr/lib/modules/7.1.3-riverX18/kernel/drivers/power/supply", "var/lib/river-charge", "var/lib/river-charging"):
             (root / x).mkdir(parents=True)
         (root / "proc/sys/kernel/osrelease").write_text(kernel + "\n")
+        (root / "sys/class/power_supply/qcom-qg/voltage_now").write_text(volts + "\n")
         for f in files:
             (root / f).write_text("x\n")
         (root / "usr/lib/modules/7.1.3-riverX18/kernel/drivers/power/supply/qcom_smbx.ko").write_text("driver")
@@ -40,11 +41,11 @@ def session(shell, plan="", args=("go", "run", "1800", "150", "300"), start="pc"
         text = text.replace(real, hashlib.sha256(b"driver" if ko else b"other").hexdigest())
         text = text.replace("\ncase ${1:-} in\ngo)", "\n" + HOOKS + f"\nplug {start}\ncase ${{1:-}} in\ngo)")
         (root / "session.sh").write_text(text)
-        for name in ("river-charging", "river-charge-driver"):
+        for name in ("river-charging", "river-charge-driver", "river-charge-off"):
             p = root / "usr/local/sbin" / name
             p.write_text(f'#!/bin/sh\necho "{name} $*" >> "$RIVER_ROOT/calls"\n')
             p.chmod(0o755)
-        r = subprocess.run([*shell, str(root / "session.sh"), *args], env={**os.environ, "RIVER_ROOT": d, "PY": sys.executable, "PLAN": plan, **env}, capture_output=True, text=True, timeout=300)
+        r = subprocess.run([*shell, str(root / "session.sh"), *args], env={**os.environ, "RIVER_ROOT": d, "PY": sys.executable, "PLAN": plan, "CE": ce, **env}, capture_output=True, text=True, timeout=300)
         calls = (root / "calls").read_text() if (root / "calls").exists() else ""
         log = (root / "tmp/river-wall300.log").read_text() if (root / "tmp/river-wall300.log").exists() else ""
         return r.returncode, [c for c in calls.splitlines() if c != "phone wall"], log + r.stdout + r.stderr
@@ -67,7 +68,8 @@ def main():
         rc, calls, log = session(sh, "3:none 8:wall")                                   # never pulled: the driver stays
         assert rc == 4 and not any("rmmod" in c or c.endswith(" on") for c in calls) and "never pulled" in log, (calls, log)
         for kw, words in (({"start": "wall"}, "begin with the PC"), ({"start": "none"}, "begin with the PC"), ({"kernel": "7.1.3-riverX12"}, "not on riverX18"), ({"ko": False}, "not the recorded"),
-                          ({"files": ["var/lib/river-charge/fault"]}, "a fault"), ({"files": ["var/lib/river-charging/off"]}, "is not on")):
+                          ({"files": ["var/lib/river-charge/fault"]}, "a fault"), ({"files": ["var/lib/river-charging/off"]}, "is not on"),
+                          ({"volts": "4001000"}, "to begin between"), ({"volts": "3849000"}, "to begin between"), ({"volts": ""}, "does not read")):
             rc, calls, log = session(sh, **kw)
             assert rc == 1 and words in log and not any("insmod" in c or "off" in c for c in calls), (kw, calls, log)
             n += 1
@@ -77,7 +79,10 @@ def main():
             n += 1
         assert session(sh, args=("back",), start="wall")[0] == 1 and session(sh, args=("back",), start="none")[0] == 0
         assert session(sh, args=("go", "charge"))[0] == 2 and session(sh, args=())[0] == 2
-        n += 10
+        for start in "wall", "pc", "none":          # charge enable stuck on: never "river-charge-driver out", which may unload at the charger
+            rc, calls, log = session(sh, args=("back",), start=start, ce="01")
+            assert rc == (4 if start == "none" else 1) and calls == ["river-charge-off "] * (start == "none"), (start, calls, log)
+        n += 13
     print(f"OK: {n} tests of the wall charge's session")
 
 
