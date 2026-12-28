@@ -43,6 +43,16 @@ Not part of this: 95 or 100 %, wall chargers, a start from below 3.40 V.
 
 Off unless passed. Way back: `river-charging limit 75`, or `charging.sh remove` and the files of riverX18-charging.
 
+## Outcome (2026-12-28)
+
+| Step | Result |
+| --- | --- |
+| `try` | **Passed**, the third start. The first stopped because the screen was on and took most of the current; the second refused to start because of a folder the first had left. About 292 mA, controller and guard killed once each, a sleep, limit 75 and 92 changed during a charge |
+| `enable` | Installed and running, limit 92 |
+| `restart` | **Passed**: an orderly restart in the middle of a charge; charging was off when the phone came back, driver loaded again 14 s after the start |
+| `crash` | **Passed**: an emergency restart during a charge; charging off, a fault, no driver. On again after the fault was cleared |
+| The first whole charge | Under way, watched from the PC |
+
 ## Tests on the PC
 
 In `tests/river-x18-92/`, 2026-12-27, all passed: the driver step, the guard's rules, the units under a real systemd on made-up files, and the controller with the guard on a made-up battery that behaves as
