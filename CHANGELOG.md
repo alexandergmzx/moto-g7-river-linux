@@ -3,7 +3,7 @@
 ## Unreleased
 
 - **The phone charges by itself to about 92 %** (2026-12-28), in place of about 75 %, from a PC USB port; `river-charging limit 75` goes back. Charging was off after a restart and after a
-  hard restart during a charge. [Record](devices/river/approvals/riverX18-92.md#outcome-2026-12-28)
+  hard restart during a charge, and the first whole charge ended by itself: 4.275 V at rest, at most 26.7 °C. [Record](devices/river/approvals/riverX18-92.md#outcome-2026-12-28)
 - **Silent low-battery notices** (2026-12-28): one when the battery gets low, one 30 seconds before the phone switches off; plugging in stops it.
   [How it works](devices/river/fixes/README.md#low-battery-guard-2026-12-24)
 - **A charge to 92 % under Linux** (2026-12-27): the charger held 4.356 V by itself and the phone ended the charge when the current had fallen, at most 26.8 °C. The daily stop stays at about 75 %.

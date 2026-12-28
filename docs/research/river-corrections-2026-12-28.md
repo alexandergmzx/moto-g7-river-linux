@@ -290,6 +290,8 @@ Forbidden as before: writing `0x1090` to `0x10a3`, `0x1651` bit 7, `0x4809`.
 
 **Why it reads too high after long use (conclusion).** The best run gave 23 mAh per point instead of 30: about 2300 mAh. Then every point shown is really about 1.3.
 Example: shown from 92 % down to 43 %, 49 points, would really be 64 points, so 28 % left. That is near the 22 % found later at rest. Tonight's starting percentage is not known, so this is a check of size, not a proof.
+**Second measurement, the first whole charge (2026-12-28):** 582 mAh from 4.034 to 4.275 V at rest, 70 to 92 % by the table: **26.5 mAh per point** (25.5 to 27.7 for 5 mV of error at each end), about 2650 mAh for a whole battery.
+It lies between the 23 of the discharge and the 30 of a new battery, so it does not settle which of the two is off. The rest was only half an hour long; the voltage may still have been falling, which would make the number larger.
 **Why it jumped to 8 % after the start:** probably a starting value taken minutes after a heavy load, with the voltage still low. At rest later: about 22 %.
 
 **What Qualcomm does** (source, [`qpnp-qg.c`](https://raw.githubusercontent.com/LineageOS/android_kernel_motorola_sdm632/lineage-23.0/drivers/power/supply/qcom/qpnp-qg.c), [`qg-soc.c`](https://raw.githubusercontent.com/LineageOS/android_kernel_motorola_sdm632/lineage-23.0/drivers/power/supply/qcom/qg-soc.c))

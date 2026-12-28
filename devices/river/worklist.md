@@ -268,10 +268,10 @@ driver) · **n/a** (not feasible or no hardware).
 - [x] The false charging fault after an interrupted charge (the guard kept the first starting temperature): mended in the [92 % kit](approvals/riverX18-92.md#outcome-2026-12-28), installed 2026-12-28.
 - [x] A warning before the low-battery switch-off: [silent notices](fixes/README.md#low-battery-guard-2026-12-24), installed 2026-12-28 and shown on the phone. Open: seen in ordinary use.
 - [ ] The percentage was far too high under heavy use: about 43 % shown shortly before the switch-off, 8 % after the start, 22 % at rest later (2026-12-28). River divides by 3047 mAh; the battery holds clearly less
-  ([gauge notes](../../docs/research/river-gauge-scale.md), [order of work](../../docs/research/river-corrections-2026-12-28.md#8-the-percentage)). The first whole charge to 92 % gives a second measurement.
+  ([gauge notes](../../docs/research/river-gauge-scale.md), [order of work](../../docs/research/river-corrections-2026-12-28.md#8-the-percentage)). The first whole charge to 92 % gave 26.5 mAh per point, against 23 in the discharge and 30 for a new battery: one discharge between two long rests is still needed.
 - [ ] SuperTuxKart hangs the graphics chip (17 times in half an hour, 2026-12-28; the kernel recovers it). Possible causes and the order of the tests: [graphics notes](../../docs/research/river-graphics-2026-12-28.md).
 - [ ] Turning the screen after such a hang crashed phoc 0.59.0 and with it the session. Cause found: a missing check when an app's picture is gone ([part 7](../../docs/research/river-corrections-2026-12-28.md#7-graphics-chip-and-the-crash-of-phosh)).
-  Repeated on the PC with phoc's own test program; with the check it keeps running and all 77 tests pass. Next: a trial on River.
+  Repeated on the PC with phoc's own test program; with the check it keeps running and all 77 tests pass. Turned 16 times on River with the check in, no crash.
 - [ ] Most GTK 4 apps lag. The graphics chip in place of the processor helps some and slows others down, so there is no switch for all ([measurements](../../docs/research/river-corrections-2026-12-28.md)). Next: the changed graphics drivers, one app at a time.
 - [ ] The screen went black with Firefox and the keyboard, not the lock screen (2026-12-28). Nothing in the log; to be looked for by turning the screen by command.
 - [ ] With the cable in, River starts again 15 to 30 s after it is switched off. Wanted, or should it stay off?

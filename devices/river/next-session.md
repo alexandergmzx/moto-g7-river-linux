@@ -11,7 +11,7 @@ It charges by itself from a PC port to about 92 % ([record](approvals/riverX18-9
 
 | # | What | Record |
 | --- | --- | --- |
-| 1 | The end of the first whole charge to 92 %, and the voltage after a rest | [92 %](approvals/riverX18-92.md#outcome-2026-12-28) |
+| 1 | One charge with the 4.37 V setting, from the laptop: approved, after its rehearsal | [4.37 V](approvals/riverX18-100.md) |
 | 2 | The rest of the lag measurements | [corrections, part 1](../../docs/research/river-corrections-2026-12-28.md) |
 | 3 | The mended phoc as a trial, then the screen turned by command: with an app, the keyboard, Firefox, and both | [corrections, part 7](../../docs/research/river-corrections-2026-12-28.md#7-graphics-chip-and-the-crash-of-phosh) |
 | 4 | The game drives by itself, the kernel's waiting time at 500 and 3000 ms, then the three graphics drivers | [graphics notes](../../docs/research/river-graphics-2026-12-28.md#order-of-the-tests) |
@@ -30,7 +30,7 @@ Outside: GPS under open sky, no SIM needed. Left from the charging checks: off o
 ## Needs its own approval
 
 - Starting riverX19, only if the tests on riverX18 leave a question open.
-- A wall charger, also only to [look](approvals/riverX18-wall-look.md); 95 and 100 %.
+- More than one charge at a wall charger (the [look](approvals/riverX18-wall-look.md) and [one charge at 300 mA](approvals/riverX18-wall300.md) are approved), and 4.37 V as a daily setting.
 - The fix for a quick swap of the USB port, after its research and tests.
 - Anything louder on the loudspeaker ([steps](../../docs/research/river-loudspeaker-protection.md#steps)).
 

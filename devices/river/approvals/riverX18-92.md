@@ -51,7 +51,7 @@ Off unless passed. Way back: `river-charging limit 75`, or `charging.sh remove` 
 | `enable` | Installed and running, limit 92 |
 | `restart` | **Passed**: an orderly restart in the middle of a charge; charging was off when the phone came back, driver loaded again 14 s after the start |
 | `crash` | **Passed**: an emergency restart during a charge; charging off, a fault, no driver. On again after the fault was cleared |
-| The first whole charge | Under way, watched from the PC |
+| The first whole charge | **Passed**: from 4.034 V at rest, ended by itself at 117 mA and 4.355 V after 2 h 15 min, about 582 mAh, at most 26.7 °C, no fault. 4.275 V after half an hour of rest, about 92 % by the voltage |
 
 ## Tests on the PC
 
