@@ -1,7 +1,7 @@
 # River: graphics chip, hangs and speed (2026-12-28)
 
 What other people found about the same chip (Adreno 506, in msm8953 and River's sdm632), what River has, and what is ready to be tried.
-**Nothing here has run on River yet**, except where it says so. Notes for River only, no text for a submission.
+The game was measured on River the same day ([results](#results-on-river-2026-12-28)); riverX19 has not been started. Notes for River only, no text for a submission.
 
 ## Found in the sources
 
@@ -23,6 +23,25 @@ What other people found about the same chip (Adreno 506, in msm8953 and River's 
   The compression of internal pictures (tsv-lineage 26) is left out: it needs more changes and had wrong pixels before.
 - **riverX19** = riverX18 with 4, and two settings: `msm.a5xx_nr_rings` (4 or 1, at the start) and `a5xx_progress_check` (3, on or off while running). Not started.
 - **The hang test** `build/river-hang/play.py`: SuperTuxKart drives by itself, without sound, with a copy of the settings. Hangs, pictures per second and heat are noted. It stops at 41 °C of the battery, 43 °C of the board, or about 3.80 V at rest.
+
+## Results on River (2026-12-28)
+
+riverX18, cable to the PC, battery 25 to 29.4 °C. SuperTuxKart drove by itself, 60 s in each run, in turning order.
+
+| Setup | Waiting time | Runs | Hangs | Pictures/s in the game's own count | Refused screen updates per run |
+| --- | --- | --- | --- | --- | --- |
+| River's driver | 500 ms | 4 | 1 in each | 105 to 106 | 6 to 20 |
+| River's driver | 3000 ms | 4 | **0** | 104 to 105 | 11 to 13 |
+| Rebuilt, unchanged | 500 ms | 3 | 1 in each | 105 to 106 | 9 to 13 |
+| Rebuilt with fixes | 500 ms | 3 | 1 in each | 105 to 106 | 5 to 14 |
+| Rebuilt with fixes and threads | 500 ms | 3 | 1, 0, 2 | 104 to 105 | 45 to 57 |
+| River's driver, 5 min | 500 ms | 1 | 1 | 117 | 71 |
+| River's driver, 5 min | 3000 ms | 1 | **0** | 116 | 70 |
+
+- **This hang is a false alarm (conclusion).** The first one is always seen about 15 s after the start, and with the longer waiting time it is gone, with the same speed. In the log of one such hang the job is finished by the time the kernel prints it.
+- **Not shown:** that all 17 hangs of the evening's game were of this kind. This was one track without a player, and no hang came later in the race.
+- **The rebuilt drivers bring nothing in this game.** With threads there are clearly more refused screen updates. Other apps were not measured.
+- Next: 3000 ms on River from the start, one small file, with its own yes; then a real game. riverX19 is not needed for this hang.
 
 ## Order of the tests
 

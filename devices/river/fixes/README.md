@@ -257,3 +257,17 @@ Do not run `scripts/river-battery-check.sh` during a charge: it reads the USB vo
 Undo the notices only: `build/lowbatt-notice/notice.sh undo` puts the guard of 2026-12-24 back.
 
 Undo the guard: [stop and undo](../approvals/river-lowbatt.md#stop-and-undo).
+
+## Mended phoc (2026-12-28)
+
+phoc 0.59.0 crashed when the screen turned after an app's picture was gone; one check was missing ([cause and tests](../../../docs/research/river-corrections-2026-12-28.md#7-graphics-chip-and-the-crash-of-phosh)).
+The mended program lies next to the system's, no package file is changed:
+
+| On the phone | What |
+| --- | --- |
+| `/usr/local/lib/river-phoc/phoc` | the mended program (built, not in git) |
+| `~/.phoshdebug` | starts it in place of the system's, only for the same version of phoc |
+| `/etc/river-phoc.on` | switches it on |
+
+    build/phoc-kit/phoc.sh status   # from the PC
+    build/phoc-kit/phoc.sh undo     # back to the system's phoc; restarts the screen
