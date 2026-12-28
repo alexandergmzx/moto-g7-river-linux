@@ -60,7 +60,8 @@ CASES = [       # faults, options, status, words
     ("pull=100", SHORT, 1, "ended STOPPED"),
     # the driver's own stops
     ("pause=100", SHORT, 1, "charger state 6"), ("pause=101 deaf", SHORT, 1, "charger state 6"), ("inhibit", SHORT, 1, "charger state 0"), ("refuse=100", SHORT, 1, "ended STOPPED"),
-    ("refuse=100", SHORT, 1, "PULL THE CHARGER'S CABLE OUT NOW"), ("refuse=100", SHORT, 1, "ended STOPPED"), ("quick=100", SHORT, 1, "PULL THE CHARGER'S CABLE OUT NOW"),       # Quick Charge is on again after a stop for good
+    ("refuse=100", SHORT, 1, "PULL THE CHARGER'S CABLE OUT NOW"), ("refuse=100", SHORT, 1, "ended STOPPED"), ("quick=100", SHORT, 1, "PULL THE CHARGER'S CABLE OUT NOW"), ("ov=100", RUN, 1, "PULL THE CHARGER'S CABLE OUT NOW: over-voltage"), ("qc=100", RUN, 1, "PULL THE CHARGER'S CABLE OUT NOW: not the expected"),
+    ("v=3.79", SHORT, 1, "REFUSED battery"),       # Quick Charge is on again after a stop for good
     # temperatures
     ("hot=100", RUN, 1, "at the start"), ("burst=100", SHORT, 1, "sensor battery rose"), ("jump=100", SHORT, 1, "sensor battery jumped"), ("boardhot=100", RUN, 1, "the battery sensor has not followed"),
     ("boardburst=100", SHORT, 1, "sensor pa rose"), ("dead=100", RUN, 1, "in the sensors: xo"), ("frozen=100", RUN, 1, "in the sensors: chg msm pa xo"), ("gone=100", SHORT, 1, "a read failed"),
@@ -103,6 +104,9 @@ def limits(root, shell):
     t = Tree(root, shell, sim_words(""))
     for args in (["run", 3601, 100, 0, "ID"], ["run", 100, 301, 0, "ID"], ["run", 100, 100, 1801, "ID"], ["run", 100, 100, 0, "a b"], ["lease", 100], []):
         assert t.phone(*args).returncode == 2, args
+    # a rehearsal that a limit has stopped is not a passed one
+    code, text = Tree(root, shell, sim_words(""), (('[ "$hot" -le 38000 ]', '[ "$el" -lt 60 ]'),)).go("dry", 180, 150, 60)
+    assert code == 1 and "ended STOPPED board temperature" in text, (code, text[-600:])
     assert t.phone("wall").returncode == 0 and Tree(root, shell, sim_words("pc=now")).phone("wall").returncode == 1
     for f in ("phone.sh", "session.sh"):
         code = re.sub(r"(^|\s)#\s.*$", "", (KIT / f).read_text(), flags=re.M)

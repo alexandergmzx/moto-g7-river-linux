@@ -22,7 +22,7 @@ sh() { shift; note "phone $*"; case $1 in sensors) echo ok ;; wall) [ "$(cat "$R
 '''
 
 
-def session(shell, plan="", args=("go", "run", "1800", "150", "300"), start="pc", files=(), kernel="7.1.3-riverX18", ko=True, volts="3950000", ce="00", **env):
+def session(shell, plan="", args=("go", "run", "1800", "150", "300"), start="pc", files=(), kernel="7.1.3-riverX18", ko=True, volts="3950000", amps="0", temp="250", ce="00", **env):
     with tempfile.TemporaryDirectory(dir="/dev/shm" if os.access("/dev/shm", os.W_OK) else None) as d:
         root = Path(d)
         for x in ("tmp", "dev", "proc/sys/kernel", "sys/module", "sys/class/power_supply/qcom-qg", "sys/kernel/debug/regmap/0-02", "sys/class/power_supply/pmi632-charger/device", "usr/local/sbin",
@@ -30,6 +30,8 @@ def session(shell, plan="", args=("go", "run", "1800", "150", "300"), start="pc"
             (root / x).mkdir(parents=True)
         (root / "proc/sys/kernel/osrelease").write_text(kernel + "\n")
         (root / "sys/class/power_supply/qcom-qg/voltage_now").write_text(volts + "\n")
+        (root / "sys/class/power_supply/qcom-qg/current_now").write_text(amps + "\n")
+        (root / "sys/class/power_supply/qcom-qg/temp").write_text(temp + "\n")
         for f in files:
             (root / f).write_text("x\n")
         (root / "usr/lib/modules/7.1.3-riverX18/kernel/drivers/power/supply/qcom_smbx.ko").write_text("driver")
@@ -69,10 +71,13 @@ def main():
         assert rc == 4 and not any("rmmod" in c or c.endswith(" on") for c in calls) and "never pulled" in log, (calls, log)
         for kw, words in (({"start": "wall"}, "begin with the PC"), ({"start": "none"}, "begin with the PC"), ({"kernel": "7.1.3-riverX12"}, "not on riverX18"), ({"ko": False}, "not the recorded"),
                           ({"files": ["var/lib/river-charge/fault"]}, "a fault"), ({"files": ["var/lib/river-charging/off"]}, "is not on"),
-                          ({"volts": "4001000"}, "to begin between"), ({"volts": "3849000"}, "to begin between"), ({"volts": ""}, "does not read")):
+                          ({"volts": "3981000"}, "to begin between"), ({"volts": "3950000", "amps": "290000"}, "to begin between"), ({"amps": ""}, "does not read"), ({"temp": "310"}, "too warm"), ({"temp": "160"}, "too cold"), ({"volts": "3849000"}, "to begin between"), ({"volts": ""}, "does not read")):
             rc, calls, log = session(sh, **kw)
             assert rc == 1 and words in log and not any("insmod" in c or "off" in c for c in calls), (kw, calls, log)
             n += 1
+        rc, calls, log = session(sh, good, volts="4060000", amps="290000")             # 3.944 V at rest, read during a charge
+        assert rc == 0 and calls[-1] == "river-charging on", (calls, log)
+        n += 1
         for kw in ({"NOLOAD": "1"}, {"NOARM": "1"}):
             rc, calls, log = session(sh, "40:none", **kw)
             assert rc == 1 and not any("phone run" in c or c.endswith(" on") for c in calls), (kw, calls, log)
