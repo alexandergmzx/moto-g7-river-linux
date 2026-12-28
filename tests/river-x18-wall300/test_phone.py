@@ -100,6 +100,25 @@ def broken(root, shell, case):
     return "" if words not in ends else f"{shell[0]} {faults}: the protection is out and the test still sees it: {ends}"
 
 
+REST = {"mode": "run", "secs": 100, "cap": 150, "rest": 300}
+
+
+def at_rest(root, shell, case):
+    """trouble at the charger after the charge has ended: called within 15 s, and never a passed session"""
+    fault, words = case
+    code, text = Tree(root, shell, sim_words(fault)).go(**REST)
+    m = re.search(r"PULL THE CHARGER'S CABLE OUT NOW: " + words, text)
+    last = [int(x) for x in re.findall(r"^rest t=(\d+)", text, re.M)]
+    return "" if code == 4 and m and "ended TIME-LIMIT" in text and "rest complete" not in text and last and last[-1] <= 70 else f"{shell[0]} rest {case}: status {code}\n{text[-900:]}"
+
+
+def rest_quiet(root, shell, _):
+    """a cable pulled in the rest calls nothing; and without the new look the trouble is missed, so the test sees it"""
+    code, text = Tree(root, shell, sim_words("pull=150")).go(**REST)
+    blind, words = Tree(root, shell, sim_words("ov=150"), (("[ $odd -lt 2 ]", "true"),)).go(**REST)
+    return "" if code == 0 and "PULL" not in text and blind == 0 and "PULL" not in words else f"{shell[0]} rest, cable pulled: {code}, blind {blind}\n{text[-900:]}"
+
+
 def limits(root, shell):
     t = Tree(root, shell, sim_words(""))
     for args in (["run", 3601, 100, 0, "ID"], ["run", 100, 301, 0, "ID"], ["run", 100, 100, 1801, "ID"], ["run", 100, 100, 0, "a b"], ["lease", 100], []):
@@ -123,6 +142,8 @@ def main():
         old.Tree.__init__.__globals__.update(SIM=old.SIM, KIT=kit)
         jobs = [(one, old.SHELLS[0], c) for c in CASES] + [(one, old.SHELLS[1], c) for c in CASES if c[1].get("secs", 0) < 1000]
         jobs += [(broken, old.SHELLS[0], c) for c in BROKEN] + [(limits, s) for s in old.SHELLS]
+        jobs += [(at_rest, s, c) for s in old.SHELLS for c in (("ov=150", "over-voltage"), ("quick=150", "Quick Charge"), ("noreg=150", "the charger's registers"), ("qc=150", "not the expected"), ("undone=150", "the charger is not"))]
+        jobs += [(rest_quiet, s, None) for s in old.SHELLS]
         if len(sys.argv) > 1:       # "1/2" is the first half of the jobs
             if "/" in sys.argv[1]:
                 part, parts = map(int, sys.argv[1].split("/"))

@@ -62,14 +62,16 @@ this kind of charger; that is a change of the controller with its own yes. More 
 - [ ] Does a PC-less session keep Wi-Fi up with the screen dark? Seen today with the PC cable in, not without.
 - [ ] `/tmp` is lost if River restarts: the logs are read out before anything else.
 - [x] A second reading of both scripts, by somebody who did not write them (2026-12-28). Mended after it: the driver could be unloaded at the charger on two ways, the battery was checked only after River's own charging was off, and after a stop for good the call to pull the cable came after 5 min of rest.
-- [x] A third reading (2026-12-28), three more mended: the call to pull came late when the charger itself was at fault, a rehearsal stopped early counted as passed, and the voltage was judged without the charge current. The checksums below are of these versions, entered with Alexander's yes.
+- [x] A third reading (2026-12-28), three more mended: the call to pull came late when the charger itself was at fault, a rehearsal stopped early counted as passed, and the voltage was judged without the charge current.
+- [x] A fourth reading (2026-12-28), two more mended: trouble at the charger during the rest was ignored, and a bad charger during the wait was reported only after 10 min. Both mends read again, nothing left that must be mended. The checksums below are of these versions, entered with Alexander's yes.
+- After any call to pull the cable the charger does not go back into River: the driver is unloaded 5 s later. Only the PC cable; a new try starts anew.
 
 ## Files
 
 | File | SHA-256 |
 | --- | --- |
-| `build/riverX18-wall300/phone.sh` | `d7a2e6ccf2c73b88e93ffe94ae84a5237c70f6edd1d8b00c0c1928cbb26c5491` |
-| `build/riverX18-wall300/session.sh` | `a1aa86b0dd5564e603ac055cef348878fff647fa3b7f6a787070120fa70391d0` |
+| `build/riverX18-wall300/phone.sh` | `d5df45b1124d4da6a71b28b64bf942acaddf5f49341c330c072ab77251c99bd1` |
+| `build/riverX18-wall300/session.sh` | `b4e67ebba8750dc42e24af0d0dc52786df84b5450e33d965f927a8d7608f8aca` |
 | `build/riverX18-wall300/start.sh` | `9d0ed780c3eb3b5407b2c63dbec786d7516c043bb40c267cf8c10c9682cd34ae` |
 
 Tests: `tests/river-x18-wall300/test_phone.py` and `test_session.py`, on the made-up phone.

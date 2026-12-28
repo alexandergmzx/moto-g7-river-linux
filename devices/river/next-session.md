@@ -7,6 +7,10 @@ results are in the [records](approvals/README.md). Replace this file's contents 
 The installed default is **riverX18** ([record](approvals/riverX18-daily.md#outcome)), riverX15 the second entry. lk2nd shows no menu: the default starts.
 It charges by itself from a PC port to about 92 % ([record](approvals/riverX18-92.md#outcome-2026-12-28)). Rules: [records](approvals/README.md).
 
+## First: the wall charger
+
+The [look](approvals/riverX18-wall-look.md) (4.20 V or more at rest), then the rehearsal and [one charge at 300 mA](approvals/riverX18-wall300.md) (3.85 to 3.98 V), from the laptop. After it: a driver for 500 mA, then 1 A, each with its own yes.
+
 ## Without hands, in this order
 
 | # | What | Record |
