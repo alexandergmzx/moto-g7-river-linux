@@ -265,13 +265,18 @@ driver) · **n/a** (not feasible or no hardware).
   riverX11 ([record](approvals/riverX11.md)), more gain without that firmware, is put aside.
 - [x] **Automatic charging on riverX18**, 2026-12-26 ([record](approvals/riverX18-charging.md#outcome)).
 - [x] riverX18 ends a charge by itself: 4190 mV, 4.084 V at rest, 2026-12-26.
-- [ ] A false charging fault after an interrupted charge: the guard goes on with the first starting temperature, also hours and a restart later, and a phone warmed by use is then "+6 °C" at once. Seen on 2026-12-26 with charging safely off. Mended in the [92 % kit](approvals/riverX18-92.md), not installed yet.
-- [ ] The low-battery switch-off comes without a warning, and right after a new start again, so it looks like a crash. Seen twice on 2026-12-28 in normal use, both orderly. Wanted: a notice first, and time to plug in.
-- [ ] The percentage was far too high under heavy use: about 43 % shown shortly before the switch-off, 8 % after the start, 22 % at rest later (2026-12-28).
-- [ ] SuperTuxKart hangs the graphics chip (17 times in half an hour, 2026-12-28; the kernel recovers it). After one of them, turning the screen crashed phoc 0.59.0 and with it the session.
+- [x] The false charging fault after an interrupted charge (the guard kept the first starting temperature): mended in the [92 % kit](approvals/riverX18-92.md#outcome-2026-12-28), installed 2026-12-28.
+- [x] A warning before the low-battery switch-off: [silent notices](fixes/README.md#low-battery-guard-2026-12-24), installed 2026-12-28 and shown on the phone. Open: seen in ordinary use.
+- [ ] The percentage was far too high under heavy use: about 43 % shown shortly before the switch-off, 8 % after the start, 22 % at rest later (2026-12-28). River divides by 3047 mAh; the battery holds clearly less
+  ([gauge notes](../../docs/research/river-gauge-scale.md), [order of work](../../docs/research/river-corrections-2026-12-28.md#8-the-percentage)). The first whole charge to 92 % gives a second measurement.
+- [ ] SuperTuxKart hangs the graphics chip (17 times in half an hour, 2026-12-28; the kernel recovers it). Possible causes and the order of the tests: [graphics notes](../../docs/research/river-graphics-2026-12-28.md).
+- [ ] Turning the screen after such a hang crashed phoc 0.59.0 and with it the session. Cause found: a missing check when an app's picture is gone ([part 7](../../docs/research/river-corrections-2026-12-28.md#7-graphics-chip-and-the-crash-of-phosh)).
+  Repeated on the PC with phoc's own test program; with the check it keeps running and all 77 tests pass. Next: a trial on River.
+- [ ] Most GTK 4 apps lag. The graphics chip in place of the processor helps some and slows others down, so there is no switch for all ([measurements](../../docs/research/river-corrections-2026-12-28.md)). Next: the changed graphics drivers, one app at a time.
+- [ ] The screen went black with Firefox and the keyboard, not the lock screen (2026-12-28). Nothing in the log; to be looked for by turning the screen by command.
 - [ ] With the cable in, River starts again 15 to 30 s after it is switched off. Wanted, or should it stay off?
 - [ ] A quick swap of the USB port during a charge (cable back within about a second) is taken for a fault, "the chip does not charge, state 7", seen on 2026-12-26 with charging safely off. The driver had not noticed the swap either, so its state does not help; the kernel's count of plug interrupts does. A draft exists, not installed.
-- [ ] Charging above that: the charge at the chip's 4.20 V setting is done, its hold is proven ([record](approvals/riverX18-ceiling.md#outcome-of-the-repeat-2026-12-27)). More than that needs a higher limit in the driver, and only after that stop is proven.
+- [x] Charging above that: [to about 92 %](approvals/riverX18-92.md#outcome-2026-12-28), installed 2026-12-28. 95 and 100 % later, each with its own approval.
 - [ ] The main back camera sometimes does not answer at a start (timeout on its control bus), and then no camera is listed: once in 24 starts of riverX12, once in riverX18's first starts. A restart helps.
   Look for a second try in the driver or the bus.
 - [ ] Recordings are too quiet (speech at arm's length about -48 dBFS). +12 dB tried 2026-12-26: -37 dBFS, better but still too quiet, nothing clipped ([record](approvals/riverX18-sound.md#outcome)); 15 to 20 dB more needed, in software. Then `IN1L Volume` 18, calls checked
