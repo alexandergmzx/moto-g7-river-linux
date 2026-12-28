@@ -14,7 +14,7 @@ wakes the phone every 3 minutes. Never leave one running unattended: end it with
 Prepared versions, SHA-256 (`tests/river-lowbatt/test_lowbatt.py` compares them with the files):
 
 ```text
-10b102b658ff990aaac64ae791074d0ca0a0275a6248582011b28d6a0a9c5e2b  river-lowbatt.sh
+f864d67942652ac970a22eb247475af0b039c836374a2db7a42057e510a21d23  river-lowbatt.sh
 eddb1c7e3ce1e606b50e1eb368de5a72c3b3c47dcda6e2e46cca5f47a49cc355  river-lowbatt-trial.sh
 ```
 

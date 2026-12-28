@@ -248,4 +248,12 @@ Do not run `scripts/river-battery-check.sh` during a charge: it reads the USB vo
     sudo river-lowbatt status
     sudo river-lowbatt hold WHY     # for a test; until: release, or a restart
 
-Undo: [stop and undo](../approvals/river-lowbatt.md#stop-and-undo).
+**Silent notices (2026-12-28).** No sound and no buzz:
+
+- Below 3.85 V without a cable: one notice, again only after a cable was in. [river-lowbatt-soon.timer](lowbatt/river-lowbatt-soon.timer) looks every 5 minutes while the phone is awake; it does not wake it.
+- At the limit with the screen on: "switching off in 30 seconds"; a cable stops it. With the screen off it switches off at once, as before.
+- UPower's own levels are lowered to 5/3/2 % in `/etc/UPower/UPower.conf.d/20-river.conf`, so that its notice with sound stays out of the way.
+
+Undo the notices only: `build/lowbatt-notice/notice.sh undo` puts the guard of 2026-12-24 back.
+
+Undo the guard: [stop and undo](../approvals/river-lowbatt.md#stop-and-undo).

@@ -11,10 +11,11 @@ import os
 import re
 import subprocess
 import tempfile
+import time
 import unittest
 
 REPO = Path(__file__).resolve().parents[2]
-SCRIPT = REPO / "scripts/river-lowbatt.sh"
+SCRIPT = Path(os.environ.get("LOWBATT_SCRIPT", REPO / "scripts/river-lowbatt.sh"))
 UNITS = REPO / "devices/river/fixes/lowbatt"
 AWAKE = REPO / "devices/river/fixes/awake/river-usb-awake.sh"
 TRIAL = REPO / "tests/river-lowbatt/river-lowbatt-trial.sh"
@@ -36,18 +37,35 @@ INTERRUPTS = """           CPU0       CPU1
 MOCKS = r"""
 act() { echo "$*" >> "$T/actions"; }
 timeout() {
+    [ "$1" != -k ] || shift 2
     shift
     # a function name with a hyphen is a syntax error in dash
-    case $1 in systemd-inhibit) inhibit_mock ;; *) "$@" ;; esac
+    case $1 in systemd-inhibit) inhibit_mock "$@" ;; *) "$@" ;; esac
 }
 sync() { act sync; }
-sleep() { second; }
+sleep() { act sleep; step; }
 second() { [ ! -d "$T/second" ] || cp -r "$T/second/." "$T/"; }
-inhibit_mock() { act systemd-inhibit; second; [ ! -e "$T/no-inhibit" ]; }
+inhibit_mock() {
+    case "$*" in *" sleep 45") act blocker; return ;; esac      # held in the background
+    act systemd-inhibit; step
+    [ ! -e "$T/no-inhibit" ]
+}
+step() {
+    second
+    # "after-N" is copied over the phone after the Nth wait: 1 is between the readings
+    k=$(($(cat "$T/waits" 2>/dev/null || echo 0) + 1)); echo $k > "$T/waits"
+    [ ! -d "$T/after-$k" ] || cp -r "$T/after-$k/." "$T/"
+}
+runuser() {
+    act "$*"
+    [ ! -e "$T/no-notice" ]
+}
 busctl() { [ ! -e "$T/no-logind" ] && cat "$T/inhibited"; }
 systemctl() {
     case "$*" in
     "is-active --quiet river-battguard.service") [ -e "$T/battguard" ]; return ;;
+    "is-active --quiet river-lowbatt.service") return 3 ;;      # so it is for a oneshot unit at work
+    "show river-lowbatt.service -p ActiveState --value") cat "$T/main" 2>/dev/null || echo inactive; return ;;
     "is-active --quiet river-usb-awake.service") [ -e "$T/usb-awake" ]; return ;;
     "is-enabled --quiet river-lowbatt.timer") return 0 ;;
     "is-active river-lowbatt.timer") echo active; return ;;
@@ -110,6 +128,17 @@ class Phone:
         actions = self.base / "actions"
         self.actions = actions.read_text().splitlines() if actions.exists() else []
         return f"{result.stdout}(under {' '.join(self.shell)})"
+
+    def session(self, lit=True):
+        """A user's session with its message bus, and the screen."""
+        self.put("run/user/10000/bus", "")
+        self.put("sys/class/backlight/panel/bl_power", "0" if lit else "4")
+
+    def notices(self):
+        return [a for a in self.actions if "notify-send" in a]
+
+    def soon(self):
+        return [a.split()[1] for a in self.actions if a.endswith("river-lowbatt-soon.timer") and "--no-block" in a]
 
     def off(self):
         return [a for a in self.actions if a.startswith("systemctl poweroff")]
@@ -263,6 +292,151 @@ class CheckTests(Base):
                 "run/river-lowbatt.conf", f"LOWBATT_UV={bad}\n"))
 
 
+class NoticeTests(Base):
+    """Silent notices: once when low, and 30 s to plug in before a power-off with the screen on."""
+    BELOW = 3_749_999      # threshold 3.65 V in the script itself, plus 0.1 V
+
+    def ready(self, lit=True, **gauge):
+        for phone in self.phones():
+            phone.session(lit)
+            phone.gauge(**{"i": 0, **gauge})
+            yield phone
+
+    def silent(self, phone):
+        for a in phone.notices():
+            self.assertIn(" -h string:x-phosh-fb-profile:none ", a)
+            self.assertNotIn("suppress-sound", a)      # Phosh would turn "none" into "quiet"
+            self.assertNotIn("sound-", a)
+            self.assertNotIn("category", a)
+
+    def test_low_once_until_a_cable_was_in(self):
+        for phone in self.ready(v=self.BELOW):
+            self.assertIn("notice: battery low", phone.run("check"))
+            self.assertEqual((len(phone.notices()), phone.actions.count("blocker")), (1, 1))
+            self.assertIn("Battery low", phone.notices()[0])
+            self.assertIn("unix:path=", phone.notices()[0])
+            self.silent(phone)
+            self.assertEqual((phone.soon(), phone.off()), (["start"], []))
+            for verb in ("check", "soon"):
+                phone.run(verb)
+                self.assertEqual((phone.notices(), phone.soon()), ([], ["start"]))
+            phone.gauge(v=self.BELOW, i=0, usb=IN)
+            phone.run("soon")
+            self.assertEqual((phone.notices(), phone.soon()), ([], ["stop"]))
+            phone.gauge(v=self.BELOW, i=0)
+            phone.run("check")
+            self.assertEqual(len(phone.notices()), 1)
+
+    def test_not_above_it_and_not_unless_certain(self):
+        for gauge in (dict(v=self.BELOW + 1), dict(v=self.BELOW, usb=None), dict(v=None), dict(v=0), dict(v=self.BELOW, usb=IN)):
+            for phone in self.ready(**gauge):
+                phone.run("check")
+                self.assertEqual((phone.notices(), "start" in phone.soon()), ([], False), gauge)
+
+    def test_a_notice_that_failed_comes_again(self):
+        for phone in self.ready(v=self.BELOW):
+            phone.put("no-notice", "")
+            self.assertIn("notice not shown", phone.run("check"))
+            self.assertEqual(phone.soon(), ["start"])
+            (phone.base / "no-notice").unlink()
+            phone.run("soon")
+            self.assertEqual(len(phone.notices()), 1)
+
+    def test_countdown_then_off(self):
+        for phone in self.ready(v=3_500_000):
+            out = phone.run("check")
+            self.assertEqual(phone.off(), [OFF], out)
+            self.assertEqual(len(phone.notices()), 1)
+            self.assertIn("Switching off in 30 seconds", phone.notices()[0])
+            self.silent(phone)
+            self.assertEqual((phone.actions.count("systemd-inhibit"), phone.actions.count("sleep"), phone.actions.count("blocker")), (1, 15, 1))
+            self.assertLess(phone.actions.index(phone.notices()[0]), phone.actions.index(OFF))
+
+    def test_a_slow_countdown_ends_by_the_clock(self):
+        for phone in self.ready(v=3_500_000):
+            phone.put("after-3/proc/uptime", "5030.42 1.0")
+            phone.run("check")
+            self.assertEqual((phone.off(), phone.actions.count("sleep")), ([OFF], 2))
+
+    def test_plugging_in_stops_it(self):
+        for wait in (2, 9, 16):
+            for phone in self.ready(v=3_500_000):
+                phone.gauge(v=3_500_000, i=0, usb=IN, where=f"after-{wait}")
+                self.assertIn("no power-off: USB in", phone.run("check"))
+                self.assertEqual((phone.off(), len(phone.notices())), ([], 2))
+                self.assertIn("Switch-off stopped", phone.notices()[1])
+                self.silent(phone)
+                self.assertEqual((phone.actions.count("sleep"), phone.soon()), (wait - 1, ["stop"]))
+                self.assertFalse((phone.base / "run/river-lowbatt/told").exists())
+                self.assertFalse((phone.base / "run/river-lowbatt/poweroff").exists())
+
+    def test_unknown_cable_at_the_end_is_no_power_off(self):
+        for phone in self.ready(v=3_500_000):
+            phone.gauge(v=3_500_000, i=0, usb="1310: XX\n", where="after-5")
+            self.assertIn("no power-off: USB unknown", phone.run("check"))
+            self.assertEqual((phone.off(), phone.soon()), ([], ["start"]))
+
+    def test_hold_in_the_countdown(self):
+        for phone in self.ready(v=3_500_000):
+            phone.put("after-4/run/river-lowbatt.hold", "late")
+            self.assertIn("stand down", phone.run("check"))
+            self.assertEqual(phone.off(), [])
+
+    def test_no_countdown_without_somebody_to_see_it(self):
+        def dark(p): p.put("sys/class/backlight/panel/bl_power", "4")
+        def no_light(p): (p.base / "sys/class/backlight/panel/bl_power").unlink()
+        def no_session(p): (p.base / "run/user/10000/bus").unlink()
+        def failed(p): p.put("no-notice", "")
+        for change, tried in ((dark, 0), (no_light, 0), (no_session, 0), (failed, 1)):
+            for phone in self.ready(v=3_500_000):
+                change(phone)
+                phone.run("check")
+                self.assertEqual((phone.off(), len(phone.notices()), phone.actions.count("sleep")), ([OFF], tried, 0), change)
+
+    def test_system_accounts_get_none(self):
+        for phone in self.phones():
+            phone.put("run/user/0/bus", "")
+            phone.put("run/user/113/bus", "")
+            phone.gauge(v=self.BELOW, i=0)
+            self.assertIn("notice not shown", phone.run("check"))
+            self.assertEqual(phone.notices(), [])
+
+    def test_check_in_between_leaves_the_main_one_alone(self):
+        for phone in self.ready(v=3_500_000):
+            phone.run("soon")
+            self.assertEqual(phone.off(), [OFF])
+            self.assertFalse((phone.base / "run/river-lowbatt/started").exists())
+            for state in ("activating", "active", "deactivating"):
+                phone.put("main", state)
+                self.assertIn("main check runs", phone.run("soon"))
+                self.assertEqual(phone.actions, [])
+            self.assertTrue((phone.base / "run/river-lowbatt/poweroff").exists())
+
+    def test_a_dry_run_shows_everything_but_stays_on(self):
+        for phone in self.ready(v=3_500_000):
+            phone.put("run/river-lowbatt.conf", "LOWBATT_DRY=1\n")
+            self.assertIn("DRY RUN: would power off", phone.run("check"))
+            self.assertEqual((phone.off(), len(phone.notices())), ([], 1))
+
+    def test_a_hanging_notice_is_cut_off(self):
+        """The real timeout, with a program that never ends and ignores the first signal."""
+        source = SCRIPT.read_text()
+        tell = source[source.index("tell() {"):source.index("\nscreen_on() {")]
+        for shell in SHELLS:
+            with tempfile.TemporaryDirectory() as directory:
+                base = Path(directory)
+                (base / "user/10000").mkdir(parents=True)
+                (base / "user/10000/bus").write_text("")
+                (base / "bin").mkdir()
+                (base / "bin/runuser").write_text("#!/bin/sh\ntrap '' TERM\nwhile :; do sleep 1; done\n")
+                (base / "bin/runuser").chmod(0o755)
+                start = time.monotonic()
+                result = subprocess.run([*shell, "-c", f"RUN={base}\n{tell}\ntell normal a b"], timeout=20,
+                                        env={"PATH": f"{base}/bin:/usr/bin:/bin"})
+                self.assertEqual(result.returncode, 1)
+                self.assertLess(time.monotonic() - start, 7)
+
+
 class ResleepTests(Base):
     """A check, the note of systemd-suspend.service, then the sleep unit."""
 
@@ -352,7 +526,7 @@ class ResleepTests(Base):
                      lambda p: p.put("etc/river-lowbatt.conf", "LOWBATT_DRY=1\n"))
 
     def test_refused_suspend_is_tried_three_times(self):
-        self.resleep([SUSPEND] * 3, "refused three times", lambda p: p.put("no-suspend", ""))
+        self.resleep([SUSPEND, "sleep", SUSPEND, "sleep", SUSPEND], "refused three times", lambda p: p.put("no-suspend", ""))
 
 
 class HoldTests(Base):
@@ -360,7 +534,7 @@ class HoldTests(Base):
         for phone in self.phones():
             phone.run("hold", "record", "7")
             self.assertEqual(phone.actions,
-                             ["systemctl stop river-lowbatt.timer river-lowbatt.service"])
+                             ["systemctl stop river-lowbatt.timer river-lowbatt-soon.timer river-lowbatt.service river-lowbatt-soon.service"])
             phone.gauge(v=3_500_000)
             self.assertIn("stand down: hold file: record 7", phone.run("check"))
             self.assertIn("standing down", phone.run("status"))
@@ -388,7 +562,11 @@ class UnitTests(unittest.TestCase):
         limits = [int(n) for unit in ("river-lowbatt.service", "river-lowbatt-sleep.service")
                   for n in re.findall(r"^Timeout(?:Start|Stop)Sec=(\d+)$", self.text(unit), re.M)]
         self.assertEqual(len(limits), 4)
-        self.assertLessEqual(sum(limits), 30)
+        self.assertLessEqual(sum(limits), 120)
+        soon = self.text("river-lowbatt-soon.timer")
+        self.assertIn("OnUnitInactiveSec=5min", soon)
+        self.assertNotRegex(soon, r"(?m)^(WakeSystem|\[Install\])")
+        self.assertNotRegex(self.text("river-lowbatt-soon.service"), r"(?m)^On(Success|Failure)")
 
     def test_agrees_with_river_usb_awake(self):
         guard, awake = SCRIPT.read_text(), AWAKE.read_text()

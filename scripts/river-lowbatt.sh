@@ -14,12 +14,19 @@
 # not say that the battery charges: on riverX12 a powered cable only feeds the phone.
 # No reading in the first 90 s after a start: the startup load distorts the voltage.
 # It stands down while a hold exists or a test's own guard (river-batt-guard.sh) runs.
+# Silent notices to the user's session (tell), without a sound, a buzz or a light:
+#   below the threshold + 0.1 V, no cable: once "Battery low"; again only after a cable was seen in.
+#     From then on river-lowbatt-soon.timer adds a check every 5 minutes while the phone is awake
+#     anyway. It never wakes the phone and never suspends it.
+#   before a power-off with the screen on: 30 s to plug in. Screen off, no session or a notice that
+#     failed: power off at once.
 # After the check, river-lowbatt-sleep.service suspends the phone again, but only if this
 # timer is what woke it and no key was pressed since. With the cable in it does so too, unless
 # river-usb-awake.service runs and the battery is at that script's floor or above: then that
 # script is about to take its sleep blocker. Without it nothing would put the phone back to sleep.
 # Usage:
 #   river-lowbatt check      one check (river-lowbatt.service)
+#   river-lowbatt soon       the same check in between (river-lowbatt-soon.service)
 #   river-lowbatt resleep    suspend again after an own wake (river-lowbatt-sleep.service)
 #   river-lowbatt suspending / resumed    note the alarm and key interrupts before a suspend
 #                            and the alarm's after it (drop-in of systemd-suspend.service)
@@ -35,10 +42,13 @@ DEF_UV=3650000
 AWAKE_FLOOR=3700000        # FLOOR_UV of river-usb-awake.sh
 MIN_UP=90                  # seconds after the start before a reading counts
 GAP=5                      # seconds between the two readings
+NOTICE=100000              # uV above the threshold at which the first notice comes
+COUNT=30                   # seconds to plug in, screen on
 Q=$SYS/class/power_supply/qcom-qg
 MAP=$SYS/kernel/debug/regmap/0-02/registers   # 9 bytes a line: "1310: 10"
 HOLD=$RUN/river-lowbatt.hold
-D=$RUN/river-lowbatt       # state: started, before, resumed, poweroff
+D=$RUN/river-lowbatt       # state: started, before, resumed, poweroff, told
+SOON=river-lowbatt-soon.timer
 
 note() { echo "$*"; }
 num() { case $1 in '' | *[!0-9]*) return 1 ;; esac; }
@@ -82,9 +92,30 @@ irqs() { # interrupts so far on the lines whose name matches $1; nothing if ther
 }
 keys() { irqs 'pwrkey|resin|volume|gpio-keys'; }   # power and volume keys
 alarms() { irqs 'rtc_alarm'; }
+tell() { # URGENCY SUMMARY BODY: a silent notice in the user's session; 1 = not shown
+	for bus in "$RUN"/user/[1-9][0-9][0-9][0-9]*/bus; do
+		[ -e "$bus" ] || continue
+		who=$(stat -c %U "$bus") || continue
+		# Phosh gives no feedback at all for the profile "none". Not suppress-sound as well: that
+		# hint sets the profile to "quiet", which may still buzz.
+		timeout -k 1 3 runuser -u "$who" -- env DBUS_SESSION_BUS_ADDRESS="unix:path=$bus" \
+			notify-send -a Battery -i battery-caution-symbolic -u "$1" \
+			-h string:x-phosh-fb-profile:none "$2" "$3" < /dev/null > /dev/null 2>&1 && return 0
+	done
+	return 1
+}
+stay_awake() { # no sleep while a notice is shown: river-lowbatt.timer is not armed until the check ends
+	timeout 50 systemd-inhibit --what=sleep --who=river-lowbatt --why="battery notice" --mode=block sleep 45 > /dev/null 2>&1 &
+	blocker=$!
+}
+may_sleep() { kill "$blocker" 2>/dev/null; }
+screen_on() { # certain that it is lit
+	for b in "$SYS"/class/backlight/*/bl_power; do [ "$(rd "$b")" = 0 ] && return 0; done
+	return 1
+}
 judge() { # one reading into $line; 0 = low, 1 = not low or not certain
 	v=$(rd $Q/voltage_now) i=$(rd $Q/current_now) u=$(usb)
-	line="V=${v:--} I=${i:--} USB=$u"
+	line="V=${v:--} I=${i:--} USB=$u" vest=
 	if ! num "$v" || ! num "${i#-}"; then line="read failed: $line"; return 1; fi
 	# a gauge that answers nonsense (0 V, 100 A) is not a readable gauge
 	if [ "$v" -lt 2500000 ] || [ "$v" -gt 5000000 ] || [ "${i#-}" -gt 10000000 ]; then
@@ -102,10 +133,57 @@ judge() { # one reading into $line; 0 = low, 1 = not low or not certain
 	line="LOW: $line"
 }
 
-check() {
+early() { # after a first reading: the notice, and the checks in between
+	if [ "$u" = in ]; then
+		rm -f "$D/told"
+		timeout 3 systemctl stop --no-block $SOON
+		return
+	fi
+	[ "$u" = out ] && num "$vest" && [ "$vest" -lt $((thr + NOTICE)) ] || return
+	timeout 3 systemctl start --no-block $SOON
+	[ ! -e "$D/told" ] || return
+	stay_awake
+	if tell normal "Battery low" "River switches off soon. Plug in to go on."; then
+		echo 1 > "$D/told"
+		note "notice: battery low"
+	else
+		note "notice not shown"
+	fi
+	may_sleep
+}
+countdown() { # 0 = go on with the power-off, 1 = a cable is in, or the bit cannot be read
+	screen_on || return 0
+	stay_awake
+	tell critical "Switching off in $COUNT seconds" "Battery empty. Plug in to stop." ||
+		{ note "notice not shown: no countdown"; may_sleep; return 0; }
+	note "countdown: $COUNT s"
+	from=$(uptime_s) n=0
+	while [ $n -lt $COUNT ]; do
+		sleep 2
+		n=$((n + 2))
+		u=$(usb)
+		[ "$u" != in ] || { tell normal "Switch-off stopped" "River is plugged in."; break; }
+		now=$(uptime_s)
+		! num "$now" || ! num "$from" || [ $((now - from)) -lt $COUNT ] || break
+	done
+	[ "$u" != out ] || return 0
+	note "no power-off: USB $u in the countdown"
+	may_sleep
+	if [ "$u" = in ]; then early; else timeout 3 systemctl start --no-block $SOON; fi
+	return 1
+}
+check() { # [soon]
 	mkdir -p "$D" || note "no state folder: no suspend after this check"
-	rm -f "$D/poweroff"
-	uptime_s > "$D/started"
+	if [ "${1:-}" = soon ]; then
+		# A oneshot unit at work is "activating", so is-active says no. An unknown answer: check.
+		case $(timeout 3 systemctl show river-lowbatt.service -p ActiveState --value 2>/dev/null) in
+		active | activating | deactivating) note "the main check runs"; return ;;
+		esac
+	else
+		# only the main check notes its start: the suspend after it goes by that
+		uptime_s > "$D/started"
+		rm -f "$D/poweroff"
+	fi
 	why=$(stand_down) && { note "stand down: $why"; return; }
 	up=$(uptime_s)
 	if ! num "$up" || [ "$up" -lt $MIN_UP ]; then
@@ -113,13 +191,14 @@ check() {
 	fi
 	judge; rc=$?
 	note "$line threshold=$thr dry=$dry"
-	[ $rc = 0 ] || return
+	[ $rc = 0 ] || { early; return; }
 	# No suspend between the readings: the timer is not armed again until this check ends.
 	timeout 8 systemd-inhibit --what=sleep --who=river-lowbatt --why="second battery reading" \
 		--mode=block sleep $GAP 2>/dev/null || sleep $GAP
 	judge; rc=$?
 	note "second reading: $line"
-	[ $rc = 0 ] || return
+	[ $rc = 0 ] || { early; return; }
+	countdown || return
 	why=$(stand_down) && { note "stand down: $why"; return; }
 	if [ $dry = 1 ]; then note "DRY RUN: would power off now"; return; fi
 	note "POWEROFF: battery low twice, no USB"
@@ -189,13 +268,14 @@ resleep() {
 
 case $1 in
 check) check ;;
+soon) check soon ;;
 suspending) suspending ;;
 resumed) resumed ;;
 resleep) resleep ;;
 hold)
 	shift
 	echo "${*:-no reason given}" > "$HOLD" || exit 1
-	systemctl stop river-lowbatt.timer river-lowbatt.service || exit 1
+	systemctl stop river-lowbatt.timer $SOON river-lowbatt.service river-lowbatt-soon.service || exit 1
 	note "hold: ${*:-no reason given}" ;;
 release)
 	rm -f "$HOLD" || exit 1
@@ -210,6 +290,6 @@ status)
 	note "$line threshold=$thr dry=$dry"
 	if why=$(stand_down); then note "standing down: $why"; else note "not standing down"; fi
 	note "timer: $(systemctl is-active river-lowbatt.timer)" ;;
-*) echo "usage: $0 check|resleep|suspending|resumed|hold [why]|release|status" >&2; exit 2 ;;
+*) echo "usage: $0 check|soon|resleep|suspending|resumed|hold [why]|release|status" >&2; exit 2 ;;
 esac
 exit 0

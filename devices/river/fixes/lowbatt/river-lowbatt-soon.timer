@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: MIT
+# Started and stopped by river-lowbatt, never enabled. No WakeSystem: it counts only while the phone is awake.
+[Unit]
+Description=Check River's low battery every 5 minutes while it is awake
+
+[Timer]
+OnActiveSec=5min
+OnUnitInactiveSec=5min
+AccuracySec=10s

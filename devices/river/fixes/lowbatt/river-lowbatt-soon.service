@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: MIT
+# The check in between, once the battery is low. No suspend follows it, unlike river-lowbatt.service.
+[Unit]
+Description=River low-battery check in between
+
+[Service]
+Type=oneshot
+SyslogIdentifier=river-lowbatt
+ExecStart=/usr/local/sbin/river-lowbatt soon
+TimeoutStartSec=100
+TimeoutStopSec=2
