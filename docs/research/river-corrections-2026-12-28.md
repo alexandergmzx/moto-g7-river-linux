@@ -278,7 +278,10 @@ Forbidden as before: writing `0x1090` to `0x10a3`, `0x1651` bit 7, `0x4809`.
 - After a hang phoc makes a new renderer and destroys the old one, and the textures with it. An app that has not drawn anew since then has none (conclusion). Its thumbnail is then the crash; turning the screen only made Phosh ask for one.
   That explains why 16 other hangs passed without a crash, and why it takes a hang first.
 - **Shown in this dump:** the register that holds the texture was zero at the crash, so it was missing (measured).
-- **Not shown yet:** the crash repeated on purpose, and that adding the missing check cures it.
+- **Shown on the PC, 2026-12-28:** without the check phoc's own test program crashes with the same calls; with it the thumbnail stays empty and all 77 tests pass.
+- **Tried on River, 2026-12-28,** with the check added, as a trial until the next restart: the screen turned by command 16 times, with Settings, with the keyboard, with Firefox and with both, and the overview opened after each. No black picture, no hang, the same phoc throughout.
+  No graphics hang happened, so the crash itself was not provoked on River. The black screen with Firefox and the keyboard did not come back either; its cause stays open.
+- The first start of the trial failed: Phosh's session was started while the old one was still ending. With a wait of a few seconds it worked.
 **For now:** if the game freezes, close it, and do not turn the phone before that.
 
 ## 8. The percentage
