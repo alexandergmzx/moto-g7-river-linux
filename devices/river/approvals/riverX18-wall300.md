@@ -22,7 +22,7 @@ Does River charge from a wall charger as it does from a PC, and does it stop by 
 
 | | This charge |
 | --- | --- |
-| Start | 3.85 to 4.00 V at rest, battery 17 to 30 °C, board at most 34 °C |
+| Start | 3.85 to 3.98 V at rest, battery 17 to 30 °C, board at most 34 °C |
 | Planned end | 4.15 V, 30 min or 150 mAh, whichever comes first (the script accepts at most 60 min and 300 mAh) |
 | Voltage | off above 4.20 V; the chip's own setting is 4.20 V |
 | Current | off above 450 mA |
@@ -31,9 +31,9 @@ Does River charge from a wall charger as it does from a PC, and does it stop by 
 
 ## Steps
 
-Best begun at 3.85 to 3.95 V: from 4.00 V the 4.15 V may be reached after 10 to 15 min (estimate).
+Best begun at 3.85 to 3.95 V: from the upper end the 4.15 V may be reached after 10 to 15 min (estimate).
 
-Alexander stays with River the whole time, about 45 min: **only the hand on the cable can cut the charger off.** No sound, no vibration, no restart.
+Alexander stays with River the whole time, about 45 min: **only the hand on the cable can cut the charger off**, at River, not the wall socket's switch. No sound, no vibration, no restart.
 
 1. PC cable in, riverX18, no fault, own charging on. Both scripts to `/tmp/wall300/` on River.
 2. Alexander starts it with the PIN:
@@ -49,7 +49,7 @@ The laptop follows `/tmp/river-wall300.log` and `/tmp/x18-ceiling.log` over Wi-F
 - the log says `STOPPED`, `REFUSED`, `ALARM` or `COULD NOT VERIFY`, or the Wi-Fi log stands still for 1 min;
 - anything is hot, smells or makes a noise.
 
-After an end that was not planned River's own charging stays off until somebody has looked: cable out, `session.sh back`.
+After an end that was not planned River's own charging stays off until somebody has looked: cable out, `start.sh back`. After a restart of River `back` cannot work: cable out, then `sudo river-charging on`.
 
 ## Pass
 
@@ -62,13 +62,14 @@ this kind of charger; that is a change of the controller with its own yes. More 
 - [ ] Does a PC-less session keep Wi-Fi up with the screen dark? Seen today with the PC cable in, not without.
 - [ ] `/tmp` is lost if River restarts: the logs are read out before anything else.
 - [x] A second reading of both scripts, by somebody who did not write them (2026-12-28). Mended after it: the driver could be unloaded at the charger on two ways, the battery was checked only after River's own charging was off, and after a stop for good the call to pull the cable came after 5 min of rest.
+- [x] A third reading (2026-12-28), three more mended: the call to pull came late when the charger itself was at fault, a rehearsal stopped early counted as passed, and the voltage was judged without the charge current. The checksums below are of these versions, entered with Alexander's yes.
 
 ## Files
 
 | File | SHA-256 |
 | --- | --- |
-| `build/riverX18-wall300/phone.sh` | `888ddda38ce50f0233f29f06117bd132de36a82a08e32bc149b2e5eee17d4a57` |
-| `build/riverX18-wall300/session.sh` | `dc81946fe1837f83f7b2235985248bfedc09d0588c3cd107b4dc0a417137fa8c` |
+| `build/riverX18-wall300/phone.sh` | `d7a2e6ccf2c73b88e93ffe94ae84a5237c70f6edd1d8b00c0c1928cbb26c5491` |
+| `build/riverX18-wall300/session.sh` | `a1aa86b0dd5564e603ac055cef348878fff647fa3b7f6a787070120fa70391d0` |
 | `build/riverX18-wall300/start.sh` | `9d0ed780c3eb3b5407b2c63dbec786d7516c043bb40c267cf8c10c9682cd34ae` |
 
 Tests: `tests/river-x18-wall300/test_phone.py` and `test_session.py`, on the made-up phone.
