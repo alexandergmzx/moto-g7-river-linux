@@ -1,6 +1,6 @@
 # River: one charge aimed at 100 % on riverX18
 
-Approval: pending
+Approval: approved 2026-12-28 by Alexander, for one charge from the laptop after the rehearsal, with River's stored PIN there for this charge only
 Rehearsal: pending
 
 Prepared on 2026-12-28. It follows [the charge at 4.33 V](riverX18-95.md), which ended at 92 % and not at 95 %. The step to 95 % is left out.
@@ -21,7 +21,7 @@ The battery's maximum is 4.40 V. Motorola's system sets this chip to 4.40 V; her
 ## What is different from the 4.33 V charge
 
 - **The driver** also takes 4370 for `river_float_mv`. For this value it stops above a reading of 4.400 V: 30 mV over the setting, where the other settings have 50 mV. Values in between stay refused.
-- **The phone's own voltage limit** is 4.400 V too. The highest reading of the 4.33 V charge was 2 mV above its hold, so about 4.398 V is expected here. **A stop by this limit is possible without a fault**; it is a result, not a reason to raise the limit.
+- **The phone's own voltage limit** is 4.400 V too. The highest reading of the 4.33 V charge was 28.7 mV above the setting in the fast log, so about 4.399 V is expected here. **A stop by this limit is possible without a fault**; it is a result, not a reason to raise the limit.
 - **The end by the current** counts from 4.365 V.
 - **At rest** the alarm for a high voltage is at 4.380 V, for the first 15 s at 4.400 V.
 - Everything else is unchanged: the end between 50 and 120 mA for 1 min, 300 mA, 4 h, 800 mAh, the PC's permission every 30 s, no window, no sound, nothing installed.
@@ -30,7 +30,7 @@ The battery's maximum is 4.40 V. Motorola's system sets this chip to 4.40 V; her
 
 | | This charge |
 | --- | --- |
-| Start | 4.00 to 4.20 V at rest, 17 to 30 °C, board at most 34 °C. **After a full charge River has to be used first** |
+| Start | 4.05 to 4.20 V at rest, 17 to 30 °C, board at most 34 °C. **After a full charge River has to be used first** |
 | Temperature | battery 15 to 35 °C, at most 4 °C above its start, 1.5 °C in 5 min for each sensor, board 38 °C, no sensor missing, stuck, jumping or 8 °C apart |
 | Voltage | off above 4.400 V, in the phone's script and in the driver |
 | Current | 300 mA from at most 500 mA of the port; off above 450 mA |
@@ -55,10 +55,10 @@ A real 100 % means 4.38 V at rest on this table. This charge is not expected to 
 
 | File | SHA-256 |
 | --- | --- |
-| `build/riverX18-100/charge.sh` | `7b7e1c2db1e4bd6a31076a004c5e24a01d8feddc4b6215cab6ed0cc09325fb33` |
+| `build/riverX18-100/charge.sh` | `543a5400308187e1df636a05dde4ad40b6687efc9fe5f69d1584af1ad2a6238f` |
 | `build/riverX18-100/phone.sh` | `0baa0930907fdafd8c2a284f4dd566daa0009a9282d47889bcf750de5c715011` |
 | `build/riverX18-100/fast-log.py` | `c2d1ef06a7ac40696795e7502e988b1a5a0ee3dd649964057d09a8e8229a84f3` |
-| `build/riverX18-100/start.py` | `22387fdd34c3cfaf7a8af492816b6a6a104c731dc50d46ae2f9d88854801d038` |
+| `build/riverX18-100/start.py` | `4f99368a8a7176296f04a716fdcafc5034b38058fe22065164f8cccdffdfff2c` |
 | `build/riverX18-100/qcom_smbx.ko` | `19c9de58632d1bf612ab693c60e4ecfb499b17b7c894e275c269d7965ac481dc` |
 | `build/riverX18-100/driver/qcom_smbx.c` | `0ff062c402ccfd330d98e6e9a4395add7f9e133dbe86e026761396375e6fb219` |
 | `tests/river-x18-100/verdict.py` | `9a54fc03d2cae1a461ac8dc27502a11faf08bd4d992c608a8fd2ead614757308` |
@@ -75,4 +75,6 @@ A real 100 % means 4.38 V at rest on this table. This charge is not expected to 
 
 ## Way back
 
-`build/riverX18-100/charge.sh back`: script ended, driver out, registers read and compared, River's own charging on again, at its 92 %.
+`build/riverX18-100/charge.sh back`: script ended, driver out, registers read and compared, River's own charging on again, at its 92 %. It also works after a restart of River.
+If it says `SETTINGS DIFFER` and register `1070` reads `4d`, left by a hard end: `sudo river-charging on` on River. The 92 % driver sets its own value and puts back `3c` when it stops.
+A second reading by somebody who did not write the kit (2026-12-28) found no way above 4.400 V; `back` after a restart and the lowest start were changed after it.

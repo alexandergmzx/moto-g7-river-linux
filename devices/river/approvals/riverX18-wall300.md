@@ -1,6 +1,6 @@
 # River: a first charge from a wall charger on riverX18, 300 mA
 
-Approval: pending. **Draft**, waiting for the result of [the look](riverX18-wall-look.md)
+Approval: approved 2026-12-28 by Alexander, for one charge from the laptop, once the look has passed with `1308` = `08` and the rehearsal has passed
 Rehearsal: pending
 Outcome: pending
 
@@ -67,7 +67,8 @@ this kind of charger; that is a change of the controller with its own yes. More 
 
 | File | SHA-256 |
 | --- | --- |
-| `build/riverX18-wall300/phone.sh` | `b6961ad9a05503f4c10a11a03e95c96eb37873bab528cd6dca2bb08ed94f38a7` |
-| `build/riverX18-wall300/session.sh` | `ebf95c2bf8948a7a63c7b06d68d1a33d1fa2652f12a303a68c84e94c78ce3d6b` |
+| `build/riverX18-wall300/phone.sh` | `888ddda38ce50f0233f29f06117bd132de36a82a08e32bc149b2e5eee17d4a57` |
+| `build/riverX18-wall300/session.sh` | `dc81946fe1837f83f7b2235985248bfedc09d0588c3cd107b4dc0a417137fa8c` |
+| `build/riverX18-wall300/start.sh` | `9d0ed780c3eb3b5407b2c63dbec786d7516c043bb40c267cf8c10c9682cd34ae` |
 
 Tests: `tests/river-x18-wall300/test_phone.py` and `test_session.py`, on the made-up phone.
