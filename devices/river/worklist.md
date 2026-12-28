@@ -266,6 +266,9 @@ driver) · **n/a** (not feasible or no hardware).
 - [x] **Automatic charging on riverX18**, 2026-12-26 ([record](approvals/riverX18-charging.md#outcome)).
 - [x] riverX18 ends a charge by itself: 4190 mV, 4.084 V at rest, 2026-12-26.
 - [ ] A false charging fault after an interrupted charge: the guard goes on with the first starting temperature, also hours and a restart later, and a phone warmed by use is then "+6 °C" at once. Seen on 2026-12-26 with charging safely off. Mended in the [92 % kit](approvals/riverX18-92.md), not installed yet.
+- [ ] The low-battery switch-off comes without a warning, and right after a new start again, so it looks like a crash. Seen twice on 2026-12-28 in normal use, both orderly. Wanted: a notice first, and time to plug in.
+- [ ] The percentage was far too high under heavy use: about 43 % shown shortly before the switch-off, 8 % after the start, 22 % at rest later (2026-12-28).
+- [ ] SuperTuxKart hangs the graphics chip (17 times in half an hour, 2026-12-28; the kernel recovers it). After one of them, turning the screen crashed phoc 0.59.0 and with it the session.
 - [ ] With the cable in, River starts again 15 to 30 s after it is switched off. Wanted, or should it stay off?
 - [ ] A quick swap of the USB port during a charge (cable back within about a second) is taken for a fault, "the chip does not charge, state 7", seen on 2026-12-26 with charging safely off. The driver had not noticed the swap either, so its state does not help; the kernel's count of plug interrupts does. A draft exists, not installed.
 - [ ] Charging above that: the charge at the chip's 4.20 V setting is done, its hold is proven ([record](approvals/riverX18-ceiling.md#outcome-of-the-repeat-2026-12-27)). More than that needs a higher limit in the driver, and only after that stop is proven.
