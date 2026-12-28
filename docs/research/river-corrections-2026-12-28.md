@@ -110,7 +110,7 @@ So `cairo` is a main cause in this app. Other apps are further down, and two run
   No hang, up to 2 refused screen updates per run. Files gets slower with `gl` although the processor has time left, so there the graphics chip is the likely limit (conclusion). Contacts, Calendar and the phone's settings gave no valid result: the strokes did not scroll them.
 - So `gl` is worth it where it was measured to be faster (Console), not for every app and **not as a setting for the whole system**.
 - **Next, a cheap one:** `FD_MESA_DEBUG=sysmem`, which lets the chip draw without its small tile memory. It stopped hangs on the same chip in [a kiosk](https://c-net.org/projects/lenovo-thinksmart-view-as-a-linux-kiosk/) and on [a Fairphone 3](https://github.com/emerge-elixir/emerge/issues/82) (source); neither says what it costs. Not tried on River.
-- Mesa changes for this chip exist for Android on Mesa 26.2.7, among them [drawing from a second thread](https://github.com/salaman/tsv-lineage/pull/68), 19.5 to 25.3 pictures per second in one web page (source). They would need porting and tests of their own.
+- Mesa and kernel changes for this chip: [a page of their own](river-graphics-2026-12-28.md).
 
 **What others report**
 - GTK's old `gl` was faster than its successor `ngl` on this chip: over 30 against about 10 frames per second ([GTK 6576](https://gitlab.gnome.org/GNOME/gtk/-/issues/6576), search).
