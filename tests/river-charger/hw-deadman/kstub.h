@@ -428,13 +428,16 @@ static struct fwnode_handle *fwnode_find_reference(struct fwnode_handle *f, cons
 { (void)n; (void)i; return f; }
 static void fwnode_handle_put(struct fwnode_handle *f) { (void)f; }
 static bool fwnode_device_is_compatible(struct fwnode_handle *f, const char *c) { (void)f; (void)c; return true; }
+#ifndef KSTUB_DESIGN_UV		/* a test may put a variable here */
+#define KSTUB_DESIGN_UV 4400000
+#endif
 static int fwnode_property_read_u32(struct fwnode_handle *f, const char *n, u32 *v)
 {
 	(void)f;
 	if (!strcmp(n, "constant-charge-voltage-max-microvolt"))
 		*v = 4200000;
 	else if (!strcmp(n, "voltage-max-design-microvolt"))
-		*v = 4400000;
+		*v = KSTUB_DESIGN_UV;
 	else if (!strcmp(n, "constant-charge-current-max-microamp"))
 		*v = 1000000;
 	else

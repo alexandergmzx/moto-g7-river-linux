@@ -74,6 +74,7 @@ Alexander wants the most of this battery: a daily stop at about 95 %, and 100 % 
   odd sensor means no charge.
 - **For now 92 % is the daily goal**, decided on 2026-12-27 after [the charge that ended there](riverX18-95.md#outcome-2026-12-27): the 4.33 V setting, ended by the falling
   current. 95 % would need another test. The controller and guard for it are not built yet.
+- **Changed on 2026-12-28:** no separate step to 95 % any more. The next charge [aims at 100 %](riverX18-100.md), at 4.37 V; it is expected to end near 95 %. 92 % stays the daily stop.
 - Wall chargers, installs of a higher limit and pushes still need their own yes.
 
 ## Apps and packages: Alexander's decision of 2026-12-24
