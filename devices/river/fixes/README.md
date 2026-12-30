@@ -285,3 +285,20 @@ Settings also did not start over D-Bus, because the Phosh session sets no deskto
 | [river-gpu-wait.service](speed/river-gpu-wait.service) | 3 s instead of 0.5 s before the kernel counts the graphics chip as hung |
 
 Undo: delete the first two; `sudo systemctl disable --now river-gpu-wait`, which also sets 0.5 s again.
+
+## Battery percentage that follows the voltage (2026-12-30)
+
+The kernel's gauge driver only counted charge, from a start value that could be wrong and with a capacity the old battery no longer has: up to 13 points too high in five replayed runs. The changed
+driver ([gauge.diff](gauge/gauge.diff), on top of riverX18's `qcom_qg.c`) counts with 2500 mAh and pulls the number towards what the voltage says, with 0.35 ohm for the load: within 10 minutes when it
+is too high, 60 when too low. In the same replays it stayed within about 3 points. The values were chosen on those runs, so **daily use is the real test and still open**. Not tested in the cold or near empty.
+
+| On the phone | What |
+| --- | --- |
+| `/usr/local/lib/river-gauge/` | the module (built, not in git, [checksum](gauge/qcom_qg.ko.sha256)) |
+| `/usr/local/sbin/river-gauge`, `river-gauge.service` | [load it](gauge/river-gauge.sh) at the start; the kernel's own driver if it fails twice, or after five starts without an orderly shutdown |
+| `/etc/modprobe.d/river-gauge.conf` and `qcom_qg` in `modprobe.blacklist=` of the riverX18 entry in `/boot/extlinux/extlinux.conf` | hold the kernel's own driver back. The second is needed because the initramfs loads it first |
+
+Which one runs: `cat /run/river-gauge/driver` (`new` or `old`).
+
+Undo: `sudo sh river-gauge-setup.sh undo` ([script](gauge/river-gauge-setup.sh)), **then** `sudo mv /boot/extlinux/extlinux.conf.before-gauge /boot/extlinux/extlinux.conf`, both before the next start:
+with only the first, the phone would have no gauge, no low-battery switch-off and no charging.

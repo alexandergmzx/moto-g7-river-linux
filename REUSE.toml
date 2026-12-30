@@ -21,6 +21,13 @@ precedence = "override"
 SPDX-FileCopyrightText = ["2022 Job Noorman", "2026 Luca Weiss", "2026 Alexander Gomez"]
 SPDX-License-Identifier = "GPL-2.0-only"
 
+# Changes to the kernel's qcom_qg battery gauge driver (GPL-2.0-only)
+[[annotations]]
+path = "devices/river/fixes/gauge/gauge.diff"
+precedence = "override"
+SPDX-FileCopyrightText = ["2025 Marc Lainez", "2026 Val Packett", "2026 Alexander Gomez"]
+SPDX-License-Identifier = "GPL-2.0-only"
+
 # Decompiled from / derived from the river device tree (BSD-3-Clause upstream)
 [[annotations]]
 path = "devices/river/fixes/dt/*.dts"

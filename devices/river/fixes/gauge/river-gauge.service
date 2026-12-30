@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: MIT
+# No kernel condition: the blacklist file holds on every kernel, so on every kernel somebody has to load a gauge driver.
+[Unit]
+Description=River's battery gauge driver, percentage corrected by the voltage
+DefaultDependencies=no
+Conflicts=shutdown.target
+After=local-fs.target systemd-modules-load.service systemd-udev-trigger.service
+Before=shutdown.target
+Before=river-charge-driver.service river-charge-check.service river-charge-guard.service river-charge.service
+Before=upower.service river-lowbatt.timer river-lowbatt.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+SyslogIdentifier=river-gauge
+ExecStart=/usr/local/sbin/river-gauge
+# An orderly shutdown within the first 2 minutes is no crash
+ExecStop=-/usr/local/sbin/river-gauge stop
+# Also after a start that failed, timed out or found no script. Does nothing while there is a gauge
+ExecStopPost=/bin/sh -c '[ -e /sys/class/power_supply/qcom-qg ] || exec modprobe qcom_qg follow_current=1'
+# Longer than all its waits together: 30 s ADC, 20 s insmod, 10 s gauge, 20 s rmmod, 20 s modprobe, 10 s gauge
+TimeoutStartSec=130
+Restart=no
+
+[Install]
+WantedBy=multi-user.target

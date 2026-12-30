@@ -399,7 +399,9 @@ for t in "$here/fm-radio/test_cli.py" "$here/publish-guard/test_guard.py" "$here
          "$here/river-charger/watchdog-bite/test_bite.py" "$here/river-charger/watchdog-bite/test_analyse.py" \
          "$here/river-charger/watchdog-cutoff/test_cutoff.py" "$here/river-charger/watchdog-cutoff/test_analyse.py" \
          "$here/river-charger/watchdog-cutoff/test_pc.py" "$here/river-charger/watchdog-cutoff/test_sitting.py" \
-         "$here/river-lowbatt/test_lowbatt.py" "$here/river-lowbatt/test_broken.py" "$here/river-lowbatt-notice/test_phone.py" "$here/river-awake/test_usb_awake.py" \
+         "$here/river-lowbatt/test_lowbatt.py" "$here/river-lowbatt/test_broken.py" "$here/river-lowbatt-notice/test_phone.py" \
+         "$here/river-x18-gauge/test_driver.py" "$here/river-x18-gauge/test_old_suites.py" "$here/river-x18-gauge/test_replay.py" \
+         "$here/river-x18-gauge/test_install.py" "$here/river-awake/test_usb_awake.py" \
          "$here/river-upgrade/test_upgrade_check.py" "$here/river-laptop-rescue/test_rescue.py" \
          "$here/river-radio/test_output_restore.py" "$here/river-proximity/test_prox.py" \
          "$here/river-proximity/test_driver.py" "$here/river-vibration/test_driver.py" \

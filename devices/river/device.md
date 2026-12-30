@@ -91,6 +91,7 @@ are floor values, not the phone's limits.
 | Date | Event |
 | --- | --- |
 | 2026-12-30 | Installed: [Settings on the graphics chip, which also mends its start from the menu; 3 s graphics wait](fixes/README.md#settings-and-the-graphics-wait-2026-12-30); no action by percentage in [UPower](fixes/README.md#low-battery-guard-2026-12-24) |
+| 2026-12-30 | Installed: [a battery percentage that follows the voltage](fixes/README.md#battery-percentage-that-follows-the-voltage-2026-12-30). Two restarts; one word added to the riverX18 entry of the boot menu. Accuracy in daily use still open |
 | 2026-12-30 | Installed: [the guard that judges the battery better under load](approvals/river-lowbatt.md#outcome); the [radio](../../docs/guides/fm-radio.md) at the phone's own volume, with a boost for weak stations |
 | 2026-12-09 | Stock Android checks; `android-sensors.txt` saved |
 | 2026-12-09 | Bootloader unlocked with Motorola's code |

@@ -1,0 +1,527 @@
+--- a/drivers/power/supply/qcom_qg.c
++++ b/drivers/power/supply/qcom_qg.c
+@@ -110,6 +110,50 @@
+ 		 "LOCAL TEST: seconds between FIFO reads while awake (min 15)");
+ 
+ /*
++ * LOCAL TEST ONLY: let the battery voltage correct the counted charge. Needs
++ * follow_current=1. With follow_volt=0 nothing changes.
++ */
++static bool follow_volt;
++module_param(follow_volt, bool, 0444);
++MODULE_PARM_DESC(follow_volt,
++		 "LOCAL TEST: capacity is pulled towards what the voltage says");
++
++#define QG_VOLT_FULL_MAH		2500U
++static unsigned int follow_full_mah = QG_VOLT_FULL_MAH;
++module_param(follow_full_mah, uint, 0444);
++MODULE_PARM_DESC(follow_full_mah,
++		 "LOCAL TEST: follow_volt: charge from 0 to 100 % (1000 to 6000 mAh)");
++
++#define QG_VOLT_R_MOHM			350U
++static unsigned int follow_r_mohm = QG_VOLT_R_MOHM;
++module_param(follow_r_mohm, uint, 0444);
++MODULE_PARM_DESC(follow_r_mohm,
++		 "LOCAL TEST: follow_volt: battery resistance (0 to 1000 mohm)");
++
++#define QG_VOLT_DOWN_S			600U
++static unsigned int follow_down_s = QG_VOLT_DOWN_S;
++module_param(follow_down_s, uint, 0444);
++MODULE_PARM_DESC(follow_down_s,
++		 "LOCAL TEST: follow_volt: time constant while reading too high (60 to 86400 s)");
++
++#define QG_VOLT_UP_S			3600U
++static unsigned int follow_up_s = QG_VOLT_UP_S;
++module_param(follow_up_s, uint, 0444);
++MODULE_PARM_DESC(follow_up_s,
++		 "LOCAL TEST: follow_volt: time constant while reading too low (60 to 86400 s)");
++
++/* The estimate is kept in millionths of a percent */
++#define QG_VOLT_PCT			1000000
++#define QG_VOLT_MAX_DT_MS		1800000	/* weight of one voltage at most */
++#define QG_VOLT_STEP_MS			20000	/* one point of the shown value */
++#define QG_VOLT_CHARGING_UA		20000	/* window mean above: charging */
++#define QG_VOLT_REST_UA			80000	/* window mean below: resting */
++#define QG_VOLT_REST_MS			600000	/* rested, the voltage is good */
++#define QG_VOLT_START_MS		60000	/* judge the start value after */
++#define QG_VOLT_START_UP_MS		300000	/* may rise uncharged until */
++#define QG_VOLT_START_PCT		5	/* a start value this near stays */
++
++/*
+  * Downstream refuses on-demand FIFO reads less than 12 s after the previous
+  * one (MIN_FIFO_FULL_TIME_MS in qpnp-qg.c); keep a margin above that.
+  */
+@@ -169,6 +213,27 @@
+ 	unsigned int n_skip, n_sleep_anchor;
+ };
+ 
++/* LOCAL TEST ONLY: follow_volt. All fields are protected by follow_lock */
++struct qg_volt {
++	unsigned int full_mah, r_mohm, down_s, up_s;	/* checked parameters */
++	bool valid;		/* soc and shown are set */
++	bool settled;		/* the start value was judged by a window */
++	s64 soc;		/* estimate, millionths of a percent */
++	int shown;		/* reported percentage */
++	ktime_t started, shown_at;
++	ktime_t volt_at;	/* last time a voltage was taken in */
++	s64 seen_uams;		/* follow.uams up to which soc is booked */
++	unsigned int seen_samples, seen_anchors;
++	s64 low_ms;		/* time spent below QG_VOLT_REST_UA */
++
++	/* Everything below is only shown in debugfs */
++	int est_uv;		/* last resting voltage taken in */
++	s64 sv, err, step;	/* its percentage, the gap, the correction */
++	unsigned int n_volt, n_ocv;
++	int start;		/* 0 not judged yet, 1 kept, 2 replaced */
++	s64 start_soc, start_sv;
++};
++
+ struct qcom_qg {
+ 	struct device *dev;
+ 	struct regmap *regmap;
+@@ -197,6 +262,8 @@
+ 	/* Serialises anchor, sampling and readers; taken before lock */
+ 	struct mutex follow_lock;
+ 	struct qg_follow follow;
++	bool volt_en;		/* follow_current and follow_volt */
++	struct qg_volt volt;
+ 	struct delayed_work follow_work;
+ 	struct dentry *follow_dbg;
+ };
+@@ -412,11 +479,14 @@
+ 		 * mean of its window by the time since this point.
+ 		 */
+ 		lockdep_assert_held(&qg->follow_lock);
++		qg->ocv_temp_valid = false;
++		qg->follow.n_anchor++;
++		/* follow_volt: one more voltage; the counter runs on */
++		if (qg->volt_en)
++			return 0;
+ 		qg->follow.uams = 0;
+ 		qg->follow.v_rule = 0;
+-		qg->ocv_temp_valid = false;
+ 		qg->follow.last = ktime_get_boottime();
+-		qg->follow.n_anchor++;
+ 	}
+ 
+ 	return 0;
+@@ -694,6 +764,302 @@
+ 	return ret;
+ }
+ 
++/*
++ * LOCAL TEST ONLY: follow_volt.
++ *
++ * The estimate (soc) takes in all counted charge and is pulled towards the
++ * percentage that belongs to the estimated resting voltage, quickly while it
++ * reads too high and slowly while it reads too low. A wrong start value, a
++ * wrong capacity and a window without samples are all repaired that way. The
++ * reported value (shown) follows the estimate in steps of one point and does
++ * not rise unless the battery is being charged.
++ */
++static int qg_follow_vbat(struct qcom_qg *qg, unsigned int *vbat_uv);
++
++static unsigned int qg_volt_param(struct qcom_qg *qg, const char *name,
++				  unsigned int val, unsigned int lo,
++				  unsigned int hi, unsigned int def)
++{
++	if (val >= lo && val <= hi)
++		return val;
++
++	dev_warn(qg->dev, "%s=%u is not within %u..%u, using %u\n",
++		 name, val, lo, hi, def);
++	return def;
++}
++
++static void qg_volt_setup(struct qcom_qg *qg)
++{
++	struct qg_volt *v = &qg->volt;
++
++	if (!follow_volt)
++		return;
++	if (!qg->follow_en) {
++		dev_warn(qg->dev, "follow_volt needs follow_current=1, ignored\n");
++		return;
++	}
++
++	v->full_mah = qg_volt_param(qg, "follow_full_mah", follow_full_mah,
++				    1000, 6000, QG_VOLT_FULL_MAH);
++	v->r_mohm = qg_volt_param(qg, "follow_r_mohm", follow_r_mohm,
++				  0, 1000, QG_VOLT_R_MOHM);
++	v->down_s = qg_volt_param(qg, "follow_down_s", follow_down_s,
++				  60, 86400, QG_VOLT_DOWN_S);
++	v->up_s = qg_volt_param(qg, "follow_up_s", follow_up_s,
++				60, 86400, QG_VOLT_UP_S);
++	qg->volt_en = true;
++}
++
++/* One OCV table, falling voltages, in millionths of a percent */
++static s64 qg_volt_table(const struct power_supply_battery_ocv_table *t,
++			 int len, int uv)
++{
++	int i;
++
++	if (uv >= t[0].ocv)
++		return (s64)t[0].capacity * QG_VOLT_PCT;
++
++	for (i = 1; i < len; i++)
++		if (uv >= t[i].ocv)
++			return (s64)t[i].capacity * QG_VOLT_PCT +
++			       div_s64((s64)(uv - t[i].ocv) * QG_VOLT_PCT *
++				       (t[i - 1].capacity - t[i].capacity),
++				       t[i - 1].ocv - t[i].ocv);
++
++	return (s64)t[len - 1].capacity * QG_VOLT_PCT;
++}
++
++/* Percentage at a resting voltage, between the two nearest temperatures */
++static int qg_volt_lookup(struct qcom_qg *qg, int uv, s64 *sv)
++{
++	struct power_supply_battery_info *info = qg->batt_info;
++	int temp, t, i, lo = -1, hi = -1;
++	s64 a, b;
++
++	if (!info)
++		return -ENODATA;
++
++	if (qg_read_temperature(qg, &temp))
++		temp = 250; /* default 25.0 degC */
++
++	for (i = 0; i < POWER_SUPPLY_OCV_TEMP_MAX && info->ocv_table[i]; i++) {
++		if (info->ocv_table_size[i] <= 0)
++			continue;
++		t = info->ocv_temp[i] * 10;
++		if (t <= temp && (lo < 0 || info->ocv_temp[i] > info->ocv_temp[lo]))
++			lo = i;
++		if (t >= temp && (hi < 0 || info->ocv_temp[i] < info->ocv_temp[hi]))
++			hi = i;
++	}
++	if (lo < 0)
++		lo = hi;
++	if (hi < 0)
++		hi = lo;
++	if (lo < 0)
++		return -ENODATA;
++
++	a = qg_volt_table(info->ocv_table[lo], info->ocv_table_size[lo], uv);
++	b = qg_volt_table(info->ocv_table[hi], info->ocv_table_size[hi], uv);
++	if (info->ocv_temp[hi] > info->ocv_temp[lo])
++		a += div_s64((b - a) * (temp - info->ocv_temp[lo] * 10),
++			     (info->ocv_temp[hi] - info->ocv_temp[lo]) * 10);
++
++	*sv = clamp_t(s64, a, 0, 100LL * QG_VOLT_PCT);
++	return 0;
++}
++
++static int qg_volt_round(s64 soc)
++{
++	return div_s64(soc + QG_VOLT_PCT / 2, QG_VOLT_PCT);
++}
++
++/*
++ * Until a window has judged it, the start value is the OCV of the power-on.
++ * It can be far too low (taken right after heavy use), so it is never shown
++ * below QG_FOLLOW_FLOOR_PCT: upower would power off on it.
++ */
++static bool qg_volt_start(struct qcom_qg *qg)
++{
++	struct qg_volt *v = &qg->volt;
++
++	if (v->valid)
++		return true;
++	if (!qg->ocv_uv || qg_volt_lookup(qg, qg->ocv_uv, &v->soc))
++		return false;
++
++	v->start_soc = v->soc;
++	v->shown = max(qg_volt_round(v->soc), QG_FOLLOW_FLOOR_PCT);
++	v->shown_at = ktime_get_boottime();
++	v->volt_at = v->shown_at;
++	v->seen_uams = qg->follow.uams;
++	v->seen_anchors = qg->follow.n_anchor;
++	v->valid = true;
++	return true;
++}
++
++/* Take in one voltage; returns true if it became the start value */
++static bool qg_volt_pull(struct qcom_qg *qg, ktime_t now)
++{
++	struct qg_volt *v = &qg->volt;
++	s64 dt, tau;
++
++	v->err = v->sv - v->soc;
++
++	if (!v->settled) {
++		if (ktime_ms_delta(now, v->started) < QG_VOLT_START_MS)
++			return false;
++		v->settled = true;
++		v->start_soc = v->soc;
++		v->start_sv = v->sv;
++		v->volt_at = now;
++		v->start = 1;
++		if (abs(v->err) <= QG_VOLT_START_PCT * QG_VOLT_PCT)
++			return false;
++		v->start = 2;
++		v->soc = v->sv;
++		return true;
++	}
++
++	dt = clamp_t(s64, ktime_ms_delta(now, v->volt_at), 0, QG_VOLT_MAX_DT_MS);
++	tau = v->err < 0 || v->low_ms >= QG_VOLT_REST_MS ? v->down_s : v->up_s;
++	v->step = div_s64(v->err * dt, tau * 1000 + dt);
++	v->soc += v->step;
++	v->volt_at = now;
++	return false;
++}
++
++/* After every sample and good OCV: book the charge, take in the voltage */
++static void qg_volt_update(struct qcom_qg *qg)
++{
++	struct qg_follow *f = &qg->follow;
++	struct qg_volt *v = &qg->volt;
++	bool window, ocv, charging, floor = false, empty = false, jump = false;
++	ktime_t now = ktime_get_boottime();
++	int target, per = v->full_mah * 36;
++	unsigned int vbat_uv;
++	s64 booked, steps;
++
++	lockdep_assert_held(&qg->follow_lock);
++
++	if (!qg_volt_start(qg))
++		return;
++
++	/*
++	 * By the change of the counter, not by the last window: a suspend
++	 * samples without coming here, and a skipped poll leaves the window
++	 * before it in place. uA * ms per millionth of a percent = mAh * 36;
++	 * the rest of the division stays in the counter for the next time.
++	 */
++	booked = div_s64(f->uams - v->seen_uams, per);
++	v->seen_uams += booked * per;
++	v->soc = clamp_t(s64, v->soc + booked, 0, 100LL * QG_VOLT_PCT);
++
++	/* Each window and each OCV once; an OCV was measured without load */
++	window = f->have_mean && f->n_samples != v->seen_samples;
++	ocv = f->n_anchor != v->seen_anchors;
++	v->seen_samples = f->n_samples;
++	v->seen_anchors = f->n_anchor;
++
++	if (window) {
++		if (abs(f->mean_ua) < QG_VOLT_REST_UA)
++			v->low_ms = min_t(s64, v->low_ms + f->elapsed_ms,
++					  QG_VOLT_REST_MS);
++		else
++			v->low_ms = 0;
++	}
++
++	if (ocv && v->settled) {
++		v->est_uv = qg->ocv_uv;
++		v->n_ocv++;
++	} else if (window) {
++		v->est_uv = f->vavg_uv - div_s64(f->mean_ua * v->r_mohm, 1000);
++		v->n_volt++;
++	}
++	if ((window || (ocv && v->settled)) &&
++	    !qg_volt_lookup(qg, v->est_uv, &v->sv))
++		jump = qg_volt_pull(qg, now);
++
++	/* The rules near empty are those of qg_follow_get() */
++	if (!qg_follow_vbat(qg, &vbat_uv)) {
++		f->v_rule_uv = vbat_uv;
++		empty = vbat_uv < QG_FOLLOW_EMPTY_UV;
++		floor = vbat_uv >= QG_FOLLOW_FLOOR_UV;
++	} else {
++		floor = f->v_rule == 1;
++	}
++	/* Before the start value is judged only the voltage may say empty */
++	floor = !empty && (floor || !v->settled);
++	f->v_rule = 0;
++
++	charging = f->have_mean && f->mean_ua > QG_VOLT_CHARGING_UA;
++	target = qg_volt_round(v->soc);
++	steps = div_s64(ktime_ms_delta(now, v->shown_at), QG_VOLT_STEP_MS);
++	if (jump) {
++		v->shown = target;
++		v->shown_at = now;
++	} else if (steps > 0) {
++		/* More than one only after a gap between the polls: a sleep */
++		v->shown_at = now;
++		if (target < v->shown)
++			v->shown -= min_t(s64, steps, v->shown - target);
++		else if (charging ||
++			 ktime_ms_delta(now, v->started) < QG_VOLT_START_UP_MS)
++			v->shown += min_t(s64, steps, target - v->shown);
++	}
++
++	if (empty) {
++		f->v_rule = 2;
++		v->shown = 0;
++	} else if (floor && (v->shown < QG_FOLLOW_FLOOR_PCT ||
++			     (v->shown == QG_FOLLOW_FLOOR_PCT &&
++			      target < QG_FOLLOW_FLOOR_PCT))) {
++		f->v_rule = 1;
++		v->shown = QG_FOLLOW_FLOOR_PCT;
++	}
++}
++
++/* The charge is the estimate, kept within what rounds to the shown value */
++static int qg_volt_get(struct qcom_qg *qg, int *charge_uah, int *capacity)
++{
++	struct qg_volt *v = &qg->volt;
++	s64 soc;
++
++	lockdep_assert_held(&qg->follow_lock);
++
++	if (!qg_volt_start(qg))
++		return -ENODATA;
++
++	if (capacity)
++		*capacity = v->shown;
++	if (charge_uah) {
++		soc = (s64)v->shown * QG_VOLT_PCT;
++		if (v->shown)
++			soc = clamp_t(s64, v->soc, soc - QG_VOLT_PCT / 2 + 1,
++				      min_t(s64, soc + QG_VOLT_PCT / 2 - 1,
++					    100LL * QG_VOLT_PCT));
++		*charge_uah = div_s64(soc * v->full_mah, 100000);
++	}
++
++	return 0;
++}
++
++static void qg_volt_show(struct seq_file *s, struct qcom_qg *qg)
++{
++	struct qg_volt *v = &qg->volt;
++
++	seq_printf(s, "volt_full_mah %u\nvolt_r_mohm %u\nvolt_down_s %u\nvolt_up_s %u\n",
++		   v->full_mah, v->r_mohm, v->down_s, v->up_s);
++	seq_printf(s, "volt_soc_m %lld\nvolt_shown %d\nvolt_est_uv %d\nvolt_sv_m %lld\n",
++		   div_s64(v->soc, 1000), v->shown, v->est_uv,
++		   div_s64(v->sv, 1000));
++	seq_printf(s, "volt_err_m %lld\nvolt_step_m %lld\nvolt_low_ms %lld\n",
++		   div_s64(v->err, 1000), div_s64(v->step, 1000), v->low_ms);
++	seq_printf(s, "volt_windows %u\nvolt_ocvs %u\n", v->n_volt, v->n_ocv);
++	seq_printf(s, "volt_start %d\nvolt_start_soc_m %lld\nvolt_start_sv_m %lld\n",
++		   v->start, div_s64(v->start_soc, 1000),
++		   div_s64(v->start_sv, 1000));
++}
++
+ /* Learned capacity from SDAM if it is plausible, else the design capacity */
+ static int qg_follow_full_uah(struct qcom_qg *qg)
+ {
+@@ -827,8 +1193,13 @@
+ 			qg->follow.n_sleep_anchor++;
+ 	}
+ 
+-	if (qg_follow_get(qg, NULL, &cap, true))
++	if (qg->volt_en) {
++		qg_volt_update(qg);
++		if (qg_volt_get(qg, NULL, &cap))
++			return false;
++	} else if (qg_follow_get(qg, NULL, &cap, true)) {
+ 		return false;
++	}
+ 
+ 	if (cap == qg->follow.last_cap)
+ 		return false;
+@@ -867,8 +1238,13 @@
+ 
+ 	/* Reads the thermistor, SDAM and maybe LAST_ADC_V; no hold */
+ 	qg_get_capacity(qg, &v1_cap);
+-	qg_follow_get(qg, &charge, &cap, false);
+-	full = qg_follow_full_uah(qg);
++	if (qg->volt_en) {
++		qg_volt_get(qg, &charge, &cap);
++		full = qg->volt.full_mah * 1000;
++	} else {
++		qg_follow_get(qg, &charge, &cap, false);
++		full = qg_follow_full_uah(qg);
++	}
+ 
+ 	seq_printf(s, "capacity_v1 %d\ncapacity %d\ncharge_now_uah %d\n",
+ 		   v1_cap, cap, charge);
+@@ -899,6 +1275,9 @@
+ 		seq_printf(s, " %04x", f->raw[i]);
+ 	seq_putc(s, '\n');
+ 
++	if (qg->volt_en)
++		qg_volt_show(s, qg);
++
+ 	return 0;
+ }
+ DEFINE_SHOW_ATTRIBUTE(qg_follow);
+@@ -918,6 +1297,7 @@
+ 	scoped_guard(mutex, &qg->follow_lock) {
+ 		qg->follow.last_cap = -1;
+ 		qg_follow_sample(qg, QG_FOLLOW_INIT);
++		qg->volt.started = ktime_get_boottime();
+ 	}
+ 
+ 	qg->follow_dbg = debugfs_create_dir("qcom_qg", NULL);
+@@ -1156,6 +1536,8 @@
+ 			return -ENODATA;
+ 		if (qg->follow_en) {
+ 			guard(mutex)(&qg->follow_lock);
++			if (qg->volt_en)
++				return qg_volt_get(qg, NULL, &val->intval);
+ 			if (!qg_follow_get(qg, NULL, &val->intval, false))
+ 				return 0;
+ 			return qg_get_capacity(qg, &val->intval);
+@@ -1169,6 +1551,8 @@
+ 		if (!qg->batt_present)
+ 			return -ENODATA;
+ 		guard(mutex)(&qg->follow_lock);
++		if (qg->volt_en)
++			return qg_volt_get(qg, &val->intval, NULL);
+ 		return qg_follow_get(qg, &val->intval, NULL, false);
+ 	}
+ 
+@@ -1209,6 +1593,11 @@
+ 		return 0;
+ 
+ 	case POWER_SUPPLY_PROP_CHARGE_FULL:
++		/* The capacity that belongs to CHARGE_NOW */
++		if (qg->volt_en) {
++			val->intval = qg->volt.full_mah * 1000;
++			return 0;
++		}
+ 		return qg_get_charge_full(qg, &val->intval);
+ 
+ 	case POWER_SUPPLY_PROP_VOLTAGE_AVG: {
+@@ -1321,13 +1710,6 @@
+ 	return 0;
+ }
+ 
+-static void qg_batt_info_cleanup(void *data)
+-{
+-	struct qcom_qg *qg = data;
+-
+-	power_supply_put_battery_info(qg->psy, qg->batt_info);
+-}
+-
+ static int qcom_qg_probe(struct platform_device *pdev)
+ {
+ 	struct device *dev = &pdev->dev;
+@@ -1342,6 +1724,7 @@
+ 
+ 	qg->dev = dev;
+ 	qg->follow_en = follow_current;
++	qg_volt_setup(qg);
+ 	mutex_init(&qg->lock);
+ 	mutex_init(&qg->follow_lock);
+ 
+@@ -1425,9 +1808,12 @@
+ 	if (ret)
+ 		return dev_err_probe(dev, ret, "Failed to get battery info");
+ 
+-	ret = devm_add_action_or_reset(dev, qg_batt_info_cleanup, qg);
+-	if (ret)
+-		return ret;
++	/*
++	 * No cleanup action for batt_info: devm would run it before the supply
++	 * is unregistered, while its properties can still be read. The memory
++	 * belongs to the supply's own device, which frees it once the
++	 * unregistering has removed the sysfs files.
++	 */
+ 
+ 	if (qg->follow_en) {
+ 		ret = qg_follow_init(qg);
