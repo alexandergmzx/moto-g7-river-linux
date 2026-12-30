@@ -5,7 +5,7 @@
 #   always switch   the icon "WhatsApp always on": on, or off again. Off stays off over a restart
 # It opens only with a network, and after the first time only while the screen is dark: a new window comes to the front of whatever is open.
 # At a low battery it closes, with a silent notice, and comes back once the phone is charged a little.
-# Once a day, and after an update of Firefox, it closes in the dark and opens anew: a dead page cannot be seen from here.
+# In the dark it closes and opens anew: when the page's process is gone or its line to WhatsApp is down for 5 min, after an update of Firefox, once a day.
 here=$(dirname "$(realpath "$0")")
 unit=river-whatsapp.service
 STOP_UV=3800000 BACK_UV=3900000		# at rest; the low-battery guard gives its notice at 3.79 V and switches the phone off at 3.75 V
@@ -19,6 +19,16 @@ now() { cut -d. -f1 /proc/uptime; }
 is_open() { pgrep -f "$ME" >/dev/null; }
 is_dark() { [ "$(cat "$LIGHTS"/*/bl_power 2>/dev/null)" = 4 ]; }
 busy() { s=$(pactl list short source-outputs 2>/dev/null) || return 0; [ -n "$s" ]; }	# a call or a recording; or no answer
+page() { # the page has a process of its own, started by Firefox's helper for that. Firefox stays open without it
+	for q in $(pgrep -f "$ME"); do for f in $(pgrep -P "$q" forkserver); do pgrep -P "$f" 'Isolated Web' >/dev/null && return 0; done; done
+	return 1
+}
+line() { netstat -tnp 2>/dev/null | grep -q ':5222 .*ESTABLISHED.*firefox'; }
+dead() { # counts only what was there before: it cannot open WhatsApp anew again and again for something that never comes
+	if page; then paged=1 gone=0; else gone=$((gone + 1)); fi
+	if line; then lined=1 cut=0; elif ready; then cut=$((cut + 1)); else cut=0; fi
+	{ [ -n "$paged" ] && [ $gone -ge 2 ]; } || { [ -n "$lined" ] && [ $cut -ge 5 ]; }
+}
 updated() { # the Firefox that runs is no longer the installed one
 	for q in $(pgrep -f "$ME"); do case $(readlink "/proc/$q/exe") in *' (deleted)') return 0 ;; esac; done
 	return 1
@@ -47,25 +57,27 @@ switch)
 *) sed -n '3,8s/^# \{0,1\}//p' "$0"; exit 2 ;;
 esac
 
-need=$STOP_UV first=1 at='' low=0 short=0 since=''
+need=$STOP_UV first=1 at='' low=0 short=0 since='' paged='' lined='' gone=0 cut=0 why=''
 while :; do
 	if is_open; then
 		first='' since=${since:-$(now)}
 		if rest && [ $r -lt $STOP_UV ] && [ "$i" -le 50000 ]; then low=$((low + 1)); else low=0; fi
+		why=''
+		if dead; then why="the page is gone or has no line"; elif updated; then why="Firefox was updated"; elif [ $(($(now) - since)) -ge $((86400 * S)) ]; then why="a day old"; fi
 		if is_dark && ! busy; then	# not while somebody uses it
 			if [ $low -ge 2 ]; then
 				echo "low battery: closed at $((r / 1000)) mV"
 				pkill -f "$ME"; need=$BACK_UV low=0 at=''
 				tell "WhatsApp closed: battery low" "Calls don't ring now. It opens again after some charging."
-			elif [ $(($(now) - since)) -ge $((86400 * S)) ] || updated; then
-				echo "closed to open it anew"
+			elif [ -n "$why" ]; then
+				echo "closed to open it anew: $why"
 				pkill -f "$ME"; at=''; sleep $((5 * S)); continue
 			fi
 		fi
 		sleep $((60 * S))
 		continue
 	fi
-	since=''
+	since='' paged='' lined='' gone=0 cut=0
 	if [ -n "$at" ]; then	# it closed by itself or by hand
 		if [ $(($(now) - at)) -lt $((180 * S)) ]; then short=$((short + 1)); else short=0; fi
 		at=''

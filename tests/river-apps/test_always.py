@@ -11,7 +11,8 @@ import time
 import unittest
 
 SRC = Path(os.environ.get("ALWAYS", Path(__file__).resolve().parents[2] / "apps/river-whatsapp/always"))
-TOOLS = {"pgrep": '[ -e $d/open ] || exit 1; cat $d/pid 2>/dev/null; true', "pkill": 'echo closed >>$d/log; rm -f $d/open', "notify-send": 'shift 6; echo "notice: $*" >>$d/log',
+TOOLS = {"netstat": '[ -e $d/line ] && echo "tcp 0 0 127.0.0.1:4000 127.0.0.1:5222 ESTABLISHED 77/firefox-esr"',
+         "pgrep": 'case "$*" in *forkserver) echo 78; exit ;; *Isolated*) [ -e $d/page ]; exit ;; esac; [ -e $d/open ] || exit 1; cat $d/pid 2>/dev/null || echo 77', "pkill": 'echo closed >>$d/log; rm -f $d/open', "notify-send": 'shift 6; echo "notice: $*" >>$d/log',
          "pactl": '[ -e $d/pulse ] || exit 1; [ "$1" = info ] || cat $d/recording', "nmcli": 'cat $d/net',
          "systemctl": 'echo "systemctl $*" >>$d/log; case "$*" in *is-enabled*) [ -e $d/enabled ] ;; esac'}
 
@@ -22,7 +23,7 @@ class T(unittest.TestCase):
         for x in ("bin", "light/panel", "gauge"): (d / x).mkdir(parents=True)
         for n, text in TOOLS.items():
             (d / "bin" / n).write_text(f"#!/bin/sh\nd={d}\n{text}\n"); (d / "bin" / n).chmod(0o755)
-        shutil.copy(SRC, d / "always"); (d / "whatsapp").write_text(f"#!/bin/sh\necho opened >>{d}/log; [ -e {d}/crash ] || touch {d}/open\n"); (d / "whatsapp").chmod(0o755)
+        shutil.copy(SRC, d / "always"); (d / "whatsapp").write_text(f"#!/bin/sh\necho opened >>{d}/log; [ -e {d}/crash ] || touch {d}/open {d}/page {d}/line\n"); (d / "whatsapp").chmod(0o755)
         self.set(net="connected", pulse="", recording="", log=""); self.light(False); self.battery(4000)
 
     def set(self, **files):
@@ -80,6 +81,17 @@ class T(unittest.TestCase):
         shutil.copy(os.path.realpath("/bin/sh"), self.d / "fox"); q = subprocess.Popen([self.d / "fox", "-c", "read x"], stdin=subprocess.PIPE); self.addCleanup(q.stdin.close); self.addCleanup(q.wait); self.addCleanup(q.kill)
         self.set(open="", pid=str(q.pid)); self.run_it(); time.sleep(2); self.assertEqual(self.log(), "")
         (self.d / "fox").unlink(); time.sleep(3); self.assertIn("closed\nopened\n", self.log())
+
+    def test_dead_page(self):
+        self.run_it(); time.sleep(2.5); (self.d / "page").unlink(); time.sleep(.2); self.light(True); time.sleep(4); self.assertEqual(self.log(), "opened\n")      # in use
+        self.light(False); time.sleep(2.5); self.assertEqual(self.log(), "opened\nclosed\nopened\n")
+
+    def test_line_down(self):
+        self.run_it(); time.sleep(2.5); (self.d / "line").unlink(); self.set(net="disconnected"); time.sleep(7); self.assertEqual(self.log(), "opened\n")      # no network: not its fault
+        self.set(net="connected"); time.sleep(4); self.assertEqual(self.log(), "opened\n"); time.sleep(4); self.assertEqual(self.log(), "opened\nclosed\nopened\n")
+
+    def test_page_and_line_never_seen(self):
+        self.set(open=""); self.run_it(); time.sleep(10); self.assertEqual(self.log(), "")
 
     def test_one_low_reading_and_a_load(self):
         self.set(open=""); self.battery(3790); self.run_it(); time.sleep(.6); self.battery(3850, -800); time.sleep(4); self.assertEqual(self.log(), "")

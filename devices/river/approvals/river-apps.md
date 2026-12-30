@@ -183,13 +183,15 @@ How others do it: kiosks keep Firefox open with a systemd user service, which is
 | Call from the second phone, nobody at River | rings; the screen lights up after 4 s and River vibrates |
 | Not answered | after 60 s ringing and vibration end, and the screen goes dark again by itself |
 | Firefox ended hard | WhatsApp open again after 35 s, the screen stays dark |
+| Only the page's process ended, Firefox still open | noticed, WhatsApp opened anew after 1 min 51 s |
+| Wi-Fi off for 40 s | the page connects again by itself, at the latest after 48 s |
 | Restart of River | WhatsApp opens by itself 30 s after the start |
 | Microphone | the top one is chosen only while WhatsApp records, so other recordings stay loud |
 | Low battery, with made-up readings for this service only | closed after the second look below 3.80 V at rest, in the dark, with a notice, and nothing keeps River awake any more; stays closed at 3.85 V, opens again at 3.85 V while charging |
 | Permission for the microphone | WhatsApp's page has it without a question ([file](../../../apps/river-whatsapp/permissions)); tried with a test page in an empty profile, where another site was still asked |
 
-Without charging it comes back at 3.90 V; 3.80 V is about 38 %. Tested on the PC only: opening anew once a day or after a Firefox update, waiting for a network, a pause after three quick crashes. Open: an answered call with the microphone chosen during the call; whether River then really goes to sleep off the cable; the cost of a whole day.
-From four single readings, 38 to 51 mA with the screen dark, a day would cost about 40 % of the battery. A page that stops working inside an open Firefox is not noticed before the daily new start.
+Without charging it comes back at 3.90 V; 3.80 V is about 38 %. Tested on the PC only: opening anew when the line to WhatsApp stays down for 5 min, once a day or after a Firefox update, waiting for a network, a pause after three quick crashes. Open: an answered call with the microphone chosen during the call; whether River then really goes to sleep off the cable; the cost of a whole day.
+From four single readings, 38 to 51 mA with the screen dark, a day would cost about 40 % of the battery. A page that hangs but keeps its process and its line is not noticed before the daily new start.
 
 Undo: tap the icon, or `systemctl --user disable --now river-whatsapp.service`; the files go with `scripts/river-apps.sh remove whatsapp`.
 
