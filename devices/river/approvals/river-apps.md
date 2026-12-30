@@ -143,6 +143,21 @@ The two microphone results disagree. Either the contact was open during the reco
 River's own microphones, which also picked up the taps; the snapshot right after the switch shows no WhatsApp recording stream. Next: a
 recording with taps, then a call with the microphone in use logged. The button stays unseen.
 
+### The headset's microphone again (2026-12-30)
+
+| Check | Result |
+| --- | --- |
+| The headset by itself, with a multimeter | microphone contact against ground 1174 ohm, 730 ohm the other way round; 29 ohm with the button pressed: good |
+| Headset in River, the codec's reading of the microphone contact | nothing connected (`0x402`), also with the codec's ground switch closed |
+| Recording from the headset's microphone | no voice, only noise at -82 dBFS |
+| Button | 3 presses, none seen |
+| Both ears | left and right correct |
+
+So a wired headset's microphone and button do not work yet; the phone's own microphone is used. The cause is open. Next: the 3-pole
+cable in River's jack, which shows whether the line from the contact to the sound chip works.
+
+### The page's graphics (2026-12-27)
+
 The page's 3D graphics (WebGL) froze the whole window; they are now off in this profile. The page is drawn at 1.4 so that its right edge is not cut off.
 
 ### WhatsApp on a phone's screen, 2026-12-27

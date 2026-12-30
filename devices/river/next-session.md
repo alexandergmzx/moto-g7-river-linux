@@ -11,16 +11,16 @@ It charges by itself from a PC port to about 92 % ([record](approvals/riverX18-9
 
 The [look](approvals/riverX18-wall-look.md#outcome-2026-12-29) is done. The borrowed charger is at hand only once more, so everything is built, read by somebody else, tested and approved before:
 
-1. [300 mA charge](approvals/riverX18-wall300.md#first-rehearsal-2026-12-29): the script accepts the type this charger really has.
-2. A driver for more current with input limiting and heat steps, and short steps from 0.5 to 3 A ([research](../../docs/research/river-turbopower.md#measured-at-this-charger-2026-12-29)).
-3. As much as possible tried beforehand at another USB-C charger with 5 V 3 A.
+1. [300 mA charge](approvals/riverX18-wall300.md#first-rehearsal-2026-12-29): the scripts that accept the type this charger really has are approved. Left: a passed rehearsal, then the one charge.
+2. More current with input limiting and heat steps, in short [steps from 0.5 to 3 A](approvals/riverX18-steps.md): driver and script are tested on the PC only and not approved for the phone ([research](../../docs/research/river-turbopower.md#measured-at-this-charger-2026-12-29)).
+3. A reading test without charging at another USB-C charger, a Dell 65 W: prepared and approved ([record](approvals/riverX18-dell-look.md)).
 
 ## Without hands, in this order
 
 | # | What | Record |
 | --- | --- | --- |
 | 1 | One charge with the 4.37 V setting, from the laptop: approved, after its rehearsal | [4.37 V](approvals/riverX18-100.md) |
-| 2 | The rest of the lag measurements | [corrections, part 1](../../docs/research/river-corrections-2026-12-28.md) |
+| 2 | The percentage against the rest voltage, after two rests of 2 hours without a cable | [how it works](fixes/README.md#battery-percentage-that-follows-the-voltage-2026-12-30) |
 
 ## With hands
 
@@ -29,20 +29,18 @@ The [look](approvals/riverX18-wall-look.md#outcome-2026-12-29) is done. The borr
 | 1 | A day of ordinary use, then a word on how it feels | none |
 | 2 | One real game of SuperTuxKart, with a turn of the screen | 5 min |
 | 3 | One WhatsApp call with [the add-on](approvals/river-apps.md#whatsapp-on-a-phones-screen-2026-12-27), with a chat open and with the list open; a video in a chat | about 5 min |
-| 4 | The headset: tap its microphone during a recording and in a call, press its button ([record](approvals/river-apps.md#whatsapp-calls-and-a-4-pole-headset-2026-12-27)) | 3 min |
+| 4 | The headset: tap its microphone during a recording and in a call, press its button; first the 3-pole cable in River's jack ([record](approvals/river-apps.md#the-headsets-microphone-again-2026-12-30)) | 3 min |
 
 Outside: GPS under open sky, no SIM needed. Left from the charging checks: off over a power-off by hand ([record](approvals/riverX15-charging.md#outcome)); with the cable in the phone starts again by itself.
 
 ## Needs its own approval
 
-- The kernel's waiting time for the graphics chip at 3000 ms from the start ([measured](../../docs/research/river-graphics-2026-12-28.md#results-on-river-2026-12-28)). riverX19 is not needed for it.
 - More than one charge at a wall charger ([one charge at 300 mA](approvals/riverX18-wall300.md) is approved), and 4.37 V as a daily setting.
 - The fix for a quick swap of the USB port, after its research and tests.
 - Anything louder on the loudspeaker ([steps](../../docs/research/river-loudspeaker-protection.md#steps)).
 
 ## After it
 
-- A correct percentage, from the measured capacity ([order of work](../../docs/research/river-corrections-2026-12-28.md#8-the-percentage)).
 - Recordings are too quiet: 15 to 20 dB more, in software ([what was measured](approvals/riverX18-sound.md#outcome)).
 
 ## Where the older notes went

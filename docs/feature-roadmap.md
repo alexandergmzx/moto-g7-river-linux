@@ -63,12 +63,12 @@ for later. The December 10 track order below is historical.
 | Priority | Milestone | Current evidence and exit criteria |
 | --- | --- | --- |
 | 0 | Autonomous workflow | Standing authorization is in effect |
-| 1 | Native charging | Both software stops (manual and 20 s timeout) passed on 2026-12-15; [step 1](../devices/river/approvals/river29-watchdog-bite.md) with charging off on 2026-12-20. The [hardware cutoff](../devices/river/approvals/river29-watchdog-cutoff.md#runs-of-2026-12-23) passed twice on 2026-12-23, then the [first long charge](../devices/river/approvals/riverX13.md#outcome-of-run-3-2026-12-23), 58 min at about 292 mA. The same day charging was off after a [crash and a restart](../devices/river/approvals/river29-charge-reset.md#outcome-of-2026-12-23), and the driver's [cable, voltage and temperature stops](../devices/river/approvals/river29-charge-stops.md#outcome-of-2026-12-23) passed. On 2026-12-24 the controller did a [whole automatic charge](../devices/river/approvals/riverX13-controller-charge.md#the-second-automatic-charge-passed) from RAM: started, stopped at about 75 % and stayed off by itself; charging also stayed off after a restart with the cable left in. [Unplug and replug while charging](../devices/river/approvals/riverX13-replug.md) passed the same day, and so did an [automatic charge on riverX15](../devices/river/approvals/riverX15-controller-charge.md), the kernel that also has the other hardware fixes and shows "Charging". riverX15 is [installed as the daily kernel](../devices/river/approvals/riverX15-daily.md#outcome) since the same day, and [automatic charging is installed on it](../devices/river/approvals/riverX15-charging.md#outcome): a restart and an emergency restart during a charge passed. Next: the checks by hand, then many ordinary charges. |
-| 2 | Battery management | Current tracking is installed since [riverX12](../devices/river/approvals/riverX12-daily.md). The [low-battery guard](../devices/river/approvals/river-lowbatt.md) is installed since 2026-12-24. Next: two ordinary long unplugged runs. |
+| 1 | Native charging | Both software stops (manual and 20 s timeout) passed on 2026-12-15; [step 1](../devices/river/approvals/river29-watchdog-bite.md) with charging off on 2026-12-20. The [hardware cutoff](../devices/river/approvals/river29-watchdog-cutoff.md#runs-of-2026-12-23) passed twice on 2026-12-23, then the [first long charge](../devices/river/approvals/riverX13.md#outcome-of-run-3-2026-12-23), 58 min at about 292 mA. The same day charging was off after a [crash and a restart](../devices/river/approvals/river29-charge-reset.md#outcome-of-2026-12-23), and the driver's [cable, voltage and temperature stops](../devices/river/approvals/river29-charge-stops.md#outcome-of-2026-12-23) passed. On 2026-12-24 the controller did a [whole automatic charge](../devices/river/approvals/riverX13-controller-charge.md#the-second-automatic-charge-passed) from RAM: started, stopped at about 75 % and stayed off by itself; charging also stayed off after a restart with the cable left in. [Unplug and replug while charging](../devices/river/approvals/riverX13-replug.md) passed the same day, and so did an [automatic charge on riverX15](../devices/river/approvals/riverX15-controller-charge.md), the kernel that also has the other hardware fixes and shows "Charging". riverX15 is [installed as the daily kernel](../devices/river/approvals/riverX15-daily.md#outcome) since the same day, and [automatic charging is installed on it](../devices/river/approvals/riverX15-charging.md#outcome): a restart and an emergency restart during a charge passed. The checks by hand passed on 2026-12-26, and riverX18 [charges to about 92 %](../devices/river/approvals/riverX18-92.md#outcome-2026-12-28) since 2026-12-28. Next: many ordinary charges, wall chargers. |
+| 2 | Battery management | Current tracking is installed since [riverX12](../devices/river/approvals/riverX12-daily.md). The [low-battery guard](../devices/river/approvals/river-lowbatt.md) is installed since 2026-12-24, with silent notices since 2026-12-28. Since 2026-12-30 it judges the battery better under load, and the [percentage follows the voltage](../devices/river/fixes/README.md#battery-percentage-that-follows-the-voltage-2026-12-30). Next: a whole discharge with both. |
 | 3 | Power management | Timed sleeps and one-press wake passed. Standby read 84 mA and 51 mA on a test kernel; [river29 as carried](../devices/river/approvals/river29-long-unplugged-run.md) reads 30.4 mA, steady, over 8.45 hours; the voltage suggests about 48, so the gauge's scale needs a check |
 | 4 | Plasma Mobile | **Dropped 2026-12-17; Phosh stays.** Reached: simulated package transaction, staged package root, nested smoke test under Phosh with software rendering; no native session |
-| 5 | Hardware completion | Bluetooth, USB hub, keys and microSD checked 2026-12-18. Cause found for proximity ([riverX08](../devices/river/approvals/riverX08.md#outcome)), likely cause for rotation; a plug is detected on [riverX09](../devices/river/approvals/riverX09.md#outcome); short vibrations are stronger on [riverX10](../devices/river/approvals/riverX10.md#outcome). All four wait for a short check by hand. Open: GPS, a camera app, compass |
-| 6 | Mobian on the microSD card | **Resumed 2026-12-24**, in parallel. Reached by 2026-12-17: Debian trixie arm64 root on the TF card boots natively under the touch-gauge test kernel and returns to river29; firmware subset staged. No login, no Mobian interface |
+| 5 | Hardware completion | Bluetooth, USB hub, keys and microSD checked 2026-12-18. Cause found for proximity ([riverX08](../devices/river/approvals/riverX08.md#outcome)), likely cause for rotation; a plug is detected on [riverX09](../devices/river/approvals/riverX09.md#outcome); short vibrations are stronger on [riverX10](../devices/river/approvals/riverX10.md#outcome). All four passed by hand on 2026-12-24 ([record](../devices/river/approvals/riverX14.md#outcome)); GPS and the Camera app work. Open: compass, camera quality, a headset's microphone and button |
+| 6 | Mobian on the microSD card | **Resumed 2026-12-24**, in parallel. Reached by 2026-12-17: Debian trixie arm64 root on the TF card boots natively under the touch-gauge test kernel and returns to river29; firmware subset staged. Since 2026-12-24 [Mobian with Phosh](research/river-mobian-port.md#first-start-2026-12-24) runs from the card, its kernel started from RAM by the PC, and [charges by itself](../devices/river/approvals/mobian-charging.md#outcome) |
 | 7 | Daily-driver candidate | [riverX18](../devices/river/approvals/riverX18-daily.md) is the default since 2026-12-26, [riverX15](../devices/river/approvals/riverX15-daily.md) the way back. Both charge by themselves from a PC port ([record](../devices/river/approvals/riverX18-charging.md#outcome)). Five cold starts passed on riverX12. Check warm restart reliability (a [rare hang](../devices/river/worklist.md#shutdown-hang) when restarting into fastboot is unexplained) and recovery to riverX15. |
 | 8 | Upstream contributions | Collect validation and evidence for each submission |
 | 9 | Voice calls | **Done on 2026-12-26:** real calls in and out on riverX18, sound both ways ([record](../devices/river/approvals/riverX18-outdoor.md)). WhatsApp calls work both ways since 2026-12-27 ([record](../devices/river/approvals/river-apps.md#whatsapp-calls-and-a-4-pole-headset-2026-12-27)). Next: a call that wakes the phone |
@@ -81,8 +81,8 @@ See the [experiment records](../devices/river/approvals/README.md) and the [next
 
 [Baseline](../devices/river/logs/2026-12-10-charging-and-sleep.txt) and
 [prototype review](guides/charger-first-test.md). USB can power the phone
-while battery current stays near zero. The percentage moves on riverX12; it
-froze on river29. Keep Motorola fastboot as the existing charging route during development.
+while battery current stays near zero. Since 2026-12-28 riverX18 charges
+by itself from a PC port to about 92 % ([record](../devices/river/approvals/riverX18-92.md#outcome-2026-12-28)); Motorola fastboot remains the route for wall chargers.
 
 - [x] Check integration offline. A trial Git merge of river-test29
   (8437cb0261ec) and river-charger3 (97ba6d713a47) found one conflict,
@@ -100,14 +100,14 @@ froze on river29. Keep Motorola fastboot as the existing charging route during d
   zero writes when unarmed, limit encoding, failed reads and writes,
   stale measurements, lost confirmations, cable removal, suspend, teardown
   and restoration failures. Verify a fault cannot silently restart charging.
-  Host tests in `tests/river-charger/` cover much of this; on the phone only the manual and the
-  timeout stop have run.
+  Host tests in `tests/river-charger/` cover much of this; on the phone the cable, voltage
+  and temperature stops ([record](../devices/river/approvals/river29-charge-stops.md#outcome-of-2026-12-23)) and a kill, sleep, restart and emergency restart ([record](../devices/river/approvals/riverX18-charging.md#outcome)) have run.
 - [ ] Review independent thermal and timeout protection, including what
   happens if Linux hangs. Resolve the PMI632 termination workaround and
   recharge behavior before full-cycle testing. Document remaining risks
   and replace the river2 test sheet with a build-specific proposal.
   The records of steps 1 to 4 and the [design of steps 4 and 5](research/river-charger-steps-4-5-design.md)
-  replace the sheet; the protection itself is not proven.
+  replace the sheet; the chip's own cutoff is proven ([record](../devices/river/approvals/riverX13-controller-charge.md#the-second-automatic-charge-passed)), a frozen kernel is still untested.
 - [x] After separate approval, establish a read-only baseline, then run a
   supervised, bounded trial. Compare battery current direction, voltage
   trend and temperature. Verify stop and restoration. A status icon alone
@@ -115,7 +115,9 @@ froze on river29. Keep Motorola fastboot as the existing charging route during d
   about 20 seconds
   ([record](../devices/river/approvals/river29-charging-pulses.md)).
 - [ ] From the same trial plan, still open: measure USB input (only its
-  limit was read back) and verify recovery after an unexpected reset.
+  limit was read back). Charging was off after a crash and an emergency restart
+  ([record](../devices/river/approvals/river29-charge-reset.md#outcome-of-2026-12-23)) and after a restart with the cable left in
+  ([record](../devices/river/approvals/riverX13-controller-charge.md#the-second-automatic-charge-passed)).
 - [ ] Before daily use, verify termination, replug, reboot, sleep and wake,
   and low-battery behavior across repeated cycles. Compare Linux
   [power supply properties](https://docs.kernel.org/next/power/power_supply_class.html)
@@ -124,7 +126,7 @@ froze on river29. Keep Motorola fastboot as the existing charging route during d
 
 ### 2. Daily phone acceptance
 
-Use river29 with Phosh as the control. Record kernel, shell, screen
+Use the daily kernel riverX18 with Phosh as the control. Record kernel, shell, screen
 brightness, radios, time asleep, battery current and failed services for
 each comparison. Start with short attended runs.
 
@@ -202,8 +204,8 @@ active, 48 h idle awake, 80 h asleep).
 
 1. One new thing per test kernel, booted from RAM. Daily-kernel decision taken 2026-12-11
    (G3, option 2: extlinux boot entry). Since 2026-12-12 river29 (`7.1.3-river29-g8437cb0261ec`)
-   boots by default from `/boot/river29/`. river26 is the second entry and Nura's
-   `7.1.3-msm8953` the third; their files are unchanged. Test kernels still boot from RAM.
+   booted by default from `/boot/river29/`. Since 2026-12-26 riverX18 does, with riverX15 second and
+   Nura's `7.1.3-msm8953` third. Test kernels still boot from RAM.
 2. Review before phone: every branch gets an adversarial review and a clean build first. A new
    driver is blacklisted at boot and loaded by name.
 3. Whatever a file can prove is verified from the file (IDs, logs, captured frames, recorded WAV levels,
@@ -217,7 +219,7 @@ active, 48 h idle awake, 80 h asleep).
 6. Local first: commits are `LOCAL TEST ONLY`, Alexander sole author, binaries out of git with
    sums tracked. Nothing is drafted for Nura, msm8953-mainline or libcamera.
 7. Every milestone names its failure sign and its way back (a normal reboot returns to the
-   daily kernel river29; river26 and Nura's own kernel remain as the other boot entries).
+   daily kernel riverX18; riverX15 and Nura's own kernel remain as the other boot entries).
 
 ## Step 0 — Standing River authorization
 
@@ -245,9 +247,9 @@ held awake right after its driver loads; `DCVDD`/`SPKVDD` on a placeholder regul
 | A7 | Loudspeaker (CS35L41) | `SND_SOC_CS35L41_I2C`, node at `i2c_2` 0x40 (reset 94, IRQ 63), codec-to-amp link, amp DSP bypassed, written gain ceiling, 400 Hz high-pass | 7a probe only (unattended); 7b 2 s bursts at the limits | 15 min at the desk; **decision: capped speaker without protection firmware** |
 | A8 | UCM2 + PulseAudio | UCM profile under `devices/river/fixes/` with the ceilings | Phosh volume and output switching; 10 min without dropouts (in substance 2026-12-12: profile `fixes/ucm-drafts/mics-spk` installed with Headphones default, Speaker and Bottom/Top/Back mics; PulseAudio volume steps and Speaker/Headphones switching checked by the phone. The earpiece is in the profile since 2026-12-12; still open: its listening check, the Phosh check by hand, 10 min without dropouts) | 10 min |
 | A7c | Louder loudspeaker (optional, later) | raise the kernel's analog cap from 8 (8.5 dB) toward stock's 17.5 dB (gain 17 in this phone's stock mixer file), without protection firmware | stepped short bursts with Alexander listening, then real music; stop before any rattle or warmth; settle below that | session at the desk; risk: speaker heat and excursion with no protection model |
-| A9 | Jack detection (later) | port Cirrus's `madera-jack` (about 2,500 lines) | 20 plug/unplug cycles | 10 min |
+| A9 | Jack detection (plug in and out works since riverX14; the headset's microphone and button are open) | port Cirrus's `madera-jack` (about 2,500 lines) | 20 plug/unplug cycles | 10 min |
 
-Out of scope for now: voice calls (needs new q6voice SLIMbus entries), speaker-protection
+Voice calls have sound since riverX18 (2026-12-26). Out of scope for now: speaker-protection
 firmware. Effort: A0-A3 about a week of desktop work plus one session; through A8 4-6 weeks;
 **A3 is the roadmap's highest technical risk**. If it stalls past three weeks, audio pauses at
 A2 and Tracks B-E continue.
@@ -274,7 +276,10 @@ Needs Alexander: none at the desk (decided 2026-12-12); B5-B7 run unattended and
 judged on the PC. The only needs are daylight and the phone propped up. Expected to stay open: 12 MP stills, colour quality (tuning is weeks and cannot be
 AI-assisted for libcamera), possibly autofocus. Effort: B0-B2 about a week; all of B 3-5 weeks.
 
-## Track C: GPS (not done yet: the outdoor test needs a SIM in the phone)
+## Track C: GPS
+
+Done on 2026-12-26 on riverX18, outdoors with a SIM: a position after 121 and 211 s, 18 and 25 s at a second start
+([record](../devices/river/approvals/riverX18-outdoor.md#outcome)). Open: a test under open sky.
 
 - C1, unattended, read-only: `mmcli --location-status`, ModemManager version, memshare lines.
 - C2, outdoors, 40 min, Alexander + unlocked SIM + open sky, battery above 60 %: enable NMEA,
@@ -303,7 +308,8 @@ modem) only as a fallback.
 - D4: interrupt GPIO 42 and the mount matrix. D5: `iio-sensor-proxy`; Phosh rotates
   (Alexander: 10 min turning the phone).
   **D5, 2026-12-18:** the accelerometer and iio-sensor-proxy followed the quarter turns, but
-  Phosh never rotated the screen; likely cause: it ignores the sensor while its lock screen is up, not yet proven ([log](../devices/river/logs/2026-12-18-unplugged-and-handson.txt)).
+  Phosh never rotated the screen; likely cause: it ignores the sensor while its lock screen is up ([log](../devices/river/logs/2026-12-18-unplugged-and-handson.txt)).
+  **2026-12-24:** unlocked and with the rotation lock off, the screen follows every quarter turn ([record](../devices/river/approvals/riverX14.md#outcome)).
 - After D1 and D3, re-run the SLIMbus check: sensors and audio both involve the ADSP.
 
 ## Track E: Vibration
@@ -314,8 +320,8 @@ modem) only as a fallback.
   device with rumble. E3: `fftest` pulses (Alexander: 5 min, phone in hand). E4: feedbackd.
 - **E1-E3 done 2026-12-12:** local aw8695 driver with an AW8691 variant; 300 ms and 1 s buzzes
   heard by the mics at 203 Hz and felt by Alexander (river27); loads at boot in river29. E4: the udev rule for
-  feedbackd is installed since 2026-12-12. Open: feeling it while typing, and the stronger start
-  ([riverX10](../devices/river/approvals/riverX10.md), built, not booted).
+  feedbackd is installed since 2026-12-12. The stronger start ([riverX10](../devices/river/approvals/riverX10.md#outcome)) is in the daily
+  kernel since riverX15, and taps while typing are felt since 2026-12-26 ([record](../devices/river/approvals/riverX15-charging.md#outcome)).
 
 ## Track F: the rest (fillers, after A-E)
 
@@ -336,6 +342,7 @@ through a bus-powered hub (flash drive, both plug sides;
 reproduced (3 of 3 rounds). Proximity did not respond to a cover or a hand. Still open after
 that: venus, backlight control, `SET_DISPLAY_OFF -110`, OTG Ethernet, keyboard and power
 delivery through the hub, proximity, wake on call/SMS, voice calls, deep sleep.
+Since then done: OTG Ethernet and keyboard (2026-12-18), proximity (2026-12-24), voice calls with sound (2026-12-26).
 
 Done in Sitting 6 the same day ([record](../devices/river/approvals/river29-desk2.md)): a USB
 keyboard and mouse through the hub, a Bluetooth keyboard paired and kept (typing and touchpad),
@@ -356,7 +363,7 @@ works too (retry the same day: 4 MB in 0.42 s).
 - **Now:** G1 superseded: river11 was never booted as the daily kernel; the combined kernels
   river21b and then river26 took its place. G3 decided 2026-12-11 (an extlinux boot entry from
   `/boot`, after a recovery drill), installed 2026-12-12. Daily kernel since 2026-12-12 is river29
-  (`7.1.3-river29-g8437cb0261ec`), with river26 second and Nura's kernel third.
+  (`7.1.3-river29-g8437cb0261ec`), with river26 second and Nura's kernel third; since 2026-12-26 riverX18, with riverX15 second.
 
 ## Track H: housekeeping (notes refreshed 2026-12-10)
 
@@ -376,12 +383,11 @@ The 2026-12-10 block plan is superseded: the work ran as river9 to river29, an A
 ground-truth trip on 2026-12-11/12, and the daily kernels river26 and then river29. Remaining
 work:
 
-- Rotation in Phosh (D5): the sensor follows, Phosh does not rotate (2026-12-18).
-- Camera app, autofocus and 12 MP capture remain open. Timed flash strobe passed on river29. [Strobe results](../devices/river/logs/2026-12-12-river29-strobe.txt)
-- Jack detection (A9; plug in and out only in [riverX09](../devices/river/approvals/riverX09.md), built, not booted); suspend with the amp loaded (A5). The earpiece was clear at the ear on 2026-12-18.
-- Vibration felt while typing (E4); compass calibration (heading test away from the lab's iron). Proximity is in iio-sensor-proxy since 2026-12-12 (near level 150, provisional), but the chip did not respond to a cover or a hand on 2026-12-18.
+- Camera: the app works with limits since 2026-12-24 ([first run](guides/river-camera-app.md#first-run-2026-12-24)); autofocus, 12 MP and quality in daylight remain open. Timed flash strobe passed on river29. [Strobe results](../devices/river/logs/2026-12-12-river29-strobe.txt)
+- A headset's microphone and button ([record](../devices/river/approvals/river-apps.md#the-headsets-microphone-again-2026-12-30)); suspend with the amp loaded (A5). The earpiece was clear at the ear on 2026-12-18.
+- Compass calibration (heading test away from the lab's iron).
 - OTG: power delivery into the hub while the phone is host (storage, keyboard, mouse and Ethernet work since 2026-12-18).
-- GPS outdoors (C2, needs the SIM back).
+- GPS under open sky (C2; needs no SIM).
 - Charger development resumed on December 14.
 
 ## Decisions still open (asked when they come up)
@@ -391,7 +397,6 @@ firmware in the installed profile since 2026-12-12), 4 (G3: extlinux boot entry,
 2026-12-11). Still open: 3 (email to Cirrus). Decision 5 resolved on December 14.
 
 3. Email Cirrus (his own words) about Madera SLIMbus and jack code before anything is posted?
-5. When to revisit the charger (speaker, camera and GPS tests are battery-limited without it).
 
 ## Verification
 

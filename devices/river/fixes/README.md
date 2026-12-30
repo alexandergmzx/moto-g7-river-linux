@@ -250,7 +250,7 @@ Do not run `scripts/river-battery-check.sh` during a charge: it reads the USB vo
 
 **Silent notices (2026-12-28).** No sound and no buzz:
 
-- Below 3.85 V without a cable: one notice, again only after a cable was in. [river-lowbatt-soon.timer](lowbatt/river-lowbatt-soon.timer) looks every 5 minutes while the phone is awake; it does not wake it.
+- Below about 3.79 V (0.04 V above the limit) without a cable: one notice, again only after a cable was in. [river-lowbatt-soon.timer](lowbatt/river-lowbatt-soon.timer) looks every 5 minutes while the phone is awake; it does not wake it.
 - At the limit with the screen on: "switching off in 30 seconds"; a cable stops it. With the screen off it switches off at once, as before.
 - UPower's own levels are lowered to 5/3/2 % in `/etc/UPower/UPower.conf.d/20-river.conf`, so that its notice with sound stays out of the way.
 - UPower takes no action by percentage ([30-river-action.conf](lowbatt/30-river-action.conf), 2026-12-30). Before, 2 % would have sent the phone to sleep, also on a wrong reading. Undo: delete the file in `/etc/UPower/UPower.conf.d/`, restart `upower`.

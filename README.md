@@ -15,17 +15,14 @@ patches, device configuration, and hardware testing.
 | --- | --- | --- |
 | Touch and connectivity | Display worked. Touch, Wi-Fi, and the modem needed fixes. | Working touch, Wi-Fi, LTE data, two-way SMS, USB SSH, Bluetooth audio and keyboard, and USB OTG through a hub (storage, keyboard, mouse, Ethernet). |
 | Audio | Codec unavailable. | Headphones, loudspeaker, earpiece, and three internal microphones. Phone calls in and out with sound in both directions ([record](devices/river/approvals/riverX18-outdoor.md)). WhatsApp calls too, on the loudspeaker ([record](devices/river/approvals/river-apps.md#whatsapp-calls-and-a-4-pole-headset-2026-12-27)). |
-| Cameras | No streams. | Main, front, and rear depth sensors stream through libcamera. Camera app integration is open. |
+| Cameras | No streams. | Main, front, and rear depth sensors stream through libcamera. The Camera app takes photos with all three, the main camera's still small (1024 by 576) ([first run](docs/guides/river-camera-app.md#first-run-2026-12-24)). |
 | Sensors and controls | Hardware bring-up pending. | Motion, compass, light, five board thermistors, vibration, torch, and tested strobe. Proximity and automatic rotation work since riverX14. GPS finds its position. |
-| Battery | No gauge. | Voltage, current, and temperature readings. The battery percentage follows use since riverX12 (it froze on river29). Since 2026-12-24 it charges by itself from a PC USB port, slowly (300 mA) and up to about 75 % ([record](devices/river/approvals/riverX18-charging.md#outcome)). Wall chargers do not work under Linux yet; Motorola's fastboot is the way for those ([how](docs/guides/river-fastboot-topup.md)). |
-| FM radio | No receiver support. | Experimental, tested on the RAM-boot X06 kernel. riverX12 includes the driver but does not load it by itself. V4L2 compliance passed 48/48 checks and packed RDS was verified on two stations. Playback was tested on X03 and X04. On riverX18, outdoors, 3 of 3 stations were good by ear and RDS showed the station's name. |
+| Battery | No gauge. | Voltage, current, and temperature readings. The battery percentage follows the voltage since 2026-12-30. It charges by itself from the USB port of a PC that is awake, slowly (300 mA) and up to about 92 % ([record](devices/river/approvals/riverX18-92.md#outcome-2026-12-28)). Wall chargers do not work under Linux yet; Motorola's fastboot is the way for those ([how](docs/guides/river-fastboot-topup.md)). |
+| FM radio | No receiver support. | The daily kernel has the receiver, and the radio app loads its driver while open ([guide](docs/guides/fm-radio.md)). V4L2 compliance passed 48/48 checks and packed RDS was verified on two stations. Playback was tested on X03 and X04. On riverX18, outdoors, 3 of 3 stations were good by ear and RDS showed the station's name. |
 
-The results are from the river29 kernel, with the FM experiments shown separately in the
-table. Since 2026-12-24 the daily kernel is riverX15: riverX12 (FM, a battery percentage that follows use,
-touch that recovers with the screen) plus proximity, headphone plug detection and a stronger vibration
-([record](devices/river/approvals/riverX15-daily.md#outcome)). Since 2026-12-26 it is riverX18, which adds sound in calls. It charges by itself from a PC port too
-([record](devices/river/approvals/riverX18-daily.md#outcome)). Calls with sound, SMS, LTE data, GPS and FM
-work on it, tested outdoors ([record](devices/river/approvals/riverX18-outdoor.md)).
+The daily kernel is riverX18, since 2026-12-26 ([record](devices/river/approvals/riverX18-daily.md#outcome)). Calls with sound, SMS, LTE data, GPS and FM
+were tested on it outdoors ([record](devices/river/approvals/riverX18-outdoor.md)); some other results come from the kernels before it, river29 to riverX15,
+and the device page names them row by row.
 
 [Device status and evidence](devices/river/device.md#what-works) · [Changelog](CHANGELOG.md)
 

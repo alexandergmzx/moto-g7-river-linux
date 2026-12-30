@@ -4,7 +4,7 @@
 
 - **The phone charges by itself to about 92 %** (2026-12-28), in place of about 75 %, from a PC USB port; `river-charging limit 75` goes back. Charging was off after a restart and after a
   hard restart during a charge, and the first whole charge ended by itself: 4.275 V at rest, at most 26.7 °C. [Record](devices/river/approvals/riverX18-92.md#outcome-2026-12-28)
-- **Turning the screen no longer crashes it** (2026-12-28): the program that draws the screen has the missing check; the screen was turned 16 times, with apps, Firefox and the keyboard.
+- **A crash when the screen turns, mended** (2026-12-28): the program that draws the screen has the missing check; the screen was turned 16 times without a crash, with apps, Firefox and the keyboard.
   [How it is installed](devices/river/fixes/README.md#mended-phoc-2026-12-28)
 - **Silent low-battery notices** (2026-12-28): one when the battery gets low, one 30 seconds before the phone switches off; plugging in stops it.
   [How it works](devices/river/fixes/README.md#low-battery-guard-2026-12-24)
