@@ -67,6 +67,33 @@ Quick Charge may therefore not be needed: 5 V at 3 A are 15 W. New G7 phones too
 **Not known:** what River's old battery takes above 0.5 A. Its resistance was measured only at 0.3 to 0.5 A, so it says little about 1 A and more. Short steps have to show it: 0.5, 1, 1.5, 2, 3 A, stopping at the first limit reached.
 First come input limiting (AICL) and the heat steps. Whether the charger answers Quick Charge stays open; with it off it cannot be seen.
 
+## The driver for more current (built 2026-12-30, never run on River)
+
+riverX18's charger driver with one more load setting, `river_current_max_ma`. Without it nothing changes: 300 mA into the battery, 500 mA from the charger.
+
+- **Steps** of 500, 1000, 1500, 2000 and 3000 mA, set in `river_current` while River charges. Up one step at a time, at least 10 s apart; down at any time. The input limit is the step plus 200 mA, at most 3000 mA. All steps work in one load, because the driver may not be unloaded at the charger.
+- **Only at a wall charger** (`08` or `02`) **with the 3 A offer**, looked at again every 5 s. When the source changes, or its signs are gone for a moment, it goes back to the low limits and charges on; when the cable goes, it pauses.
+- **Stops for good** with Quick Charge on or an over-voltage, a charger chip that is too hot or does not watch its own heat, a battery below 15 °C, more current than the step plus 10 % and 100 mA, or a limit that does not read back. All earlier checks stay, also the 20 s dead-man and the chip's own timer.
+- **Goes down to 2000 mA** by itself above 4.25 V, as in Motorola's table. This needs the higher voltage setting (4.33 or 4.37 V); at 4.20 V, 4.25 V is already a stop.
+- **Back to the low limits** at every pause, stop, change of cable, panic, oops and restart. A charge never begins with a step left over.
+- **Quick Charge stays off** after a stop while the cable is in; the older setting comes back at an unload with the cable out, or not at all if the driver is unloaded with the cable in, which is the safe side.
+- **After a crash without an orderly end** at most 1 A and 500 mA are put back, as River has before any driver.
+- `river_current` also shows what the chip limits by itself (input, heat) and its switching frequency.
+
+A first reading by somebody else found four faults that had to be mended (a pulled cable could stop the driver for good, a bus error in a pause could keep a high step, a crash could leave high limits, the heat watch was not checked). All are mended, with tests, and read again; two smaller ones found then are mended too.
+Tested on the PC only: 60 cases on a made-up charger, and 50 versions with one protection taken out, each noticed (`tests/river-x18-fast/`). The earlier tests pass too.
+
+**Not tested:** real current, heat, the cable's voltage drop, and what the old battery does. For that come a script for the steps, its own record, and Alexander's yes.
+
+**Before the first step on River:** the driver installed there has no cap on what it puts back. After a crash at a high step it would find the high limits, if the chip keeps them, and put them back later.
+So River's own start has to refuse or correct them first (`0x1061` above `14`, `0x1370` above `0a`). That goes with the script for the steps.
+
+**Known limits:**
+
+- If the whole phone hangs, the charge ends by the chip's own timer after about 136 s, also at a high step.
+- Motorola also lets the chip limit itself by the temperature of the connector. River has that off (`0x1670` = `03`, `0x1282` = `c5`, 2026-12-21). Whether its sensor is there is not known, so before 2 A the script has to watch the sensor beside the charger closely.
+- Motorola switches the charger at 600 kHz at 5 V (`0x1150` = `0f`). River's value has not been read yet; it comes first, at the lowest current.
+
 ## Open
 
 - The socket is USB-C (said by Alexander), so the cable is USB-C to USB-C. The 3 A offer should then show on the Type-C side (CC),

@@ -30,6 +30,7 @@ typedef int irqreturn_t;
 #define GENMASK(h, l) ((~0U << (l)) & (~0U >> (31 - (h))))
 #define ARRAY_SIZE(a) (sizeof(a) / sizeof((a)[0]))
 #define min(a, b) ((a) < (b) ? (a) : (b))
+#define max(a, b) ((a) > (b) ? (a) : (b))
 #define min_t(t, a, b) ((t)(a) < (t)(b) ? (t)(a) : (t)(b))
 #define clamp(v, lo, hi) ((v) < (lo) ? (lo) : (v) > (hi) ? (hi) : (v))
 #define container_of(p, type, member) \
@@ -39,6 +40,8 @@ typedef int irqreturn_t;
 #define IS_ERR(p) ((unsigned long)(p) >= (unsigned long)-4095)
 #define PTR_ERR(p) ((long)(p))
 #define pm_sleep_ptr(p) (p)
+#define READ_ONCE(x) (x)
+#define WRITE_ONCE(x, v) ((x) = (v))
 #define module_param(...)
 #define module_param_array(...)
 #define MODULE_PARM_DESC(...)
@@ -203,8 +206,16 @@ static bool faulty(void)
 }
 static bool charge_flows(void) { return (regs[0x042] & 1) && usb_present && !cut; }
 
+static bool input_restarts;	/* the power path reads no input, the plug is in */
+static bool source_goes;		/* without a cable the source's registers read 0 */
 static u8 reg_value(unsigned int off)
 {
+	if (source_goes && !usb_present && (off == 0x307 || off == 0x308 || off == 0x506))
+		return 0;
+	if (source_goes && !usb_present && off == 0x310)
+		return regs[off] & ~0x10;
+	if (off == 0x10b && input_restarts)
+		return 0;
 	if (off == 0x10b)
 		return usb_present ? 0x11 : 0x00;
 	if (off == 0x006)
@@ -431,6 +442,9 @@ static bool fwnode_device_is_compatible(struct fwnode_handle *f, const char *c) 
 #ifndef KSTUB_DESIGN_UV		/* a test may put a variable here */
 #define KSTUB_DESIGN_UV 4400000
 #endif
+#ifndef KSTUB_FCC_UA
+#define KSTUB_FCC_UA 1000000
+#endif
 static int fwnode_property_read_u32(struct fwnode_handle *f, const char *n, u32 *v)
 {
 	(void)f;
@@ -439,7 +453,7 @@ static int fwnode_property_read_u32(struct fwnode_handle *f, const char *n, u32 
 	else if (!strcmp(n, "voltage-max-design-microvolt"))
 		*v = KSTUB_DESIGN_UV;
 	else if (!strcmp(n, "constant-charge-current-max-microamp"))
-		*v = 1000000;
+		*v = KSTUB_FCC_UA;
 	else
 		return -EINVAL;
 	return 0;
@@ -492,9 +506,9 @@ struct power_supply_battery_info {
 };
 static struct power_supply charger_psy, gauge_psy;
 static struct power_supply_battery_info battery = { 4200000, 4400000, 1000000 };
-static bool gauge_gone, gauge_fails;
+static bool gauge_gone, gauge_fails, no_current;
 static void (*on_gauge)(void);	/* something that happens during a check */
-static int gauge_uv = 4050000, gauge_decic = 280;
+static int gauge_uv = 4050000, gauge_decic = 280, gauge_ua = 250000;
 
 static void *power_supply_get_drvdata(struct power_supply *p) { return p->drvdata; }
 static void power_supply_changed(struct power_supply *p) { (void)p; }
@@ -523,9 +537,10 @@ static int power_supply_get_property(struct power_supply *p, enum power_supply_p
 	assert(p == &gauge_psy);
 	if (on_gauge)
 		on_gauge();
-	if (gauge_fails)
+	if (gauge_fails || (no_current && prop == POWER_SUPPLY_PROP_CURRENT_NOW))
 		return -EIO;
-	v->intval = prop == POWER_SUPPLY_PROP_TEMP ? gauge_decic : gauge_uv;
+	v->intval = prop == POWER_SUPPLY_PROP_TEMP ? gauge_decic :
+		    prop == POWER_SUPPLY_PROP_CURRENT_NOW ? gauge_ua : gauge_uv;
 	return 0;
 }
 
@@ -552,6 +567,18 @@ static int sysfs_emit_at(char *b, int at, const char *fmt, ...)
 }
 #define sysfs_emit(b, ...) sysfs_emit_at(b, 0, __VA_ARGS__)
 #define scnprintf(b, n, ...) snprintf(b, n, __VA_ARGS__)
+static int kstrtouint(const char *s, unsigned int base, unsigned int *r)
+{
+	char *end;
+	unsigned long v = strtoul(s, &end, (int)base);
+
+	if (end == s || (*end && strcmp(end, "\n")) || *s == '-')
+		return -EINVAL;
+	if (v > UINT_MAX)
+		return -ERANGE;
+	*r = (unsigned int)v;
+	return 0;
+}
 static int kstrtobool(const char *s, bool *r)
 {
 	if (*s != '0' && *s != '1')
