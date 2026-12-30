@@ -85,8 +85,8 @@ Tested on the PC only: 60 cases on a made-up charger, and 50 versions with one p
 
 **Not tested:** real current, heat, the cable's voltage drop, and what the old battery does. For that come a script for the steps, its own record, and Alexander's yes.
 
-**Before the first step on River:** the driver installed there has no cap on what it puts back. After a crash at a high step it would find the high limits, if the chip keeps them, and put them back later.
-So River's own start has to refuse or correct them first (`0x1061` above `14`, `0x1370` above `0a`). That goes with the script for the steps.
+**The script for the steps** is written, not approved: [its record](../../devices/river/approvals/riverX18-steps.md).
+The driver installed on River has no cap on what it puts back. After a crash at a high step it could find the high limits and put them back later. River's own charging is switched off during such a session and stays off after a crash; the script's way back looks for high limits first.
 
 **Known limits:**
 
