@@ -16,6 +16,7 @@ import os
 import signal
 import struct
 import sys
+import syslog
 import threading
 import time
 
@@ -62,6 +63,7 @@ ring = ring_module()        # light, vibration and touch counters are the same a
 
 def say(what):
     print("call:", what, file=sys.stderr, flush=True)
+    syslog.syslog(f"call: {what}")          # Firefox keeps the line above to itself
 
 
 def send(message):

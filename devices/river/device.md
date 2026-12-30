@@ -262,6 +262,7 @@ are floor values, not the phone's limits.
 | 2026-12-30 | Installed: [WhatsApp always on](approvals/river-apps.md#whatsapp-always-on-2026-12-30), with light and vibration for a call; the screen goes dark after 60 s, before it never did. Two restarts; automatic charging off for the installs, on again |
 | 2026-12-30 | Installed: [a WhatsApp call as a phone call](approvals/river-apps.md#a-whatsapp-call-as-a-phone-call-2026-12-30), with the package `wtype`. Checked with a made-up page, not yet with a real call |
 | 2026-12-30 | **USB serial works** through the USB-C hub on riverX18: a LilyGO T-Beam Supreme (ESP32-S3, driver `cdc_acm`) on both of its USB-C ports and on two ports of the hub, restarted over the cable and about 4000 readable characters back each time. First use of the hub on riverX18, its Ethernet chip found too; no over-current; about 150 to 460 mA from the battery, charging switched off for the test. Added: `picocom`, `py3-pyserial`, the user in the group `dialout` |
+| 2026-12-30 | **WhatsApp's microphone without a question, corrected:** an old "always ask" in the profile won over our permission; the starter removes it. The old and the new starter compared on River in a separate profile ([record](approvals/river-apps.md#whatsapp-always-on-2026-12-30)) |
 | 2026-12-09 | Decision: the POCO F5 (marble) leaves the lab; the G7 is the development phone |
 
 ## Backups

@@ -110,6 +110,13 @@ if (process.env.UPGRADE) {      // the profile knows the add-on's version 1.1 al
   process.kill(-first.pid, "SIGTERM");
   await new Promise(r => setTimeout(r, 2500));
   assert.match(fs.readFileSync(path.join(data, "river-whatsapp/extensions.json"), "utf8"), /"version":"1\.1"/);
+  // ... and the microphone was allowed once, before our "permissions" allowed it always
+  const here = url.slice(0, -1);
+  for (const f of ["whatsapp", "permissions"]) fs.writeFileSync(path.join(app, f), fs.readFileSync(path.join(app, f), "utf8").replace("https://web.whatsapp.com", here));
+  fs.appendFileSync(path.join(app, "user.js"), 'user_pref("media.navigator.streams.fake", true);\n');
+  execFileSync("python3", ["-I", "-c", `import sqlite3, sys
+with sqlite3.connect(sys.argv[1]) as db: db.execute("INSERT INTO moz_perms (origin, type, permission, expireType, expireTime, modificationTime) VALUES (?, 'microphone', 3, 0, 0, 1)", (sys.argv[2],))`,
+    path.join(data, "river-whatsapp/permissions.sqlite"), here]);
 }
 child = spawn(path.join(app, "whatsapp"), [url], { env, stdio: ["ignore", "ignore", "pipe"], detached: true });
 const stop = () => { try { process.kill(-child.pid, "SIGKILL"); } catch {} };
@@ -144,6 +151,13 @@ const top = () => run("return document.documentElement.dataset.phoneTop||null");
 const width = () => run("return innerWidth");
 const picture = async name => { if (process.argv[2]) fs.writeFileSync(path.join(process.argv[2], name + ".png"), Buffer.from((await send("browsingContext.captureScreenshot", { context })).data, "base64")); };
 const fresh = async () => { await run("ignoreEscape=false; reply=false; keys.length=0; app(); return 1"); await until("document.documentElement.dataset.phoneTop==='list'", "the list"); await until("innerWidth<600", "the large page"); };
+
+// Really opened, with a made-up microphone: navigator.permissions says "granted" for "always ask" as well
+if (process.env.UPGRADE) await test("the microphone opens without a question, also after it was once allowed for one time", async () => {
+  await run("navigator.mediaDevices.getUserMedia({audio:true}).then(s => { s.getTracks().forEach(x => x.stop()); return 'open'; }, e => e.name).then(x => { document.documentElement.dataset.microphone = x; }); return 1");
+  await until("document.documentElement.dataset.microphone", "an answer; Firefox asks", 6000);
+  assert.equal(await run("return document.documentElement.dataset.microphone"), "open");
+});
 
 // The size of the phone's page: 1080 x 1840 real pixels, at the 1.4 of user.js
 const chrome = await run("return [outerWidth-innerWidth, outerHeight-innerHeight]");
