@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: MIT
 """scripts/river-apps.sh and the driver helper against a made-up phone. No phone, no network, no module."""
 from pathlib import Path
+import json
 import os
 import shutil
 import subprocess
@@ -128,8 +129,13 @@ class Install(unittest.TestCase):
                 for f in (self.phone / "home/user/.local/share").rglob("*"):
                     if f.is_file() and f.suffix in (".desktop", ".service"):
                         self.assertNotIn("@APPDIR@", f.read_text(errors="replace"), f)
+                if app == "whatsapp":       # Firefox finds the call screen by this file
+                    entry = json.loads((self.phone / "home/user/.mozilla/native-messaging-hosts/local.river.whatsapp_call.json").read_text())
+                    self.assertTrue(entry["path"].endswith("/.local/share/river-apps/whatsapp/call-screen"), entry)
+                    self.assertEqual((folder / "call-screen").stat().st_mode & 0o777, 0o755)
                 self.assertNotIn("FAILED", self.run_it("status", app))
                 self.run_it("remove", app, text=f"removed: {app}")
+                self.assertFalse((self.phone / "home/user/.mozilla").exists())
                 self.assertEqual(self.files(), self.before)
                 self.assertFalse(folder.exists())
         said = (self.t / "systemctl").read_text()

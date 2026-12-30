@@ -260,6 +260,7 @@ are floor values, not the phone's limits.
 | 2026-12-30 | **Installed: [a percentage that follows the voltage](fixes/README.md#battery-percentage-that-follows-the-voltage-2026-12-30), a [guard that judges better under load](approvals/river-lowbatt.md#outcome), [Settings on the graphics chip](fixes/README.md#settings-and-the-graphics-wait-2026-12-30), the radio at the phone's own volume, recordings 24 dB louder.** Speed, radio, recordings and a WhatsApp call [passed by hand](approvals/river-apps.md#speed-radio-recordings-and-one-whatsapp-call-2026-12-30). Open: the percentage after a rest, a whole discharge |
 | 2026-12-30 | A wired headset's microphone and button work on a laptop and [do not reach River's line](approvals/river-apps.md#the-headsets-microphone-again-2026-12-30), which a 3-pole cable does reach |
 | 2026-12-30 | Installed: [WhatsApp always on](approvals/river-apps.md#whatsapp-always-on-2026-12-30), with light and vibration for a call; the screen goes dark after 60 s, before it never did. Two restarts; automatic charging off for the installs, on again |
+| 2026-12-30 | Installed: [a WhatsApp call as a phone call](approvals/river-apps.md#a-whatsapp-call-as-a-phone-call-2026-12-30), with the package `wtype`. Checked with a made-up page, not yet with a real call |
 | 2026-12-09 | Decision: the POCO F5 (marble) leaves the lab; the G7 is the development phone |
 
 ## Backups

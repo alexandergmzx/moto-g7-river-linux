@@ -190,8 +190,8 @@ How others do it: kiosks keep Firefox open with a systemd user service, which is
 | Low battery, with made-up readings for this service only | closed after the second look below 3.80 V at rest, in the dark, with a notice, and nothing keeps River awake any more; stays closed at 3.85 V, opens again at 3.85 V while charging |
 | Permission for the microphone | WhatsApp's page has it without a question ([file](../../../apps/river-whatsapp/permissions)); tried with a test page in an empty profile, where another site was still asked |
 
-Without charging it comes back at 3.90 V; 3.80 V is about 38 %. Tested on the PC only: opening anew when the line to WhatsApp stays down for 5 min, once a day or after a Firefox update, waiting for a network, a pause after three quick crashes. Open: an answered call with the microphone chosen during the call; whether River then really goes to sleep off the cable; the cost of a whole day.
-From four single readings, 38 to 51 mA with the screen dark, a day would cost about 40 % of the battery. A page that hangs but keeps its process and its line is not noticed before the daily new start.
+Without charging it comes back at 3.90 V; 3.80 V is about 38 %. Tested on the PC only: opening anew once a day or after a Firefox update, waiting for a network, a pause after three quick crashes. Open: an answered call with the microphone chosen during the call; whether River then really goes to sleep off the cable; the cost of a whole day.
+From four single readings, 38 to 51 mA with the screen dark, a day would cost about 40 % of the battery. A page that hangs but keeps its process is not noticed before the daily new start.
 
 Undo: tap the icon, or `systemctl --user disable --now river-whatsapp.service`; the files go with `scripts/river-apps.sh remove whatsapp`.
 
@@ -225,6 +225,28 @@ line that the 3-pole cable does reach. No setting of the chip changes that. Next
 ### The page's graphics (2026-12-27)
 
 The page's 3D graphics (WebGL) froze the whole window; they are now off in this profile. The page is drawn at 1.4 so that its right edge is not cut off.
+
+### A WhatsApp call as a phone call, 2026-12-30
+
+A call opens a [screen of its own](../../../apps/river-whatsapp/call-screen) above everything, also above the lock screen: the caller's name, Answer and
+Decline, then a clock, Hang up and "Show WhatsApp". The add-on "phone view" (version 1.2) finds the call in WhatsApp's page and presses WhatsApp's own
+button there, only after a touch on this screen and only for the call that is shown. Nothing extra runs between calls.
+
+Firefox gives the microphone only to the window in front, and WhatsApp declines a call that gets none for ten seconds. So Answer opens the lock screen
+and brings WhatsApp to the front, behind the call screen, before it presses. After the call the lock screen is back. On a phone that asks for its PIN,
+a call opens nothing else. If WhatsApp changes its page, the light, the vibration and WhatsApp's own window remain.
+
+| Check on riverX18, with a made-up page in a separate Firefox profile, screen dark | Result |
+| --- | --- |
+| Rings while locked | the screen lights, vibrates and shows the call |
+| Answer while locked | microphone on about 1 to 2 s after the press |
+| Hang up | the call ends, dark again |
+| Nobody answers; Firefox ends during a call | dark again |
+
+On the PC: 25 checks of the add-on in Firefox ESR 153.9, also as an update from version 1.1, and 11 of the screen. A second reader found eight faults
+before the install, all corrected. **Not tried yet:** a real WhatsApp call with this screen.
+
+Added package: `wtype`. Phosh's own call page was not used: it belongs to GNOME Calls, which needs it for calls through the SIM.
 
 ### WhatsApp on a phone's screen, 2026-12-27
 

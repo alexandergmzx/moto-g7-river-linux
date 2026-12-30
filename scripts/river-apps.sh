@@ -121,7 +121,10 @@ whatsapp)
   reload_user=1 disable_first=river-whatsapp.service
   for f in user.js permissions; do put 644 $src/$f "$user/$dir/$f"; done
   put 644 $src/userChrome.css "$user/$dir/userChrome.css"
-  for f in manifest.json view.css view.js zoom.js; do    # the add-on "phone view": one pane at a time
+  put 755 $src/call-screen "$user/$dir/call-screen"      # the call as a phone call; Firefox starts it by the file below
+  put 644 $src/local.river.whatsapp_call.json "$user/.mozilla/native-messaging-hosts/local.river.whatsapp_call.json"
+  more_folders=".mozilla/native-messaging-hosts .mozilla"
+  for f in manifest.json view.css view.js zoom.js call.js link.js; do    # the add-on "phone view": one pane at a time
     put 644 $src/phone-view/$f "$user/$dir/phone-view/$f"
   done
   put 644 $src/local.river.WhatsAppAlways.desktop "$user/.local/share/applications/local.river.WhatsAppAlways.desktop"

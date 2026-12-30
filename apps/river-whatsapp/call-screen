@@ -1,0 +1,302 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+"""WhatsApp's call as a phone call: a screen of its own above everything, also above the lock screen, with Answer and Decline.
+
+Firefox starts it for the add-on "phone view" (native messaging) and it ends with Firefox. The add-on tells what WhatsApp's page shows:
+  {"call": "ringing" | "active" | "none", "name": "...", "video": true | false}
+and presses WhatsApp's own button when this program says so: {"press": "accept" | "decline" | "end"}. Both carry the "id" of
+the call. {"behind": id}: WhatsApp's window is not in front yet, which Answer needs. {"failed": ...}: the press did not work;
+then WhatsApp's own window comes to the front.
+A press is sent only for a touch on a button here, and never in the first moments, when a hand may be on the glass already.
+The name is shown and forgotten; nothing of a call is written down but "ringing", "answered" and the like."""
+import importlib.machinery
+import importlib.util
+import json
+import os
+import signal
+import struct
+import sys
+import threading
+import time
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+LIB = "/usr/lib/libgtk4-layer-shell.so.0"
+APP = os.environ.get("CALL_SCREEN_APP", "local.river.WhatsApp")      # another window only in tests
+if LIB not in os.environ.get("LD_PRELOAD", "") and os.path.exists(LIB):      # it has to be loaded before Wayland's own library
+    os.execve(sys.executable, [sys.executable, os.path.realpath(__file__), *sys.argv[1:]], {**os.environ, "LD_PRELOAD": LIB, "GSK_RENDERER": "cairo"})
+os.environ.pop("LD_PRELOAD", None)      # not for the programs started from here
+
+import gi                                                                       # noqa: E402
+gi.require_version("Gdk", "4.0")
+gi.require_version("Gtk", "4.0")
+gi.require_version("Gtk4LayerShell", "1.0")
+from gi.repository import Gdk, GLib, Gtk, Gtk4LayerShell as Layer              # noqa: E402
+
+HANDS_OFF_S = 0.8           # a touch this soon after the screen appeared was not meant for it
+RING_MAX_S = 75             # WhatsApp gives up after 60
+WAIT_S = 12                 # for the page to do what a button asked for
+CSS = """
+window { background: #0b1f18; color: #ffffff; }
+.what { font-size: 18px; color: #b5cfc4; }
+.name { font-size: 32px; font-weight: bold; }
+button { border: none; box-shadow: none; background-image: none; color: #ffffff; font-size: 22px; font-weight: bold; border-radius: 28px; }
+button:disabled { opacity: 0.5; }
+.yes { background-color: #1b7f47; }
+.no { background-color: #b3261e; }
+.open { background-color: #24463a; font-size: 18px; }
+"""
+
+
+sys.dont_write_bytecode = True      # no folder beside the installed files
+
+
+def ring_module():
+    loader = importlib.machinery.SourceFileLoader("ring", os.path.join(HERE, "ring"))
+    module = importlib.util.module_from_spec(importlib.util.spec_from_loader("ring", loader))
+    loader.exec_module(module)
+    return module
+
+
+ring = ring_module()        # light, vibration and touch counters are the same as there
+
+
+def say(what):
+    print("call:", what, file=sys.stderr, flush=True)
+
+
+def send(message):
+    data = json.dumps(message).encode()
+    try:
+        sys.stdout.buffer.write(struct.pack("=I", len(data)) + data)
+        sys.stdout.buffer.flush()
+    except OSError:
+        pass
+
+
+def read(stream):
+    """the add-on's next message, None at the end"""
+    head = stream.read(4)
+    if len(head) < 4:
+        return None
+    size = struct.unpack("=I", head)[0]
+    if size > 65536:
+        return None
+    data = stream.read(size)
+    if len(data) < size:
+        return None
+    try:
+        message = json.loads(data)
+    except ValueError:
+        return {}
+    return message if isinstance(message, dict) else {}
+
+
+def ask(*command):
+    return (ring.out(*command) or "").strip()
+
+
+def session(command):
+    """for the session on the phone's display; the one of this program may be another"""
+    name = ask("loginctl", "show-user", str(os.getuid()), "-p", "Display", "--value")
+    return ask("loginctl", *command.split(), name)
+
+
+def locked():
+    return session("show-session -p LockedHint --value") == "yes"
+
+
+def needs_pin():
+    """whoever answers a call must not get into a phone that asks for its PIN"""
+    return ask("gsettings", "get", "mobi.phosh.shell.lockscreen", "require-unlock") != "false"
+
+
+def front():
+    if locked():
+        session("unlock-session")
+    ask("wlrctl", "toplevel", "focus", f"app_id:{APP}")
+
+
+class Screen:
+    def __init__(self):
+        self.state, self.since, self.shown, self.buzz, self.before, self.lit, self.asked = "none", 0, 0, None, None, False, None
+        self.id, self.locked, self.opened = None, False, False
+        self.window = w = Gtk.Window()
+        Layer.init_for_window(w)
+        Layer.set_layer(w, Layer.Layer.OVERLAY)
+        Layer.set_namespace(w, "river-call")
+        Layer.set_exclusive_zone(w, -1)
+        for edge in (Layer.Edge.TOP, Layer.Edge.BOTTOM, Layer.Edge.LEFT, Layer.Edge.RIGHT):
+            Layer.set_anchor(w, edge, True)
+        css = Gtk.CssProvider()
+        css.load_from_string(CSS)
+        Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16, margin_top=72, margin_bottom=48, margin_start=20, margin_end=20)
+        self.what = Gtk.Label(css_classes=["what"], wrap=True, justify=Gtk.Justification.CENTER)
+        self.name = Gtk.Label(css_classes=["name"], wrap=True, justify=Gtk.Justification.CENTER, lines=3, ellipsize=3)
+        self.clock = Gtk.Label(css_classes=["what"], vexpand=True, valign=Gtk.Align.START)
+        self.row = Gtk.Box(spacing=16, homogeneous=True)
+        self.no = self.button("Decline", "no", self.on_no)
+        self.yes = self.button("Answer", "yes", self.on_yes)
+        self.open = self.button("Show WhatsApp", "open", self.on_open, 64)
+        self.row.append(self.no)
+        self.row.append(self.yes)
+        for x in (self.what, self.name, self.clock, self.open, self.row):
+            box.append(x)
+        w.set_child(box)
+        GLib.timeout_add(500, self.tick)
+
+    def button(self, label, style, act, height=112):
+        b = Gtk.Button(label=label, css_classes=[style], height_request=height)
+        b.connect("clicked", lambda _: act() if time.monotonic() - self.shown > HANDS_OFF_S else None)
+        return b
+
+    # what the page says
+    def heard(self, message):
+        if message.get("failed") and message.get("id") == self.id and self.asked:
+            say("WhatsApp's button could not be pressed")
+            self.asked = None
+            self.on_open()
+            return
+        if message.get("behind") and message.get("behind") == self.id and self.asked:
+            say("WhatsApp was not in front yet")
+            ask("wtype", "-k", "Escape")        # closes Phosh's list of apps, which keeps the keyboard while it is open
+            front()
+            return
+        call = message.get("call")
+        name = str(message.get("name") or "Unknown")[:80]
+        if call == self.state and (call != "ringing" or message.get("id") == self.id):
+            if call != "none":
+                self.name.set_text(name)        # it may come a moment later than the call
+            return
+        if call not in ("ringing", "active", "none"):
+            return
+        old, self.state, self.since = self.state, call, time.monotonic()
+        self.asked = None
+        if call == "none":
+            say({"ringing": "over, not answered here", "active": "ended"}.get(old, "none"))
+            self.hide()
+            return
+        self.name.set_text(name)
+        self.shown = time.monotonic()       # the buttons change their places: no touch meant for the old ones counts
+        video = " video" if message.get("video") else ""
+        self.clock.set_text("")
+        self.yes.set_visible(call == "ringing")
+        self.no.set_label("Decline" if call == "ringing" else "Hang up")
+        self.open.set_visible(call == "active" and not (self.locked and needs_pin()))
+        for b in (self.yes, self.no):
+            b.set_sensitive(True)
+        self.what.set_text(f"WhatsApp{video} call" if call == "ringing" else "WhatsApp call")
+        if call == "ringing":
+            say("ringing, found by " + ("name" if message.get("by") == "name" else "picture"))
+            self.still()
+            # a second call: the phone was opened by answering the first one, so it is still to be locked afterwards
+            self.id, self.locked, self.opened = message.get("id"), locked() or (old != "none" and self.locked), False
+            if old != "ringing":
+                self.before, self.lit = ring.hands(), ring.dark()
+            self.show()
+            self.buzz = ring.buzz()
+        else:
+            say("active")
+            self.still()
+            if old == "ringing":        # a call begun by hand in WhatsApp's window stays there
+                self.show()
+
+    def show(self):
+        if not self.window.get_visible():
+            self.shown = time.monotonic()
+        self.window.present()
+        if ring.dark():
+            ring.screen(off=False)
+
+    def still(self):
+        if self.buzz:
+            p, self.buzz = self.buzz, None
+            p.terminate()
+            p.wait()
+            p.stdin.close()
+            ring.kids.remove(p)
+
+    def hide(self):
+        """dark again if the call lit the screen and nobody touched the phone"""
+        self.still()
+        self.window.set_visible(False)
+        if self.lit and self.before is not None and ring.hands() == self.before:
+            ring.screen(off=True)
+        self.lit = False
+        if self.locked and not self.opened:
+            session("lock-session")
+        self.locked = False
+
+    # what the hand says
+    def ask(self, press, text, first=None):
+        """`first` is done when the screen has changed already; it takes a moment"""
+        self.asked = time.monotonic()
+        self.still()
+        self.what.set_text(text)
+        for b in (self.yes, self.no):
+            b.set_sensitive(False)
+        call = (self.state, self.id)
+
+        def go():
+            if (self.state, self.id) == call and self.asked:
+                if first:
+                    first()
+                send({"press": press, "id": call[1]})
+        GLib.timeout_add(50, lambda: go() and None)
+
+    def on_yes(self):
+        if self.state == "ringing":
+            say("answered")
+            self.ask("accept", "Answering …", front)        # behind this screen; without it Firefox gives WhatsApp no microphone
+
+    def on_no(self):
+        if self.state == "ringing":
+            say("declined")
+            self.ask("decline", "Declining …")
+        elif self.state == "active":
+            say("hung up")
+            self.ask("end", "Hanging up …")
+
+    def on_open(self):
+        """WhatsApp's own window in front; the call goes on"""
+        self.window.set_visible(False)
+        if (self.locked or locked()) and needs_pin():
+            session("lock-session")
+            return
+        self.opened = True
+        front()
+
+    def tick(self):
+        now = time.monotonic()
+        if self.state == "active":
+            s = int(now - self.since)
+            self.clock.set_text(f"{s // 60}:{s % 60:02d}")
+        if self.asked and now - self.asked > WAIT_S:      # the page did not follow: the hand has to do it there
+            say("the page did not do it")
+            self.asked = None
+            self.on_open()
+        if self.state == "ringing" and now - self.since > RING_MAX_S:
+            say("rings too long: hidden")
+            self.hide()
+            self.state = "stale"
+        return True
+
+
+def main():
+    Gtk.init()
+    loop, screen = GLib.MainLoop(), Screen()
+
+    def listen():
+        while (message := read(sys.stdin.buffer)) is not None:
+            GLib.idle_add(lambda m=message: screen.heard(m) and None)
+        GLib.idle_add(loop.quit)
+
+    threading.Thread(target=listen, daemon=True).start()
+    GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGTERM, loop.quit)      # light, lock and vibration as after a call
+    send({"ready": True})
+    loop.run()
+    screen.hide()
+
+
+if __name__ == "__main__":
+    main()

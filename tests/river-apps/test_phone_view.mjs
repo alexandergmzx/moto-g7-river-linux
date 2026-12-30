@@ -45,6 +45,12 @@ function chat(n){opened++; conv().innerHTML='<div id=main><div class=drop data-t
 function noChat(){conv().innerHTML='<div data-testid=intro-panel>WhatsApp for computers</div>'}
 const drawer=(d,x)=>{document.querySelector('[data-testid=drawer-'+d+'] span').innerHTML=x; if(d=='right'){const r=document.querySelector('.two,.three'); r.className=x?'three':'two'}};
 function call(){const d=document.createElement('div'); d.dataset.testid='move_resize_component'; d.style='position:fixed;left:8px;bottom:8px;width:400px;height:120px;background:#123;z-index:600'; d.innerHTML='<button id=hang>Hang up</button>'; document.querySelector('.two,.three').append(d)}
+const pressed=[], icon=t=>'<svg><title>'+t+'</title></svg>';
+const key=(id,pic,names,off)=>'<button '+(names?'data-testid='+id+' ':'')+(off?'disabled ':'')+'data-id='+id+' onclick="pressed.push(this.dataset.id)">'+(names&&names!==2?'':icon(pic))+'x</button>';
+function frame(inner){document.querySelector('[data-testid=move_resize_component]')?.remove(); call(); const d=document.querySelector('[data-testid=move_resize_component]'); d.innerHTML='<span data-testid=voip-call-participant-info-name>Zoe Q</span><div role=toolbar>'+inner+'</div>'}
+function rings(names=1,off=0){frame(key('voip-reject-call-button','ic-call-end-filled',names)+key('voip-accept-call-button','ic-call-filled',names,off))}
+function talks(names=1){frame(key('mute','ic-mic',names)+key('voip-end-call-button','ic-call-end-filled',names))}
+function over(){document.querySelector('[data-testid=move_resize_component]')?.remove()}
 let reply=false; const keys=[];
 document.addEventListener('keydown',e=>{keys.push([e.key,e.which]); if(e.key!=='Escape'||ignoreEscape)return; if(reply){reply=false;return} noChat()});
 login();
@@ -63,13 +69,52 @@ fs.mkdirSync(bin);
 const put = (n, t) => fs.writeFileSync(path.join(bin, n), t, { mode: 0o755 });
 put("firefox-esr", `#!/bin/sh\n[ "$1" = --version ] && exec "$REAL" --version\nexec "$REAL" --headless --remote-debugging-port 0 "$@"\n`);
 put("gnome-session-inhibit", '#!/bin/sh\nwhile [ "$1" != firefox-esr ]; do shift; done\nexec "$@"\n');
+// In place of the call screen: writes down what the add-on says, and says what a file tells it
+const heard = path.join(tmp, "heard"), order = path.join(tmp, "order");
+put("screen", `#!/usr/bin/env python3
+import json, os, struct, sys, threading, time
+log = open(${JSON.stringify(heard)}, "a", buffering=1)
+def orders():
+    while True:
+        try:
+            text = open(${JSON.stringify(order)}).read()
+            os.unlink(${JSON.stringify(order)})
+            sys.stdout.buffer.write(struct.pack("=I", len(text)) + text.encode())
+            sys.stdout.buffer.flush()
+        except OSError:
+            time.sleep(0.02)
+threading.Thread(target=orders, daemon=True).start()
+log.write('{"program": "starts"}\\n')
+while len(head := sys.stdin.buffer.read(4)) == 4:
+    log.write(sys.stdin.buffer.read(struct.unpack("=I", head)[0]).decode() + "\\n")
+log.write('{"program": "ends"}\\n')
+`);
+const hosts = path.join(tmp, ".mozilla/native-messaging-hosts");
+fs.mkdirSync(hosts, { recursive: true });
+const entry = JSON.parse(fs.readFileSync(path.join(app, "local.river.whatsapp_call.json"), "utf8"));
+assert.equal(entry.path, "@APPDIR@/call-screen");
+fs.writeFileSync(path.join(hosts, entry.name + ".json"), JSON.stringify({ ...entry, path: path.join(bin, "screen") }));
+const said = () => { try { return fs.readFileSync(heard, "utf8").trim().split("\n").filter(Boolean).map(x => JSON.parse(x)); } catch { return []; } };
+const says = async (f, what, ms = 5000) => { for (const t = Date.now(); Date.now() - t < ms;) { const x = said().find(f); if (x) return x; await sleep(30); } throw new Error("never said: " + what + " " + JSON.stringify(said())); };
+const tell = x => { fs.writeFileSync(order + ".new", JSON.stringify(x)); fs.renameSync(order + ".new", order); };
 put("pactl", "#!/bin/sh\nexit 0\n");
 const env = { ...process.env, PATH: bin + ":" + process.env.PATH, REAL: firefox, XDG_DATA_HOME: data, HOME: tmp, MOZ_HEADLESS_WIDTH: "1080", MOZ_HEADLESS_HEIGHT: "2060" };
 delete env.DISPLAY; delete env.WAYLAND_DISPLAY; delete env.DBUS_SESSION_BUS_ADDRESS;
+if (process.env.UPGRADE) {      // the profile knows the add-on's version 1.1 already, which could not start a program
+  const old = path.join(tmp, "old"), m = path.join(old, "phone-view/manifest.json");
+  fs.cpSync(app, old, { recursive: true });
+  const { permissions, ...rest } = JSON.parse(fs.readFileSync(m, "utf8"));
+  fs.writeFileSync(m, JSON.stringify({ ...rest, version: "1.1", background: { scripts: ["zoom.js"] } }));
+  const first = spawn(path.join(old, "whatsapp"), [url], { env, stdio: "ignore", detached: true });
+  await new Promise(r => setTimeout(r, 8000));
+  process.kill(-first.pid, "SIGTERM");
+  await new Promise(r => setTimeout(r, 2500));
+  assert.match(fs.readFileSync(path.join(data, "river-whatsapp/extensions.json"), "utf8"), /"version":"1\.1"/);
+}
 child = spawn(path.join(app, "whatsapp"), [url], { env, stdio: ["ignore", "ignore", "pipe"], detached: true });
 const stop = () => { try { process.kill(-child.pid, "SIGKILL"); } catch {} };
 process.on("exit", () => { stop(); fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5 }); });
-const guard = setTimeout(() => { console.log("FAIL: took over 90 s"); process.exit(1); }, 90000);
+const guard = setTimeout(() => { console.log("FAIL: took over 120 s"); process.exit(1); }, 120000);
 const ws = await new Promise((ok, no) => {
   let text = "";
   child.stderr.on("data", d => { text += d; const m = text.match(/WebDriver BiDi listening on (ws:\S+)/); if (m) ok(new WebSocket(m[1] + "/session")); });
@@ -160,6 +205,40 @@ await test("WhatsApp changes its names: the normal wide page, its normal size", 
   await fresh(); await run("document.querySelector('.two').className='xyz'; document.querySelector('.xyz').append(document.createElement('i')); return 1"); await until("!document.documentElement.dataset.phoneTop", "off"); await until("innerWidth>700", "the normal size");
   assert.equal(await run("return document.querySelectorAll('[data-phone]').length"), 0); assert.ok((await box(".conv")).shown && (await box("#side")).shown); assert.equal(await box("#phone-back"), null); });
 await test("signed out: off again", async () => { await fresh(); await run("login(); return 1"); await until("!document.documentElement.dataset.phoneTop && innerWidth>700", "off"); });
+// --- calls
+const presses = () => run("return pressed");
+const begin = async (names = 1) => { fs.rmSync(heard, { force: true }); await fresh(); await run(`pressed.length=0; rings(${names}); return 1`); return says(x => x.call === "ringing", "ringing"); };
+const finish = async () => { await run("over(); return 1"); await says(x => x.call === "none", "none"); await says(x => x.program === "ends", "the end", 8000); };
+await test("call: rings on the call screen, with the name; Answer presses WhatsApp's own button once", async () => {
+  const c = await begin(); assert.equal(c.name, "Zoe Q"); assert.equal(c.by, "name"); assert.equal(c.video, false); assert.ok(c.id.length > 30);
+  await sleep(500); assert.deepEqual(await presses(), [], "pressed by itself");
+  tell({ press: "accept", id: c.id }); await until("pressed.length", "the press", 7000); assert.deepEqual(await presses(), ["voip-accept-call-button"]);
+  tell({ press: "accept", id: c.id }); await says(x => x.failed === "accept", "the second press refused"); assert.deepEqual(await presses(), ["voip-accept-call-button"]);
+  await run("talks(); return 1"); const a = await says(x => x.call === "active", "active"); assert.equal(a.id, c.id);
+  tell({ press: "end", id: c.id }); await until("pressed.length===2", "hanging up"); assert.equal((await presses())[1], "voip-end-call-button"); await finish(); });
+await test("call: Decline, and WhatsApp redrawing the window is no end", async () => {
+  const c = await begin(); await run("over(); setTimeout(rings, 200); return 1"); await sleep(1200); assert.ok(!said().some(x => x.call === "none")); assert.equal(said().filter(x => x.call === "ringing").length, 1);
+  tell({ press: "decline", id: c.id }); await until("pressed.length", "the press"); assert.deepEqual(await presses(), ["voip-reject-call-button"]); await finish(); });
+await test("call: a press for an earlier call does nothing", async () => {
+  const old = await begin(); await finish(); const c = await begin(); assert.notEqual(old.id, c.id);
+  tell({ press: "accept", id: old.id }); await says(x => x.failed, "refused", 7000); assert.deepEqual(await presses(), []); await finish(); });
+await test("call: WhatsApp's names are gone, the pictures do", async () => {
+  const c = await begin(0); assert.equal(c.by, "picture"); await run("talks(0); return 1"); await says(x => x.call === "active", "active"); await finish(); });
+await test("call: the name comes later, and another caller is another call", async () => {
+  fs.rmSync(heard, { force: true }); await fresh(); await run("rings(); document.querySelector('[data-testid=voip-call-participant-info-name]').textContent=''; return 1");
+  const a = await says(x => x.call === "ringing" && x.name === "", "ringing without a name");
+  await run("document.querySelector('[data-testid=voip-call-participant-info-name]').textContent='Yan'; return 1"); assert.equal((await says(x => x.name === "Yan", "the name")).id, a.id);
+  await run("over(); rings(); return 1"); assert.notEqual((await says(x => x.name === "Zoe Q", "the next caller")).id, a.id); await finish(); });
+await test("call: the page twice says it is over, then the next one rings: its screen stays", async () => {
+  await begin(); await run("over(); return 1"); await says(x => x.call === "none", "none"); await sleep(1300);
+  await run("rings(); return 1"); await sleep(400); await run("over(); return 1"); await sleep(1000); await run("rings(); return 1"); await sleep(4000);
+  assert.ok(!said().some(x => x.program === "ends"), "ended while it rang"); await finish(); });
+await test("call: two Answer buttons: not ours to choose", async () => {
+  fs.rmSync(heard, { force: true }); await fresh(); await run("rings(); const b=document.querySelector('[data-testid=voip-accept-call-button]'); b.after(b.cloneNode(true)); b.closest('[role=toolbar]').append(b.cloneNode(true)); return 1"); await sleep(1500); assert.deepEqual(said(), []); await run("over(); return 1"); });
+await test("call made here: stays in WhatsApp's window, no program is started", async () => {
+  fs.rmSync(heard, { force: true }); await fresh(); await run("talks(); return 1"); await sleep(1500); assert.deepEqual(said(), []); await run("over(); return 1"); await sleep(900); });
+await test("call: the page goes away while it rings, the call screen too", async () => {
+  await begin(); await send("browsingContext.reload", { context, wait: "complete" }); await says(x => x.call === "none", "none"); await says(x => x.program === "ends", "the end", 8000); });
 clearTimeout(guard);
 console.log(`${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

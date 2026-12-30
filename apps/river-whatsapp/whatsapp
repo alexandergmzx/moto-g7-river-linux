@@ -17,7 +17,7 @@ import io, os, sys, zipfile
 src, out = sys.argv[1:]
 new = io.BytesIO()
 with zipfile.ZipFile(new, "w") as z:
-    for name in ("manifest.json", "view.css", "view.js", "zoom.js"):
+    for name in ("manifest.json", "view.css", "view.js", "zoom.js", "call.js", "link.js"):
         with open(os.path.join(src, name), "rb") as f:
             z.writestr(zipfile.ZipInfo(name), f.read())
 path = os.path.join(out, "@river-phone-view.xpi")

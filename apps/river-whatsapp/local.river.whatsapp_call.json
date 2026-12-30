@@ -1,0 +1,7 @@
+{
+  "name": "local.river.whatsapp_call",
+  "description": "WhatsApp's call as a phone call, for the add-on phone view",
+  "path": "@APPDIR@/call-screen",
+  "type": "stdio",
+  "allowed_extensions": ["@river-phone-view"]
+}
