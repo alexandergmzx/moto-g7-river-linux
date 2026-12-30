@@ -1,6 +1,6 @@
 # River: a look at a Dell laptop charger on riverX18, no charging
 
-Approval: pending
+Approval: approved 2026-12-30 by Alexander, for one reading test at this charger from the desktop, without charging
 Rehearsal: none needed: the same program ran on River at the borrowed charger on 2026-12-29
 Outcome: pending
 
@@ -21,9 +21,9 @@ Does this charger offer 3 A at 5 V, and how does River's chip name it? If it loo
 
 ## Before it
 
-- [ ] The plug is USB-C (seen by Alexander).
+- [x] The plug is USB-C (said by Alexander, 2026-12-30).
 - [ ] River at 4.20 V or more, no fault standing, its own charging on but no charge running, PC cable in.
-- [ ] Alexander's yes for this charger, entered above.
+- [x] Alexander's yes for this charger, entered above.
 
 ## Steps
 

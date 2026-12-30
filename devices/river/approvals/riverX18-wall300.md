@@ -1,6 +1,6 @@
 # River: a first charge from a wall charger on riverX18, 300 mA
 
-Approval: approved 2026-12-28 by Alexander, for one charge from the laptop, once the look has passed with `1308` = `08` and the rehearsal has passed
+Approval: approved 2026-12-28 by Alexander, for one charge from the laptop, once the look has passed and the rehearsal has passed; the scripts that accept `1308` = `02` approved 2026-12-30
 Rehearsal: not passed 2026-12-29, nothing charged ([below](#first-rehearsal-2026-12-29))
 Outcome: pending
 
@@ -60,7 +60,7 @@ this kind of charger; that is a change of the controller with its own yes. More 
 
 - [x] The look: this charger reads `1308` = `02`, not `08` (2026-12-29).
 - [x] `phone.sh` accepts `02`, with the extra signs named under the first rehearsal (2026-12-30). A fifth reading by somebody else found nothing that must be mended; four small points are mended with tests: the PC's data lines are looked at for every type and before the offer, and the PC cable is checked again just before River's own driver goes out.
-- [ ] The new versions' checksums, entered with Alexander's yes. The table below still names the older ones, so `start.sh` refuses until then.
+- [x] The new versions' checksums, entered with Alexander's yes (2026-12-30).
 - [ ] Does a PC-less session keep Wi-Fi up with the screen dark? It did for the minutes of the first rehearsal; a whole charge is still to be seen.
 - [ ] `/tmp` is lost if River restarts: the logs are read out before anything else.
 - [x] A second reading of both scripts, by somebody who did not write them (2026-12-28). Mended after it: the driver could be unloaded at the charger on two ways, the battery was checked only after River's own charging was off, and after a stop for good the call to pull the cable came after 5 min of rest.
@@ -82,8 +82,8 @@ That changes the script: new tests, another reading, new checksums with Alexande
 
 | File | SHA-256 |
 | --- | --- |
-| `build/riverX18-wall300/phone.sh` | `d5df45b1124d4da6a71b28b64bf942acaddf5f49341c330c072ab77251c99bd1` |
-| `build/riverX18-wall300/session.sh` | `b4e67ebba8750dc42e24af0d0dc52786df84b5450e33d965f927a8d7608f8aca` |
+| `build/riverX18-wall300/phone.sh` | `80fd651bef8f99b09440428f89e906f5c5f9a8f4cbe4dd6211ef2110cb3b4c26` |
+| `build/riverX18-wall300/session.sh` | `6a0373bb39b8bf81259c18acc582794a839620a3e917706df56778003cb8c65e` |
 | `build/riverX18-wall300/start.sh` | `9d0ed780c3eb3b5407b2c63dbec786d7516c043bb40c267cf8c10c9682cd34ae` |
 
 Tests: `tests/river-x18-wall300/test_phone.py` and `test_session.py`, on the made-up phone.
