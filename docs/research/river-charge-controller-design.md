@@ -107,8 +107,11 @@ state 1 to 4 in `0x1006`.
 | Unplugged | the plug-in bit (`0x1310` bit 4) ends the charge within 5 s; the driver does it by itself too |
 | Plugged in again | a new measurement of about a minute first. A loose contact cannot start charging quickly |
 | Awake PC | charging allowed. Seen on river on 2026-12-23, charging off: `state` configured, `suspended` 0, `0x1307` 11, `0x1308` 01 |
-| Wall charger, sleeping PC, power bank | no charging, see [Which port](#which-port) |
-| PC falls asleep while charging | off within 5 s, an interruption; measured again after the wake |
+| Wall charger, power bank | no charging, see [Which port](#which-port) |
+| PC falls asleep while charging | first version: off within 5 s, an interruption; measured again after the wake. With the [rule for a sleeping PC](#a-pc-that-sleeps-or-is-off): goes on if the PC was seen awake since the cable went in |
+| PC is switched off | the same, as long as the port keeps its power |
+| PC wakes or starts, with a bus reset | the same rule: goes on. If the port's power drops for a moment: off, and only an awake PC starts it again |
+| Program or phone starts again while the PC sleeps or is off | no charging until the PC has been awake |
 | Screen blank | goes on. A sleep blocker is held while charging and measuring, not while the battery is high enough |
 | Sleep ordered anyway | `river-charge-sleep.service` switches off first and forbids charging until the wake. If that unit fails to start, systemd does not run its end, so the controller itself drops the order once the phone has slept (boot clock against the clock that stops in sleep), or after 10 min awake. Without the unit the driver stops for good: a fault |
 | Boot | off first. No start before 90 s, and only after a full measurement |
@@ -133,8 +136,57 @@ the module is built for (USB controller dwc3, gadget through configfs, as river'
   The first version used `usb_type`. That calls OCP (02) and floating (10) a wall charger, and river's register records show 01, 02 and 10
   on the PC port: the controller would have refused some PC sessions.
 
-If the check on the phone shows that `suspended` does not change, a sleeping PC with a powered port counts as a PC port. Whether
-that is allowed is then Alexander's decision.
+### A PC that sleeps or is off
+
+Alexander has allowed charging from the desktop's port also while the desktop sleeps or is off (2026-12-30), with the same 300 mA and the same
+limits. This version is tested on the PC and **not installed**; it is based on the [92 % version](../../devices/river/approvals/riverX18-92.md). The rule, in `Controller.host()`:
+
+- The program itself has seen the PC awake in 3 rounds in a row (about 10 to 15 s) since the cable went in.
+- Since then nothing pointed to another port: the count of the charger's `usb-plugin` interrupt (each coming and going of the input voltage) is the same,
+  the plug-in bit is set, the detection is finished and shows no wall charger, and no round was missed for more than 15 s.
+- The USB state is one of the known ones. Nothing about it is kept on disk, so a new start of the program needs an awake PC again.
+
+A night with the PC off showed that this port keeps its power and that the interrupt count does not change at the shutdown or the start. What the state files show meanwhile at the desktop
+is **not recorded yet**. From the source of the 7.1.3 kernel:
+
+| What the bus does | `state` | `suspended` | Counts as |
+| --- | --- | --- | --- |
+| idle for 3 ms: PC asleep, or its USB controller stopped at the shutdown. The likely one with the PC off | configured | 1 | asleep |
+| a bus reset, then idle: firmware, shutdown or start (`usb_gadget_udc_reset()`, then `composite_suspend()`) | default or addressed | 0, then 1 | off or starting |
+| the controller reports a disconnect. On Qualcomm chips that follows the Type-C part's word about the cable, not the PC | not attached | 0 or 1 | off or starting |
+| anything else, or no gadget | | | unknown: off, and the PC must be seen awake again |
+
+Others have seen dwc3 stay at `configured` even [after the cable was pulled](https://lkml.iu.edu/hypermail/linux/kernel/2406.0/02433.html), on another chip; the same thread says that Qualcomm
+chips report the disconnect when their VBUS_VALID bit is cleared. River did show "not attached" with the cable out. So the state never proves which port it is; the interrupt count does the work.
+
+Recorded on 2026-12-30 at a laptop's port, every 2 s:
+
+| The laptop | `state` | `suspended` | Input voltage | Interrupt count |
+| --- | --- | --- | --- | --- |
+| awake | configured | 0 | there | the same |
+| asleep for 10 min (light sleep, s2idle) | configured | 1 | there | the same; awake again without a disconnect |
+| off | not attached | 0 | **gone** | one more |
+
+So this laptop cannot charge the phone while it is off, and the rule ends there as it should. The desktop's port keeps its power when the PC is off, and the desktop
+sleeps deeper (S3): both are still to be recorded there before the install.
+
+What could still fool it:
+
+- A change behind something that keeps the voltage up: a hub or dock with its own supply, whose PC side is moved or pulled. The phone's own port is still the same one.
+- A PC that changes its port from the main to the standby supply without a gap. The standby supply may be weaker; then the current falls and the charge ends after 2 min below 100 mA.
+- A swap whose two voltage changes the chip never reports. None is known, but a swap within a fraction of a second was not measured on River.
+
+The program cannot tell one PC from another: any PC that was seen awake, not only the desktop, may then sleep or go off.
+
+The phone may sleep in the pauses of 10 to 60 min after warmth or a weak port. If it does while the PC is off, the missed rounds end the
+charging until the PC has been awake: safe, but the battery may not be full afterwards. A sleep blocker in these pauses would keep
+the phone awake on a port that may give too little.
+
+A swap between two rounds is seen at the next round, so for up to 5 s the old answer counts. A wall charger that the chip does not recognise (float) looks like a port of a PC that is off, but only
+the changed count is needed to refuse it. By the USB standard a suspended or not configured device may draw far less than 300 mA; for this port that is Alexander's decision.
+
+The log gets one line when the PC falls asleep, goes off or wakes and that lasts 3 rounds. It names the USB state, so a night with the PC off records what the port showed.
+The separate guard, the driver, the off script and the sleep unit do not look at the USB state at all.
 
 ## Low current samples
 
@@ -157,6 +209,7 @@ also decide what to do with `river_baseline` after an unclean end.
 
 | Test | Covers |
 | --- | --- |
+| `tests/river-x18-sleeppc` | the rule for a PC that sleeps or is off: nine possible USB states, start of the PC, cable pulled or swapped, port without power, new start of the program, every limit; each protection taken out once; install and undo |
 | `test_controller.py`, 69 tests | whole charges on a simulated battery with five resistances, every row of the tables above that the program decides, every reading failing or nonsense, an unforeseen error in each of eight calls. After each fault: off, on disk, still off after a replug, 15 min and a new program, on again only after `faults clear`. Also a sleeping PC whose `state` stays `configured`, single, double and repeated current dips with and without a voltage dip, a failed sleep unit, and a fault while the disk is full |
 | `test_process.py`, 7 tests | the real process: three signals, a kill followed by the off script under dash and BusyBox, the commands |
 | `test_driver_pause.py` | the whole driver file on the simulated charger: 10 pause scenarios, and the older [dead-man suite](river-charger-hardware-deadman.md#host-test) with the same registers as before |
