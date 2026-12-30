@@ -15,4 +15,6 @@ tuner service `sirius-fmd` and its unit, the mono helper in C, and `install.sh`.
   mode and the Bluetooth output are gone.
 - Added: seek with cancel, radio text, a stop after 30 minutes, 0.2 MHz steps. The band is scanned only on request.
 - The receiver is off unless the radio plays, seeks or scans, so the phone can sleep with the app open.
+- Added (2026-12-30): a Boost switch in the output list, for weak stations on the speaker. It is off each time the
+  app starts, does nothing on the headphones, and makes the hiss louder too.
 - New app ID, `local.river.FmRadio`, for the desktop file and the icon.

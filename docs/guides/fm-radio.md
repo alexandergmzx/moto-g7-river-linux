@@ -131,7 +131,9 @@ python3 /tmp/river-radio.py stop
   receiver); `sudo systemctl stop river-radio` also works; never `kill -9`. When the audio side
   stops on its own (battery, kernel message, routing, sink gone), it stops the daemon too.
 - Audio checks every 2 s, as in `fm-live.sh`: daemon alive, routing unchanged, no DSP/FM kernel
-  message, battery V_est at least 3.75 V; sink volume starts at 60 % and is capped at 70 %.
+  message, battery V_est at least 3.75 V. On the headphones the volume starts at 60 % and is capped at 70 %;
+  on the loudspeaker the phone's own slider decides. `FM_BOOST=1`, or Boost in the app, plays a weak
+  station about 12 dB louder on the loudspeaker, hiss included.
   For the loudspeaker the Speaker profile is switched before any routing and its gains are
   checked against the caps. On every exit the FM input is unrouted, `SLIMBUS_0_TX` and the mic
   source are restored and the Headphones profile comes back (`river-radio-post.sh` repeats

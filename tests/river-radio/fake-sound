@@ -143,9 +143,12 @@ def sudo():
 
 
 if NAME == "arecord":
-    with open(ARGS[-1], "wb"):
+    with open(ARGS[-1], "wb") as fifo:
+        os.set_inheritable(fifo.fileno(), True)     # sleep holds the FIFO open, or paplay would end at once
         os.execvp("sleep", ["sleep", "60"])
 elif NAME == "paplay":
+    (T / "paplay-pid").write_text(str(os.getpid()))
+    (T / "paplay").write_text(" ".join(ARGS) + "\n")
     sys.stdin.buffer.read()
 else:
     {"pactl": pactl, "amixer": amixer, "sudo": sudo}[NAME]()

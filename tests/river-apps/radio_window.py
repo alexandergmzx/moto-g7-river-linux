@@ -64,8 +64,8 @@ class FakeTuner:
         calls.append(("quit",))
 
 
-def start_unit(kind):
-    calls.append(("unit", kind))
+def start_unit(kind, boost=False):
+    calls.append(("unit", kind, "boost") if boost else ("unit", kind))
     units.append(subprocess.Popen(["sh", "-c", f"exit {fault['unit']}"] if "unit" in fault else ["sleep", "100"]))
     return units[-1]
 
@@ -80,7 +80,7 @@ def stop_unit(player=None):
     time.sleep(0.1)
 
 
-real_stop_unit = app.stop_unit
+real_start_unit, real_stop_unit = app.start_unit, app.stop_unit
 app.TUNER, app.request, app.start_unit, app.stop_unit = FakeTuner, request, start_unit, stop_unit
 app.keep_awake = lambda: None
 app.why_stopped = lambda: "V_est below 3.75 V: stop"
@@ -127,6 +127,13 @@ def walk(win):
         win.play_longer()
     assert win.stop_at - win.started_at == 7200, "at most two hours"
     # another output while playing
+    # boost does nothing on the headphones
+    n = len(calls)
+    assert not win.boost and not win.boost_switch.get_active() and not win.boost_row.get_sensitive()
+    win.boost_switch.set_active(True)
+    yield 400
+    assert since(n) == [] and win.player_kind == "headphones", since(n)
+    win.boost_switch.set_active(False)
     n = len(calls)
     win.state["output"] = "speaker"
     win.output_changed()
@@ -134,6 +141,19 @@ def walk(win):
     yield 600
     assert since(n) == [("unit", "speaker")], since(n)
     assert win.player_kind == "speaker" and win.wanted
+    # boost on the speaker, on and off again: the sound starts anew
+    assert win.boost_row.get_sensitive()
+    for on, unit in ((True, ("unit", "speaker", "boost")), (False, ("unit", "speaker"))):
+        n = len(calls)
+        win.boost_switch.set_active(on)
+        win.output_changed()
+        yield 600
+        assert since(n) == [unit] and win.wanted and win.player, since(n)
+    win.output_popover.popup()
+    yield 400
+    natural = win.output_popover.get_child().measure(Gtk.Orientation.HORIZONTAL, -1)[1]
+    assert natural <= 340, f"the output list wants {natural} px"
+    win.output_popover.popdown()
     # seek, and a cancelled one; the window goes on working meanwhile
     win.seek(True)
     yield 300
@@ -226,6 +246,19 @@ def stop_right_after_start():
         assert player.poll() == 0 and not unit.exists() and len(Path(t, "stops").read_text()) > 2
 
 
+def boost_reaches_the_script():
+    seen, popen = [], app.subprocess.Popen
+    app.subprocess.Popen = seen.append
+    try:
+        for args in (("speaker",), ("speaker", True), ("headphones", True)):
+            real_start_unit(*args)
+    finally:
+        app.subprocess.Popen = popen
+    assert [[a for a in c if "FM_BOOST" in a] for c in seen] == [
+        ["--setenv=FM_BOOST=0"], ["--setenv=FM_BOOST=1"], ["--setenv=FM_BOOST=0"]], seen
+
+
+boost_reaches_the_script()
 stop_right_after_start()
 a = app.App()
 failure = []

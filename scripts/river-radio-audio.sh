@@ -9,7 +9,12 @@
 # Routing as in fm-live.sh: MultiMedia2's SLIMBUS_0_TX input is cleared, only INTERNAL_FM_TX is
 # connected, PulseAudio's mic source is suspended so hw:0,1 is free. A poll every 2 s stops the run
 # if the daemon is gone or failed, the routing changes, a DSP/FM kernel message appears, or the
-# battery V_est drops below 3.75 V; the sink volume starts at 60 % and is capped at 70 %.
+# battery V_est drops below 3.75 V.
+# Volume: on the headphones the sink starts at 60 % and is capped at 70 % (hearing). On the speaker this script
+# never sets, saves or restores it: the phone's own slider decides, also while playing.
+# FM_BOOST=1 (default 0) is for a weak station on the speaker: about +12 dB in the player. It lifts the hiss by the
+# same amount and distorts a strong station. It does nothing on the headphones. If the phone's own sound settings
+# switch to them while it plays, PulseAudio takes the boosted sound along: the output is then looked at 4 times a second.
 # On any exit: arecord stopped and hw:0,1 closed, paplay stopped, then FM unrouted, SLIMBUS_0_TX
 # restored, mic source resumed, card profile restored, then the river-radio daemon stopped (its
 # SIGTERM path disables the receiver). The run also stops if the sink or its port goes away.
@@ -43,7 +48,7 @@ su() { echo "$PIN" | sudo -S -p '' "$@"; }
 say() { echo "$(cut -d' ' -f1 /proc/uptime) $*" | tee -a "$LOG"; }
 g() { amixer -c0 cget name="$1" | sed -n 's/.*: values=//p'; }
 c() { amixer -q -c0 cset name="$1" "$2" || { say "FAIL cset $1 = $2"; exit 3; }; }
-vest() { v=$(cat /sys/class/power_supply/qcom-qg/voltage_now); i=$(cat /sys/class/power_supply/qcom-qg/current_now); echo $((v - i / 4)); }
+vest() { v=$(cat /sys/class/power_supply/qcom-qg/voltage_now); i=$(cat /sys/class/power_supply/qcom-qg/current_now); echo $((v - i * OHM / 100)); }
 vol() { v=$(pactl get-sink-volume "$SINK" | grep -o '[0-9]*%' | head -1 | tr -d %); echo "${v:-999}"; }
 # Is the capture device open? Readable without root, unlike other users' files for fuser
 pcm_busy() { s=$(head -n1 /proc/asound/card0/pcm1c/sub0/status) && [ "$s" != closed ]; }
@@ -54,7 +59,11 @@ daemon_ok() {
 	[ -S "$SOCK" ] && systemctl is-active -q river-radio
 }
 OUT=${FM_OUT:-headphones}
-case $OUT in headphones) PORT=Headphones ;; speaker) PORT=Speaker ;; *) echo "FM_OUT: headphones|speaker"; exit 2 ;; esac
+# OHM: battery resistance in 1/100 ohm, for V_est. GAIN: paplay's volume, 65536 = unchanged; the scale is cubic, so
+# 103000 is 60 * log10(103000 / 65536) = +11.8 dB.
+GAIN=65536
+case $OUT in headphones) PORT=Headphones OHM=25 ;; speaker) PORT=Speaker OHM=35 ;; *) echo "FM_OUT: headphones|speaker"; exit 2 ;; esac
+case ${FM_BOOST:-0} in 0) ;; 1) [ $OUT != speaker ] || GAIN=103000 ;; *) echo "FM_BOOST: 0|1"; exit 2 ;; esac
 daemon_ok || { say "river-radio daemon not running: stop"; exit 3; }
 # the sound card only: a Bluetooth device is a card with an active profile too
 PROF0=$(LC_ALL=C pactl list cards | awk '/^Card #/ { f = 0 } $1 == "Name:" && $2 == "alsa_card.platform-sound" { f = 1 } f' \
@@ -131,13 +140,13 @@ else
 fi
 [ "$(vest)" -ge 3750000 ] || { say "V_est below 3.75 V: stop"; exit 3; }
 dm0=0; [ -z "$PIN" ] || dm0=$(su dmesg | wc -l)
-if [ -n "$owner" ]; then
+if [ -n "$owner" ] && [ $OUT = headphones ]; then
 	previous_volume=$(LC_ALL=C pactl get-sink-volume "$SINK" | awk '/Volume:/ {for(i=1;i<=NF;i++) if($i=="/" && $(i-1) ~ /^[0-9]+$/) print $(i-1)}')
 	[ -n "$previous_volume" ] || exit 3
 	printf '%s\n' "$SINK" > "$O/sink"; echo $previous_volume > "$O/volume-before"
 fi
 : > "$O/dirty"
-pactl set-sink-volume "$SINK" 60% || exit 3
+[ $OUT != headphones ] || pactl set-sink-volume "$SINK" 60% || exit 3
 if [ -n "$SRC" ]; then
 	state=$(pactl list short sources | awk -v n="$SRC" '$2==n {print $NF}')
 	[ -n "$state" ] || exit 3
@@ -160,18 +169,29 @@ bad=$(amixer -c0 controls | sed -n "s/.*name='\(MultiMedia2 Mixer [^']*\)'.*/\1/
 c 'MultiMedia2 Mixer INTERNAL_FM_TX' 1
 say "routed (SLIMBUS_0_TX saved as $saved); output $OUT, sink $SINK at $(vol) %; V_est $(vest)"
 
-paplay --raw --format=s16le --rate=48000 --channels=2 --latency-msec=150 --volume=65536 -d "$SINK" < "$FIFO" & pp=$!
+paplay --raw --format=s16le --rate=48000 --channels=2 --latency-msec=150 --volume=$GAIN -d "$SINK" < "$FIFO" & pp=$!
 arecord -D hw:0,1 -f S16_LE -r 48000 -c 2 -t raw "$FIFO" 2>"$O/arecord.err" & ar=$!
+[ $GAIN = 65536 ] || say "boost on: +12 dB, hiss included"
 say "live: until stopped"
+on_port() { pactl list sinks | grep -q "Active Port: .*$PORT"; }
 while :; do
-	sleep 2
+	if [ $GAIN = 65536 ]; then
+		sleep 2
+	else
+		k=0
+		while [ $k -lt 8 ]; do
+			sleep 0.25
+			on_port || { kill "$pp" 2>/dev/null; say "boost stopped at once"; break; }
+			k=$((k + 1))
+		done
+	fi
+	on_port && [ "$(vol)" != 999 ] || { say "$PORT sink or port gone (earphones unplugged?): stop"; exit 3; }
 	kill -0 $ar 2>/dev/null || { say "arecord ended: stop"; exit 3; }
 	daemon_ok || { say "FM daemon gone: stop"; exit 0; }
 	kill -0 "$pp" 2>/dev/null || { say "paplay ended: stop"; exit 3; }
 	[ -z "$owner" ] && grep -v ' request: ' "$O/daemon.txt" 2>/dev/null | grep -qE "Traceback|EPIPE|endpoint gone|: (CC|CS|TIMEOUT) status .* FAIL$" && { say "FM daemon failure: stop"; exit 3; }
-	pactl list sinks | grep -q "Active Port: .*$PORT" && [ "$(vol)" != 999 ] || { say "$PORT sink or port gone (earphones unplugged?): stop"; exit 3; }
 	[ "$(g 'MultiMedia2 Mixer SLIMBUS_0_TX')" = 0 ] || [ "$(g 'MultiMedia2 Mixer SLIMBUS_0_TX')" = off ] || { say "SLIMBUS_0_TX re-routed: stop"; exit 3; }
-	[ "$(vol)" -le 70 ] || { pactl set-sink-volume "$SINK" 70%; say "volume capped at 70 %"; }
+	[ $OUT != headphones ] || [ "$(vol)" -le 70 ] || { pactl set-sink-volume "$SINK" 70%; say "volume capped at 70 %"; }
 	[ "$(vest)" -ge 3750000 ] || { say "V_est below 3.75 V: stop"; exit 3; }
 	[ -z "$(dsp)" ] || { say "DSP/FM kernel message: stop [$(dsp | tr '\n' '|')]"; exit 3; }
 done

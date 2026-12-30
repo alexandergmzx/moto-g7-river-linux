@@ -19,6 +19,7 @@ SCRIPTS = Path(os.environ.get("RADIO_SCRIPTS", HERE.parents[1] / "scripts"))
 SHELLS = (["dash"], ["busybox", "sh"])
 HP, SPK = "HiFi (Headphones, Mic)", "HiFi (Mic, Speaker)"
 HP2, SPK2, EAR = "HiFi (Headphones, Mic2)", "HiFi (Mic2, Speaker)", "HiFi (Earpiece, Mic2)"
+SINK = "alsa_output.platform-sound.HiFi__%s__sink"
 SET = "pactl set-card-profile alsa_card.platform-sound "
 
 
@@ -63,8 +64,8 @@ class Radio:
     def state(self):
         return json.loads((self.t / "state.json").read_text())
 
-    def start(self, output, owner=None):
-        env = self.env | {"FM_OUT": output, "FM_V4L2_PID": str(owner or os.getpid())}
+    def start(self, output, owner=None, **more):
+        env = self.env | {"FM_OUT": output, "FM_V4L2_PID": str(owner or os.getpid())} | more
         self.log = open(self.t / "out", "w+")
         self.p = subprocess.Popen([*self.shell, self.t / "river-radio-audio.sh"], env=env,
                                   stdout=self.log, stderr=self.log, start_new_session=True)
@@ -96,6 +97,23 @@ class Radio:
             if f.exists():
                 f.rename(self.out / "profile-before")
         subprocess.run([*self.shell, self.t / "river-radio-post.sh"], env=self.env, check=True)
+
+    def player(self):
+        """The arguments of paplay, once it runs."""
+        end = time.monotonic() + 10
+        while time.monotonic() < end:
+            if (self.t / "paplay").exists() and (s := (self.t / "paplay").read_text()).endswith("\n"):
+                return s.split()
+            time.sleep(0.02)
+        raise AssertionError("no paplay")
+
+    def slider(self, percent):
+        """The user moves the volume of the output in use."""
+        subprocess.run(["pactl", "set-sink-volume", self.sink(), f"{percent}%"], env=self.env, check=True)
+
+    def sink(self):
+        port = "Speaker" if "Speaker" in self.state["profile"] else "Headphones"
+        return f"alsa_output.platform-sound.HiFi__{port}__sink"
 
     def calls(self, start=SET):
         return [c.removeprefix(start) for c in (self.t / "calls").read_text().splitlines()
@@ -288,6 +306,123 @@ class OutputRestore(unittest.TestCase):
             self.assertIn("held by another program", (r.t / "out").read_text())
             self.assertFalse(r.calls("amixer"))
             self.everything(r, profile)
+
+    # --- volume: limited on the headphones, the user's own on the speaker ---
+
+    def test_speaker_volume_is_left_to_the_slider(self):
+        for app in (True, False):
+            for profile, r in self.each(HP, SPK, app=app):
+                with self.subTest(app=app, profile=profile):
+                    r.start("speaker")
+                    r.wait("live: ")
+                    self.assertIn("HiFi__Speaker__sink at 80 %", (r.t / "out").read_text())
+                    self.assertEqual(r.calls("pactl set-sink-volume "), [])
+                    r.slider(100)
+                    time.sleep(1)               # several polls
+                    self.assertIsNone(r.p.poll())
+                    r.stop()
+                    self.assertEqual(r.calls("pactl set-sink-volume "), [f"{SINK % 'Speaker'} 100%"])
+                    self.assertEqual(r.state["volume"][SINK % "Speaker"], [65536, 65536])
+                    self.assertEqual(r.state["profile"], profile)
+                    self.clean(r)
+
+    def test_speaker_killed_hard_keeps_the_slider(self):
+        for profile, r in self.each(HP, SPK, app=True):
+            r.start("speaker")
+            r.wait("live: ")
+            r.slider(90)
+            r.stop(signal.SIGKILL)
+            self.app_post(r)
+            self.assertEqual(r.calls("pactl set-sink-volume "), [f"{SINK % 'Speaker'} 90%"])
+            self.assertEqual(r.state["profile"], profile)
+            self.assertFalse((r.t / "river-fm/dirty").exists())
+            self.clean(r)
+
+    def test_headphones_are_limited_and_given_back(self):
+        """Every change to the sound card, in order, also with boost asked for."""
+        for profile, r in self.each(HP, app=True):
+            r.start("headphones", FM_BOOST="1")
+            r.wait("live: ")
+            self.assertIn("--volume=65536", r.player())
+            r.slider(100)
+            r.wait("volume capped at 70 %")
+            r.stop()
+            self.assertNotIn("boost", (r.t / "out").read_text())
+            hp, mix = SINK % "Headphones", "amixer cset name=MultiMedia2 Mixer "
+            mic = "pactl suspend-source alsa_input.platform-sound.HiFi__Mic__source "
+            self.assertEqual(r.calls(""), [
+                f"pactl set-sink-volume {hp} 60%", mic + "1", mix + "SLIMBUS_0_TX 0", mix + "INTERNAL_FM_TX 1",
+                f"pactl set-sink-volume {hp} 100%", f"pactl set-sink-volume {hp} 70%",
+                mix + "INTERNAL_FM_TX 0", mix + "SLIMBUS_0_TX on", f"pactl set-sink-volume {hp} 52429 52429",
+                mic + "0"])
+
+    def test_boost_only_when_switched_on(self):
+        for more, volume in (({}, 65536), ({"FM_BOOST": "0"}, 65536), ({"FM_BOOST": "1"}, 103000)):
+            for _, r in self.each(SPK, app=True):
+                with self.subTest(more=more):
+                    r.start("speaker", **more)
+                    r.wait("live: ")
+                    self.assertEqual([a for a in r.player() if "volume" in a], [f"--volume={volume}"])
+                    r.stop()
+                    self.assertEqual("boost on" in (r.t / "out").read_text(), volume != 65536)
+                    self.assertEqual(r.calls("pactl set-sink-volume "), [])
+                    self.clean(r)
+
+    def test_speaker_gains_above_the_caps_stop_before_routing(self):
+        for name, value in (("SPK Analog PCM Volume", "9"), ("SPK Digital PCM Volume", "818")):
+            for profile, r in self.each(HP, app=True):
+                r.save(r.state | {"mixer": r.state["mixer"] | {name: value}})
+                r.start("speaker", FM_BOOST="1")
+                self.assertEqual(r.done(), 3)
+                self.assertIn("speaker gains above the caps", (r.t / "out").read_text())
+                self.assertEqual(r.calls("amixer"), [])
+                self.assertEqual(r.state["profile"], profile)
+
+    def test_battery_estimate(self):
+        """3.70 V while 180 mA are drawn: 3.763 V with the speaker's 0.35 ohm, 3.745 V with the headphones' 0.25."""
+        for output, volts, runs in (("speaker", 3700000, True), ("speaker", 3680000, False),
+                                    ("headphones", 3700000, False), ("headphones", 3710000, True)):
+            for _, r in self.each(SPK if output == "speaker" else HP, app=True):
+                with self.subTest(output=output, volts=volts):
+                    (r.t / "gauge/current_now").write_text("-180000\n")
+                    (r.t / "gauge/voltage_now").write_text(f"{volts}\n")
+                    r.start(output)
+                    if runs:
+                        r.wait("live: ")
+                        (r.t / "gauge/voltage_now").write_text("3680000\n")     # drops while playing
+                    self.assertEqual(r.done(), 3)
+                    self.assertIn("V_est below", (r.t / "out").read_text())
+                    self.clean(r)
+
+    def test_output_switch_while_playing_ends_the_speaker_run(self):
+        for _, r in self.each(SPK, app=True):
+            r.start("speaker", FM_BOOST="1")
+            r.wait("live: ")
+            subprocess.run(["pactl", "set-card-profile", "alsa_card.platform-sound", HP], env=r.env, check=True)
+            self.assertEqual(r.done(), 3)
+            self.assertIn("Speaker sink or port gone", (r.t / "out").read_text())
+            self.assertEqual(r.calls("pactl set-sink-volume "), [])
+            self.clean(r)
+
+    def test_boost_does_not_reach_the_headphones(self):
+        """PulseAudio takes the boosted sound along to the headphones: it has to end long before the 2 s round does."""
+        for _, r in self.each(SPK, app=True):
+            script = r.t / "river-radio-audio.sh"
+            script.write_text(script.read_text().replace("\tsleep 0.1\n", "\tsleep 2\n"))
+            r.start("speaker", FM_BOOST="1")
+            r.wait("live: ")
+            r.player()
+            pid = int((r.t / "paplay-pid").read_text())
+            time.sleep(0.6)
+            state = lambda: Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0] if Path(f"/proc/{pid}").exists() else "gone"
+            self.assertNotIn(state(), ("gone", "Z"))
+            subprocess.run(["pactl", "set-card-profile", "alsa_card.platform-sound", HP], env=r.env, check=True)
+            began = time.monotonic()
+            while state() not in ("gone", "Z") and time.monotonic() - began < 5:
+                time.sleep(0.02)
+            self.assertLess(time.monotonic() - began, 0.8)
+            self.assertEqual(r.done(), 3)
+            self.clean(r)
 
     def test_legacy_run_still_needs_the_pin(self):
         for profile, r in self.each(HP):

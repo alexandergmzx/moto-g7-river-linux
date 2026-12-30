@@ -22,7 +22,7 @@ if [ -n "${FM_V4L2_PID:-}" ]; then
 		/usr/bin/amixer -q -c0 cset name='MultiMedia2 Mixer SLIMBUS_0_TX' "$slimbus" || rc=1
 	fi
 	volume=$(get volume-before)
-	# unquoted: one value per channel
+	# saved on the headphones only: on the speaker the volume is the user's. Unquoted: one value per channel
 	[ -z "$volume" ] || pactl set-sink-volume "$(get sink)" $volume || rc=1
 	src=$(get source-resumed)
 	[ -z "$src" ] || pactl suspend-source "$src" 0 || rc=1

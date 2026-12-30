@@ -86,7 +86,7 @@ def list_outputs():
                                     (SPEAKER, "Speaker", "Leave the earphones plugged in"))]
 
 
-def start_unit(kind):
+def start_unit(kind, boost=False):
     """Play in a unit of the user's systemd, so that a crash of either side is cleaned up."""
     return subprocess.Popen([
         "systemd-run", "--user", "--quiet", "--wait", "--collect", "--unit=" + AUDIO_UNIT,
@@ -94,6 +94,7 @@ def start_unit(kind):
         "--property=TimeoutStopSec=20", f"--property=RuntimeMaxSec={(MOST_MINUTES + 5) * 60}",
         f"--property=ExecStopPost=/bin/sh {SCRIPTS / 'river-radio-post.sh'}",
         f"--setenv=FM_V4L2_PID={os.getpid()}", "--setenv=FM_OUT=" + kind,
+        f"--setenv=FM_BOOST={int(boost and kind == SPEAKER)}",
         "/bin/sh", str(SCRIPTS / "river-radio-audio.sh")])
 
 
@@ -167,6 +168,8 @@ class Window(Adw.ApplicationWindow):
         self.player = None
         self.last_player = None         # also after a stop, until the next start
         self.player_kind = None
+        self.player_boost = False
+        self.boost = False              # not saved: off each time the app starts
         self.wanted = False             # the user wants sound: playing, or about to
         self.changing = False           # the sound is being started, moved or stopped
         self.stop_at = 0.0
@@ -190,6 +193,19 @@ class Window(Adw.ApplicationWindow):
         self.output_list = Gtk.ListBox(css_classes=["boxed-list"],
                                        selection_mode=Gtk.SelectionMode.NONE)
         output_box.append(self.output_list)
+        # for weak stations; the speaker only, the headphones keep their limit
+        self.boost_switch = Gtk.Switch(valign=Gtk.Align.CENTER)
+        self.boost_switch.connect("notify::active", self.on_boost)
+        self.boost_row = Adw.ActionRow(
+            title="Boost", subtitle="Weak stations, speaker only")
+        self.boost_row.add_suffix(self.boost_switch)
+        self.boost_row.set_activatable_widget(self.boost_switch)
+        boost_list = Gtk.ListBox(css_classes=["boxed-list"], selection_mode=Gtk.SelectionMode.NONE)
+        boost_list.append(self.boost_row)
+        output_box.append(boost_list)
+        output_box.append(Gtk.Label(    # a short natural width, or the popover gets wider than the phone
+            label="Boost makes the hiss louder too, and a strong station distorts.",
+            wrap=True, max_width_chars=32, xalign=0, css_classes=["caption", "dim-label"]))
         self.output_popover = Gtk.Popover(child=output_box)
         self.output_popover.connect("show", lambda *_: self.refresh_outputs())
         self.output_button.set_popover(self.output_popover)
@@ -383,6 +399,13 @@ class Window(Adw.ApplicationWindow):
         self.output_popover.popdown()
         self.output_changed()
 
+    def on_boost(self, switch, _property):
+        self.boost = switch.get_active()
+        self.output_changed()
+
+    def boost_for(self, kind):
+        return self.boost and kind == SPEAKER
+
     def output_changed(self):
         """Show the output in use, and move playback to it if it changed."""
         current = self.effective_output()
@@ -390,7 +413,10 @@ class Window(Adw.ApplicationWindow):
         self.output_button.set_icon_name(OUTPUT_ICONS[kind])
         self.output_button.set_tooltip_text(
             "Output: " + (current["title"] if current else "none available"))
-        if self.player and current and kind != self.player_kind:
+        self.boost_row.set_sensitive(kind == SPEAKER)
+        if self.boost and kind != SPEAKER:
+            self.boost_switch.set_active(False)     # else it would be back, unseen, with the speaker
+        if self.player and current and (kind, self.boost_for(kind)) != (self.player_kind, self.player_boost):
             self.restart_player()
 
     # ----------------------------------------------------------------- stations
@@ -671,8 +697,9 @@ class Window(Adw.ApplicationWindow):
         in_thread(lambda: (stop_unit(old), request("audio", on=True)), done, fail)
 
     def spawn_player(self, kind):
-        player = self.player = self.last_player = start_unit(kind)
-        self.player_kind = kind
+        boost = self.boost_for(kind)
+        player = self.player = self.last_player = start_unit(kind, boost)
+        self.player_kind, self.player_boost = kind, boost
         in_thread(player.wait, lambda status: self.on_player_exit(status, player))
 
     def restart_player(self):
