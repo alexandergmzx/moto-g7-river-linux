@@ -259,7 +259,7 @@ the gap for the end of the call and changed back, about once a second. Now the c
 | New, call begun on River: one change at its start | 6 of 177, none after 6 s |
 | Whole made-up call with the call screen | 1 of 150 |
 
-**Not tried yet:** a real call with the corrected microphone.
+**In the next real call River was heard at the other end.** The microphone was chosen once, before the recording, and stayed open for all 33 seconds until Hang up.
 
 Added package: `wtype`. Phosh's own call page was not used: it belongs to GNOME Calls, which needs it for calls through the SIM.
 

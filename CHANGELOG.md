@@ -11,7 +11,7 @@
 - **Louder radio and recordings** (2026-12-30): the radio plays at the phone's own volume, with a boost for weak stations, and recordings are 24 dB louder.
   [Record](devices/river/approvals/river-apps.md#speed-radio-recordings-and-one-whatsapp-call-2026-12-30)
 - **USB serial works** (2026-12-30): an ESP32-S3 board through the USB-C hub, both directions. [Timeline](devices/river/device.md).
-- **WhatsApp calls look like phone calls** (2026-12-30): a call opens a screen with Answer and Decline, also above the lock screen. In real calls Answer, Hang up and Decline work; the microphone, silent at the other end in the first one, is corrected and waits for its next real call. [Record](devices/river/approvals/river-apps.md#a-whatsapp-call-as-a-phone-call-2026-12-30).
+- **WhatsApp calls look like phone calls** (2026-12-30): a call opens a screen with Answer and Decline, also above the lock screen. In real calls Answer, Hang up and Decline work, and both sides hear each other. [Record](devices/river/approvals/river-apps.md#a-whatsapp-call-as-a-phone-call-2026-12-30).
 - **WhatsApp always on** (2026-12-30): it opens by itself, opens again after a crash, and a call lights the dark screen and vibrates. An icon switches it off. WhatsApp no longer asks for the microphone. [Record](devices/river/approvals/river-apps.md#whatsapp-always-on-2026-12-30)
 - **A WhatsApp call with the phone-view add-on** (2026-12-30): it rings, is clear and has no echo. [Record](devices/river/approvals/river-apps.md#speed-radio-recordings-and-one-whatsapp-call-2026-12-30)
 - **The phone charges by itself to about 92 %** (2026-12-28), in place of about 75 %, from a PC USB port; `river-charging limit 75` goes back. Charging was off after a restart and after a
