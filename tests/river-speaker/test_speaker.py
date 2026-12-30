@@ -7,6 +7,7 @@ import io
 import json
 import re
 import shutil
+import os
 import signal
 import sys
 import tempfile
@@ -22,6 +23,7 @@ import analyse_speaker as analyse       # noqa: E402
 import river_speaker_phone as phone     # noqa: E402
 import sitting_speaker as sitting       # noqa: E402
 
+REAL_EXISTS = os.path.exists      # before a test replaces it; Path.exists() calls it since Python 3.14
 RATE = analyse.RATE
 CONTROL_MAX = {'SPK Analog PCM Volume': 20, 'SPK Digital PCM Volume': 913, 'HPOUT1 Digital Volume': 191,
                'Speaker Digital Volume': 191}
@@ -167,7 +169,7 @@ class FakePhone:
         return default
 
     def exists(self, path):
-        return self.loaded if path in (f'/sys/module/{phone.MODULE}', '/dev/snd/controlC0') else Path(path).exists()
+        return self.loaded if path in (f'/sys/module/{phone.MODULE}', '/dev/snd/controlC0') else REAL_EXISTS(path)
 
     def sleep(self, seconds):
         self.now += max(0, seconds)
