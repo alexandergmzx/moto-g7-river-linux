@@ -55,6 +55,7 @@ class T(unittest.TestCase):
         m.send = self.sent.append
         m.ring.out, m.ring.dark, m.ring.hands, m.ring.screen, m.ring.buzz = self.out, lambda: self.is_dark, lambda: self.touches, self.light, self.buzz
         m.ring.kids[:] = []
+        m.ring.top = lambda note: self.done.append("top microphone")
         m.GLib.timeout_add = lambda ms, f: f() if ms < 100 else None
         self.log = io.StringIO()
         c = contextlib.redirect_stderr(self.log); c.__enter__(); self.addCleanup(c.__exit__, None, None, None)
@@ -85,7 +86,7 @@ class T(unittest.TestCase):
         self.assertEqual((self.s.window.visible, self.s.name.text, self.done, self.sent), (True, "SECRET NAME", ["lit", "vibrates"], []))
         self.touches += 1; self.s.yes.touch(); self.s.yes.touch()
         self.assertEqual(self.sent, [{"press": "accept", "id": "one"}])
-        self.assertEqual(self.done[2:], ["still", "loginctl unlock-session c1", "wlrctl toplevel focus app_id:local.river.WhatsApp"])
+        self.assertEqual(self.done[2:], ["still", "top microphone", "loginctl unlock-session c1", "wlrctl toplevel focus app_id:local.river.WhatsApp"])
         self.s.heard({"behind": "one"})
         self.assertIn("wtype -k Escape", self.done)
         self.s.heard({**CALL, "call": "active"}); self.now += .3; self.s.no.touch(); self.assertEqual(len(self.sent), 1)     # a second touch meant for Answer

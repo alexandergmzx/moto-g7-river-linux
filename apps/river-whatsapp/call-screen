@@ -112,6 +112,25 @@ def needs_pin():
     return ask("gsettings", "get", "mobi.phosh.shell.lockscreen", "require-unlock") != "false"
 
 
+def top_microphone():
+    """before WhatsApp records: a change afterwards cuts the call off for a moment. "ring" changes it back after the call"""
+    note = os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"), "river-whatsapp", "microphone-changed")
+    try:
+        if os.path.exists(note) or not ring.top(note):
+            return
+    except OSError:
+        return
+    for _ in range(10):             # it is there again a moment later
+        if "alsa_input" in ask("pactl", "list", "short", "sources"):
+            return
+        time.sleep(0.1)
+
+
+def answering():
+    top_microphone()
+    front()
+
+
 def front():
     if locked():
         session("unlock-session")
@@ -249,7 +268,7 @@ class Screen:
     def on_yes(self):
         if self.state == "ringing":
             say("answered")
-            self.ask("accept", "Answering …", front)        # behind this screen; without it Firefox gives WhatsApp no microphone
+            self.ask("accept", "Answering …", answering)        # behind this screen; without it Firefox gives WhatsApp no microphone
 
     def on_no(self):
         if self.state == "ringing":

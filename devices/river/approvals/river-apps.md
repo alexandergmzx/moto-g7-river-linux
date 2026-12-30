@@ -186,7 +186,7 @@ How others do it: kiosks keep Firefox open with a systemd user service, which is
 | Only the page's process ended, Firefox still open | noticed, WhatsApp opened anew after 1 min 51 s |
 | Wi-Fi off for 40 s | the page connects again by itself, at the latest after 48 s |
 | Restart of River | WhatsApp opens by itself 30 s after the start |
-| Microphone | the top one is chosen only while WhatsApp records, so other recordings stay loud |
+| Microphone | the top one is chosen only for WhatsApp's calls, so other recordings stay loud |
 | Low battery, with made-up readings for this service only | closed after the second look below 3.80 V at rest, in the dark, with a notice, and nothing keeps River awake any more; stays closed at 3.85 V, opens again at 3.85 V while charging |
 | Permission for the microphone | WhatsApp's page has it without a question ([file](../../../apps/river-whatsapp/permissions)); tried with a test page in an empty profile, where another site was still asked. **Corrected on 2026-12-30:** "Allow" pressed once is kept by Firefox as "always ask", which wins over that file, and River's profile had such an entry: it asked in a real call. The starter now removes it. On River, with a copy of that entry and WhatsApp's own address: the old starter asks, the new one opens the microphone |
 
@@ -245,7 +245,21 @@ a call opens nothing else. If WhatsApp changes its page, the light, the vibratio
 
 On the PC: 25 checks of the add-on in Firefox ESR 153.9, also as an update from version 1.1, and 11 of the screen. A second reader found eight faults
 before the install, all corrected. In a first real call the screen lit and River vibrated two
-seconds after the ringtone began; the call was lost to the question for the microphone, corrected since. **Not tried yet:** a real call answered with this screen.
+seconds after the ringtone began; the call was lost to the question for the microphone, corrected since.
+
+A second and a third real call: Answer, Hang up and Decline work, no question, and the other side is heard well on River. **River's own
+microphone was not heard at the other end.** Our helper `ring` had caused it: choosing the top microphone cuts the recording off, the helper took
+the gap for the end of the call and changed back, about once a second. Now the call screen chooses the microphone before it presses Answer, and
+`ring` changes back only after five seconds without recording and sound. Checked on River with the microphone open and a sound too faint to hear:
+
+| Check | Looks without a microphone |
+| --- | --- |
+| Old helper | 159 of 169 |
+| New, chosen before the recording, as when answering | 0 of 177, no change during it |
+| New, call begun on River: one change at its start | 6 of 177, none after 6 s |
+| Whole made-up call with the call screen | 1 of 150 |
+
+**Not tried yet:** a real call with the corrected microphone.
 
 Added package: `wtype`. Phosh's own call page was not used: it belongs to GNOME Calls, which needs it for calls through the SIM.
 

@@ -24,7 +24,7 @@ if name == "pactl" and a[0] == "subscribe" or name == "dbus-monitor":
         time.sleep(.05)
 elif name == "pactl":
     if os.path.exists(d + "/broken"): sys.exit(1)
-    if a[0] == "set-card-profile": open(d + "/card", "w").write(a[-1]); sys.exit()
+    if a[0] == "set-card-profile": open(d + "/card", "w").write(a[-1]); open(d + "/changes", "a").write(a[-1] + "\\n"); sys.exit()
     print("\tActive Profile: " + rd("card") if a[-1] == "cards" else rd(a[-1]))
 elif name == "fbcli":
     import select, signal
@@ -146,7 +146,20 @@ class T(unittest.TestCase):
     def test_microphone(self):
         self.sound("source-outputs", who=self.other); time.sleep(1); self.card(BOTTOM)      # somebody else records
         self.sound("source-outputs"); time.sleep(1); self.card(TOP); self.assertTrue((self.d / "note").exists())
-        self.silence("source-outputs"); time.sleep(1); self.card(BOTTOM); self.assertFalse((self.d / "note").exists())
+        self.silence("source-outputs"); time.sleep(7); self.card(BOTTOM); self.assertFalse((self.d / "note").exists())
+
+    def test_the_change_cuts_the_call_off_for_a_moment(self):
+        for _ in range(3):          # recording and sound are gone and come back, as on River: one change, not one a second
+            self.sound("source-outputs"); self.sound(); time.sleep(.7); self.silence("source-outputs"); self.silence(); time.sleep(1.5)
+        self.assertEqual((self.d / "changes").read_text(), TOP + "\n")
+
+    def test_muted_in_a_call(self):
+        self.sound(); self.sound("source-outputs"); time.sleep(1); self.silence("source-outputs"); time.sleep(8); self.card(TOP)     # the other one still speaks
+        self.silence(); time.sleep(7); self.card(BOTTOM)
+
+    def test_chosen_by_the_call_screen_before_the_recording(self):
+        self.sound(); time.sleep(.5); (self.d / "note").touch(); (self.d / "card").write_text(TOP); time.sleep(3); self.card(TOP)
+        self.silence(); time.sleep(7); self.card(BOTTOM)
 
     def test_microphone_after_a_hard_end(self):
         self.sound("source-outputs"); time.sleep(1); self.p.kill(); self.p.wait(); self.p.stdout.close(); self.silence("source-outputs"); self.card(TOP)

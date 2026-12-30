@@ -19,6 +19,7 @@ import threading
 import time
 
 RING_S, NEAR_S, LONGEST_S, REST_S = 3.5, 4.0, 60, 0.5
+OVER_S = 5              # so long neither recording nor sound: the call is over
 LIGHTS = os.environ.get("RING_BACKLIGHT", "/sys/class/backlight")
 INTERRUPTS = os.environ.get("RING_INTERRUPTS", "/proc/interrupts")
 HANDS = re.compile(r"hx83112a|pwrkey|resin|Volume")       # touchscreen and buttons
@@ -28,6 +29,7 @@ changed = threading.Event()         # a sound began or ended, or a notification 
 kids = []
 began = {}                          # WhatsApp's sounds that play now: number -> since when
 done = set()                        # those that were a call already
+busy = [-1e9]                       # when WhatsApp last recorded or played something
 
 
 def out(*cmd):
@@ -111,14 +113,24 @@ def swap(old, new):
     return bool(m) and m[1] == f"HiFi ({old}, Speaker)" and out("pactl", "set-card-profile", "alsa_card.platform-sound", f"HiFi ({new}, Speaker)") is not None
 
 
-def microphone(note):
-    """the top one while WhatsApp records, the bottom one again afterwards"""
+def top(note):
+    """the top microphone; False if another one is chosen"""
+    open(note, "w").close()         # first the note: with it alone nothing can go wrong
+    if swap("Mic", "Mic2"):
+        return True
+    os.unlink(note)
+    return False
+
+
+def microphone(note, closing=False):
+    """the top one while WhatsApp records, the bottom one again after the call.
+    The change itself cuts the recording and the sound off for a second or two: such a gap is not the end of the call"""
     recording = streams("source-outputs")
+    if recording or began:
+        busy[0] = time.monotonic()
     if recording and not os.path.exists(note):
-        open(note, "w").close()     # first the note: with it alone nothing can go wrong
-        if not swap("Mic", "Mic2"):
-            os.unlink(note)
-    elif recording == set() and os.path.exists(note):
+        top(note)
+    elif recording == set() and os.path.exists(note) and (closing or time.monotonic() - busy[0] >= OVER_S):
         swap("Mic2", "Mic")
         os.unlink(note)
     return recording
@@ -187,7 +199,7 @@ def main():
     changed.set()
     try:
         while os.path.exists(f"/proc/{pid}"):
-            if not changed.wait(REST_S if waiting() else 5) and not waiting():
+            if not changed.wait(REST_S if waiting() else 5) and not waiting() and not os.path.exists(note):
                 continue
             changed.clear()
             look()
@@ -202,7 +214,7 @@ def main():
         for k in list(kids):
             k.terminate()
         for _ in range(4):          # not while another WhatsApp records; what stays is put right at the next start
-            if microphone(note) == set():
+            if microphone(note, closing=True) == set():
                 break
             time.sleep(REST_S)
 
