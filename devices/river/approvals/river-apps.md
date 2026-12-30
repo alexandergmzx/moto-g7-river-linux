@@ -174,8 +174,18 @@ While WhatsApp is open, a recording uses the top microphone too and is quiet. Op
 | The headset again: pulled and pushed slowly, turned, pressed to each side | "open" at rest; a short while it goes in and at some of the pressing; never a microphone |
 
 So a wired headset's microphone and button do not work yet; the phone's own microphone is used. The chip sees the cable's short, but not
-the headset's button, although that is nearly a short too (29 ohm). Why this headset does not reach the contact is open. Next: the
-same test with another 4-pole headset, and this headset at another device.
+the headset's button, although that is nearly a short too (29 ohm).
+
+The same day, two tests to decide it:
+
+| Test | Result |
+| --- | --- |
+| This headset on a laptop with one combined socket, two runs | voice clearly in the recording, and exactly three silences for three presses: microphone and button work |
+| River, readings 50 times a second without a filter, plug in and not moved: the chip shorts the line itself for 5 s | reads a short (`0x7`), then "open" again (`0x402`): the measurement works with this plug in |
+| The same, the button held for 10 s, twice | "open" all the time, no change |
+
+So the headset is good and River's measurement works, but with this plug all the way in its microphone and button are not joined to the
+line that the 3-pole cable does reach. No setting of the chip changes that. Next: the same test with another 4-pole headset.
 
 ### The page's graphics (2026-12-27)
 
