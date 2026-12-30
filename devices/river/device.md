@@ -257,6 +257,8 @@ are floor values, not the phone's limits.
 | 2026-12-27 | Charged towards 4.20 V under supervision, cut short after 16 min by a restart of the PC. The charger chip held the voltage by itself for the first time, at 4.225 V for 8 min; not proven yet ([outcome](approvals/riverX18-ceiling.md#outcome-2026-12-27)). Nothing installed |
 | 2026-12-27 | Rehearsed without charging, passed: [the supervised charge to 4.20 V](approvals/riverX18-ceiling.md#rehearsal-2026-12-27). Nothing installed |
 | 2026-12-27 | Installed after a full backup of the root filesystem: audio profile with the call routes, call buttons, WhatsApp Web ([record](approvals/river-apps.md#call-buttons-and-whatsapp-web-2026-12-27)). Two restarts; automatic charging on again |
+| 2026-12-30 | **Installed: [a percentage that follows the voltage](fixes/README.md#battery-percentage-that-follows-the-voltage-2026-12-30), a [guard that judges better under load](approvals/river-lowbatt.md#outcome), [Settings on the graphics chip](fixes/README.md#settings-and-the-graphics-wait-2026-12-30), the radio at the phone's own volume, recordings 24 dB louder.** Speed, radio, recordings and a WhatsApp call [passed by hand](approvals/river-apps.md#speed-radio-recordings-and-one-whatsapp-call-2026-12-30). Open: the percentage after a rest, a whole discharge |
+| 2026-12-30 | A wired headset's microphone and button work on a laptop and [do not reach River's line](approvals/river-apps.md#the-headsets-microphone-again-2026-12-30), which a 3-pole cable does reach |
 | 2026-12-09 | Decision: the POCO F5 (marble) leaves the lab; the G7 is the development phone |
 
 ## Backups

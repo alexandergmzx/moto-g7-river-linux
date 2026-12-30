@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **A battery percentage that follows the voltage** (2026-12-30): the old one only counted charge and ended up to 13 points too high in replayed runs. How exact the new one is in daily use is being checked.
+  [How it works](devices/river/fixes/README.md#battery-percentage-that-follows-the-voltage-2026-12-30)
+- **A low-battery guard that judges the battery better under load** (2026-12-30): it should no longer switch the phone off early in heavy use. A whole discharge with it is open.
+  [Record](devices/river/approvals/river-lowbatt.md#outcome)
+- **Settings scrolls smoothly** (2026-12-30): drawn by the graphics chip, about 28 pictures a second in place of 15 to 18, and smoother by eye in 3 of 3 hidden comparisons.
+  [How it is installed](devices/river/fixes/README.md#settings-and-the-graphics-wait-2026-12-30)
+- **Louder radio and recordings** (2026-12-30): the radio plays at the phone's own volume, with a boost for weak stations, and recordings are 24 dB louder.
+  [Record](devices/river/approvals/river-apps.md#speed-radio-recordings-and-one-whatsapp-call-2026-12-30)
+- **A WhatsApp call with the phone-view add-on** (2026-12-30): it rings, is clear and has no echo. [Record](devices/river/approvals/river-apps.md#speed-radio-recordings-and-one-whatsapp-call-2026-12-30)
 - **The phone charges by itself to about 92 %** (2026-12-28), in place of about 75 %, from a PC USB port; `river-charging limit 75` goes back. Charging was off after a restart and after a
   hard restart during a charge, and the first whole charge ended by itself: 4.275 V at rest, at most 26.7 °C. [Record](devices/river/approvals/riverX18-92.md#outcome-2026-12-28)
 - **A crash when the screen turns, mended** (2026-12-28): the program that draws the screen has the missing check; the screen was turned 16 times without a crash, with apps, Firefox and the keyboard.
