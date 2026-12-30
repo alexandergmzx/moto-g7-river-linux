@@ -2,7 +2,7 @@
 
 Approval: approved 2026-12-27 by Alexander, for one look without charging, from the laptop
 Rehearsal: on the PC only, 2026-12-27: 62 cases under dash and BusyBox ash passed. Not on the phone
-Outcome: pending
+Outcome: **passed 2026-12-29**; but the charger reads `1308` = `02`, not the expected `08` ([below](#outcome-2026-12-29))
 
 Step 1 of [the wall charger research](../../../docs/research/river-turbopower.md#steps-each-with-its-own-record-limits-and-yes).
 Charger: Motorola MC-681N (5 V 3 A; also 9, 11, 15 and 20 V) with its original USB-C to USB-C cable.
@@ -57,6 +57,21 @@ No sound, no vibration, no restart. The laptop can follow over Wi-Fi if both are
 
 **Passed:** the same offer in both cable positions, no `PULL-OUT`, no new fault. Then the 300 mA wall charge can be designed; it needs its own yes.
 Known: a quick swap of cables [can leave a false fault](../worklist.md), "the chip does not charge, state 7", during a charge. None runs here, and 10 s are waited anyway.
+
+## Outcome (2026-12-29)
+
+Battery 4.27 V, 22 °C. 104 readings with the plug one way round, 53 the other way, the same in both:
+
+| Register | Read | Meaning |
+| --- | --- | --- |
+| offer, `1506` | 3.0 A, `02` | 5 V and up to 3 A offered over Type-C |
+| `1307`, `1308` | `01`, `02` | identified, as "OCP", which Motorola's driver treats as a wall charger like `08` |
+| `1362`, `1310` | `08`, `10` | Quick Charge off, no over-voltage |
+| `1107` | `0a` | input limit 500 mA, as expected |
+| `1042` | `00` | no charging |
+
+No `PULL-OUT`, no new fault, the driver still loaded. So it passes by its own rule. The [300 mA charge](riverX18-wall300.md) accepts only `08`, so it cannot run yet.
+The charger went in 5 times before the 10 s of waiting were over; `02` was read then too, so it is not a bad contact.
 
 ## Files
 

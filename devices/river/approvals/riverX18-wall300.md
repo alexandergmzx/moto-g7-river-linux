@@ -1,7 +1,7 @@
 # River: a first charge from a wall charger on riverX18, 300 mA
 
 Approval: approved 2026-12-28 by Alexander, for one charge from the laptop, once the look has passed with `1308` = `08` and the rehearsal has passed
-Rehearsal: pending
+Rehearsal: not passed 2026-12-29, nothing charged ([below](#first-rehearsal-2026-12-29))
 Outcome: pending
 
 Step 2 of [the wall charger research](../../../docs/research/river-turbopower.md). The borrowed charger (Motorola MC-681N, original cable), from the laptop. No build:
@@ -58,13 +58,22 @@ this kind of charger; that is a change of the controller with its own yes. More 
 
 ## Open before it may run
 
-- [ ] The look: does this charger read `1308` = `08`? The script takes only that (`WALL` in `phone.sh`).
-- [ ] Does a PC-less session keep Wi-Fi up with the screen dark? Seen today with the PC cable in, not without.
+- [x] The look: this charger reads `1308` = `02`, not `08` (2026-12-29).
+- [ ] `phone.sh` accepts `02`, with the extra signs named under the first rehearsal.
+- [ ] Does a PC-less session keep Wi-Fi up with the screen dark? It did for the minutes of the first rehearsal; a whole charge is still to be seen.
 - [ ] `/tmp` is lost if River restarts: the logs are read out before anything else.
 - [x] A second reading of both scripts, by somebody who did not write them (2026-12-28). Mended after it: the driver could be unloaded at the charger on two ways, the battery was checked only after River's own charging was off, and after a stop for good the call to pull the cable came after 5 min of rest.
 - [x] A third reading (2026-12-28), three more mended: the call to pull came late when the charger itself was at fault, a rehearsal stopped early counted as passed, and the voltage was judged without the charge current.
 - [x] A fourth reading (2026-12-28), two more mended: trouble at the charger during the rest was ignored, and a bad charger during the wait was reported only after 10 min. Both mends read again, nothing left that must be mended. The checksums below are of these versions, entered with Alexander's yes.
 - After any call to pull the cable the charger does not go back into River: the driver is unloaded 5 s later. Only the PC cable; a new try starts anew.
+
+## First rehearsal (2026-12-29)
+
+The first start was refused at 3.984 V at rest, just above the limit of 3.98 V. In the second the charger read `1308` = `02`, and the script accepts only `08`: it said so after about 20 s and called for the cable.
+With the cable out it unloaded the driver; charging stayed off throughout. The way back works, and Wi-Fi held without a PC cable.
+
+**Before the next try:** accept `02` as well, only together with the 3 A offer, "identified", Quick Charge off, no over-voltage and no PC on the data lines, because a PC port once read `02` too (2026-12-15).
+That changes the script: new tests, another reading, new checksums with Alexander's yes.
 
 ## Files
 

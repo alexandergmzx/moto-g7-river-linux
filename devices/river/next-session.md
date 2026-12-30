@@ -1,4 +1,4 @@
-# River next session (2026-12-28)
+# River next session (2026-12-30)
 
 Short list for the next time Alexander is available. The plan behind it is the
 [feature roadmap](../../docs/feature-roadmap.md), the full list the [worklist](worklist.md), the
@@ -9,7 +9,11 @@ It charges by itself from a PC port to about 92 % ([record](approvals/riverX18-9
 
 ## First: the wall charger
 
-The [look](approvals/riverX18-wall-look.md) (4.20 V or more at rest), then the rehearsal and [one charge at 300 mA](approvals/riverX18-wall300.md) (3.85 to 3.98 V), from the laptop. After it: a driver for 500 mA, then 1 A, each with its own yes.
+The [look](approvals/riverX18-wall-look.md#outcome-2026-12-29) is done. The borrowed charger is at hand only once more, so everything is built, read by somebody else, tested and approved before:
+
+1. [300 mA charge](approvals/riverX18-wall300.md#first-rehearsal-2026-12-29): the script accepts the type this charger really has.
+2. A driver for more current with input limiting and heat steps, and short steps from 0.5 to 3 A ([research](../../docs/research/river-turbopower.md#measured-at-this-charger-2026-12-29)).
+3. As much as possible tried beforehand at another USB-C charger with 5 V 3 A.
 
 ## Without hands, in this order
 
@@ -32,7 +36,7 @@ Outside: GPS under open sky, no SIM needed. Left from the charging checks: off o
 ## Needs its own approval
 
 - The kernel's waiting time for the graphics chip at 3000 ms from the start ([measured](../../docs/research/river-graphics-2026-12-28.md#results-on-river-2026-12-28)). riverX19 is not needed for it.
-- More than one charge at a wall charger (the [look](approvals/riverX18-wall-look.md) and [one charge at 300 mA](approvals/riverX18-wall300.md) are approved), and 4.37 V as a daily setting.
+- More than one charge at a wall charger ([one charge at 300 mA](approvals/riverX18-wall300.md) is approved), and 4.37 V as a daily setting.
 - The fix for a quick swap of the USB port, after its research and tests.
 - Anything louder on the loudspeaker ([steps](../../docs/research/river-loudspeaker-protection.md#steps)).
 

@@ -57,6 +57,16 @@ Label: 5 V 3 A, 9 V 3 A, 15 V 3 A, 20 V 3.4 A, 11 V 6.2 A (read from a photo, 20
 Newer than River. The higher voltages are normally agreed over USB PD, which River's chip does not have, so 5 V and up to 3 A is
 expected. Not measured. The phone takes the current it asks for; the 68 W are not pushed into it.
 
+## Measured at this charger (2026-12-29)
+
+[The look](../../devices/river/approvals/riverX18-wall-look.md#outcome-2026-12-29): 3 A offered at 5 V, both ways round; detected as `02` ("OCP").
+
+**What Motorola does with that** ([`smb5-lib.c`](https://github.com/LineageOS/android_kernel_motorola_sdm632/blob/lineage-23.0/drivers/power/supply/qcom/smb5-lib.c)): OCP has the same type as a normal wall charger (DCP). With an ordinary Type-C cable and no Quick Charge the Type-C offer decides: 3 A offered, 3000 mA allowed.
+Quick Charge may therefore not be needed: 5 V at 3 A are 15 W. New G7 phones took about that: 47 % in 30 min in published tests (looked up on the laptop, GSMArena and Tom's Guide), about 2.8 A on average.
+
+**Not known:** what River's old battery takes above 0.5 A. Its resistance was measured only at 0.3 to 0.5 A, so it says little about 1 A and more. Short steps have to show it: 0.5, 1, 1.5, 2, 3 A, stopping at the first limit reached.
+First come input limiting (AICL) and the heat steps. Whether the charger answers Quick Charge stays open; with it off it cannot be seen.
+
 ## Open
 
 - The socket is USB-C (said by Alexander), so the cable is USB-C to USB-C. The 3 A offer should then show on the Type-C side (CC),
