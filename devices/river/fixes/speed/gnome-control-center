@@ -1,0 +1,3 @@
+#!/bin/sh
+# river: the same for Settings' single pages (Wi-Fi, Bluetooth, ...), which are started by name and not over D-Bus
+XDG_CURRENT_DESKTOP=${XDG_CURRENT_DESKTOP:-Phosh:GNOME} GSK_RENDERER=gl exec /usr/bin/gnome-control-center "$@"

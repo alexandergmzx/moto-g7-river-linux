@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: MIT
+# The kernel resets the graphics chip when a picture takes longer than this; 0.5 s is short for this chip at a low clock.
+[Unit]
+Description=Wait 3 s, not 0.5 s, before the graphics chip counts as hung
+After=sys-kernel-debug.mount
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c 'n=0; until [ -e /sys/kernel/debug/dri/0/hangcheck_period_ms ]; do n=$((n+1)); [ $n -lt 40 ] || exit 1; sleep 0.5; done; echo 3000 > /sys/kernel/debug/dri/0/hangcheck_period_ms; [ "$(cat /sys/kernel/debug/dri/0/hangcheck_period_ms)" = 3000 ]'
+ExecStop=/bin/sh -c 'echo 500 > /sys/kernel/debug/dri/0/hangcheck_period_ms'
+
+[Install]
+WantedBy=multi-user.target

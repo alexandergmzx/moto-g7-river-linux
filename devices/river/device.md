@@ -90,6 +90,7 @@ are floor values, not the phone's limits.
 
 | Date | Event |
 | --- | --- |
+| 2026-12-30 | Installed: [Settings on the graphics chip, which also mends its start from the menu; 3 s graphics wait](fixes/README.md#settings-and-the-graphics-wait-2026-12-30); no action by percentage in [UPower](fixes/README.md#low-battery-guard-2026-12-24) |
 | 2026-12-09 | Stock Android checks; `android-sensors.txt` saved |
 | 2026-12-09 | Bootloader unlocked with Motorola's code |
 | 2026-12-09 | Motorola fastboot: `dtbo_a` ← `dtbo-motorola-river.img`, `boot_a` ← `…-lk2nd.img`; `userdata` refused |

@@ -253,6 +253,7 @@ Do not run `scripts/river-battery-check.sh` during a charge: it reads the USB vo
 - Below 3.85 V without a cable: one notice, again only after a cable was in. [river-lowbatt-soon.timer](lowbatt/river-lowbatt-soon.timer) looks every 5 minutes while the phone is awake; it does not wake it.
 - At the limit with the screen on: "switching off in 30 seconds"; a cable stops it. With the screen off it switches off at once, as before.
 - UPower's own levels are lowered to 5/3/2 % in `/etc/UPower/UPower.conf.d/20-river.conf`, so that its notice with sound stays out of the way.
+- UPower takes no action by percentage ([30-river-action.conf](lowbatt/30-river-action.conf), 2026-12-30). Before, 2 % would have sent the phone to sleep, also on a wrong reading. Undo: delete the file in `/etc/UPower/UPower.conf.d/`, restart `upower`.
 
 Undo the notices only: `build/lowbatt-notice/notice.sh undo` puts the guard of 2026-12-24 back.
 
@@ -271,3 +272,16 @@ The mended program lies next to the system's, no package file is changed:
 
     build/phoc-kit/phoc.sh status   # from the PC
     build/phoc-kit/phoc.sh undo     # back to the system's phoc; restarts the screen
+
+## Settings and the graphics wait (2026-12-30)
+
+Settings scrolled at 15 to 18 pictures a second, drawn by the processor; the graphics chip draws 28 (three rounds each). Files is the other way round, 40 to 43 against 21, so the general default stays.
+Settings also did not start over D-Bus, because the Phosh session sets no desktop name. Both ways in were tried on the phone after the change.
+
+| On the phone | What |
+| --- | --- |
+| `/usr/local/share/dbus-1/services/` [org.gnome.Settings.service](speed/org.gnome.Settings.service) | Settings from the menu, on the graphics chip and with a desktop name |
+| `/usr/local/bin/` [gnome-control-center](speed/gnome-control-center) | the same for its single pages, such as Wi-Fi |
+| [river-gpu-wait.service](speed/river-gpu-wait.service) | 3 s instead of 0.5 s before the kernel counts the graphics chip as hung |
+
+Undo: delete the first two; `sudo systemctl disable --now river-gpu-wait`, which also sets 0.5 s again.

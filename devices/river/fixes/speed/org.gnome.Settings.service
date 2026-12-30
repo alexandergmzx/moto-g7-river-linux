@@ -1,0 +1,6 @@
+# river: Settings draws with the graphics chip, 28 instead of 15 to 18 pictures a second. The phone's default for GTK apps is cairo.
+# Settings also refuses to start without a desktop name, which the Phosh session does not set.
+# Undo: delete this file and /usr/local/bin/gnome-control-center
+[D-BUS Service]
+Name=org.gnome.Settings
+Exec=/usr/bin/env XDG_CURRENT_DESKTOP=Phosh:GNOME GSK_RENDERER=gl /usr/bin/gnome-control-center --gapplication-service
