@@ -37,7 +37,8 @@ INTERRUPTS = """           CPU0       CPU1
 MOCKS = r"""
 act() { echo "$*" >> "$T/actions"; }
 timeout() {
-    [ "$1" != -k ] || shift 2
+    [ "$1" != -k ] || { echo "$2" >> "$T/limits"; shift 2; }
+    echo "$1" >> "$T/limits"
     shift
     # a function name with a hyphen is a syntax error in dash
     case $1 in systemd-inhibit) inhibit_mock "$@" ;; *) "$@" ;; esac
@@ -107,6 +108,16 @@ class Phone:
                 self.put(Path(where) / name, value)
         self.register(usb, where)
 
+    def means(self, v=None, i=None, where=""):
+        """The gauge's cached means; None = the file is there but cannot be read, as with ENODATA (a folder)."""
+        for name, value in (("voltage_avg", v), ("current_avg", i)):
+            path = self.base / where / "sys/class/power_supply/qcom-qg" / name
+            if value is None:
+                path.unlink(missing_ok=True)
+                path.mkdir(parents=True, exist_ok=True)
+            else:
+                self.put(path.relative_to(self.base), value)
+
     def register(self, line, where=""):
         """The 9-byte line of register 0x1310, at its real offset; None = no register file."""
         path = self.base / where / MAP
@@ -163,7 +174,7 @@ class CheckTests(Base):
 
     def test_normal_battery_only_logs(self):
         for phone in self.phones():
-            self.assertIn("ok: V_est=4025000", phone.run("check"))
+            self.assertIn("ok: V_est=4035000", phone.run("check"))
             self.assertEqual(phone.actions, [])
 
     def test_low_twice_powers_off_after_sync(self):
@@ -174,9 +185,9 @@ class CheckTests(Base):
             self.assertIn("second reading: LOW", out)
 
     def test_estimate_and_boundary(self):
-        # 3.60 V at 200 mA is 3.65 V at rest: not below the threshold
-        self.check([], "ok: V_est=3650000", v=3_600_000, i=-200_000)
-        self.check([OFF], "LOW: V_est=3649999", v=3_599_999, i=-200_000)
+        # 3.58 V at 200 mA is 3.65 V at rest: not below the threshold
+        self.check([], "ok: V_est=3650000", v=3_580_000, i=-200_000)
+        self.check([OFF], "LOW: V_est=3649999", v=3_579_999, i=-200_000)
 
     def test_low_once_is_not_enough(self):
         self.check([], "second reading: ok", v=3_600_000,
@@ -292,9 +303,161 @@ class CheckTests(Base):
                 "run/river-lowbatt.conf", f"LOWBATT_UV={bad}\n"))
 
 
+class MeansTests(Base):
+    """0.35 ohm, the gauge's means first and a single reading second, and the hard floor. Threshold 3.75 V, as on river."""
+
+    def river(self, v, i, mean=None, second=None, usb="1310: 00\n"):
+        for phone in self.phones():
+            phone.put("etc/river-lowbatt.conf", "LOWBATT_UV=3750000\n")
+            phone.session()
+            phone.gauge(v=v, i=i, usb=usb)
+            if mean:
+                phone.means(*mean)
+            if second:
+                phone.gauge(**{"v": v, "i": i, **second}, where="second")
+            yield phone
+
+    def expect(self, off, *texts, **setup):
+        for phone in self.river(**setup):
+            out = phone.run("check")
+            self.assertEqual(phone.off(), [OFF] if off else [], out)
+            for text in texts:
+                self.assertIn(text, out)
+            self.soon = phone.soon()
+            self.notes = len(phone.notices())
+
+    # The readings of 2026-12-28 from the phone's log. The means were not logged: a mean that says the same as the reading stands in.
+    def both_ways(self, off, first, second, *texts):
+        second = dict(zip(("v", "i"), second))
+        self.expect(off, *texts, v=first[0], i=first[1], second=second)
+        self.expect(off, *texts, v=first[0], i=first[1], second=second, mean=first)
+
+    def test_2026_12_28_half_full_under_load_stays_on(self):
+        self.both_ways(False, (3_506_385, -951_843), (3_538_695, -860_443), "ok: V_est=3839530")
+        self.assertEqual((self.soon, self.notes), (["start"], 0))       # within 0.10 V of the limit: looked at more often, no notice
+        # the later reading alone, twice; and the one half an hour before
+        self.both_ways(False, (3_538_695, -860_443), (3_538_695, -860_443), "ok: V_est=3839850")
+        self.both_ways(False, (3_626_087, -788_879), (3_626_087, -788_879), "ok: V_est=3902194")
+        self.assertEqual((self.soon, self.notes), ([], 0))
+
+    def test_2026_12_28_low_switches_off(self):
+        self.both_ways(True, (3_481_666, -693_512), (3_486_921, -648_193), "LOW: V_est=3724395", "second reading: LOW: V_est=3713788")
+        # two minutes after the start that followed
+        self.both_ways(True, (3_527_017, -623_627), (3_554_655, -495_453), "LOW: V_est=3745286", "second reading: LOW: V_est=3728063")
+
+    def test_one_dip_is_not_enough(self):
+        dip, fine = dict(v=3_500_000, i=-500_000), dict(v=3_650_000, i=-500_000)
+        # the single reading dips, the means do not
+        self.expect(False, "ok: V_est=3800000", "no notice yet: a check every 5 minutes", **dip, second=dip, mean=(3_625_000, -500_000))
+        self.assertEqual((self.soon, self.notes), (["start"], 0))
+        # the same with means far above the limits: only the dip starts the checks
+        self.expect(False, "ok: V_est=3860000", **dip | dict(v=3_550_000, i=-550_000), second=dip, mean=(3_685_000, -500_000))
+        self.assertEqual((self.soon, self.notes), (["start"], 0))
+        # the means are low, the single reading is not: no switch-off, but the notice
+        self.expect(False, "LOW: V_est=3745000", "second reading: ok", **fine, second=fine, mean=(3_570_000, -500_000))
+        self.assertEqual((self.soon, self.notes), (["start"], 1))
+        # no means, and only the first reading is low
+        self.expect(False, "second reading: ok", **dip, second=fine)
+        self.assertEqual((self.soon, self.notes), (["start"], 1))
+
+    def test_second_reading_is_a_new_one(self):
+        """The means stay the same for 30 s: read twice, they would confirm themselves."""
+        for phone in self.river(v=3_900_000, i=0, mean=(3_700_000, 0)):
+            self.assertIn("second reading: ok: V_est=3900000 V=3900000 I=0 USB=out", phone.run("check"))
+            self.assertEqual(phone.off(), [])
+
+    def test_wake_from_sleep(self):
+        """The first means cover the sleep: hardly any current, so they are the voltage at rest."""
+        self.expect(True, "LOW: V_est=3742749", v=3_550_000, i=-550_000, mean=(3_740_000, -7_857))
+        self.expect(False, "ok: V_est=3782749", v=3_550_000, i=-600_000, mean=(3_780_000, -7_857))
+
+    def test_means_that_cannot_be_trusted(self):
+        low = dict(v=3_500_000, i=-500_000)            # 3.675 V at rest
+        self.expect(True, "mean=none ", **low)
+        for v, i, why in ((None, None, "none"), (3_800_000, None, "none"), (None, 0, "none"), ("", 0, "none"), ("abc", 0, "none"), (3_800_000, "-", "none"),
+                          (0, 0, "implausible"), (2_499_999, 0, "implausible"), (5_000_001, 0, "implausible"), (3_800_000, -10_000_001, "implausible"),
+                          (3_500_000, -9_900_000, "far"), (3_825_001, 0, "far"), (3_800_000, 1, "charging")):
+            self.expect(True, f"{why} USB=out", "POWEROFF: battery low twice", **low, mean=(v, i))
+        # 0.15 V above it is still believed; both readings are needed again without the means
+        self.expect(False, "ok: V_est=3825000", **low, mean=(3_825_000, 0))
+        self.expect(False, "second reading: ok", **low, second=dict(v=3_800_000), mean=(None, None))
+
+    def test_old_means_are_found_out(self):
+        """The driver's worker hangs: the same numbers for ever, from a time when the battery was fuller."""
+        for phone in self.river(v=3_550_000, i=-500_000, mean=(3_800_000, -10_000)):
+            self.assertIn("ok: V_est=3803500", phone.run("check"))
+            self.assertEqual((phone.off(), phone.soon()), ([], ["start"]))
+            phone.put("proc/uptime", "5059.9 1.0")
+            self.assertIn("ok: V_est=3803500", phone.run("soon"))
+            phone.put("proc/uptime", "5060.1 1.0")
+            self.assertIn(",old USB=out", phone.run("status"))
+            self.assertIn(",old USB=out", phone.run("soon"))
+            self.assertEqual(phone.off(), [OFF])
+
+    def test_new_means_are_not_old(self):
+        for phone in self.river(v=3_550_000, i=-500_000, mean=(3_780_000, -10_000)):
+            for up, mean in ((5000, (3_780_000, -10_000)), (5300, (3_780_000, -10_001)), (5600, (3_779_800, -10_001))):
+                phone.put("proc/uptime", f"{up}.1 1.0")
+                phone.means(*mean)
+                self.assertNotIn(",old", phone.run("check"))
+                self.assertEqual(phone.off(), [])
+
+    def test_means_that_cannot_be_noted_are_not_used(self):
+        for phone in self.river(v=3_550_000, i=-500_000, mean=(3_780_000, -10_000)):
+            phone.put("run/river-lowbatt", "a file: nothing can be created below it")
+            self.assertIn("no-note", phone.run("check", errors=True))
+            self.assertEqual(phone.off(), [OFF])
+        for note in ("3780000 -10000\n", "3780000 -10000 5000x\n"):      # damaged: no time in it
+            for phone in self.river(v=3_550_000, i=-500_000, mean=(3_780_000, -10_000)):
+                phone.put("run/river-lowbatt/mean", note)
+                self.assertIn(",old", phone.run("check"))
+                self.assertEqual(phone.off(), [OFF])
+
+    def test_status_notes_no_means(self):
+        for phone in self.river(v=3_900_000, i=0, mean=(3_900_000, 0)):
+            self.assertIn("ok: V_est=3900000 V=3900000 I=0 mean=3900000/0 USB=out threshold=3750000 dry=0", phone.run("status"))
+            self.assertFalse((phone.base / "run/river-lowbatt").exists())
+
+    def test_hard_floor(self):
+        under, at = dict(v=3_349_999, i=-1_500_000), dict(v=3_350_000, i=-1_500_000)     # 3.87 V at rest by the formula
+        for mean in (None, (3_400_000, -1_400_000), (3_850_000, 0)):
+            self.expect(True, "LOW, below the floor: V_est=", "POWEROFF: battery below the floor twice", **under, mean=mean)
+            self.expect(False, "ok: V_est=", **at, mean=mean)
+            self.expect(False, "second reading: ok", **under, second=at, mean=mean)
+            self.expect(False, "ok: V_est=", **at, second=under, mean=mean)
+        self.expect(False, "second reading: ok", **under, second=dict(v=3_650_000))
+        self.assertEqual((self.soon, self.notes), (["start"], 0))
+
+    def test_closer_checks_start_before_the_notice(self):
+        """From 0.10 V above the limit, or measured below 3.45 V: half an hour of heavy use can take more than the notice's 0.04 V."""
+        for v, i, soon in ((3_849_999, 0, ["start"]), (3_850_000, 0, []), (3_515_000, -800_000, ["start"]),
+                           (3_350_000, -1_500_000, ["start"]), (3_449_999, -1_500_000, ["start"]), (3_450_000, -1_500_000, [])):
+            self.expect(False, "ok: V_est=", v=v, i=i)
+            self.assertEqual((self.soon, self.notes), (soon, 0), (v, i))
+
+    def test_hard_floor_only_if_certain(self):
+        under = dict(v=3_300_000, i=-1_500_000)
+        self.expect(False, "USB present", **under, usb=IN)
+        self.expect(False, "USB unknown", **under, usb="1310: XX\n")
+        self.expect(False, "charging", v=3_300_000, i=1)
+        self.expect(False, "read failed", v=3_300_000, i=None)
+        self.expect(False, "not plausible", v=2_499_999, i=0)
+        for later, text in ((dict(usb=IN), "USB present"), (dict(usb="1310: XX\n"), "USB unknown"), (dict(i=1), "charging"), (dict(i=""), "read failed")):
+            self.expect(False, f"second reading: {'' if 'read' in text else 'low, '}{text}", **under, second=later)
+
+    def test_floor_once_and_estimate_once_are_not_twice(self):
+        self.expect(False, "not twice by the same rule", v=3_300_000, i=-1_500_000, second=dict(v=3_500_000, i=0))
+        self.assertEqual((self.soon, self.notes), (["start"], 1))
+        self.expect(False, "not twice by the same rule", v=3_500_000, i=0, second=dict(v=3_300_000, i=-1_500_000))
+
+    def test_second_reading_that_fails_still_leads_to_checks(self):
+        self.expect(False, "second reading: read failed", v=3_500_000, i=-500_000, second=dict(v=""))
+        self.assertEqual((self.soon, self.notes), (["start"], 1))
+
+
 class NoticeTests(Base):
     """Silent notices: once when low, and 30 s to plug in before a power-off with the screen on."""
-    BELOW = 3_749_999      # threshold 3.65 V in the script itself, plus 0.1 V
+    BELOW = 3_689_999      # threshold 3.65 V in the script itself, plus 0.04 V
 
     def ready(self, lit=True, **gauge):
         for phone in self.phones():
@@ -331,7 +494,7 @@ class NoticeTests(Base):
         for gauge in (dict(v=self.BELOW + 1), dict(v=self.BELOW, usb=None), dict(v=None), dict(v=0), dict(v=self.BELOW, usb=IN)):
             for phone in self.ready(**gauge):
                 phone.run("check")
-                self.assertEqual((phone.notices(), "start" in phone.soon()), ([], False), gauge)
+                self.assertEqual((phone.notices(), "start" in phone.soon()), ([], gauge == dict(v=self.BELOW + 1)), gauge)
 
     def test_a_notice_that_failed_comes_again(self):
         for phone in self.ready(v=self.BELOW):
@@ -559,6 +722,8 @@ class UnitTests(unittest.TestCase):
         timer = self.text("river-lowbatt.timer")
         self.assertIn("OnUnitInactiveSec=30min", timer)
         self.assertIn("WakeSystem=yes", timer)
+        self.assertEqual(re.findall(r"TimeoutStartSec=(\d+)", self.text("river-lowbatt.service")),
+                         re.findall(r"TimeoutStartSec=(\d+)", self.text("river-lowbatt-soon.service")))
         limits = [int(n) for unit in ("river-lowbatt.service", "river-lowbatt-sleep.service")
                   for n in re.findall(r"^Timeout(?:Start|Stop)Sec=(\d+)$", self.text(unit), re.M)]
         self.assertEqual(len(limits), 4)
@@ -567,6 +732,23 @@ class UnitTests(unittest.TestCase):
         self.assertIn("OnUnitInactiveSec=5min", soon)
         self.assertNotRegex(soon, r"(?m)^(WakeSystem|\[Install\])")
         self.assertNotRegex(self.text("river-lowbatt-soon.service"), r"(?m)^On(Success|Failure)")
+
+    def test_every_limit_in_a_check_fits_into_the_unit(self):
+        """Every command uses its whole time limit, the sleep blocker fails late, the power-off is refused."""
+        for shell in SHELLS:
+            with tempfile.TemporaryDirectory() as directory:
+                phone = Phone(shell, directory)
+                phone.session(lit=False)       # the countdown goes by the clock: added below
+                phone.gauge(v=3_500_000, i=0)
+                phone.means(3_500_000, 0)
+                phone.put("no-poweroff", "")
+                phone.run("soon")
+                self.assertEqual(phone.off(), [OFF, FORCE])
+                limits = [int(n) for n in (phone.base / "limits").read_text().split()]
+                spent = sum(limits) + 5                     # sleep GAP after a blocker that failed at its limit
+                spent += 4 + (30 + 2 + 2) + 4               # notice, 30 s and one round more, notice
+                self.assertGreater(spent, 80)
+                self.assertLess(spent, int(re.search(r"TimeoutStartSec=(\d+)", self.text("river-lowbatt-soon.service")).group(1)) - 5)
 
     def test_agrees_with_river_usb_awake(self):
         guard, awake = SCRIPT.read_text(), AWAKE.read_text()

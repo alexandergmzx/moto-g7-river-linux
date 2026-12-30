@@ -90,7 +90,8 @@ routine work uses experiment records under this policy.
 
 On riverX12 the percentage follows the current (on river29 it stayed at its boot value). It has not
 been compared over a full charge yet, so battery decisions still use voltage.
-Motorola's fastboot remains the routine charging path while Linux charging is under test. Estimated rest voltage: V_est = voltage_now + |current_now| x 0.25 ohm. Levels from
+Motorola's fastboot remains the routine charging path while Linux charging is under test. Estimated rest voltage: V_est = voltage_now + |current_now| x 0.25 ohm;
+the installed guard uses 0.35 ohm and means since 2026-12-30. Levels from
 the ATL table at 25 C (`fixes/dt/river-battery-jg30-atl-ocv.dtsi`):
 
 | When | Rule | Left, about |

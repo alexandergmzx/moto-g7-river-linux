@@ -1,25 +1,36 @@
 #!/bin/sh
 # SPDX-License-Identifier: MIT
 # Low-battery guard for daily use of river (runs on the phone as root, from systemd).
-# Nothing else is known to power the phone off in time. On riverX12, the installed kernel, the
-# percentage moves, but near empty the phone was suspended by upower, not powered off (seen once,
-# record of 2026-12-21 to 23). On river29, the second boot entry, the percentage stays frozen.
-# river-lowbatt.timer wakes the phone and starts one short check every 30 minutes:
-#   V_est = V + |I| x 0.25 ohm
-#   V_est < 3.65 V twice, 5 s apart, gauge readable, plug-in bit readable and clear, not
-#   charging: power off.  Anything else, failed reads included, only logs.
+# Nothing else is known to power the phone off in time. The percentage moves on the newer kernels
+# but can be more than ten points wrong, and near empty the phone was suspended by upower, not
+# powered off (seen once, record of 2026-12-21 to 23). On river29 the percentage stays frozen.
+# river-lowbatt.timer wakes the phone and starts one short check every 30 minutes. It never looks at
+# the percentage, only at V_est, the estimated voltage at rest: V + |I| x 0.35 ohm. It powers off if
+#   V_est is below the threshold twice: 3.65 V here, 3.75 V in river's /etc/river-lowbatt.conf, or
+#   the measured voltage_now is below 3.35 V twice, whatever V_est says (hard floor),
+# and both times the gauge is readable, the plug-in bit is readable and clear, and the battery is not
+# charging.  Anything else, failed reads included, only logs.
+# 0.35 ohm: about 0.31 ohm in fast load steps, more in slow ones. With 0.25 ohm the guard read "low"
+# once at about half charge (2026-12-28). Not measured in the cold or much above 1 A.
+# The first V_est uses the gauge's means (voltage_avg, current_avg). The driver takes them about
+# every 30 s while awake and once at the wake-up, then over the sleep. In between it returns the same
+# numbers, so the second V_est, 5 s later, uses voltage_now and current_now: both must be low. The
+# first one uses these too when the means cannot be trusted: missing, not plausible, charging though
+# no cable is in, more than 0.15 V above the single reading, or the very same numbers for 60 s.
+# If the means are fine but the single reading is low, the 5-minute checks start and find out.
 # USB power is the charger's plug-in bit (PMI632 0x1310 bit 4, through regmap debugfs), never the
 # USB input ADC: reading that one restarts the charger's input (2026-12-21). The bit follows the
 # voltage on the cable, not the plug: a cable in a port without power should read as no USB. It does
-# not say that the battery charges: on riverX12 a powered cable only feeds the phone.
+# not say that the battery charges: a powered cable may only feed the phone.
 # No reading in the first 90 s after a start: the startup load distorts the voltage.
 # It stands down while a hold exists or a test's own guard (river-batt-guard.sh) runs.
 # Silent notices to the user's session (tell), without a sound, a buzz or a light:
-#   below the threshold + 0.1 V, no cable: once "Battery low"; again only after a cable was seen in.
-#     From then on river-lowbatt-soon.timer adds a check every 5 minutes while the phone is awake
-#     anyway. It never wakes the phone and never suspends it.
+#   below the threshold + 0.04 V, no cable: once "Battery low"; again only after a cable was seen in.
 #   before a power-off with the screen on: 30 s to plug in. Screen off, no session or a notice that
 #     failed: power off at once.
+# Closer checks: below the threshold + 0.10 V, or measured below 3.45 V, no cable: from then on
+# river-lowbatt-soon.timer adds a check every 5 minutes while the phone is awake anyway. It never
+# wakes the phone and never suspends it. Half an hour of heavy use can take more than 0.04 V.
 # After the check, river-lowbatt-sleep.service suspends the phone again, but only if this
 # timer is what woke it and no key was pressed since. With the cable in it does so too, unless
 # river-usb-awake.service runs and the battery is at that script's floor or above: then that
@@ -42,12 +53,18 @@ DEF_UV=3650000
 AWAKE_FLOOR=3700000        # FLOOR_UV of river-usb-awake.sh
 MIN_UP=90                  # seconds after the start before a reading counts
 GAP=5                      # seconds between the two readings
-NOTICE=100000              # uV above the threshold at which the first notice comes
+R_MOHM=350                 # battery and path
+FLOOR=3350000              # uV, measured: Motorola's own cutoff on river
+STALE=60                   # seconds after which unchanged means are old: the driver renews them every 30 s
+FAR=150000                 # uV by which the means may lie above the single reading
+NOTICE=40000               # uV above the threshold at which the first notice comes
+CLOSER=100000              # uV above the threshold at which the checks every 5 minutes start
+NEAR=3450000               # uV, measured: they start here too, whatever V_est says
 COUNT=30                   # seconds to plug in, screen on
 Q=$SYS/class/power_supply/qcom-qg
 MAP=$SYS/kernel/debug/regmap/0-02/registers   # 9 bytes a line: "1310: 10"
 HOLD=$RUN/river-lowbatt.hold
-D=$RUN/river-lowbatt       # state: started, before, resumed, poweroff, told
+D=$RUN/river-lowbatt       # state: started, before, resumed, poweroff, told, mean
 SOON=river-lowbatt-soon.timer
 
 note() { echo "$*"; }
@@ -113,34 +130,65 @@ screen_on() { # certain that it is lit
 	for b in "$SYS"/class/backlight/*/bl_power; do [ "$(rd "$b")" = 0 ] && return 0; done
 	return 1
 }
-judge() { # one reading into $line; 0 = low, 1 = not low or not certain
-	v=$(rd $Q/voltage_now) i=$(rd $Q/current_now) u=$(usb)
-	line="V=${v:--} I=${i:--} USB=$u" vest=
-	if ! num "$v" || ! num "${i#-}"; then line="read failed: $line"; return 1; fi
-	# a gauge that answers nonsense (0 V, 100 A) is not a readable gauge
-	if [ "$v" -lt 2500000 ] || [ "$v" -gt 5000000 ] || [ "${i#-}" -gt 10000000 ]; then
-		line="read not plausible: $line"; return 1
+sane() { # V I: a gauge that answers nonsense (0 V, 100 A) is not a readable gauge
+	[ "$1" -ge 2500000 ] && [ "$1" -le 5000000 ] && [ "${2#-}" -le 10000000 ]
+}
+at_rest() { echo $(($1 + ${2#-} * R_MOHM / 1000)); }
+means() { # the gauge's means into $mv, $mi and $mest; 1 = do not use them, $mean says why
+	mv=$(rd $Q/voltage_avg) mi=$(rd $Q/current_avg) mean=none
+	num "$mv" && num "${mi#-}" || return 1
+	mean="$mv/$mi"
+	sane "$mv" "$mi" || { mean="$mean,implausible"; return 1; }
+	# the cable is out by now: then this window is from before
+	[ "$mi" -le 0 ] || { mean="$mean,charging"; return 1; }
+	mest=$(at_rest "$mv" "$mi")
+	[ $((mest - $1)) -le $FAR ] || { mean="$mean,far"; return 1; }
+	at=$(uptime_s) pv= pi= pt=
+	[ -r "$D/mean" ] && read -r pv pi pt < "$D/mean"
+	if [ "$mv $mi" = "$pv $pi" ]; then
+		num "$at" && num "$pt" && [ $((at - pt)) -lt $STALE ] || { mean="$mean,old"; return 1; }
+	elif [ "$2" = keep ]; then
+		# without a note the next check could not tell old means from new ones
+		{ echo "$mv $mi $at" > "$D/mean"; } 2>/dev/null || { mean="$mean,no-note"; return 1; }
 	fi
-	vest=$((v + ${i#-} / 4))
+}
+judge() { # [means [keep]]: one reading into $line; 0 = low, 1 = not low or not certain
+	v=$(rd $Q/voltage_now) i=$(rd $Q/current_now) u=$(usb)
+	line="V=${v:--} I=${i:--} USB=$u" vest= low=0 floor=0 dip=0
+	if ! num "$v" || ! num "${i#-}"; then line="read failed: $line"; return 1; fi
+	sane "$v" "$i" || { line="read not plausible: $line"; return 1; }
+	vest=$(at_rest "$v" "$i")
+	[ "$vest" -ge "$thr" ] || dip=1
+	if [ "${1:-}" = means ]; then
+		means "$vest" "${2:-}" && vest=$mest
+		line="V=$v I=$i mean=$mean USB=$u"
+	fi
 	line="V_est=$vest $line"
-	[ "$vest" -lt "$thr" ] || { line="ok: $line"; return 1; }
+	[ "$vest" -ge "$thr" ] || low=1
+	[ "$v" -ge $FLOOR ] || floor=1 dip=1
+	[ $low$floor != 00 ] || { line="ok: $line"; return 1; }
 	case $u in
 	out) ;;
 	in) line="low, USB present: $line"; return 1 ;;
 	*) line="low, USB unknown: $line"; return 1 ;;
 	esac
 	[ "$i" -le 0 ] || { line="low, charging: $line"; return 1; }
-	line="LOW: $line"
+	if [ $floor = 1 ]; then line="LOW, below the floor: $line"; else line="LOW: $line"; fi
 }
 
-early() { # after a first reading: the notice, and the checks in between
+early() { # no power-off: the notice, and the checks in between
 	if [ "$u" = in ]; then
 		rm -f "$D/told"
 		timeout 3 systemctl stop --no-block $SOON
 		return
 	fi
-	[ "$u" = out ] && num "$vest" && [ "$vest" -lt $((thr + NOTICE)) ] || return
+	[ "$u" = out ] && num "$vest" || return
+	near=0
+	num "$v" && [ "$v" -lt $NEAR ] && near=1
+	[ "$vest" -lt $((thr + CLOSER)) ] || [ $dip$near != 00 ] || return
 	timeout 3 systemctl start --no-block $SOON
+	# neither one dip nor a high load is a reason for a notice
+	[ "$vest" -lt $((thr + NOTICE)) ] || { note "no notice yet: a check every 5 minutes"; return; }
 	[ ! -e "$D/told" ] || return
 	stay_awake
 	if tell normal "Battery low" "River switches off soon. Plug in to go on."; then
@@ -189,19 +237,30 @@ check() { # [soon]
 	if ! num "$up" || [ "$up" -lt $MIN_UP ]; then
 		note "no reading: up ${up:--} s, less than $MIN_UP s"; return
 	fi
-	judge; rc=$?
+	judge means keep; rc=$?
 	note "$line threshold=$thr dry=$dry"
 	[ $rc = 0 ] || { early; return; }
+	low1=$low floor1=$floor vest1=$vest
 	# No suspend between the readings: the timer is not armed again until this check ends.
 	timeout 8 systemd-inhibit --what=sleep --who=river-lowbatt --why="second battery reading" \
 		--mode=block sleep $GAP 2>/dev/null || sleep $GAP
 	judge; rc=$?
 	note "second reading: $line"
-	[ $rc = 0 ] || { early; return; }
+	twice=
+	[ $rc$low1$low != 011 ] || twice="battery low"
+	[ $rc$floor1$floor != 011 ] || twice="battery below the floor"
+	if [ -z "$twice" ]; then
+		# the first reading was low: it counts for the notice, also if the second one failed
+		dip=1
+		[ $rc != 0 ] || note "not twice by the same rule: no power-off"
+		num "$vest" && [ "$vest" -lt "$vest1" ] || vest=$vest1
+		early
+		return
+	fi
 	countdown || return
 	why=$(stand_down) && { note "stand down: $why"; return; }
 	if [ $dry = 1 ]; then note "DRY RUN: would power off now"; return; fi
-	note "POWEROFF: battery low twice, no USB"
+	note "POWEROFF: $twice twice, no USB"
 	echo 1 > "$D/poweroff"   # not ":", whose failed redirection would end the script in dash
 	sync &                   # a slow disk must not use up this unit's time before the next line
 	timeout 5 systemctl poweroff && return
@@ -286,7 +345,7 @@ release)
 		note "released, but the timer is not enabled"
 	fi ;;
 status)
-	judge
+	judge means
 	note "$line threshold=$thr dry=$dry"
 	if why=$(stand_down); then note "standing down: $why"; else note "not standing down"; fi
 	note "timer: $(systemctl is-active river-lowbatt.timer)" ;;

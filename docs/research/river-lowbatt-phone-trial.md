@@ -14,7 +14,7 @@ wakes the phone every 3 minutes. Never leave one running unattended: end it with
 Prepared versions, SHA-256 (`tests/river-lowbatt/test_lowbatt.py` compares them with the files):
 
 ```text
-f864d67942652ac970a22eb247475af0b039c836374a2db7a42057e510a21d23  river-lowbatt.sh
+373df21df3db194ec725aa3390972072d617444a1f6cd628508ab14ce779878f  river-lowbatt.sh
 eddb1c7e3ce1e606b50e1eb368de5a72c3b3c47dcda6e2e46cca5f47a49cc355  river-lowbatt-trial.sh
 ```
 
@@ -22,7 +22,8 @@ eddb1c7e3ce1e606b50e1eb368de5a72c3b3c47dcda6e2e46cca5f47a49cc355  river-lowbatt-
 
 Every 30 minutes, also from sleep, it makes one check. It powers off only when all of this holds twice, 5 s apart:
 
-- `voltage_now` + |`current_now`| x 0.25 ohm is below 3.65 V (about 5 % on the ATL table at 25 C),
+- `voltage_now` + |`current_now`| x 0.35 ohm is below 3.65 V (about 5 % on the ATL table at 25 C); the first time the gauge's means are
+  used instead when they can be trusted. A measured voltage below 3.35 V counts as well,
 - the charger's plug-in bit (`0x1310` bit 4) was read and is clear,
 - the current is not positive (not charging).
 

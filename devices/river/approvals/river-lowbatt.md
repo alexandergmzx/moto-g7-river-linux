@@ -22,6 +22,8 @@ included, only gives a line in the log. If the check woke the phone, it goes bac
 - The estimate adds 0.25 ohm x current. After a longer load the old battery drops by about 0.38 ohm, so under load the phone switches off earlier: at the usual 80 to 150 mA near 25 %, at 260 mA near 31 %,
   under a steady 0.5 A at about 40 to 45 %. It never errs to the low side that way.
 - **Switched on below 3.75 V without a cable, it switches off again after about 2 minutes.** Cable in first.
+- **Since 2026-12-30** it adds 0.35 ohm x current, uses means in place of single moments, and has a floor of 3.35 V measured, twice. Before, it could switch off under load with 35 to 48 % left (calculated).
+  From 0.10 V above the limit on it looks every 5 minutes while the phone is awake. The notice comes at about 35 %.
 - To change it: `/etc/river-lowbatt.conf`, one line, counts from the next check on.
 
 ## Together with the automatic charge
@@ -158,3 +160,6 @@ The trial on the same day **did not pass as a whole**. What it showed, and what 
 The ending failed because after each check the guard puts the phone back to sleep at once, and logind refuses a sleep blocker while
 a suspend is under way. The trial now writes the guard's hold (`/run/river-lowbatt.hold`) before it asks for
 the blocker, and takes the hold away after it; its tests copy that refusal. The repeat on the phone is open. The installed files are unchanged.
+
+**Changed on 2026-12-30:** the guard with 0.35 ohm, SHA-256 `373df21df3db194ec725aa3390972072d617444a1f6cd628508ab14ce779878f`; the table above names the file of 2026-12-24. The first check after it was in order.
+Its replay of five readings of 2026-12-28: no switch-off at the one the old guard missed by 4 mV, a switch-off at the last. A whole discharge with it is still open.
