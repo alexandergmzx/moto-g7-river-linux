@@ -157,8 +157,40 @@ By hand, on riverX18. The order of the speed pairs was drawn by the PC and hidde
 | WhatsApp call to River with the phone-view add-on, on the loudspeaker | notification, ringing, answered; no echo and a clear voice at the other end |
 
 On the loudspeaker WhatsApp uses the top microphone, which stays at its normal level: the louder setting acts on recordings, not on this call.
-While WhatsApp is open, a recording uses the top microphone too and is quiet. Open: whether the setting outlasts a restart
-(back: `pactl set-source-volume alsa_input.platform-sound.HiFi__Mic__source 100%`).
+The setting outlasts a restart (back: `pactl set-source-volume alsa_input.platform-sound.HiFi__Mic__source 100%`).
+
+### WhatsApp call with the screen dark (2026-12-30)
+
+River on battery and Wi-Fi, WhatsApp open, the screen dark for 20 min and nobody touching it. Only times and names of programs were recorded.
+
+| Check | Result |
+| --- | --- |
+| Call from the second phone | notification and ringing at once |
+| The screen | **stayed dark**; it was lit by hand with Power, 35 s after the first ring |
+| Answered on River | connects, clear on both sides |
+| A message each way | both arrived |
+
+So a call comes through with the screen dark. What was missing, light and vibration, is in the next section.
+
+### WhatsApp always on (2026-12-30)
+
+A [service of the user](../../../apps/river-whatsapp/river-whatsapp.service) keeps WhatsApp open, so that calls ring and messages arrive; the [script](../../../apps/river-whatsapp/always) says when it opens and closes.
+The icon **WhatsApp always on** switches it on or off, and the choice outlasts a restart. A [helper](../../../apps/river-whatsapp/ring) lights the dark screen and vibrates while a call rings.
+How others do it: kiosks keep Firefox open with a systemd user service, which is the pattern used here; Greenline on Ubuntu Touch is a real background service, but without calls.
+
+| Check on riverX18, WhatsApp opened by the service with the screen dark | Result |
+| --- | --- |
+| Call from the second phone, nobody at River | rings; the screen lights up after 4 s and River vibrates |
+| Not answered | after 60 s ringing and vibration end, and the screen goes dark again by itself |
+| Firefox ended hard | WhatsApp open again after 35 s, the screen stays dark |
+| Restart of River | WhatsApp opens by itself 30 s after the start |
+| Microphone | the top one is chosen only while WhatsApp records, so other recordings stay loud |
+
+Tested on the PC only: closing at a low battery (3.80 V at rest, about 38 %) with a silent notice and coming back at 3.90 V or while charging, opening anew once a day or after a Firefox update,
+waiting for a network, a pause after three quick crashes. Open: an answered call with the microphone chosen during the call; whether River sleeps after it closed at a low battery; the cost of a whole day.
+From four single readings, 38 to 51 mA with the screen dark, a day would cost about 40 % of the battery. A page that stops working inside an open Firefox is not noticed before the daily new start.
+
+Undo: tap the icon, or `systemctl --user disable --now river-whatsapp.service`; the files go with `scripts/river-apps.sh remove whatsapp`.
 
 ### The headset's microphone again (2026-12-30)
 

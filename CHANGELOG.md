@@ -10,6 +10,7 @@
   [How it is installed](devices/river/fixes/README.md#settings-and-the-graphics-wait-2026-12-30)
 - **Louder radio and recordings** (2026-12-30): the radio plays at the phone's own volume, with a boost for weak stations, and recordings are 24 dB louder.
   [Record](devices/river/approvals/river-apps.md#speed-radio-recordings-and-one-whatsapp-call-2026-12-30)
+- **WhatsApp always on** (2026-12-30): it opens by itself, opens again after a crash, and a call lights the dark screen and vibrates. An icon switches it off. [Record](devices/river/approvals/river-apps.md#whatsapp-always-on-2026-12-30)
 - **A WhatsApp call with the phone-view add-on** (2026-12-30): it rings, is clear and has no echo. [Record](devices/river/approvals/river-apps.md#speed-radio-recordings-and-one-whatsapp-call-2026-12-30)
 - **The phone charges by itself to about 92 %** (2026-12-28), in place of about 75 %, from a PC USB port; `river-charging limit 75` goes back. Charging was off after a restart and after a
   hard restart during a charge, and the first whole charge ended by itself: 4.275 V at rest, at most 26.7 °C. [Record](devices/river/approvals/riverX18-92.md#outcome-2026-12-28)

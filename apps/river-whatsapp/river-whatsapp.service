@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: MIT
+[Unit]
+Description=WhatsApp, kept open so that calls ring
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+ExecStart=%h/.local/share/river-apps/whatsapp/always run
+Restart=on-failure
+RestartSec=60
+TimeoutStopSec=15
+
+[Install]
+WantedBy=graphical-session.target

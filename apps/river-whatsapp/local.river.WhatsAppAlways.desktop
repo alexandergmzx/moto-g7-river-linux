@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=WhatsApp always on
+Comment=Switches on or off that WhatsApp stays open for calls
+Exec=@APPDIR@/always switch
+Icon=local.river.WhatsApp
+Categories=Network;Chat;
+X-Purism-FormFactor=Workstation;Mobile;

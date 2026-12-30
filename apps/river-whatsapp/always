@@ -1,0 +1,81 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# Keeps WhatsApp open, so that calls ring and messages arrive. River stays awake for it.
+#   always run      what river-whatsapp.service does: opens it when the phone starts, and again after it closed
+#   always switch   the icon "WhatsApp always on": on, or off again. Off stays off over a restart
+# It opens only with a network, and after the first time only while the screen is dark: a new window comes to the front of whatever is open.
+# At a low battery it closes, with a silent notice, and comes back once the phone is charged a little.
+# Once a day, and after an update of Firefox, it closes in the dark and opens anew: a dead page cannot be seen from here.
+here=$(dirname "$(realpath "$0")")
+unit=river-whatsapp.service
+STOP_UV=3800000 BACK_UV=3900000		# at rest; the low-battery guard gives its notice at 3.79 V and switches the phone off at 3.75 V
+Q=${ALWAYS_GAUGE:-/sys/class/power_supply/qcom-qg}
+LIGHTS=${ALWAYS_BACKLIGHT:-/sys/class/backlight}
+S=${ALWAYS_SECOND:-1}			# for the test on the PC
+ME='[-]-name local[.]river[.]WhatsApp'
+
+tell() { notify-send -a WhatsApp -i local.river.WhatsApp -h string:x-phosh-fb-profile:none "$1" "$2"; }
+now() { cut -d. -f1 /proc/uptime; }
+is_open() { pgrep -f "$ME" >/dev/null; }
+is_dark() { [ "$(cat "$LIGHTS"/*/bl_power 2>/dev/null)" = 4 ]; }
+busy() { s=$(pactl list short source-outputs 2>/dev/null) || return 0; [ -n "$s" ]; }	# a call or a recording; or no answer
+updated() { # the Firefox that runs is no longer the installed one
+	for q in $(pgrep -f "$ME"); do case $(readlink "/proc/$q/exe") in *' (deleted)') return 0 ;; esac; done
+	return 1
+}
+ready() { pactl info >/dev/null 2>&1 && [ "$(LC_ALL=C nmcli -t -f STATE general 2>/dev/null)" = connected ]; }
+rest() { # r: the battery's voltage without load, uV. i is positive while it charges
+	v=$(cat "$Q/voltage_now" 2>/dev/null) i=$(cat "$Q/current_now" 2>/dev/null)
+	case $v in '' | *[!0-9]*) return 1 ;; esac
+	case ${i#-} in '' | *[!0-9]*) return 1 ;; esac
+	[ "$v" -ge 2500000 ] && [ "$v" -le 5000000 ] && r=$((v - i * 35 / 100))
+}
+charged() { # enough to open? After a low battery more is asked for, unless it is being charged
+	rest || return 1
+	[ $r -ge $need ] || { [ $r -ge $STOP_UV ] && [ "$i" -gt 50000 ]; }
+}
+
+case ${1:-} in
+run) ;;
+switch)
+	if systemctl --user is-enabled -q $unit; then
+		systemctl --user disable --now $unit && tell "WhatsApp always on: OFF" "Calls ring only while you have it open yourself."
+	else
+		systemctl --user enable --now $unit && tell "WhatsApp always on: ON" "It opens by itself, and River stays awake for calls."
+	fi
+	exit ;;
+*) sed -n '3,8s/^# \{0,1\}//p' "$0"; exit 2 ;;
+esac
+
+need=$STOP_UV first=1 at='' low=0 short=0 since=''
+while :; do
+	if is_open; then
+		first='' since=${since:-$(now)}
+		if rest && [ $r -lt $STOP_UV ] && [ "$i" -le 50000 ]; then low=$((low + 1)); else low=0; fi
+		if is_dark && ! busy; then	# not while somebody uses it
+			if [ $low -ge 2 ]; then
+				echo "low battery: closed at $((r / 1000)) mV"
+				pkill -f "$ME"; need=$BACK_UV low=0 at=''
+				tell "WhatsApp closed: battery low" "Calls don't ring now. It opens again after some charging."
+			elif [ $(($(now) - since)) -ge $((86400 * S)) ] || updated; then
+				echo "closed to open it anew"
+				pkill -f "$ME"; at=''; sleep $((5 * S)); continue
+			fi
+		fi
+		sleep $((60 * S))
+		continue
+	fi
+	since=''
+	if [ -n "$at" ]; then	# it closed by itself or by hand
+		if [ $(($(now) - at)) -lt $((180 * S)) ]; then short=$((short + 1)); else short=0; fi
+		at=''
+		[ $short -lt 3 ] || { echo "closed $short times soon after the start: 10 min pause"; sleep $((600 * S)); short=0; }
+	fi
+	if { [ -n "$first" ] || is_dark; } && charged && ready && ! busy && ! is_open; then
+		echo "opening"
+		"$here/whatsapp" &
+		first='' need=$STOP_UV at=$(now)
+		sleep $((20 * S))
+	fi
+	sleep $((10 * S))
+done

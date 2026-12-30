@@ -44,7 +44,7 @@ launcher() { # the icon and the desktop file of $id from FOLDER
   put 644 "$1/$id.desktop" "$user/.local/share/applications/$id.desktop"
 }
 after_install="" before_remove="" after_remove=""   # as root
-stop_first="" reload_user="" more_folders="" inner_folders=""        # as the user
+stop_first="" disable_first="" reload_user="" more_folders="" inner_folders=""        # as the user
 end_after="" ends_itself=""                         # a program to end after installing; one that this script may end
 link="" link_to="" root_folders=""                  # a link that root makes; folders to remove if empty
 accel='for d in /sys/bus/iio/devices/iio:device*; do [ "$(cat "$d/name")" != lsm6dsm_accel ] || echo 12.5 >"$d/sampling_frequency"; done'
@@ -115,11 +115,16 @@ whatsapp)
   src=apps/river-whatsapp id=local.river.WhatsApp dir=.local/share/river-apps/whatsapp
   inner_folders=$dir/phone-view
   put 755 $src/whatsapp "$user/$dir/whatsapp"
+  put 755 $src/ring "$user/$dir/ring"
+  put 755 $src/always "$user/$dir/always"        # off until it is switched on by its icon
+  put 644 $src/river-whatsapp.service "$user/.local/share/systemd/user/river-whatsapp.service"
+  reload_user=1 disable_first=river-whatsapp.service
   put 644 $src/user.js "$user/$dir/user.js"
   put 644 $src/userChrome.css "$user/$dir/userChrome.css"
   for f in manifest.json view.css view.js zoom.js; do    # the add-on "phone view": one pane at a time
     put 644 $src/phone-view/$f "$user/$dir/phone-view/$f"
   done
+  put 644 $src/local.river.WhatsAppAlways.desktop "$user/.local/share/applications/local.river.WhatsAppAlways.desktop"
   launcher $src ;;
 video)
   # musl does not search GStreamer's folder, where Clapper's modules expect to find this library
@@ -208,6 +213,7 @@ install)
   echo "installed: $app" ;;
 remove)
   battery
+  [[ -z $disable_first ]] || phone "$user_bus; systemctl --user disable --now $disable_first 2>/dev/null; true"
   [[ -z $stop_first ]] || phone "$user_bus; systemctl --user stop $stop_first 2>/dev/null; true"
   [[ -z $ends_itself ]] || phone "$end_own"
   # [.]: so that the command does not find itself

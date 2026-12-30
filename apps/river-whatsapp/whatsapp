@@ -4,6 +4,8 @@
 # Firefox says it is a phone, so this profile says it is Firefox on a Linux computer. The normal Firefox stays as it is.
 # While it is open the phone does not go to sleep by itself: a call could not ring otherwise.
 here=$(dirname "$(realpath "$0")")
+exec 9>"${XDG_RUNTIME_DIR:-/tmp}/river-whatsapp.lock"
+flock -n 9 || exit 0		# it is open or opening; Phosh brings its window to the front
 profile=${XDG_DATA_HOME:-$HOME/.local/share}/river-whatsapp      # holds the link to the account; stays on removal
 mkdir -p "$profile" && chmod 700 "$profile" || exit 1
 v=$(firefox-esr --version | sed -n 's/.*Firefox \([0-9]*\)\..*/\1/p')
@@ -32,14 +34,10 @@ if old != new.getvalue():
 END
 mkdir -p "$profile/chrome" && cp "$here/userChrome.css" "$profile/chrome/userChrome.css" || exit 1
 
-# On the loudspeaker, the top microphone hears it far less than the bottom one; back when WhatsApp closes
-now() { LC_ALL=C pactl list cards | sed -n 's/^\tActive Profile: //p'; }
-use() { pactl set-card-profile alsa_card.platform-sound "$1"; }
-back() { if [ -n "$changed" ] && now | grep -qxF 'HiFi (Mic2, Speaker)'; then use 'HiFi (Mic, Speaker)'; fi; }
-changed=
-if now | grep -qxF 'HiFi (Mic, Speaker)'; then use 'HiFi (Mic2, Speaker)' && changed=1; fi
-trap back EXIT
-trap 'kill "$!" 2>/dev/null; exit 1' HUP INT TERM
+fox=
+trap 'kill "$fox" 2>/dev/null; exit 1' HUP INT TERM
 gnome-session-inhibit --inhibit suspend --reason "WhatsApp is open" \
-  firefox-esr --profile "$profile" --name local.river.WhatsApp "${1:-https://web.whatsapp.com/}" &
-wait "$!"
+  firefox-esr --profile "$profile" --name local.river.WhatsApp "${1:-https://web.whatsapp.com/}" 9>&- &
+fox=$!
+"$here/ring" "$fox" "$profile/microphone-changed" 9>&- &	# lights the screen when a call rings, chooses the microphone; ends with Firefox
+wait "$fox"

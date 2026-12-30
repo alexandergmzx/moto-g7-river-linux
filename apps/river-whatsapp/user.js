@@ -4,6 +4,8 @@ user_pref("general.useragent.override", "Mozilla/5.0 (X11; Linux x86_64; rv:@VER
 user_pref("layout.css.devPixelsPerPx", "1.4");             // the page is made for a wide window
 user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);    // userChrome.css: Firefox's own controls stay big
 user_pref("media.autoplay.default", 0);                     // the ringtone of an incoming call
+user_pref("media.block-autoplay-until-in-foreground", false);    // ... also when WhatsApp was opened with the screen dark
+user_pref("toolkit.startup.max_resumed_crashes", -1);       // no question about a safe mode after crashes
 user_pref("media.getusermedia.aec_enabled", true);          // echo, noise and level of the microphone
 user_pref("media.getusermedia.noise_enabled", true);
 user_pref("media.getusermedia.agc_enabled", true);

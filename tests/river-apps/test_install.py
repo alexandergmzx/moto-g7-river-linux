@@ -135,6 +135,7 @@ class Install(unittest.TestCase):
         said = (self.t / "systemctl").read_text()
         for words in ("udevadm control --reload", "gdbus", "--user daemon-reload",
                       "--user stop pace-beads-recorder.service river-walk-bridge.service",
+                      "--user disable --now river-whatsapp.service",
                       "pkill -x callaudiod", "pkill -f [.]local/share/river-apps/calls/"):
             self.assertIn(words, said)
 

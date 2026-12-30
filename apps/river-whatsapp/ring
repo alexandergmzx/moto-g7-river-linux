@@ -1,0 +1,211 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+"""Lights the dark screen and vibrates while a WhatsApp call rings, and chooses the microphone. The launcher runs it for as long as WhatsApp is open.
+
+Firefox shows WhatsApp's notification and plays its ringtone, but leaves the screen dark. A call is: a sound of WhatsApp's own that begins within
+4 s of a notification from Firefox and still plays 3.5 s later, nobody recording, the screen dark. The sound of a message is over by then.
+Not answered and nobody touched the phone: the screen goes dark again, because Phosh does not do that by itself after such a light.
+It never stops the ringtone, answers nothing, and keeps and prints no text of a notification. Without vibration in the phone's settings it only lights up.
+
+On the loudspeaker the top microphone hears it far less than the bottom one, so WhatsApp gets the top one while it records. Everything else keeps the bottom one.
+ring PID FILE     ends when the process PID is gone; FILE exists while the microphone is changed, so that a hard end can be put right"""
+import json
+import os
+import re
+import signal
+import subprocess
+import sys
+import threading
+import time
+
+RING_S, NEAR_S, LONGEST_S, REST_S = 3.5, 4.0, 60, 0.5
+LIGHTS = os.environ.get("RING_BACKLIGHT", "/sys/class/backlight")
+INTERRUPTS = os.environ.get("RING_INTERRUPTS", "/proc/interrupts")
+HANDS = re.compile(r"hx83112a|pwrkey|resin|Volume")       # touchscreen and buttons
+MARK = b"local.river.WhatsApp"
+seen = [-1e9]                       # when Firefox last showed a notification
+changed = threading.Event()         # a sound began or ended, or a notification came
+kids = []
+began = {}                          # WhatsApp's sounds that play now: number -> since when
+done = set()                        # those that were a call already
+
+
+def out(*cmd):
+    """what the program prints; None if it failed"""
+    try:
+        r = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=5)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return r.stdout if r.returncode == 0 else None
+
+
+def follow(*cmd):
+    """the lines of a program that goes on; started again if it ends"""
+    while True:
+        try:
+            p = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, errors="replace", env={**os.environ, "LC_ALL": "C"})
+        except OSError:
+            return
+        kids.append(p)
+        yield from p.stdout
+        p.wait()
+        kids.remove(p)
+        time.sleep(5)
+
+
+def notices():
+    first = False                   # only the first string of the call, the program's name, is looked at
+    for line in follow("dbus-monitor", "--session", "interface='org.freedesktop.Notifications',member='Notify'"):
+        if line.startswith(("method call", "signal", "method return", "error")):
+            first = "member=Notify" in line
+        elif first and line.startswith("   string "):
+            first = False
+            if re.fullmatch(r'   string "Firefox[A-Za-z0-9 ._-]{0,30}"\n?', line):
+                seen[0] = time.monotonic()
+                changed.set()
+
+
+def sounds():
+    for line in follow("pactl", "subscribe"):
+        if "sink-input" in line or "source-output" in line:
+            changed.set()
+
+
+def ours(stream):
+    """does this stream belong to WhatsApp's own Firefox, not to the normal one?"""
+    try:
+        with open("/proc/%d/cmdline" % int(stream["properties"]["application.process.id"]), "rb") as f:
+            return MARK in f.read()
+    except (OSError, KeyError, TypeError, ValueError):
+        return False
+
+
+def streams(kind):
+    """numbers of WhatsApp's streams that run; None if PulseAudio gave no answer"""
+    try:
+        return {s["index"] for s in json.loads(out("pactl", "-f", "json", "list", kind) or "") if not s.get("corked") and ours(s)}
+    except (ValueError, AttributeError, KeyError, TypeError):
+        return None
+
+
+def look():
+    """brings `began` up to date; without an answer everything stays as it was"""
+    now, play = time.monotonic(), streams("sink-inputs")
+    if play is None:
+        return
+    for n in set(began) - play:
+        del began[n]
+    done.intersection_update(play)
+    for n in play:
+        began.setdefault(n, now)
+
+
+def waiting():
+    """sounds that may turn out to be a call: begun around the last notification"""
+    return {n for n, t in began.items() if n not in done and abs(seen[0] - t) <= NEAR_S}
+
+
+def swap(old, new):
+    """the loudspeaker's microphone, if it is `old`"""
+    m = re.search(r"^\tActive Profile: (.*)$", out("env", "LC_ALL=C", "pactl", "list", "cards") or "", re.M)
+    return bool(m) and m[1] == f"HiFi ({old}, Speaker)" and out("pactl", "set-card-profile", "alsa_card.platform-sound", f"HiFi ({new}, Speaker)") is not None
+
+
+def microphone(note):
+    """the top one while WhatsApp records, the bottom one again afterwards"""
+    recording = streams("source-outputs")
+    if recording and not os.path.exists(note):
+        open(note, "w").close()     # first the note: with it alone nothing can go wrong
+        if not swap("Mic", "Mic2"):
+            os.unlink(note)
+    elif recording == set() and os.path.exists(note):
+        swap("Mic2", "Mic")
+        os.unlink(note)
+    return recording
+
+
+def dark():
+    try:
+        return [open(f"{LIGHTS}/{n}/bl_power").read().strip() for n in os.listdir(LIGHTS)] == ["4"]
+    except OSError:
+        return False
+
+
+def hands():
+    """how often touchscreen and buttons reported so far, None if unknown"""
+    try:
+        with open(INTERRUPTS) as f:
+            return [line.split()[1:9] for line in f if HANDS.search(line)] or None
+    except OSError:
+        return None
+
+
+def screen(off):
+    out("busctl", "--user", "call", "org.gnome.ScreenSaver", "/org/gnome/ScreenSaver", "org.gnome.ScreenSaver", "SetActive", "b", "true" if off else "false")
+
+
+def buzz():
+    """vibration only: the ringtone is WhatsApp's. Nothing if the phone is set to silent.
+    fbcli has to stay: the vibration ends with the program that asked for it. Its input stays open, or it would end at once"""
+    if '"silent"' in (out("busctl", "--user", "get-property", "org.sigxcpu.Feedback", "/org/sigxcpu/Feedback", "org.sigxcpu.Feedback", "Profile") or ""):
+        return None
+    t = str(LONGEST_S)
+    try:
+        p = subprocess.Popen(["fbcli", "-A", MARK.decode(), "-E", "phone-incoming-call", "-P", "quiet", "-t", t, "-w", t],
+                             stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError:
+        return None
+    kids.append(p)
+    return p
+
+
+def call(ring, note):
+    """light and vibration until the call is answered, declined or over"""
+    before = hands()
+    screen(off=False)
+    p, begin, answered = buzz(), time.monotonic(), False
+    while ring & set(began) and time.monotonic() - begin < LONGEST_S:
+        time.sleep(REST_S)
+        look()
+        if microphone(note):
+            answered = True
+            break
+    if p:
+        p.terminate()
+        p.wait()
+        p.stdin.close()
+        kids.remove(p)
+    if not answered and before is not None and hands() == before:
+        screen(off=True)
+
+
+def main():
+    pid, note = int(sys.argv[1]), sys.argv[2]
+    signal.signal(signal.SIGTERM, lambda *_: (signal.signal(signal.SIGTERM, signal.SIG_IGN), sys.exit(0)))     # systemd may send it twice
+    for f in (notices, sounds):
+        threading.Thread(target=f, daemon=True).start()
+    changed.set()
+    try:
+        while os.path.exists(f"/proc/{pid}"):
+            if not changed.wait(REST_S if waiting() else 5) and not waiting():
+                continue
+            changed.clear()
+            look()
+            recording = microphone(note)
+            ring = {n for n in waiting() if time.monotonic() - began[n] >= RING_S}
+            if ring and recording is not None:      # without an answer the next turn asks again
+                done.update(ring)   # one ringing, one light
+                if dark() and not recording:
+                    print("a call rings: screen lit", flush=True)
+                    call(ring, note)
+    finally:
+        for k in list(kids):
+            k.terminate()
+        for _ in range(4):          # not while another WhatsApp records; what stays is put right at the next start
+            if microphone(note) == set():
+                break
+            time.sleep(REST_S)
+
+
+if __name__ == "__main__":
+    main()
