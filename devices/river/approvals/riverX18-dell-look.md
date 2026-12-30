@@ -7,6 +7,7 @@ Outcome: pending
 The same test as [the look at the borrowed charger](riverX18-wall-look.md), with its limits, its reasons to pull the cable and its way back. Only the charger is another one.
 
 Charger: Dell LA65NM190, 65 W. Label: 5 V 3 A, 9 V 3 A, 15 V 3 A, 20 V 3.25 A (read from a photo, 2026-12-30).
+Second choice, not covered here: Lenovo ADLX65YAC2D, 65 W, only 2 A at 5 V and 9 V (3 A at 15 V, 3.25 A at 20 V).
 
 ## Question
 
