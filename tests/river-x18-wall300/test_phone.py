@@ -24,15 +24,18 @@ RUN, SHORT = {"secs": 3600, "cap": 300, "rest": 300}, {"secs": 900, "rest": 60}
 def simulator(root):
     """The old one, with the registers of a wall charger and, on demand, one that misbehaves."""
     text = old.SIM.read_text()
-    for a, b in (("0x1362: 0xc", "0x1362: 8, 0x1307: 0x11, 0x1308: 8"),
+    for a, b in (("0x1362: 0xc", "0x1362: 8, 0x1307: 0x11, 0x1308: 2 if \"ocp\" in SIM else 8, 0x1506: 2"),
                  ('    if since(s, "lost"):', '''    if s["latched"]:
         regs[0x1362] = 0xc
-    for word, r, x in (("quick", 0x1362, 0xc), ("ov", 0x1310, 0x18), ("qc", 0x1308, 0x28), ("pc", 0x1308, 1), ("undone", 0x1307, 0x10), ("noreg", 0x1308, None)):
+    for word, r, x in (("quick", 0x1362, 0xc), ("ov", 0x1310, 0x18), ("qc", 0x1308, 0x28), ("pc", 0x1308, 1), ("undone", 0x1307, 0x10), ("noreg", 0x1308, None), ("weakoffer", 0x1506, 4), ("nooffer", 0x1506, None)):
         if since(s, word) or SIM.get(word) == "now":
             regs[r] = x
     if since(s, "lost"):''')):
         assert text.count(a) == 1, a
         text = text.replace(a, b)
+    a = '    put("proc/uptime"'
+    assert text.count(a) == 1
+    text = text.replace(a, '    put("sys/class/udc/7000000.usb/state", "configured" if since(s, "talks") or SIM.get("talks") == "now" else "not attached")\n' + a)
     text = text.replace('and s["now"] - s["first"] >= float(SIM[key])', 'and SIM[key] != "now" and s["now"] - s["first"] >= float(SIM[key])')
     path = Path(root) / "sim.py"
     path.write_text(text)
@@ -58,6 +61,11 @@ CASES = [       # faults, options, status, words
     ("quick=100", SHORT, 1, "ended STOPPED Quick Charge is on"), ("ov=100", SHORT, 1, "ended STOPPED over-voltage"), ("qc=100", SHORT, 1, "ended STOPPED not the expected charger"),
     ("pc=100", SHORT, 1, "ended STOPPED not the expected charger"), ("undone=100", SHORT, 1, "ended STOPPED the charger is not identified"), ("noreg=100", SHORT, 1, "ended STOPPED the charger's registers"),
     ("pull=100", SHORT, 1, "ended STOPPED"),
+    # the borrowed charger's type, 02: only with the 3 A offer and no PC on the data lines
+    ("ocp", RUN, 0, "ended TARGET 415"), ("ocp", {"mode": "dry", "secs": 180, "rest": 60}, 0, "ended TIME-LIMIT"),
+    ("ocp weakoffer=now", SHORT, 1, "REFUSED not the expected charger, 1308 02 without the 3 A offer"), ("ocp nooffer=now", SHORT, 1, "REFUSED the charger's registers"),
+    ("ocp talks=now", SHORT, 1, "REFUSED a PC may be on the data lines (configured)"),
+    ("ocp weakoffer=100", SHORT, 1, "ended STOPPED not the expected charger"), ("ocp talks=100", SHORT, 1, "ended STOPPED a PC may be"), ("ocp ov=100", SHORT, 1, "ended STOPPED over-voltage"),
     # the driver's own stops
     ("pause=100", SHORT, 1, "charger state 6"), ("pause=101 deaf", SHORT, 1, "charger state 6"), ("inhibit", SHORT, 1, "charger state 0"), ("refuse=100", SHORT, 1, "ended STOPPED"),
     ("refuse=100", SHORT, 1, "PULL THE CHARGER'S CABLE OUT NOW"), ("refuse=100", SHORT, 1, "ended STOPPED"), ("quick=100", SHORT, 1, "PULL THE CHARGER'S CABLE OUT NOW"), ("ov=100", RUN, 1, "PULL THE CHARGER'S CABLE OUT NOW: over-voltage"), ("qc=100", RUN, 1, "PULL THE CHARGER'S CABLE OUT NOW: not the expected"),
@@ -72,7 +80,8 @@ CASES = [       # faults, options, status, words
 ]
 BROKEN = [      # a protection taken out: its words must be gone
     ("quick=100", '[ $((0x$qc & 0x64)) -eq 0 ]', "Quick Charge is on"), ("ov=100", '[ $((0x$in & 0x08)) -eq 0 ]', "over-voltage"),
-    ("qc=100", '[ $((0x$c8 & 0x7f)) -eq $((0x$WALL)) ]', "not the expected"), ("size=600", "[ $high -lt 3 ]", "TARGET"),
+    ("qc=100", '*) why="not the expected charger, 1308 $c8"; return 1 ;;', "not the expected"),
+    ("ocp weakoffer=100", "[ $((0x$c5 & 0x0f)) -eq 2 ]", "not the expected"), ("ocp talks=100", '[ "$d" = "not attached" ]', "a PC may be"), ("size=600", "[ $high -lt 3 ]", "TARGET"),
 ]
 
 
@@ -95,7 +104,7 @@ def one(root, shell, case):
 
 def broken(root, shell, case):
     faults, line, words = case
-    code, text = Tree(root, shell, sim_words(faults), ((line, "true"),)).go(**(RUN if "size" in faults else SHORT))
+    code, text = Tree(root, shell, sim_words(faults), ((line, "*) ;;" if line.startswith("*)") else "true"),)).go(**(RUN if "size" in faults else SHORT))
     ends = "\n".join(re.findall("^ended.*", text, re.M))
     return "" if words not in ends else f"{shell[0]} {faults}: the protection is out and the test still sees it: {ends}"
 

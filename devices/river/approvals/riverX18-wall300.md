@@ -59,12 +59,15 @@ this kind of charger; that is a change of the controller with its own yes. More 
 ## Open before it may run
 
 - [x] The look: this charger reads `1308` = `02`, not `08` (2026-12-29).
-- [ ] `phone.sh` accepts `02`, with the extra signs named under the first rehearsal.
+- [x] `phone.sh` accepts `02`, with the extra signs named under the first rehearsal (2026-12-30). A fifth reading by somebody else found nothing that must be mended; four small points are mended with tests: the PC's data lines are looked at for every type and before the offer, and the PC cable is checked again just before River's own driver goes out.
+- [ ] The new versions' checksums, entered with Alexander's yes. The table below still names the older ones, so `start.sh` refuses until then.
 - [ ] Does a PC-less session keep Wi-Fi up with the screen dark? It did for the minutes of the first rehearsal; a whole charge is still to be seen.
 - [ ] `/tmp` is lost if River restarts: the logs are read out before anything else.
 - [x] A second reading of both scripts, by somebody who did not write them (2026-12-28). Mended after it: the driver could be unloaded at the charger on two ways, the battery was checked only after River's own charging was off, and after a stop for good the call to pull the cable came after 5 min of rest.
 - [x] A third reading (2026-12-28), three more mended: the call to pull came late when the charger itself was at fault, a rehearsal stopped early counted as passed, and the voltage was judged without the charge current.
 - [x] A fourth reading (2026-12-28), two more mended: trouble at the charger during the rest was ignored, and a bad charger during the wait was reported only after 10 min. Both mends read again, nothing left that must be mended. The checksums below are of these versions, entered with Alexander's yes.
+- During a session nobody types `river-charging on` or `off`: with a charger connected both could take the driver out.
+- "Not attached" on the data lines does not prove that there is no PC, only that none talks. The current stays at most 500 mA at 5 V either way.
 - After any call to pull the cable the charger does not go back into River: the driver is unloaded 5 s later. Only the PC cable; a new try starts anew.
 
 ## First rehearsal (2026-12-29)

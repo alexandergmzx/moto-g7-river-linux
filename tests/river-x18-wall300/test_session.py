@@ -13,12 +13,13 @@ HOOKS = r'''
 R=$RIVER_ROOT
 note() { echo "$*" >> "$R/calls"; }
 regs() { "$PY" -IS -c 'import sys; r=dict(a.split("=") for a in sys.argv[2:]); open(sys.argv[1],"w").write("".join("%04x: %s\n" % (a, r.get("%04x" % a, "00")) for a in range(0x1400)))' "$MAP" "$@"; }
-plug() { case $1 in pc) regs 1310=10 1308=01 1042=$CE ;; wall) regs 1310=10 1308=08 1042=$CE ;; none) regs 1310=00 1042=$CE ;; esac; echo "$1" > "$R/plug"; }
+plug() { mkdir -p "$R/sys/class/udc/x"; case $1 in pc | pcodd) echo configured ;; *) echo "not attached" ;; esac > "$R/sys/class/udc/x/state"
+	case $1 in pcodd) regs 1310=10 1308=02 1042=$CE ;; ocp) regs 1310=10 1308=02 1506=02 1042=$CE ;; pc) regs 1310=10 1308=01 1042=$CE ;; wall) regs 1310=10 1308=08 1042=$CE ;; none) regs 1310=00 1042=$CE ;; esac; echo "$1" > "$R/plug"; }
 tick=0
 sleep() { tick=$((tick + 1)); for e in $PLAN; do [ "${e%%:*}" != $tick ] || { note "plug ${e#*:}"; plug "${e#*:}"; }; done; }
 insmod() { note "insmod with $(cat "$R/plug")"; [ -z "${NOLOAD:-}" ] || return 1; mkdir -p "$R/sys/module/qcom_smbx"; [ -n "${NOARM:-}" ] || : > "$R/sys/class/power_supply/pmi632-charger/device/river_confirm"; }
 rmmod() { note "rmmod with $(cat "$R/plug")"; rmdir "$R/sys/module/qcom_smbx"; }
-sh() { shift; note "phone $*"; case $1 in sensors) echo ok ;; wall) case $(cat "$R/plug") in wall) [ -z "${BAD:-}" ] || { echo "NO: $BAD"; return 1; }; echo "wall charger" ;; pc) echo "NO: not the expected charger, 1308 01"; return 1 ;; *) echo "NO: the cable is out"; return 1 ;; esac ;; *) echo "ended X" > "$R/tmp/x18-ceiling.log"; return ${RC:-0} ;; esac; }
+sh() { shift; note "phone $*"; case $1 in sensors) [ -z "${SWAP:-}" ] || plug "$SWAP"; echo ok ;; wall) case $(cat "$R/plug") in wall | ocp) [ -z "${BAD:-}" ] || { echo "NO: $BAD"; return 1; }; echo "wall charger" ;; pc) echo "NO: not the expected charger, 1308 01"; return 1 ;; pcodd) echo "NO: a PC may be on the data lines (configured), 1308 02"; return 1 ;; *) echo "NO: the cable is out"; return 1 ;; esac ;; *) echo "ended X" > "$R/tmp/x18-ceiling.log"; return ${RC:-0} ;; esac; }
 '''
 
 
@@ -62,14 +63,18 @@ def main():
         rc, calls, log = session(sh, good, RC="1")
         assert rc == 1 and calls[-1] == "rmmod with none" and "stays off" in log, (calls, log)
         rc, calls, log = session(sh, "3:none 8:wall 60:none 62:wall 90:none")          # a loose cable: not out until 5 looks in a row
-        assert rc == 0 and calls[-3:] == ["plug none", "rmmod with none", "river-charging on"], (calls, log)
+        assert rc == 0 and calls[-5:] == ["plug none", "plug wall", "plug none", "rmmod with none", "river-charging on"], (calls, log)
+        for swap in "wall", "ocp", "none":                                             # changed while the sensors are read: River's driver stays in
+            rc, calls, log = session(sh, SWAP=swap)
+            assert rc == 1 and "did not stay in" in log and calls == ["phone sensors"], (calls, log)
+            n += 1
         rc, calls, log = session(sh, "3:none 8:wall 20:none 25:wall 90:none")          # not 30 looks in a row at first
         assert rc == 0 and calls.count("phone run 1800 150 300 wall-run") == 1, (calls, log)
         rc, calls, log = session(sh, "700:none")                                        # never changed to the charger
         assert rc == 1 and not any("phone run" in c for c in calls) and calls[-1] == "rmmod with none", (calls, log)
         rc, calls, log = session(sh, "3:none 8:wall")                                   # never pulled: the driver stays
         assert rc == 4 and not any("rmmod" in c or c.endswith(" on") for c in calls) and "never pulled" in log, (calls, log)
-        for kw, words in (({"start": "wall"}, "begin with the PC"), ({"start": "none"}, "begin with the PC"), ({"kernel": "7.1.3-riverX12"}, "not on riverX18"), ({"ko": False}, "not the recorded"),
+        for kw, words in (({"start": "wall"}, "begin with the PC"), ({"start": "none"}, "begin with the PC"), ({"start": "ocp"}, "begin with the PC"), ({"kernel": "7.1.3-riverX12"}, "not on riverX18"), ({"ko": False}, "not the recorded"),
                           ({"files": ["var/lib/river-charge/fault"]}, "a fault"), ({"files": ["var/lib/river-charging/off"]}, "is not on"),
                           ({"volts": "3981000"}, "to begin between"), ({"volts": "3950000", "amps": "290000"}, "to begin between"), ({"amps": ""}, "does not read"), ({"temp": "310"}, "too warm"), ({"temp": "160"}, "too cold"), ({"volts": "3849000"}, "to begin between"), ({"volts": ""}, "does not read")):
             rc, calls, log = session(sh, **kw)
@@ -82,7 +87,7 @@ def main():
             rc, calls, log = session(sh, "40:none", **kw)
             assert rc == 1 and not any("phone run" in c or c.endswith(" on") for c in calls), (kw, calls, log)
             n += 1
-        for bad, late in (("over-voltage at the input, 1310 18", 0), ("Quick Charge is on, 1362 0c", 0), ("not the expected charger, 1308 28", 20), ("the charger is not identified, 1307 00", 20), ("the charger's registers do not read", 20)):
+        for bad, late in (("over-voltage at the input, 1310 18", 0), ("Quick Charge is on, 1362 0c", 0), ("not the expected charger, 1308 28", 20), ("the charger is not identified, 1307 00", 20), ("the charger's registers do not read", 20), ("a PC may be on the data lines (default), 1308 02", 20)):
             rc, calls, log = session(sh, f"3:none 8:wall {8 + late + 6}:none", BAD=bad)          # called before the cable goes, so within late + 5 s
             assert rc == 1 and f"accepted: NO: {bad}" in log and "PULL THE CABLE" in log and calls[-2:] == ["plug none", "rmmod with none"] and not any("phone run" in c for c in calls), (bad, calls, log)
             assert "never pulled" not in log and log.index("waiting: NO: " + bad) < log.index("PULL THE CABLE"), log
@@ -90,6 +95,10 @@ def main():
         rc, calls, log = session(sh, "100:none 105:wall 160:none")                      # the PC cable left in for a long time is no trouble
         assert rc == 0 and calls.count("phone run 1800 150 300 wall-run") == 1, (calls, log)
         n += 1
+        rc, calls, log = session(sh, "100:none 105:ocp 160:none", start="pcodd")        # a PC port that reads 02, for a long time, then the borrowed charger
+        assert rc == 0 and calls.count("phone run 1800 150 300 wall-run") == 1 and calls[-2:] == ["rmmod with none", "river-charging on"], (calls, log)
+        n += 1
+        assert session(sh, args=("back",), start="ocp")[0] == 1
         assert session(sh, args=("back",), start="wall")[0] == 1 and session(sh, args=("back",), start="none")[0] == 0
         assert session(sh, args=("go", "charge"))[0] == 2 and session(sh, args=())[0] == 2
         for start in "wall", "pc", "none":          # charge enable stuck on: never "river-charge-driver out", which may unload at the charger
