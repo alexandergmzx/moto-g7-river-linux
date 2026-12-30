@@ -10,7 +10,7 @@ profile=${XDG_DATA_HOME:-$HOME/.local/share}/river-whatsapp      # holds the lin
 mkdir -p "$profile" && chmod 700 "$profile" || exit 1
 v=$(firefox-esr --version | sed -n 's/.*Firefox \([0-9]*\)\..*/\1/p')
 [ -n "$v" ] || { echo "no Firefox" >&2; exit 1; }
-sed "s/@VERSION@/$v/g" "$here/user.js" >"$profile/user.js.new" && mv "$profile/user.js.new" "$profile/user.js" || exit 1
+sed "s/@VERSION@/$v/g; s#@HERE@#$here#g" "$here/user.js" >"$profile/user.js.new" && mv "$profile/user.js.new" "$profile/user.js" || exit 1
 # The add-on "phone view", packed anew only when it changed. Without it the page is WhatsApp's own wide one
 python3 -I - "$here/phone-view" "$profile/extensions" <<'END' || echo "phone view: not packed" >&2
 import io, os, sys, zipfile

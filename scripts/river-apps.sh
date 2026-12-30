@@ -119,7 +119,7 @@ whatsapp)
   put 755 $src/always "$user/$dir/always"        # off until it is switched on by its icon
   put 644 $src/river-whatsapp.service "$user/.local/share/systemd/user/river-whatsapp.service"
   reload_user=1 disable_first=river-whatsapp.service
-  put 644 $src/user.js "$user/$dir/user.js"
+  for f in user.js permissions; do put 644 $src/$f "$user/$dir/$f"; done
   put 644 $src/userChrome.css "$user/$dir/userChrome.css"
   for f in manifest.json view.css view.js zoom.js; do    # the add-on "phone view": one pane at a time
     put 644 $src/phone-view/$f "$user/$dir/phone-view/$f"
