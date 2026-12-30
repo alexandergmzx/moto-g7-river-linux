@@ -16,19 +16,18 @@ Does this charger offer 3 A at 5 V, and how does River's chip name it? If it loo
 
 - **More than 5 V:** as at the borrowed charger, 9 V and more are normally agreed over USB PD, which River's chip does not have. Quick Charge is off while River's driver is loaded. The program watches for both and for over-voltage.
 - **The cable** is probably fixed to the charger. Its plug has to be USB-C, without an adapter.
-- **The laptop runs on its battery** while its charger is at River, about 5 min. River's test runs by itself; the laptop only shows the steps.
+- **It runs from the desktop**, so the laptop is not needed. The desktop follows River over Wi-Fi while the cable is at the charger.
 
 ## Before it
 
 - [ ] The plug is USB-C (seen by Alexander).
-- [ ] River at 4.20 V or more, no fault standing, its own charging on, PC cable in.
-- [ ] The laptop at 50 % or more. Its sleep settings stay as they are.
+- [ ] River at 4.20 V or more, no fault standing, its own charging on but no charge running, PC cable in.
 - [ ] Alexander's yes for this charger, entered above.
 
 ## Steps
 
-`python3 build/laptop/window.py look`. The window gives every cable step: charger in for 2 min, out, 10 s, turned over, 1 min, out, 10 s, the laptop's cable in.
-The Dell goes from the laptop into River only when the window says so, and back to the laptop at the end.
+`python3 build/laptop/window.py look`. The window gives every cable step: charger in for 2 min, out, 10 s, turned over, 1 min, out, 10 s, the desktop's cable in.
+The Dell goes into River only when the window says so.
 
 ## Result
 
