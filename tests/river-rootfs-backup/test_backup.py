@@ -45,7 +45,7 @@ ENTER = r"""set -e
 m=$T/mnt
 mount --bind "$PHONE" "$m"
 mount --bind "$BOOT" "$m/boot"
-mount --bind "$T/card" "$m/media/card"
+mount --bind "$CARD" "$m/media/card"
 for d in usr proc dev run tmp; do mount -t tmpfs -o mode=755 none "$m/$d"; done
 for d in /usr/*/; do mkdir "$m$d"; mount --bind "$d" "$m$d"; done
 touch "$m/dev/null"; mount --bind /dev/null "$m/dev/null"
@@ -91,7 +91,10 @@ class Backup(unittest.TestCase):
         # another device than its /usr (this PC's) and its /boot.
         self.boot = tempfile.TemporaryDirectory(prefix="rootfs-test-")
         root = tempfile.TemporaryDirectory(prefix="rootfs-test-", dir="/dev/shm")
+        # a card is a disk: /tmp can be a tmpfs, which the backup leaves out without a word
+        card = tempfile.TemporaryDirectory(prefix="rootfs-test-", dir="/var/tmp")
         self.addCleanup(root.cleanup)
+        self.addCleanup(card.cleanup)
         self.addCleanup(self.tmp.cleanup)
         self.addCleanup(self.boot.cleanup)
         self.t = t = Path(self.tmp.name)
@@ -108,10 +111,9 @@ class Backup(unittest.TestCase):
         (t / "pin").write_text(PIN + "\n")
         (t / "pin").chmod(0o600)
         (t / "mnt").mkdir()
-        (t / "card").mkdir()
-        (t / "card/photo").write_text("x")
+        (Path(card.name) / "photo").write_text("x")
         self.make_phone()
-        self.env = dict(os.environ, T=str(t), BOOT=self.boot.name, PHONE=str(self.phone), SSH=str(t / "bin/ssh"),
+        self.env = dict(os.environ, T=str(t), BOOT=self.boot.name, CARD=card.name, PHONE=str(self.phone), SSH=str(t / "bin/ssh"),
                         SUDO_PIN_FILE=str(t / "pin"), PATH=f"{t}/bin:{os.environ['PATH']}")
 
     def make_phone(self):
@@ -122,6 +124,8 @@ class Backup(unittest.TestCase):
             (p / link).symlink_to(f"usr/{link}")
         script(p / "opt/fake/sudo", SUDO)
         script(p / "opt/fake/systemd-inhibit", INHIBIT)
+        # as on the phone; the PC's own may be the uutils one, which rounds times up and changes odd names
+        script(p / "opt/fake/stat", '#!/bin/sh\nexec busybox stat "$@"\n')
         script(p / "opt/fake/df", '#!/bin/sh\necho head\necho "/dev/x 50000 9000 41000 18% $2"\n')
         (p / "etc/passwd").write_text("root:x:0:0::/:/bin/sh\n")
         (p / "etc/empty").touch()
