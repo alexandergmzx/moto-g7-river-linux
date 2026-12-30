@@ -143,6 +143,23 @@ The two microphone results disagree. Either the contact was open during the reco
 River's own microphones, which also picked up the taps; the snapshot right after the switch shows no WhatsApp recording stream. Next: a
 recording with taps, then a call with the microphone in use logged. The button stays unseen.
 
+### Speed, radio, recordings and one WhatsApp call (2026-12-30)
+
+By hand, on riverX18. The order of the speed pairs was drawn by the PC and hidden until the end.
+
+| Check | Result |
+| --- | --- |
+| Settings drawn by the graphics chip against the processor, 3 pairs | the graphics chip smoother in 3 of 3; it came second each time, by chance. No graphics hang |
+| Radio on the loudspeaker at the phone's own volume, slider at 100 % | loud enough and clean |
+| The same with Boost | loud enough and clean |
+| A sentence recorded at arm's length, level as before | about -47 dBFS |
+| The same at 251 % (+24 dB), set for the bottom microphone since then | about -28 dBFS, loud enough and clear by ear; only the first thousandth of a second touched the limit |
+| WhatsApp call to River with the phone-view add-on, on the loudspeaker | notification, ringing, answered; no echo and a clear voice at the other end |
+
+On the loudspeaker WhatsApp uses the top microphone, which stays at its normal level: the louder setting acts on recordings, not on this call.
+While WhatsApp is open, a recording uses the top microphone too and is quiet. Open: whether the setting outlasts a restart
+(back: `pactl set-source-volume alsa_input.platform-sound.HiFi__Mic__source 100%`).
+
 ### The headset's microphone again (2026-12-30)
 
 | Check | Result |
@@ -153,8 +170,12 @@ recording with taps, then a call with the microphone in use logged. The button s
 | Button | 3 presses, none seen |
 | Both ears | left and right correct |
 
-So a wired headset's microphone and button do not work yet; the phone's own microphone is used. The cause is open. Next: the 3-pole
-cable in River's jack, which shows whether the line from the contact to the sound chip works.
+| A 3-pole cable in place of the headset, which joins the contact to ground | a steady short (`0x7`) for as long as it was in: the line from the contact to the sound chip works, and the chip reads it |
+| The headset again: pulled and pushed slowly, turned, pressed to each side | "open" at rest; a short while it goes in and at some of the pressing; never a microphone |
+
+So a wired headset's microphone and button do not work yet; the phone's own microphone is used. The chip sees the cable's short, but not
+the headset's button, although that is nearly a short too (29 ohm). Why this headset does not reach the contact is open. Next: the
+same test with another 4-pole headset, and this headset at another device.
 
 ### The page's graphics (2026-12-27)
 

@@ -41,7 +41,7 @@ Outside: GPS under open sky, no SIM needed. Left from the charging checks: off o
 
 ## After it
 
-- Recordings are too quiet: 15 to 20 dB more, in software ([what was measured](approvals/riverX18-sound.md#outcome)).
+- Whether the louder recording level outlasts a restart ([record](approvals/river-apps.md#speed-radio-recordings-and-one-whatsapp-call-2026-12-30)).
 
 ## Where the older notes went
 
