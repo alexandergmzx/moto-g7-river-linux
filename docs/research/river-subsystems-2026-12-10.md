@@ -1996,7 +1996,7 @@ Address question: the stock vendor partition was not backed up (backups exclude 
 
 Effort class: **unknown**
 
-**Hardware:** - Actuator: onsemi LC898217XH (camera_config.xml ActuatorName "lc898217xh"; blob libactuator_lc898217xh.so). Downstream node `qcom,actuator@0` on CCI master 0 with cam_vaf L17 2.8 V. The I2C address is in the userspace lib: `0xe4` in 8 bits, so `0x72` (read from the copy of the vendor partition on 2026-12-31). Start position 128, 729 steps from infinity to near.
+**Hardware:** - Actuator: onsemi LC898217XH (camera_config.xml ActuatorName "lc898217xh"; blob libactuator_lc898217xh.so). Downstream node `qcom,actuator@0` on CCI master 0 with cam_vaf L17 2.8 V. The I2C address is in the userspace lib: `0xe4` in 8 bits, so `0x72` (read from the copy of the vendor partition on 2026-12-31). Its table also holds 128 and 729, most likely the start position and the number of steps.
 - EEPROM: Giantec GT24P64B, 64 Kbit (EepromName "mot_gt24p64b"), on CCI master 0. Address could not verify.
 - The libactuator_dw9763/dw9767 blobs are not referenced by river's camera_config.xml.
 
