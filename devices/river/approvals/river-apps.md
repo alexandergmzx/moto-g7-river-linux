@@ -293,6 +293,19 @@ Firefox ESR 153.8 on the PC, the phone's version.
 
 Choice: Firefox with the add-on. Karere is the one to try if it disappoints.
 
+### A WhatsApp video call, 2026-12-31
+
+Seen by Alexander in a video call with a second phone, River on riverX18, WhatsApp's web page in our Firefox profile.
+
+| Direction | Result |
+| --- | --- |
+| River's camera, on the second phone | seen |
+| The second phone's camera, on River | **no picture** |
+| The second phone's shared screen, on River | **no picture** |
+
+Not noted: which of River's cameras it was, the sound, and what River showed in place of the picture. The cause is open. First thing to test: our profile switches WebGL off, because the page's 3D graphics froze the whole window, and the page may draw received pictures with it.
+Second: whether Firefox on River can decode the format in which they arrive.
+
 ### river-battery on riverX18, 2026-12-30
 
 Installed [battery.py](../fixes/x19/battery.py) as `/usr/local/bin/river-battery` under the standing app authorization. SHA-256 `9b6c20e0c52354b96af5eeb16e55de7da966ab930b03543df94ea143e25beed7`. The 2026-12-30 rootfs and 2026-12-21 partition backups passed checksum verification. PC USB online, above 4.19 V and about 26 °C. No existing file replaced.
