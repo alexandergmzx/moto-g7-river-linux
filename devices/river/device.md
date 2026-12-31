@@ -269,6 +269,7 @@ are floor values, not the phone's limits.
 | 2026-12-09 | Decision: the POCO F5 (marble) leaves the lab; the G7 is the development phone |
 | 2026-12-31 | **riverX20 started from RAM**: start checks, sound and battery driver passed, scrolling not measured ([record](approvals/riverX20.md#outcome-of-the-start-on-2026-12-31)). The way back showed that installing `openocd` the evening before had reset the boot menu to Nura's own kernel; put back, riverX18 runs again after a restart |
 | 2026-12-31 | Battery percentage after 2 hours of rest without a cable: shown 78 %, by the voltage 79 %. Dark screen with WhatsApp waiting: about 54 mA |
+| 2026-12-31 | WhatsApp profile changed: video decoded on the processor, because the hardware decoder gives no picture (the black picture in video calls), and the camera allowed without a question ([record](approvals/river-apps.md#a-whatsapp-video-call-2026-12-31)). Not seen in a call yet |
 
 ## Backups
 

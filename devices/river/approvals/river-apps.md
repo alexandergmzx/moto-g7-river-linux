@@ -324,7 +324,7 @@ So the profile now has `media.hardware-video-decoding.enabled` off ([user.js](..
 **Which camera:** Firefox gives the front camera when nobody asks for one, 1280 x 720. It also gives the front one when a page asks for the back; choosing a camera by its name was not tried.
 
 **The question for the camera goes the way of the one for the microphone.** WhatsApp's page, and no other, now has [both](../../../apps/river-whatsapp/permissions) without a question, and the starter clears an old "always ask" for both. Tried on the PC in an empty Firefox profile with a made-up camera:
-allowed at once with the new file, waiting at the question with the old one. **Neither this nor the line for the decoder is installed on River yet.**
+allowed at once with the new file, waiting at the question with the old one. Installed on River on 2026-12-31, together with the line for the decoder: three files copied by hand and checked, because the installer refuses a battery below 3.80 V and this one was at 3.77 V, on the PC cable. With the installed settings the test page drew 90 of 90 pictures at 1280 x 720, and WhatsApp started with them.
 
 ### river-battery on riverX18, 2026-12-30
 
