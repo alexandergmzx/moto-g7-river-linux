@@ -16,6 +16,7 @@ Marks: **[S]** shown by a source, **[I]** inferred, **[U]** unknown. `build/`, `
 - After a power-off with the cable in, River starts by itself. Seen in 10 of 10 recorded power-offs. The system is back after 15 to 30 s. **[S]** ([worklist](../../devices/river/worklist.md), `build/handson/contact/runs/cold-boots.log`, [log of 2026-12-10](../../devices/river/logs/2026-12-10-hx83112a-luca-v1.txt))
 - Without a cable it stays off. **[S]** ([short trial](river-lowbatt-short-trial.md), line 3)
 - Motorola's own log holds 11 separate cable starts. In each the first loader reads `PON1=0x20`. Then aboot says `Entering charging mode` and passes `androidboot.mode=charger`. **[S]** (`logs.img` in `backups/river/2026-12-12-fetch-2`, `2026-12-19-fetch`, `2026-12-21-fetch`)
+- **A lightning bolt is on the screen while the cable starts River**, seen by Alexander on 2026-12-31 during power-offs with the cable in. It comes before Linux, so it is most likely the charging picture of Motorola's aboot, which would fit the "charging mode" in its log. Whether the battery gets current in those seconds is not measured. **[I]**
 - Other starts read differently: restart `0x21`, Power key from off `0xa0`, Power held until reset `0xa1`, one start `0x25`. **[S]** (same logs)
 - One of the 11 was on a source that was not a PC (`Charger SRC: FLOAT`). **[S]**
 - The first loader reads the value before aboot runs. So aboot does not cause the start. How the second power chip (PMI632) triggers it is not known. **[I]**
