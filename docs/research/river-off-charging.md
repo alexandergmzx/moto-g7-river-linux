@@ -8,7 +8,8 @@ Marks: **[S]** shown by a source, **[I]** inferred, **[U]** unknown. `build/`, `
 - River cannot stay truly off with a cable in. The cable starts it again. The way out is to notice such a start and keep it dark.
 - The power chip very likely tells us the reason. One measurement without hands must confirm it. Everything else depends on it.
 - No partition is written. lk2nd stays as it is.
-- **Limit today:** the installed controller charges only from a PC that is awake. At a wall charger, or with the PC off, River would be dark but would not charge.
+- **Changed on 2026-12-31:** the [installed charging](../../devices/river/approvals/riverX18-wall.md) also takes wall chargers, at up to 2 A, and begins by itself at every start of River. So a dark River would charge overnight at a wall charger. At a PC that is off or asleep it still would not.
+- **Still to try before it:** a start of River while it is at the wall charger. So far the cable always went in with River running.
 
 ## What happens today
 
@@ -54,7 +55,7 @@ The first version keeps the normal system and only leaves the screen and the log
 7. **Cable out and Power key.** Cable gone for about 2 minutes: orderly power-off. Android waits 10 s, but a PC that sleeps or restarts can drop its port for longer. Power held about 1 s: buzz at once, then restart. A short press shows or buzzes the state: charging, full, waiting, fault.
    - *Test:* use a port that loses its voltage when the PC is switched off, so no hands. River must stay off for 5 minutes and start dark when the voltage returns. The key needs one short sitting. *Way back:* as in step 6.
 8. **One long charge at a PC that stays on.** *Pass:* one start only, no fault, about 92 % by the voltage at the end. *Way back:* as in step 6.
-9. **Later, each a separate decision:** a smaller system, no buzz and picture at the start, wall chargers once that work is finished.
+9. **Later, each a separate decision:** a smaller system, no buzz and picture at the start, a wall charger, which the installed charging takes since 2026-12-31.
 
 SSH and the USB network stay in the mode for good. They are the only way in without hands.
 
@@ -76,7 +77,7 @@ If Linux cannot use `0808`, one fallback is left: the text `androidboot` in the 
 
 ## Risks
 
-- **No charge at a wall charger or a sleeping PC.** Today the lit screen at least shows that River is on. In the dark nobody notices. So the state sign in step 7 is needed before daily use.
+- **No charge at a sleeping PC, or at a charger that River does not accept.** Today the lit screen at least shows that River is on. In the dark nobody notices. So the state sign in step 7 is needed before daily use.
 - **Nearly empty battery.** Below 3.40 V at rest the controller does not charge. River would sit dark and drain, and the low-battery guard does not switch off while a cable is in. Decide a floor before step 6: give a sign, write the reason to disk, and restart once into Motorola's fastboot, which does charge ([guide](../guides/river-fastboot-topup.md)). The way back from there needs a PC.
 - **Start loops.** Keep the count on disk and raise it at every cable start. Clear it only after 10 minutes of steady running, not at a power-off. A collapse before the service runs is not counted. This loop is possible today as well. **[I]**
 - **Other systems.** `0808` describes the last start of the chip, not the running system. A kernel started from RAM or another menu entry can still read `20`. The word in the append line guards against that. A package installation may reset the boot menu; then the word is gone and River starts normally, which is safe.
