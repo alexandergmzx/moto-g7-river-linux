@@ -102,6 +102,22 @@ class T(unittest.TestCase):
         self.assertEqual((self.s.window.visible, self.sent, self.done), (False, [], ["lit", "vibrates", "still", "dark", "loginctl lock-session c1"]))
         self.assertEqual(self.m.ring.kids, [])
 
+    def test_right_after_a_start(self):
+        """the lock screen is up, and the session says it is not locked"""
+        self.lock = False
+        for pin in ("false", "true"):
+            with self.subTest(require_pin=pin):
+                self.pin, self.done = pin, []
+                self.s.heard({**CALL, "id": pin}); self.now += 2
+                self.s.yes.touch()
+                self.assertIn("loginctl unlock-session c1", self.done)
+                self.s.heard({**CALL, "id": pin, "call": "active"})
+                self.assertEqual(self.s.open.visible, pin == "false")      # no way into a phone that wants its PIN
+                self.done = []
+                self.s.heard({"call": "none"})
+                self.assertEqual("loginctl lock-session c1" in self.done, pin == "true")
+                self.lock = False
+
     def test_decline_does_not_unlock(self):
         self.ringing(); self.s.no.touch()
         self.assertEqual(self.sent, [{"press": "decline", "id": "one"}]); self.assertTrue(self.lock)

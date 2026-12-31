@@ -104,6 +104,7 @@ def session(command):
 
 
 def locked():
+    """"yes" can be trusted, "no" cannot: Phosh starts with its lock screen up and does not report it"""
     return session("show-session -p LockedHint --value") == "yes"
 
 
@@ -132,8 +133,7 @@ def answering():
 
 
 def front():
-    if locked():
-        session("unlock-session")
+    session("unlock-session")           # also when it says it is not locked, see locked(). Harmless then
     ask("wlrctl", "toplevel", "focus", f"app_id:{APP}")
 
 
@@ -211,7 +211,8 @@ class Screen:
             say("ringing, found by " + ("name" if message.get("by") == "name" else "picture"))
             self.still()
             # a second call: the phone was opened by answering the first one, so it is still to be locked afterwards
-            self.id, self.locked, self.opened = message.get("id"), locked() or (old != "none" and self.locked), False
+            # with a PIN, "not locked" is not believed: better locked once too often after a call than open for anybody
+            self.id, self.locked, self.opened = message.get("id"), locked() or needs_pin() or (old != "none" and self.locked), False
             if old != "ringing":
                 self.before, self.lit = ring.hands(), ring.dark()
             self.show()
