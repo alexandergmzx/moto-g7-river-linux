@@ -42,7 +42,7 @@ It is **not an installable system**: source, tools, the [alpha's kernel kit](htt
 
 Photos from the Camera app, Bluetooth devices, USB drive, keyboard, mouse and Ethernet, turning the phone by hand, the torch, the light and proximity sensors and microSD were last tried on earlier kernels, not again on riverX18.
 
-**This is not finished.** On 2026-12-31 the [worklist](../devices/river/worklist.md) alone had 56 open lines, some of them messages to other projects. [The next steps](../devices/river/next-session.md) have the order.
+**This is not finished.** On 2026-12-31 the [worklist](../devices/river/worklist.md) alone had 57 open lines, some of them messages to other projects. [The next steps](../devices/river/next-session.md) have the order.
 
 ## Good to know
 
