@@ -380,4 +380,6 @@ class Table:
         return self.between(pct, celsius, True)
 
 
+if not (KERNEL / anchor.DTS).is_file():
+    sys.exit(print("skipped: the kernel tree is not part of the repository"))
 TABLE = Table()

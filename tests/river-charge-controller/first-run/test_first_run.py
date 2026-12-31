@@ -425,6 +425,8 @@ def run(test):
 
 
 if __name__ == "__main__":
+    if not (REPO / KIT / "first-run.sh").is_file():
+        sys.exit(print("skipped: the kit is not part of the repository"))
     chosen = [x for x in TESTS if len(sys.argv) < 2 or sys.argv[1] in x.__name__]
     with ThreadPoolExecutor(8) as pool:
         results = list(pool.map(run, chosen))
