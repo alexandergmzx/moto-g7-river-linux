@@ -1,6 +1,6 @@
 # River: dark and charging when switched off with a cable in
 
-Goal: River is switched off with the cable in. It then stays dark and charges. Status: research only, nothing built or installed.
+Goal: River is switched off with the cable in. It then stays dark and charges. Status: research, and the decision program with its test. Nothing installed.
 Marks: **[S]** shown by a source, **[I]** inferred, **[U]** unknown. `build/`, `backups/` and `artifacts/` are git-ignored, so they have no links.
 
 **In short**
@@ -20,7 +20,7 @@ Marks: **[S]** shown by a source, **[I]** inferred, **[U]** unknown. `build/`, `
 - One of the 11 was on a source that was not a PC (`Charger SRC: FLOAT`). **[S]**
 - The first loader reads the value before aboot runs. So aboot does not cause the start. How the second power chip (PMI632) triggers it is not known. **[I]**
 - aboot still loads lk2nd. lk2nd ignores the charger mode and passes nothing on to an extlinux kernel. So Linux sees no flag. **[S]** ([lk2nd](https://github.com/msm8916-mainline/lk2nd) 23.1: `lk2nd/device/2nd/parse-cmdline.c:90-104`, `app/aboot/aboot.c` `update_cmdline2()`, `lk2nd/project/base.mk:63`)
-- Linux can read the same byte: PM8953 register `0x0808`, through debugfs. After a restart and after a forced restart it read `21`. **[S]** (`build/river-charger/charge-reset/*/pon-after.txt`, taken on river29)
+- Linux can read the same byte: PM8953 register `0x0808`, through debugfs. After a restart and after a forced restart it read `21`, again on riverX18 on 2026-12-31. **[S]** (`build/river-charger/charge-reset/*/pon-after.txt`, taken on river29)
 - Correction: [riverX12-daily](../../devices/river/approvals/riverX12-daily.md) says a Power press started the five cold boots. The kernel was already running before the script asked for the press. The cable did it. **[S]** for the times, **[I]** for the match with Motorola's log.
 
 ## How others do it
@@ -43,7 +43,7 @@ The first version keeps the normal system and only leaves the screen and the log
    - *Way back:* nothing is changed. If River stays off, press Power.
 2. **Key starts. Two short presses, three times, in a sitting that is held anyway.** River off, start with Power: three times with the cable in, once without. With the cable in, press before it starts by itself.
    - *Pass:* bit 7 is set each time. If a key start with the cable in also reads `20`, a wanted start would stay dark. Then this plan must change. *Way back:* none needed.
-3. **Write the decision on the PC.** Dark only if all are true: `0808` is exactly `20`; `080a` and `080b` are `00`; the plug-in bit (PMI632 `1310`, bit 4) is set; the kernel is riverX18; the word for this mode is in the append line of the daily boot entry; the switch file is there; the start count is below 3. Everything else, also a read error, is a normal start. Do not use the power-off reason `080c`: Motorola's log shows none after cable starts.
+3. **Write the decision on the PC.** Done 2026-12-31: [river-off-charge](../../devices/river/fixes/off-charge/river-off-charge), with [its test](../../tests/river-off-charge/test_decide.py). It only decides, and it is not installed. It rests on step 1, which is still to be measured. Dark only if all are true: `0808` is exactly `20`; `080a` and `080b` are `00`; the plug-in bit (PMI632 `1310`, bit 4) is set; the kernel is riverX18; the word for this mode is in the append line of the daily boot entry; the switch file is there; the start count is below 3. Everything else, also a read error, is a normal start. Do not use the power-off reason `080c`: Motorola's log shows none after cable starts.
    - *Test:* all values `00` to `ff`, unreadable, damaged count, wrong kernel, missing word. Take out one rule at a time: a test must fail. *Way back:* delete the files.
 4. **Log only. No hands.** The service writes what it read and what it would do. It changes nothing.
    - *Test:* some days of normal use, one power-off with the cable in, several restarts. Every line must be right. *Way back:* disable the service.

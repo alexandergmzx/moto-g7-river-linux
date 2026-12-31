@@ -1,0 +1,37 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# Was River switched off and then started by the cable alone? Then it should stay dark and charge. Root, BusyBox ash.
+# This part only decides and says why. It changes nothing. Plan: docs/research/river-off-charging.md
+#   river-off-charge decide     prints "dark" or "normal: why"; exit 0 for dark, 1 for normal
+# Anything unknown is a normal start: a phone that stays dark by mistake is worse than one that lights up by mistake.
+set -u
+R=${RIVER_ROOT:-}
+KERNEL=${KERNEL:-7.1.3-riverX18}
+WORD=river.offcharge                            # in the append line of the daily boot entry
+SWITCH=$R/etc/river/off-charge                  # exists: the mode is wanted
+COUNT=$R/var/lib/river-off-charge/count         # dark starts in a row; whoever starts normally sets it back to 0
+MOST=3
+
+normal() { echo "normal: $*"; exit 1; }
+reg() { # CHIP ADDRESS: two hex digits, or nothing
+	line=$(dd if="$R/sys/kernel/debug/regmap/$1/registers" bs=9 skip=$((0x$2)) count=1 2>/dev/null)
+	case $line in "$2: "[0-9a-f][0-9a-f]) echo "${line#"$2: "}" ;; esac
+}
+
+[ "${1:-}" = decide ] || { echo "usage: river-off-charge decide" >&2; exit 2; }
+[ -e "$SWITCH" ] || normal "not switched on"
+[ "$(cat "$R/proc/sys/kernel/osrelease" 2>/dev/null)" = "$KERNEL" ] || normal "another kernel"
+case " $(cat "$R/proc/cmdline" 2>/dev/null) " in *" $WORD "*) ;; *) normal "another boot entry" ;; esac
+# Power-on reason of the main power chip. 20: the cable, and nothing else. A restart is 21, the Power key sets bit 7
+why=$(reg 0-00 0808)
+[ "$why" = 20 ] || normal "not started by the cable alone (${why:-unreadable})"
+# Reset reasons: both must be empty, otherwise something crashed or was forced
+for r in 080a 080b; do v=$(reg 0-00 $r); [ "$v" = 00 ] || normal "a reset was recorded ($r ${v:-unreadable})"; done
+v=$(reg 0-02 1310)
+[ -n "$v" ] && [ $((0x$v & 0x10)) -ne 0 ] || normal "no cable now"
+if [ -e "$COUNT" ]; then
+	n=$(cat "$COUNT" 2>/dev/null)
+	case $n in [0-9]) ;; *) normal "the count is damaged" ;; esac
+	[ "$n" -lt $MOST ] || normal "$n dark starts in a row"
+fi
+echo dark
