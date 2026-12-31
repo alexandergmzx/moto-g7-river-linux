@@ -104,7 +104,7 @@ class Lab:
 
     def env(self):
         return dict(PATH=f"{self.f / 'bin'}:/usr/bin:/bin:/usr/sbin", HOME='/nonexistent', FAKE=str(self.f), T_HOME='6', T_ALL='30', T_SETTLE='0', T_PRODUCT='4', T_BOOT='4',
-                    T_POLL='0.2', T_AGAIN='3', T_SURE='3', T_LOST='3', T_CHECK='1', T_SPEED='1', T_GRACE='2')
+                    T_POLL='0.2', T_AGAIN='3', T_SURE='3', T_LOST='3', T_CHECK='1', T_SPEED='1', T_GRACE='2', T_HANDS='6')
 
     def start(self, verb):
         return subprocess.Popen([self.r / K / 'run.sh', verb], env=self.env(), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True,
@@ -203,6 +203,27 @@ def runs():
     check(rc == 0 and 'RESULT 0: PASSED' in out and 'helper runs again' in out and lab.load()['awake'], 'a whole run', out + lab.calls())
     check(lab.reboots() == 1, 'exactly one fastboot reboot after the stop in fastboot', lab.calls())
     lab.at_home('a whole run', out)
+
+    # The phone in a person's hands: they finish, nobody comes, or it crashes meanwhile
+    for text, what, code, want in (('hands', 'done', 0, 'PASSED'), ('hands: nobody comes', 'nobody', 0, 'PASSED'), ('hands: a crash', 'crash', 1, 'stopped answering while it was in use')):
+        lab = Lab()
+        p = lab.start('touch')
+        got = ''
+        for line in p.stdout:
+            got += line
+            if 'YOURS' in line:
+                t = time.monotonic()
+                if what == 'done':
+                    put(lab.r / K / 'state/hands-done', '')
+                if what == 'crash':
+                    lab.load()
+                    lab.save(crash=time.time() + 0.3, reason=0)
+            if 'hands off again' in line:
+                t = time.monotonic() - t
+                check((t < 5) == (what == 'done'), f'{text}: waited {t:.1f} s', got)
+        rc = p.wait()
+        check(rc == code and want in got and 'YOURS' in got, f'{text}: exit {rc}', got + lab.calls())
+        lab.at_home(text, got)
 
     def goes_home(text, faults, code, want):
         lab = Lab(faults=faults)

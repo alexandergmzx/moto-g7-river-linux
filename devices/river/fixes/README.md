@@ -282,9 +282,10 @@ Settings also did not start over D-Bus, because the Phosh session sets no deskto
 | --- | --- |
 | `/usr/local/share/dbus-1/services/` [org.gnome.Settings.service](speed/org.gnome.Settings.service) | Settings from the menu, on the graphics chip and with a desktop name |
 | `/usr/local/bin/` [gnome-control-center](speed/gnome-control-center) | the same for its single pages, such as Wi-Fi |
+| `/usr/local/share/applications/` `org.gnome.Settings.desktop`, `mobi.phosh.MobileSettings.desktop` | copies of the packages' files without the line `OnlyShowIn=`. With it both were missing in the menu, for the same reason (2026-12-31). After an update of the two packages, make the copies again |
 | [river-gpu-wait.service](speed/river-gpu-wait.service) | 3 s instead of 0.5 s before the kernel counts the graphics chip as hung |
 
-Undo: delete the first two; `sudo systemctl disable --now river-gpu-wait`, which also sets 0.5 s again.
+Undo: delete the first three; `sudo systemctl disable --now river-gpu-wait`, which also sets 0.5 s again.
 
 ## Battery percentage that follows the voltage (2026-12-30)
 

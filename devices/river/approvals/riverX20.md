@@ -69,3 +69,21 @@ Partly passed. riverX20 started from RAM at the first try and ran for about a mi
 **The way back led to Nura's own kernel, and riverX20 was not the reason.** The boot menu on the phone had been written anew the evening before, with Nura's entry only, when `openocd` was installed: a package with files in
 `/usr/lib/udev` triggers mkinitfs, and that rewrites `extlinux.conf`. The phone had not been restarted since. Nura's kernel has no battery gauge, so the low-battery switch-off would not have worked on it.
 The menu was put back from the copy on the phone, with `qcom_qg` in the block list as before; riverX18's three files had the approved sums. After one restart riverX18 ran with its battery driver, the switch-off, charging and WhatsApp, no failed service.
+
+## A second start, with a finger on the screen
+
+The first start could not measure the scrolling, and the comparison before it had used whichever page of Settings was open last. Now the measurement uses the Apps list, which is long and always the same: 24 to 26 pictures a second on riverX18, three rounds.
+`run.sh touch` does everything `run` does, and before the way home the phone stays on riverX20 for a person to scroll, at most 10 minutes. The image is the same; the scripts changed, so the list of sums has a new sum:
+
+| File | SHA-256 |
+| --- | --- |
+| `SHA256SUMS` for the second start | `9247e3b909f5da7bd3733bfe0746d5658b1bab28372032d645d78b101ae5eaf9` |
+
+Approved by Alexander on 2026-12-31 ("I may do touch stuff in x20 if you find it useful, just make the windows thing"): this second start from RAM. Installing it is not part of this either.
+
+The second start passed on 2026-12-31: about 25 pictures a second in the Apps list (24.7, 25.5, 25.3), the same as on riverX18, no graphics hang.
+
+A third start was stopped by hand before riverX20 came up; River stayed on riverX18.
+
+**Result: riverX20 starts and runs, and it does not scroll faster than riverX18.** A comparison by finger was begun and dropped: the measurement answers the question, and the changes in it cannot be felt while a single app draws. The 3 second wait is on riverX18 too,
+and the order of graphics jobs matters only when several programs draw at once, which was not measured. What riverX20 is good for: the battery driver and the wait are in the kernel itself, and it has the drivers for CH340 and PL2303 adapters, not tried yet. riverX18 stays installed.
