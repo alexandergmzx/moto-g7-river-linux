@@ -308,6 +308,16 @@ Which one runs: `cat /run/river-gauge/driver` (`new` or `old`).
 Undo: `sudo sh river-gauge-setup.sh undo` ([script](gauge/river-gauge-setup.sh)), **then** `sudo mv /boot/extlinux/extlinux.conf.before-gauge /boot/extlinux/extlinux.conf`, both before the next start:
 with only the first, the phone would have no gauge, no low-battery switch-off and no charging.
 
+## A hub stays when River starts with it (2026-12-31)
+
+River lost a USB-C hub that was already plugged in at the start. The cause is `usb-signaller` 0.4.3, the program of Nura that chooses the USB mode: at every start it applies its default, "developer mode", and for that writes `device` into the USB controller's role without looking whether a hub is there. The log shows it: `Applying default mode` and `Switching from host to device role` at second 14.18, the hub gone at 14.21.
+
+Repair: [one settings file](usb-role/usb-signaller.toml), `/etc/usb-signaller/usb-signaller.toml`, without a default. 2 of 2 starts with the hub kept it. The T-Beam's program now also starts when the board was there first ([nerve-at-start](../../../companion/river/nerve-at-start.service)).
+
+- **Undo:** `sudo rm /etc/usb-signaller/usb-signaller.toml`, then restart.
+- **Not tried yet:** a start with the hub, then the hub out and a PC in. Its USB network may not come up then; `sudo systemctl start unudhcpd@usb0.service` or a restart without the hub should bring it. Wi-Fi is not affected.
+- Unmount a drive on the hub before a restart: the program still switches the hub off when River goes down.
+
 ## No location service (2026-12-31)
 
 `geoclue` is locked: `systemctl mask geoclue`, its agent is off (`~/.config/autostart/geoclue-demo-agent.desktop` with `Hidden=true`), and `org.gnome.system.location enabled` is false. It asked an internet server for the position in bursts around every sleep, for a night light that is switched off.

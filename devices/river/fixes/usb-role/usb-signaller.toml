@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: MIT
+# River: /etc/usb-signaller/usb-signaller.toml
+# Used instead of /usr/lib/usb-signaller/usb-signaller.toml, which says default_mode="developer_mode".
+# That setting makes usb-signaller write "device" into the USB role at every start of the phone, also
+# when a hub is plugged in, and the hub is lost. Without it the program leaves the role as it is.
+# Undo: delete this file.
+[main]

@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: MIT
+# User service: the udev rule starts nerve when the board is plugged in. A board that was there before the user's
+# session began is not seen by it, so this looks once at the start of the session.
+[Unit]
+Description=Start the nerve if the T-Beam is already plugged in
+ConditionPathExists=/dev/river-nerve
+
+[Service]
+Type=oneshot
+ExecStart=systemctl --user --no-block start nerve.service
+
+[Install]
+WantedBy=default.target
