@@ -1,0 +1,5 @@
+menu "River's nerve"
+    config NERVE_GROUND
+        bool "Ground station: listens instead of sending, never drives the output"
+        default n
+endmenu

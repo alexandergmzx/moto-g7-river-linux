@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: MIT
+# The T-Beam (ESP32-S3 with its built-in USB) under a fixed name. ModemManager must not try it out as a
+# modem, and it stays awake: its signs of life come ten times a second. Plugging it in starts nerve.service.
+# Every ESP32-S3 on its built-in USB has this ID. nerve asks the board who it is, and lets a wrong one go.
+SUBSYSTEM=="tty", ATTRS{idVendor}=="303a", ATTRS{idProduct}=="1001", SYMLINK+="river-nerve", ENV{ID_MM_DEVICE_IGNORE}="1", ENV{ID_MM_PORT_IGNORE}="1", TAG+="systemd", ENV{SYSTEMD_USER_WANTS}+="nerve.service"
+ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="303a", ATTR{idProduct}=="1001", ATTR{power/control}="on", ENV{ID_MM_DEVICE_IGNORE}="1"
