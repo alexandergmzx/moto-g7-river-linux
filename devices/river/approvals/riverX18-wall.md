@@ -22,7 +22,9 @@ A charge that breaks off at a step above 500 mA, or a charger that goes away wit
 
 - **Installed.** The steps at the PC passed: charges, both programs killed, a sleep, the limit changed, a restart and an emergency restart in the middle of a charge.
 - **At the Dell it started by itself**, about a minute and a half after the cable went in, from 3.885 V at rest and 26.7 °C. It climbed through every step to 2000 mA in about 2 min: 1.77 A into the battery there, in the voltage that the chip holds.
-- Whether it ends by itself when full was still being checked when this was written. At the PC the same end was seen on 2026-12-28.
+- 749 mAh in 85 min, without an interruption: 1.3 A after 6 min, 0.8 A after 20, 0.4 A after 45, 0.18 A at the end. The battery stayed between 25 and 29 °C. Part of the time the phone was in use over Wi-Fi.
+- **Alexander ended it by hand at 90 %**, a little before its own end, and declared the function done. Charging went off at once, no fault; five seconds later the PC was accepted.
+- Not seen at a wall charger: the end by itself, at 120 mA. It is the same rule, unchanged, that ended the charge at the PC on [2026-12-28](riverX18-92.md#outcome-2026-12-28), and the current fell towards it in the same way.
 
 ## Limits at a wall charger
 
@@ -61,7 +63,7 @@ A reading by somebody who did not write it found six faults, two of which could 
 3. One charge at the Dell from below 4.0 V at rest: it starts by itself, climbs, ends by itself. Then the cable back into the PC. Two cable moves.
 4. In passing: the phone in use at the Dell, a restart at the Dell.
 
-Passed when every step says so, the charge at the Dell reaches at least the 1000 mA step and no fault stands.
+Passed when every step says so, the charge at the Dell reaches at least the 1000 mA step and no fault stands. On 2026-12-31 all of this was so; step 3 was ended by hand.
 
 ## Way back
 
