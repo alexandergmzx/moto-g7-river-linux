@@ -3,26 +3,29 @@
 # River sleeps while WhatsApp waits, and a packet over Wi-Fi wakes it: a call then rings, a message arrives. Root, BusyBox ash.
 # Without it River stays awake for WhatsApp all the time.
 #
-# It sleeps only when all of this is true: WhatsApp is open, the screen has been dark for DARK_S, no sound plays or records, no cable,
-# nobody is logged in over SSH, nobody else forbids sleep, the battery is above FLOOR_UV, and Wi-Fi is connected.
+# It sleeps only when all of this is true: WhatsApp is open and connected, the screen has been dark for DARK_S, no sound plays or
+# records, no cable, nobody is logged in over SSH, nobody else forbids sleep, the battery is above FLOOR_UV, and Wi-Fi is connected.
 # After a wake it looks whether WhatsApp's connection brought something. If so it stays up until GRACE_S after the last of it; a call
 # goes on by its sound and the lit screen. If not, it sleeps again after LOOK_S.
+# In sleep the page's clock stands still, so it gives no sign of life. Therefore KEEP_S wakes River in any case, and then it stays up
+# until the page has spoken by itself and has its answer, at most SIGN_S.
 #
 # The kernel is asked directly (/sys/power/state), not systemd: NetworkManager would take Wi-Fi down at every sleep and WhatsApp's
 # connection with it. So nothing that hangs on sleep.target runs, and that is why it never sleeps with a cable in: charging is paused there.
-# It holds a sleep blocker while it runs (see the unit), so that the low-battery guard does not send River into the other sleep.
-# The guard's own alarm still wakes River every 30 minutes, and KEEP_S wakes it in any case, so that Firefox can give a sign of life.
+# Only while it sleeps and wakes like this it holds a sleep blocker, so that the low-battery guard does not send River into the other
+# sleep. When WhatsApp is closed or the battery is low it lets go, and after IDLE_S in the dark it asks for the normal sleep itself:
+# a desktop whose own request was refused once does not ask again.
 #
 # RIVER_ROOT and the names in capitals are for the test on the PC.
 set -u
 R=${RIVER_ROOT:-}
-DARK_S=${DARK_S:-60} LOOK_S=${LOOK_S:-2} GRACE_S=${GRACE_S:-8} KEEP_S=${KEEP_S:-240} TICK=${TICK:-1}
+DARK_S=${DARK_S:-60} LOOK_S=${LOOK_S:-2} GRACE_S=${GRACE_S:-8} KEEP_S=${KEEP_S:-240} SIGN_S=${SIGN_S:-35} IDLE_S=${IDLE_S:-600} TICK=${TICK:-1}
 FLOOR_UV=3720000
 WHO=${DOZE_USER:-user}
 MAP=$R/sys/kernel/debug/regmap/0-02/registers
 FILTER=$R/sys/module/wcn36xx/parameters/suspend_filter
 RUN=$R/run/river-doze
-phy='' why='' armed=0
+phy='' why='' armed=0 blocker='' owed='' seen=''
 
 say() { echo "river-doze: $*"; }
 rd() { cat "$1" 2>/dev/null; }
@@ -35,7 +38,7 @@ no_cable() {
 	case $line in "1310: "[0-9a-f][0-9a-f]) [ $((0x${line#1310: } & 0x10)) -eq 0 ] ;; *) return 1 ;; esac
 }
 battery() { v=$(rd "$R/sys/class/power_supply/qcom-qg/voltage_now"); case $v in '' | *[!0-9]*) return 1 ;; esac; [ "$v" -ge $FLOOR_UV ]; }
-open_() { pgrep -f '[-]-name local[.]river[.]WhatsApp' >/dev/null; }
+open_() { pids=$(pgrep -f '[-]-name local[.]river[.]WhatsApp' | tr '\n' ' '); [ -n "$pids" ]; }
 quiet() { # also Bluetooth; no answer counts as a sound
 	s=$(as_user pactl list short sinks) && m=$(as_user pactl list short sources) || return 1
 	case "$s$m" in *RUNNING*) return 1 ;; esac
@@ -49,18 +52,24 @@ alone() { # nobody over SSH, and no sleep blocker but our own
 	! echo "$b" | sed 's/\],\[/\n/g' | grep -v '"river-doze"' | grep -qE '"([a-z-]*:)*sleep(:[a-z-]*)*",.*"block",[0-9]'
 }
 wifi() { [ "$(rd "$R/sys/class/net/wlan0/operstate")" = up ]; }
+got() { # WhatsApp's own connections: how many, bytes received, bytes sent, how many wait for an answer. Sets n_, in_, out_, wait_
+	set -- $(ss -tinpH state established 2>/dev/null | awk -v pids="$pids" 'BEGIN{k=split(pids,p," ")}
+		{m=0; for(i=1;i<=k;i++) if(index($0,"pid=" p[i] ",")) m=1} m{f=1;n++;next}
+		f{if(match($0,/bytes_received:[0-9]+/)) r+=substr($0,RSTART+15,RLENGTH-15); if(match($0,/bytes_sent:[0-9]+/)) s+=substr($0,RSTART+11,RLENGTH-11); if($0~/unacked:/) w++; f=0}
+		END{print n+0, r+0, s+0, w+0}')
+	n_=${1:-0} in_=${2:-0} out_=${3:-0} wait_=${4:-0}
+}
 may() { # sets why. Cheap questions first
 	dark || { why="screen on"; return 1; }
 	no_cable || { why="cable in, or not known"; return 1; }
 	battery || { why="battery low, or not known"; return 1; }
 	wifi || { why="no Wi-Fi"; return 1; }
 	open_ || { why="WhatsApp is closed"; return 1; }
+	got
+	[ "$n_" -gt 0 ] || { why="WhatsApp is not connected"; return 1; }
 	quiet || { why="sound"; return 1; }
 	alone || { why="somebody needs River awake"; return 1; }
 	why=''
-}
-got() { # bytes that WhatsApp's Firefox has received over all its connections; new ones count too
-	ss -tinpH state established 2>/dev/null | awk '/firefox/{f=1;n++;next} f{if(match($0,/bytes_received:[0-9]+/)) s+=substr($0,RSTART+15,RLENGTH-15); f=0} END{print n+0 ":" s+0}'
 }
 arm() {
 	[ $armed = 0 ] || return 0
@@ -68,8 +77,11 @@ arm() {
 	[ -n "$phy" ] && iw phy "$phy" wowlan enable any 2>/dev/null || { why="Wi-Fi cannot wake River"; return 1; }
 	[ ! -w "$FILTER" ] || echo 3 >"$FILTER"
 	armed=1
+	systemd-inhibit --what=sleep --mode=block --who=river-doze --why="WhatsApp waits" sleep 2147483647 &
+	blocker=$! owed=1
 }
 disarm() {
+	[ -z "$blocker" ] || { kill "$blocker" 2>/dev/null; wait "$blocker" 2>/dev/null; blocker=''; }
 	[ $armed = 1 ] || return 0
 	iw phy "$phy" wowlan disable 2>/dev/null
 	[ ! -w "$FILTER" ] || echo 0 >"$FILTER"
@@ -79,38 +91,65 @@ disarm() {
 freeze() { echo freeze >"$R/sys/power/state"; }
 [ -z "${FREEZE:-}" ] || freeze() { $FREEZE; }
 
-doze() { # one sleep and the look afterwards
-	rtcwake -m no -s "$KEEP_S" >/dev/null 2>&1 || { why="no alarm clock"; return 1; }
-	before=$(got) a=$(up)
-	freeze 2>/dev/null || { failed=$((failed + 1)); why="the kernel refuses"; return 1; }
-	b=$(up); slept=$((slept + b - a)) wakes=$((wakes + 1)) failed=0
-	n=0 more=$LOOK_S
+look() { # look SECONDS [sign]: stays up so long, and longer while something comes; with "sign" until the page has spoken and has its answer
+	n=0 more=$1 sign=${2:-} o0=$out_ i0=$in_
 	while [ $n -lt "$more" ]; do
 		sleep "$TICK"; n=$((n + 1))
-		dark || return 0                # a call, or a finger
-		now=$(got)
-		if [ "$now" != "$before" ]; then before=$now; more=$((n + GRACE_S)); told=1; fi
+		dark || { seen=''; return 0; }          # a call, or a finger
+		got
+		now=$n_:$in_
+		if [ "$now" != "$seen" ]; then
+			seen=$now
+			[ -z "$sign" ] && more=$((n + GRACE_S))
+			[ $((in_ - i0)) -le 200 ] || { told=1; sign=''; more=$((n + GRACE_S)); }       # more than the answer to a sign of life
+		fi
+		[ -n "$sign" ] && [ "$out_" -gt "$o0" ] && [ "$in_" -gt "$i0" ] && [ "$wait_" = 0 ] && return 0
 		[ $n -lt 120 ] || break
 	done
-	[ $told = 0 ] || { brought=$((brought + 1)); told=0; }
-	return 0
 }
+doze() { # one sleep and the look afterwards
+	rtcwake -m no -s "$KEEP_S" >/dev/null 2>&1 || { why="no alarm clock"; return 1; }
+	sync
+	# The questions took a second or two. What came meanwhile would be slept over: so once more, as the last thing
+	got
+	if [ "$n_:$in_" != "$seen" ] || [ "$wait_" != 0 ]; then seen=$n_:$in_; look "$GRACE_S"; tell; return 0; fi
+	dark && no_cable || { why="changed at the last moment"; return 1; }
+	a=$(up)
+	if ! freeze 2>/dev/null; then           # often only a packet at that very moment: looked at like a wake
+		failed=$((failed + 1)); [ $failed -lt 5 ] || { why="the kernel refuses"; return 1; }
+		look "$LOOK_S"; tell; return 0
+	fi
+	b=$(up); slept=$((slept + b - a)) wakes=$((wakes + 1)) failed=0
+	if [ $((b - a)) -ge $((KEEP_S - 3)) ]; then look "$SIGN_S" sign; else look "$LOOK_S"; fi
+	tell
+}
+tell() { [ $told = 0 ] || { brought=$((brought + 1)); told=0; }; }
 tally() {
 	mkdir -p "$RUN"; echo "since $since asleep $slept wakes $wakes whatsapp $brought" >"$RUN/now"
 	[ $(($(up) - hour)) -lt 3600 ] || { say "in the last hour: asleep $((slept - h_slept)) s, $((wakes - h_wakes)) wakes, $((brought - h_brought)) with something from WhatsApp"
 		hour=$(up) h_slept=$slept h_wakes=$wakes h_brought=$brought; }
 }
+normal_sleep() { # nothing to wait for: River may sleep as it does without this program
+	case $why in "WhatsApp is closed" | "battery low, or not known" | "no Wi-Fi" | "WhatsApp is not connected") ;; *) idle=''; return ;; esac
+	quiet && alone || { idle=''; return; }
+	[ -n "$idle" ] || idle=$(up)
+	[ $(($(up) - idle)) -ge "$IDLE_S" ] || return
+	say "nothing to wait for ($why): normal sleep"; idle=''
+	systemctl suspend || say "normal sleep was refused"
+}
 
 trap 'trap "" INT TERM; disarm' EXIT       # a second signal must not break this off
 trap 'exit 0' INT TERM
-slept=0 wakes=0 brought=0 told=0 failed=0 since=$(up) hour=$(up) h_slept=0 h_wakes=0 h_brought=0
-first='' said='' s_at=0 s_slept=0
+pids='' slept=0 wakes=0 brought=0 told=0 failed=0 since=$(up) hour=$(up) h_slept=0 h_wakes=0 h_brought=0
+first='' said='' idle='' last_why='' n_=0 in_=0 out_=0 wait_=0 s_at=0 s_slept=0
 while :; do
 	if may; then
+		idle=''
 		[ -n "$first" ] || { first=$(up) s_at=$(up) s_slept=$slept; }
+		[ -n "$seen" ] || seen=$n_:$in_
 		if [ $(($(up) - first)) -ge "$DARK_S" ]; then
-			[ -n "$said" ] || { say "sleeping from now on"; said=1; }
 			if arm && doze; then
+				[ -n "$said" ] || [ $wakes = 0 ] || { say "sleeping from now on"; said=1; }
 				tally
 				# Ten minutes with less than half asleep: something knocks all the time. Better awake than that
 				if [ $(($(up) - s_at)) -ge 600 ]; then
@@ -119,11 +158,13 @@ while :; do
 				fi
 				continue
 			fi
-			[ $failed -lt 5 ] || { say "the kernel refused 5 times: giving up"; exit 1; }
+			[ "$why" = "$last_why" ] || { say "not asleep: $why"; last_why=$why; }
+			[ $failed -lt 5 ] || { say "the kernel refused 5 times: giving up"; exit 3; }
 		fi
 	else
 		[ -z "$said" ] || say "awake: $why (asleep $slept s in $wakes sleeps so far)"
-		first='' said=''; disarm
+		first='' said='' seen=''; disarm
+		dark && no_cable && normal_sleep
 	fi
 	sleep $((5 * TICK))
 done
