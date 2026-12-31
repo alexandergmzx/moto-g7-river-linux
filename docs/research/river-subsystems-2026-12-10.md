@@ -1996,12 +1996,12 @@ Address question: the stock vendor partition was not backed up (backups exclude 
 
 Effort class: **unknown**
 
-**Hardware:** - Actuator: onsemi LC898217XH (camera_config.xml ActuatorName "lc898217xh"; blob libactuator_lc898217xh.so). Downstream node `qcom,actuator@0` on CCI master 0 with cam_vaf L17 2.8 V. The I2C address is in the userspace lib: could not verify.
+**Hardware:** - Actuator: onsemi LC898217XH (camera_config.xml ActuatorName "lc898217xh"; blob libactuator_lc898217xh.so). Downstream node `qcom,actuator@0` on CCI master 0 with cam_vaf L17 2.8 V. The I2C address is in the userspace lib: `0xe4` in 8 bits, so `0x72` (read from the copy of the vendor partition on 2026-12-31). Start position 128, 729 steps from infinity to near.
 - EEPROM: Giantec GT24P64B, 64 Kbit (EepromName "mot_gt24p64b"), on CCI master 0. Address could not verify.
 - The libactuator_dw9763/dw9767 blobs are not referenced by river's camera_config.xml.
 
 **Mainline status:** - VCM: no LC898217 driver in mainline. Mainline drivers/media/i2c has only ad5820, ak7375, dw9714, dw9719, dw9768 and dw9807-vcm.
-- Pending: "media: i2c: lc898217xc: initial driver" v5 (2026-04-11, Vasiliy Doylov, tested on OnePlus 6). Whether XC and XH share a register map could not be verified.
+- Pending: "media: i2c: lc898217xc: initial driver" v5 (2026-04-11, Vasiliy Doylov, tested on OnePlus 6). XC and XH share what is used: one 16-bit position register, `0x84` (stock library against v5, 2026-12-31).
 - msm8953-mainline has a "simple lens" driver (drivers/media/i2c/simple-lens.c; Nura CONFIG_VIDEO_SIMPLE_LENS=m) that matches only "powerlogics,zc535".
 - EEPROM: the at24 binding lists "giantec,gt24p64a" but not gt24p64b. CONFIG_EEPROM_AT24=m in Nura.
 - Precedent: the Fairphone 3 added a BL24S64 EEPROM on CCI (aef72ebe9c86, cfc22c2121cb).
