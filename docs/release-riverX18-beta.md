@@ -5,7 +5,7 @@ It is **not an installable system**: source, tools, the [alpha's kernel kit](htt
 
 ![The Moto G7 in its new black case, beside the brown old case it came in](media/river/phone-cases.png)
 
-**What went in on 2026-12-30 has only hours of use behind it:** the battery percentage, the changed low-battery guard, WhatsApp always on and its call screen, the volume of radio and recordings, Settings on the graphics chip.
+**What went in on 2026-12-30 and 31 has only hours of use behind it:** charging from a wall charger, the picture in WhatsApp video calls, the board beside the phone, the battery percentage, the changed low-battery guard, WhatsApp always on and its call screen, the volume of radio and recordings, Settings on the graphics chip.
 
 ## New since the alpha
 
@@ -24,24 +24,24 @@ It is **not an installable system**: source, tools, the [alpha's kernel kit](htt
 
 | | State |
 | --- | --- |
-| **Works** | Calls with sound, SMS, LTE data, Wi-Fi, Bluetooth headphones and keyboard, touch, rotation, FM radio, sound recordings, WhatsApp calls over Wi-Fi, vibration, torch, light and proximity sensors, wired headphones, microSD |
-| | USB devices through a hub, at most 1 A for everything together: a serial board (ESP32-S3), and debugging it with OpenOCD and GDB on the phone; drive, keyboard, mouse and Ethernet. No driver for CH340 and PL2303 serial adapters |
+| **Works** | Calls with sound, SMS, LTE data, Wi-Fi, Bluetooth headphones and keyboard, touch, rotation, FM radio, sound recordings, WhatsApp calls over Wi-Fi, vibration, torch, light and proximity sensors, wired headphones (chosen by hand in the sound settings), microSD |
+| | USB devices through a hub, at most 1 A for everything together: a serial board (ESP32-S3), and debugging it with OpenOCD and GDB on the phone; drive, keyboard, mouse and Ethernet. The phone feeds them from its battery and does not charge meanwhile. No driver for CH340 and PL2303 serial adapters |
 | **Partly** | WhatsApp always open: except at a low battery, and the phone does not sleep meanwhile. With the screen dark that takes about 54 mA, so about 32 hours from 92 % to the switch-off (worked out from 2 hours) |
-| | WhatsApp video calls: both sides see each other's camera, tried in one call. The other side's shared screen can be shown at full size, by a test, not seen in a call yet. Sharing the phone's own screen works in Firefox, 6 of 6 tries; the service behind it froze in 2 of 11 starts of another test; not tried in a call ([record](../devices/river/approvals/river-apps.md#a-whatsapp-video-call-2026-12-31)) |
+| | WhatsApp video calls: each side's camera was seen by the other, in two calls on one day. The other side's shared screen can be shown at full size, by a test, not seen in a call yet. Sharing the phone's own screen works in Firefox, 6 of 6 tries; the service behind it froze in 2 of 11 starts of another test; not tried in a call ([record](../devices/river/approvals/river-apps.md#a-whatsapp-video-call-2026-12-31)) |
 | | Battery percentage: new, one point off in its one check at 79 %. Not checked at half charge or lower, in the cold or near empty |
-| | Charging by itself: at a USB-C wall charger that offers 3 A, up to 2 A, from about half full to 90 % in 85 minutes; new and tried with one charger ([record](../devices/river/approvals/riverX18-wall.md#outcome-2026-12-31)); 300 mA at another plain wall charger, not tried yet. From a PC slow, about 300 mA with the screen dark, far less with it on and bright, and only while the PC is awake |
+| | Charging by itself: at a USB-C wall charger that offers 3 A, up to 2 A, from about half full to 90 % in 85 minutes, then unplugged by hand. New and tried with one charger; its own stop when full was seen at a PC, not at a wall charger yet ([record](../devices/river/approvals/riverX18-wall.md#outcome-2026-12-31)); 300 mA at another plain wall charger, not tried yet. From a PC slow, about 300 mA with the screen dark, far less with it on and bright, and only while the PC is awake |
 | | Cameras: photos with all three, the main camera's only 1024 by 576, no autofocus, daylight not judged yet. At some starts the cameras are missing until the next start |
 | | Speed: YouTube's desktop page and Software stay slow |
 | | GPS: finds its position, not tested under open sky |
 | | Compass: read, not calibrated |
-| **Not yet** | Charging from a PC that sleeps or is off. More than 2 A, and Quick Charge |
+| **Not yet** | Charging from a PC that sleeps or is off. More than 2 A. At a Quick Charge charger, or one the phone does not recognise for sure, the battery is not charged at all; the charger only feeds the phone |
 | | A wired headset's microphone and button. Its sound works. The cause is open; the same headset is to be compared under Android ([record](../devices/river/approvals/river-apps.md#the-headsets-microphone-again-2026-12-30)) |
 | **Not expected** | Fingerprint reader |
 | **Not tested** | Waking from sleep for a normal call or an SMS. The Speaker, Mute and volume buttons in a normal call, and plugging headphones in during one. Automatic brightness, and a screen that goes dark at the ear. Run time over a day of use |
 
 Photos from the Camera app, Bluetooth devices, USB drive, keyboard, mouse and Ethernet, turning the phone by hand, the torch, the light and proximity sensors and microSD were last tried on earlier kernels, not again on riverX18.
 
-**This is not finished.** On 2026-12-31 the lists of this project had 69 open lines, checked one by one against the records; 17 of them are messages to other projects. The [worklist](../devices/river/worklist.md) has them all, [the next steps](../devices/river/next-session.md) the order.
+**This is not finished.** On 2026-12-31 the [worklist](../devices/river/worklist.md) alone had 56 open lines, some of them messages to other projects. [The next steps](../devices/river/next-session.md) have the order.
 
 ## Good to know
 
