@@ -9,7 +9,7 @@ SPDX-License-Identifier = "CC-BY-SA-4.0"
 
 # Code: scripts and tests
 [[annotations]]
-path = ["scripts/**", "tests/**", "companion/tbeam/**", "companion/river/**", "apps/river-fm-driver/**", "apps/river-whatsapp/phone-view/manifest.json", "devices/river/apps/*.py", ".gitignore", ".gitattributes", ".editorconfig", "REUSE.toml"]
+path = ["scripts/**", "tests/**", "companion/tbeam/**", "companion/river/**", "apps/river-fm-driver/**", "apps/esp-debug/**", "apps/river-whatsapp/phone-view/manifest.json", "devices/river/apps/*.py", ".gitignore", ".gitattributes", ".editorconfig", "REUSE.toml"]
 precedence = "override"
 SPDX-FileCopyrightText = "2026 Alexander Gomez"
 SPDX-License-Identifier = "MIT"

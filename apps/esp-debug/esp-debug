@@ -1,0 +1,154 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# Debug an ESP32-S3 through its own USB port, on a PC or on River. Guide: docs/guides/esp32-debugging.md
+#
+#   esp-debug list                  the boards that are plugged in
+#   esp-debug check                 is the board there and does its chip answer? Stops it for a moment, writes nothing
+#   esp-debug run [PROGRAM.elf]     GDB on the running program; with the .elf also its source, names and lines
+#   esp-debug monitor               what the program writes, and keys to it; leave with Ctrl-A Ctrl-X
+#
+#   -b BOARD    which board, by the end of its serial number (see list). Needed as soon as there are two
+#   -r          run: restart the program and stop at app_main, in place of stopping it where it is
+#   -f          run: go on although the board has another program than the .elf
+#   -x FILE     run: GDB commands from a file, then the end. For tests
+#
+# While GDB holds a program, the board controls nothing: no motors under power. On leaving, the program runs on.
+# Exit: 0 done, 1 error, 2 usage.
+set -u
+die() { echo "esp-debug: $*" >&2; exit 1; }
+usage() { sed -n '4,18s/^# \{0,1\}//p' "$0" >&2; exit 2; }
+SYS=${ESP_SYS:-/sys/bus/usb/devices}
+board="" restart="" script="" force=""
+[ $# -gt 0 ] || usage
+do=$1; shift
+while getopts b:frx: o; do case $o in b) board=$OPTARG ;; f) force=1 ;; r) restart=1 ;; x) script=$OPTARG ;; *) usage ;; esac; done
+shift $((OPTIND - 1))
+[ $# -le 1 ] || usage
+
+boards() { # "SERIAL TTY" of every ESP32 with the built-in USB port
+  for d in "$SYS"/*; do
+    [ "$(cat "$d/idVendor" 2>/dev/null):$(cat "$d/idProduct" 2>/dev/null)" = 303a:1001 ] || continue
+    tty=$(ls -d "$d"/*/tty/* 2>/dev/null | head -n1)
+    echo "$(cat "$d/serial") ${tty##*/}"
+  done
+}
+choose() { # sets serial and tty
+  all=$(boards)
+  [ -n "$all" ] || die "no board found. Is it plugged in, with a cable that carries data?"
+  found=$(echo "$all" | while read -r s t; do case $s in *"$board") echo "$s $t" ;; esac; done)
+  [ -n "$found" ] || die "no board ends with $board"
+  [ "$(echo "$found" | wc -l)" = 1 ] || die "more than one board. Name one with -b, see: esp-debug list"
+  serial=${found% *} tty=${found##* }
+}
+gdb_program() {
+  for g in "${ESP_GDB:-}" "$HOME/.local/bin/esp-gdb"; do [ -z "$g" ] || [ ! -x "$g" ] || { echo "$g"; return; }; done
+  # Espressif's own, from ESP-IDF or PlatformIO; the one without Python needs nothing else
+  ls -d "$HOME"/.espressif/tools/xtensa-esp-elf-gdb/*/xtensa-esp-elf-gdb/bin/xtensa-esp32s3-elf-gdb \
+    "$HOME"/.platformio/packages/tool-xtensa-esp-elf-gdb/bin/xtensa-esp32s3-elf-gdb 2>/dev/null | tail -n1
+}
+
+rom_names() { # the names of the functions in the chip's ROM: without them GDB cannot step over a call into it
+  for r in "$HOME/.local/share/esp-gdb/esp32s3_rev0_rom.elf" "$HOME"/.espressif/tools/esp-rom-elfs/*/esp32s3_rev0_rom.elf; do
+    [ ! -r "$r" ] || { echo "$r"; return; }; done
+}
+
+silent="the chip does not answer. After flashing it may still wait for a download: press RST on the board, or see the guide"
+tmp="" server=""
+clean() {
+  trap '' HUP INT TERM
+  # setsid may have started OpenOCD as a process of its own, so its number comes from itself
+  if [ -n "$server" ]; then
+    p=$(cat "$tmp/pid" 2>/dev/null || echo "$server"); n=0
+    kill "$p" 2>/dev/null
+    while kill -0 "$p" 2>/dev/null && [ $n -lt 20 ]; do n=$((n + 1)); sleep 0.1; done
+    kill -9 "$p" 2>/dev/null; wait "$server" 2>/dev/null
+  fi
+  [ -z "$tmp" ] || rm -r "$tmp"
+}
+find_openocd() { # sets ocd_bin, ocd_scripts, theirs
+  # Espressif's own first: it knows the tasks and steps from line to line. That of a distribution (0.12) can stop,
+  # look and use breakpoints, but a step often ends in another task
+  for d in "${ESP_OPENOCD:-}" "$HOME/.local/share/openocd-esp32" $(ls -d "$HOME"/.espressif/tools/openocd-esp32/*/openocd-esp32 2>/dev/null | sort -r) \
+    "$HOME/.platformio/packages/tool-openocd-esp32"; do
+    [ -z "$d" ] || [ ! -x "$d/bin/openocd" ] || { ocd_bin=$d/bin/openocd ocd_scripts=$d/share/openocd/scripts theirs=1; return; }
+  done
+  command -v openocd >/dev/null || die "OpenOCD is missing, see the guide"
+  ocd_bin=openocd ocd_scripts=/usr/share/openocd/scripts theirs=""
+}
+ocd() { # OpenOCD on this one board and both cores: Arduino's loop() runs on the second. Writes nothing to the flash
+  exec "$@" "$ocd_bin" -s "$ocd_scripts" -c "bindto 127.0.0.1; tcl_port disabled; telnet_port disabled" \
+    -c "adapter driver esp_usb_jtag; espusbjtag vid_pid 0x303a 0x1001; espusbjtag caps_descriptor 0x2000" \
+    -c "adapter serial $serial; adapter speed 40000; gdb_port $port; set ESP_FLASH_SIZE 0" -f target/esp32s3.cfg -c "$cmds"
+}
+
+case $do in
+list)
+  all=$(boards)
+  [ -n "$all" ] || { echo "no board"; exit 0; }
+  echo "$all" | while read -r s t; do echo "$s  /dev/$t"; done ;;
+monitor)
+  choose
+  [ -n "$tty" ] || die "the board has no serial port"
+  command -v picocom >/dev/null || die "picocom is missing"
+  exec picocom -q -b 115200 --noreset "/dev/$tty" ;;
+check)
+  choose
+  find_openocd
+  port=disabled cmds='init; halt; echo "STOPPED [reg pc]"; resume; sleep 300; echo "NOW [[target current] curstate]"; shutdown'
+  out=$( (ocd timeout 20) 2>&1)
+  case $out in *STOPPED*"NOW running"*) echo "the chip answers, and its program runs on" ;;
+  *) echo "$out" | grep -iE '^error' | sort -u | head -n3 >&2; die "$silent" ;; esac ;;
+run)
+  choose
+  elf=${1:-}
+  [ -z "$elf" ] || [ -r "$elf" ] || die "cannot read $elf"
+  [ -z "$restart" ] || [ -n "$elf" ] || die "-r needs the program's .elf"
+  gdb=$(gdb_program); [ -n "$gdb" ] || die "Espressif's GDB is missing, see the guide"
+  find_openocd
+  tmp=$(mktemp -d) || exit 1
+  trap clean EXIT; trap 'exit 1' HUP TERM; trap : INT     # Ctrl-C belongs to GDB: it stops the program
+  # A port of the system's choice would have to be read back from the log; so try a few
+  [ -n "$theirs" ] || echo "esp-debug: without Espressif's OpenOCD: breakpoints work, steps from line to line may end elsewhere" >&2
+  port=3333
+  while grep -qi ":$(printf %04X $port) .* 0A " /proc/net/tcp 2>/dev/null; do port=$((port + 1)); done
+  # OpenOCD's own answer to a new GDB is a restart of the chip, to get past its memory protection. The hardware
+  # breakpoints do not need that, and the program is to be seen as it runs
+  cmds='foreach c {esp32s3.cpu0 esp32s3.cpu1} { $c configure -event gdb-attach { halt 1000 }; $c configure -event gdb-detach { resume }; }; init; halt'
+  # setsid: Ctrl-C in GDB must not end OpenOCD
+  (ocd setsid sh -c 'echo $$ >"$0"; exec "$@"' "$tmp/pid") >"$tmp/openocd.log" 2>&1 &
+  server=$!
+  n=0
+  until grep -q "Listening on port $port" "$tmp/openocd.log"; do
+    n=$((n + 1))
+    [ $n -lt 60 ] || { grep -iE '^error' "$tmp/openocd.log" | sort -u | head -n3 >&2; die "OpenOCD did not start"; }
+    sleep 0.2
+  done
+  ! grep -qE 'examination failed|not examined' "$tmp/openocd.log" || die "$silent"
+  {
+    echo "set pagination off"
+    echo "set confirm off"
+    echo "set remotetimeout 10"
+    # The program lies in flash: only the chip's two hardware breakpoints can stop it there
+    echo "mem 0x40000000 0x44000000 ro"
+    echo "set mem inaccessible-by-default off"
+    echo "set breakpoint auto-hw on"
+    rom=$(rom_names); [ -z "$rom" ] || echo "add-symbol-file $rom"
+    echo "target extended-remote 127.0.0.1:$port"
+    [ -z "$restart" ] || printf 'monitor reset halt\nmaintenance flush register-cache\nthbreak app_main\ncontinue\n'
+    [ -n "$script" ] || echo 'echo \nTwo breakpoints at most. "continue" runs on, Ctrl-C stops, "quit" leaves and lets the program run.\n'
+  } >"$tmp/start.gdb"
+  set -- -q -nx -x "$tmp/start.gdb"
+  [ -z "$script" ] || set -- "$@" -batch -x "$script"
+  [ -z "$elf" ] || set -- "$@" "$elf"
+  # The board keeps the SHA-256 of the .elf it was built from. With another .elf every line shown would be wrong
+  if [ -n "$elf" ]; then
+    want=$(sha256sum <"$elf" | cut -c1-64)
+    has=$("$gdb" -q -nx -batch -ex "target extended-remote 127.0.0.1:$port" -ex "set trust-readonly-sections off" \
+      -ex 'x/32xb (char *) &esp_app_desc + 144' "$elf" 2>/dev/null | sed -n 's/^0x3[^:]*:\(.*\)/\1/p' | tr -d ' \t\n' | sed 's/0x//g')
+    [ "$has" = "$want" ] || { echo "esp-debug: the program on the board is NOT this .elf: lines and names would be wrong. Flash it, or take the right file. (-f: go on all the same)" >&2; [ -n "$force" ] || exit 1; }
+  fi
+  "$gdb" "$@"; rc=$?
+  grep -qE 'LIBUSB_ERROR_NO_DEVICE|device disconnected|esp_usb_jtag: .*fail' "$tmp/openocd.log" && die "the board went away"
+  exit $rc ;;
+*) usage ;;
+esac

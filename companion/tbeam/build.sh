@@ -22,5 +22,6 @@ idf.py -B "$b" -DSDKCONFIG="$b/sdkconfig" -DSDKCONFIG_DEFAULTS="$d" build > "$b.
 grep -E 'binary size' "$b.log" | tail -1 || echo "nothing to rebuild"
 [[ ${2:-} == flash ]] || exit 0
 cd "$b"
+# The end: a restart by the watchdog. After the plain one the board has been seen waiting for the next download
 python -m esptool --chip esp32s3 -b 921600 -p "$3" --before usb_reset --after no_reset write_flash "@flash_args" | grep -E 'Wrote|verified|rror' || true
-python -m esptool --chip esp32s3 -b 921600 -p "$3" --before no_reset --after hard_reset verify_flash "@flash_args" 2>&1 | grep -E 'digest|OK|FAILED|rror|ismatch'
+python -m esptool --chip esp32s3 -b 921600 -p "$3" --before no_reset --after watchdog_reset verify_flash "@flash_args" 2>&1 | grep -E 'digest|OK|FAILED|rror|ismatch'
