@@ -29,7 +29,7 @@ The [look](approvals/riverX18-wall-look.md#outcome-2026-12-29) is done. The borr
 | 1 | A day of ordinary use, then a word on how it feels | none |
 | 2 | One real game of SuperTuxKart, with a turn of the screen | 5 min |
 | 3 | One WhatsApp call with [the add-on](approvals/river-apps.md#whatsapp-on-a-phones-screen-2026-12-27), with a chat open and with the list open; a video in a chat | about 5 min |
-| 4 | The headset: tap its microphone during a recording and in a call, press its button; first the 3-pole cable in River's jack ([record](approvals/river-apps.md#the-headsets-microphone-again-2026-12-30)) | 3 min |
+| 4 | [Headset investigation](../../docs/research/river-headset.md) paused until Alexander tests the same headset under Android next week | Deferred |
 
 Outside: GPS under open sky, no SIM needed. Left from the charging checks: off over a power-off by hand ([record](approvals/riverX15-charging.md#outcome)); with the cable in the phone starts again by itself.
 

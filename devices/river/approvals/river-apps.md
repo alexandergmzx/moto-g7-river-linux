@@ -219,8 +219,7 @@ The same day, two tests to decide it:
 | River, readings 50 times a second without a filter, plug in and not moved: the chip shorts the line itself for 5 s | reads a short (`0x7`), then "open" again (`0x402`): the measurement works with this plug in |
 | The same, the button held for 10 s, twice | "open" all the time, no change |
 
-So the headset is good and River's measurement works, but with this plug all the way in its microphone and button are not joined to the
-line that the 3-pole cable does reach. No setting of the chip changes that. Next: the same test with another 4-pole headset.
+River saw an open microphone circuit with this plug fully seated. The later [impedance tests and Android research](../../../docs/research/river-headset.md) confirmed the reading after cleaning and while holding the button. The cause remains open pending the same-headset Android comparison.
 
 ### The page's graphics (2026-12-27)
 
@@ -293,3 +292,9 @@ Firefox ESR 153.8 on the PC, the phone's version.
 | More storage | almost none | about 1.5 GB with its runtime | about 1.6 GB with its runtime |
 
 Choice: Firefox with the add-on. Karere is the one to try if it disappoints.
+
+### river-battery on riverX18, 2026-12-30
+
+Installed [battery.py](../fixes/x19/battery.py) as `/usr/local/bin/river-battery` under the standing app authorization. SHA-256 `9b6c20e0c52354b96af5eeb16e55de7da966ab930b03543df94ea143e25beed7`. The 2026-12-30 rootfs and 2026-12-21 partition backups passed checksum verification. PC USB online, above 4.19 V and about 26 °C. No existing file replaced.
+
+Checked `river-battery status` and two live rows of `river-battery record` as the normal user. The command reads the gauge, USB class and controller status. Missing properties appear as null. No service, automatic start or charging writes. Undo with `sudo rm /usr/local/bin/river-battery`.

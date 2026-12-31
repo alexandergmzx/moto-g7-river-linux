@@ -390,10 +390,7 @@ driver) · **n/a** (not feasible or no hardware).
   (a tap and a click both arrive as `BTN_LEFT`); it reconnects by itself in 13 s after an
   off/on. Its input device came only after an off/on following the pairing, and it dropped
   once for about 4 s.
-- [ ] Headset: headphone playback works; plug detection waits for Madera jack detection; the
-  headset mic: heard in a WhatsApp call on 2026-12-27, but not in a recording before it; no button seen
-  ([record](approvals/river-apps.md#whatsapp-calls-and-a-4-pole-headset-2026-12-27)). The headset works on a laptop; in River its microphone and button do not reach the line
-  ([record](approvals/river-apps.md#the-headsets-microphone-again-2026-12-30)). Next: the same test with another 4-pole headset.
+- [ ] **Headset mic and button paused.** Alexander plans to test the same headset on Android next week. [Evidence and comparison checklist](../../docs/research/river-headset.md).
 
 #### SIM-dependent (later; no SIM in the phone since 2026-12-11)
 

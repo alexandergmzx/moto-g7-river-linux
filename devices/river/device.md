@@ -90,6 +90,7 @@ are floor values, not the phone's limits.
 
 | Date | Event |
 | --- | --- |
+| 2026-12-30 | Installed [river-battery](approvals/river-apps.md#river-battery-on-riverx18-2026-12-30) for read-only status and CSV capture. The existing X18 charger, gauge and audio drivers remain in use. [Power and headset development kit](fixes/x19/README.md) |
 | 2026-12-30 | Installed: [Settings on the graphics chip, which also mends its start from the menu; 3 s graphics wait](fixes/README.md#settings-and-the-graphics-wait-2026-12-30); no action by percentage in [UPower](fixes/README.md#low-battery-guard-2026-12-24) |
 | 2026-12-30 | Installed: [a battery percentage that follows the voltage](fixes/README.md#battery-percentage-that-follows-the-voltage-2026-12-30). Two restarts; one word added to the riverX18 entry of the boot menu. Accuracy in daily use still open |
 | 2026-12-30 | Installed: [the guard that judges the battery better under load](approvals/river-lowbatt.md#outcome); the [radio](../../docs/guides/fm-radio.md) at the phone's own volume, with a boost for weak stations |
