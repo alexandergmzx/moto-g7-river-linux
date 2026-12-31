@@ -8,7 +8,7 @@ It charges by itself from a PC port to about 92 % ([record](approvals/riverX18-9
 
 ## First: the wall charger
 
-It charges at a wall charger with the test driver, up to 2 A ([record](approvals/riverX18-dell-fast.md#outcome-2026-12-31)). Next: a plan for 3 A or a step between, then wall charging as an installed function. Each needs its own yes.
+Installed since 2026-12-31, up to 2 A ([record](approvals/riverX18-wall.md#outcome-2026-12-31)). In passing: another charger, the phone in use while it charges, a start of the phone at the charger. Then [faster charging from a PC](worklist.md), and a try at 3 A with its own yes.
 
 ## Then, in this order
 
@@ -34,7 +34,7 @@ In passing, no appointment: a video in a WhatsApp chat, a word on how a day with
 
 ## Needs its own approval
 
-- 4.37 V as a daily setting ([one charge](approvals/riverX18-100.md) is approved), and wall charging as an installed function.
+- 4.37 V as a daily setting ([one charge](approvals/riverX18-100.md) is approved).
 - The fix for a quick swap of the USB port, after its research and tests.
 - Anything louder on the loudspeaker ([steps](../../docs/research/river-loudspeaker-protection.md#steps)).
 

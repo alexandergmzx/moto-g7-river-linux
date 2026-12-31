@@ -18,6 +18,12 @@ The end stays the same: the voltage that the chip holds at the 4.33 V setting, t
 
 A charge that breaks off at a step above 500 mA, or a charger that goes away within 2 min of such a step, goes on one step lower until the cable is plugged in again. Three refused steps have the same effect.
 
+## Outcome, 2026-12-31
+
+- **Installed.** The steps at the PC passed: charges, both programs killed, a sleep, the limit changed, a restart and an emergency restart in the middle of a charge.
+- **At the Dell it started by itself**, about a minute and a half after the cable went in, from 3.885 V at rest and 26.7 °C. It climbed through every step to 2000 mA in about 2 min: 1.77 A into the battery there, in the voltage that the chip holds.
+- Whether it ends by itself when full was still being checked when this was written. At the PC the same end was seen on 2026-12-28.
+
 ## Limits at a wall charger
 
 | | Limit | Who |

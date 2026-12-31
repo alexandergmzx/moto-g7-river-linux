@@ -4,7 +4,9 @@
 
 What works, what works partly and what is missing: [beta page](docs/release-riverX18-beta.md).
 
-- **First charge from a wall charger under Linux** (2026-12-31): up to 2 A into the battery, 878 mAh in 40 minutes, against about 3 hours from a PC. One session with a test driver; the installed charging still takes PC ports only.
+- **Charges by itself from a wall charger** (2026-12-31): up to 2 A at a USB-C charger that offers 3 A, 300 mA at another plain one; a PC stays at 300 mA. Tried with one charger.
+  [Record](devices/river/approvals/riverX18-wall.md#outcome-2026-12-31)
+- **First charge from a wall charger under Linux** (2026-12-31): up to 2 A into the battery, 878 mAh in 40 minutes, against about 3 hours from a PC. One session with a test driver.
   [Record](devices/river/approvals/riverX18-dell-fast.md#outcome-2026-12-31)
 - **WhatsApp video calls show the other side** (2026-12-31): the picture had been black, because the phone's hardware video decoder gives none; now the processor decodes. Seen in a call. A shared screen of 1080 x 2400 is drawn completely in a test. The camera is used without a question, like the microphone.
   [Record](devices/river/approvals/river-apps.md#a-whatsapp-video-call-2026-12-31)

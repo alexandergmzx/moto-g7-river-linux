@@ -29,12 +29,12 @@ It is **not an installable system**: source, tools, the [alpha's kernel kit](htt
 | **Partly** | WhatsApp always open: except at a low battery, and the phone does not sleep meanwhile. With the screen dark that takes about 54 mA, so about 32 hours from 92 % to the switch-off (worked out from 2 hours) |
 | | WhatsApp video calls: both sides see each other's camera, tried in one call. The other side's shared screen can be shown at full size, by a test, not seen in a call yet. Sharing the phone's own screen freezes ([record](../devices/river/approvals/river-apps.md#a-whatsapp-video-call-2026-12-31)) |
 | | Battery percentage: new, one point off in its one check at 79 %. Not checked at half charge or lower, in the cold or near empty |
-| | Charging: slow, about 300 mA with the screen dark, far less with it on and bright; only from the USB port of a PC that is awake |
+| | Charging by itself: at a USB-C wall charger that offers 3 A, up to 2 A, new and tried with one charger ([record](../devices/river/approvals/riverX18-wall.md#outcome-2026-12-31)); 300 mA at another plain wall charger, not tried yet. From a PC slow, about 300 mA with the screen dark, far less with it on and bright, and only while the PC is awake |
 | | Cameras: photos with all three, the main camera's only 1024 by 576, no autofocus, daylight not judged yet. At some starts the cameras are missing until the next start |
 | | Speed: YouTube's desktop page and Software stay slow |
 | | GPS: finds its position, not tested under open sky |
 | | Compass: read, not calibrated |
-| **Not yet** | Wall chargers in daily use: the installed charging takes PC ports only. One session with a test driver charged the phone from a 65 W USB-C charger at up to 2 A, 878 mAh in 40 minutes ([record](../devices/river/approvals/riverX18-dell-fast.md#outcome-2026-12-31)). Charging from a PC that sleeps or is off |
+| **Not yet** | Charging from a PC that sleeps or is off. More than 2 A, and Quick Charge |
 | | A wired headset's microphone and button. Its sound works. The cause is open; the same headset is to be compared under Android ([record](../devices/river/approvals/river-apps.md#the-headsets-microphone-again-2026-12-30)) |
 | **Not expected** | Fingerprint reader |
 | **Not tested** | Waking from sleep for a normal call or an SMS. The Speaker, Mute and volume buttons in a normal call, and plugging headphones in during one. Automatic brightness, and a screen that goes dark at the ear. Run time over a day of use |

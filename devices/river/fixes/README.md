@@ -220,6 +220,11 @@ Host test: `tests/river-awake/test_usb_awake.py`. First run on the phone (riverX
 blocker with the cable in, released it at the next read after the cable came out, and took it again when the
 cable was back. Not yet seen on the phone: its own suspend after 15 minutes without USB power.
 
+## Automatic charging from wall chargers (2026-12-31)
+
+Installed in place of the set below, with the same units, places and commands: [record, limits and way back](../approvals/riverX18-wall.md). Up to 2000 mA at a USB-C charger that offers 3 A, 300 mA at another plain one and at a PC, up to about 92 %.
+The changes against the earlier set are in `tests/river-x18-wall/prepare.py`; the files in `charge/` and `charging-daily/` here are an older version.
+
 ## Automatic charging from a PC port (2026-12-24)
 
 Installed on riverX15 on 2026-12-24 ([record](../approvals/riverX15-charging.md#outcome)), since 2026-12-26 for riverX18 and riverX15 ([record](../approvals/riverX18-charging.md#outcome)). 300 mA, stop at about 75 %. On other kernels
