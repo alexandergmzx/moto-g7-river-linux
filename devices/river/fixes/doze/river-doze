@@ -5,7 +5,7 @@
 #
 # It sleeps only when all of this is true: WhatsApp is open and connected, the screen has been dark for DARK_S, no sound plays or
 # records, no cable, nobody is logged in over SSH, nobody else forbids sleep, the battery is above FLOOR_UV, and Wi-Fi is connected.
-# After a wake it looks whether WhatsApp's connection brought something. If so it stays up until GRACE_S after the last of it; a call
+# After a wake it looks whether WhatsApp's connection brought more than 200 bytes. If so it stays up until GRACE_S after the last of it; a call
 # goes on by its sound and the lit screen. If not, it sleeps again after LOOK_S.
 # Other devices on the Wi-Fi call for printers and players, and such a call wakes River too. After a wake that brought nothing only the
 # cheap questions are asked again, as long as the dear ones are younger than FRESH_S: so it is asleep again after about a second.
@@ -108,7 +108,7 @@ look() { # look SECONDS [sign]: stays up so long, and longer while something com
 		now=$n_:$in_
 		if [ "$now" != "$seen" ]; then
 			seen=$now
-			[ -z "$sign" ] && more=$((n + GRACE_S))
+			[ -z "$sign" ] && more=$((n + LOOK_S))         # small change: the answer to a sign of life, or the server's own
 			[ $((in_ - i0)) -le 200 ] || { told=1; sign=''; more=$((n + GRACE_S)); }       # more than the answer to a sign of life
 		fi
 		[ -n "$sign" ] && [ "$out_" -gt "$o0" ] && [ "$in_" -gt "$i0" ] && [ "$wait_" = 0 ] && return 0
@@ -121,7 +121,12 @@ doze() { # one sleep and the look afterwards
 	calm=0
 	# The questions took a second or two. What came meanwhile would be slept over: so once more, as the last thing
 	got
-	if [ "$n_:$in_" != "$seen" ] || [ "$wait_" != 0 ]; then seen=$n_:$in_; look "$GRACE_S"; tell; return 0; fi
+	if [ "$n_:$in_" != "$seen" ] || [ "$wait_" != 0 ]; then
+		new=$((in_ - ${seen#*:})); [ "$n_" = "${seen%%:*}" ] || new=999         # another connection counts as news
+		seen=$n_:$in_
+		if [ $new -gt 200 ]; then told=1; look "$GRACE_S"; else look "$LOOK_S"; fi
+		tell; return 0
+	fi
 	dark && no_cable || { why="changed at the last moment"; return 1; }
 	a=$(up)
 	if ! freeze 2>/dev/null; then           # often only a packet at that very moment: looked at like a wake
@@ -155,7 +160,7 @@ while :; do
 	if still || may; then
 		idle=''
 		[ -n "$first" ] || { first=$(up) s_at=$(up) s_slept=$slept; }
-		[ -n "$seen" ] || seen=$n_:$in_
+		[ -n "$seen" ] && [ $(($(up) - first)) -ge "$DARK_S" ] || seen=$n_:$in_         # in the first minute the small answers would add up
 		if [ $(($(up) - first)) -ge "$DARK_S" ]; then
 			if arm && doze; then
 				[ -n "$said" ] || [ $wakes = 0 ] || { say "sleeping from now on"; said=1; }

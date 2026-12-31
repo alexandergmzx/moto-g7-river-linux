@@ -140,6 +140,13 @@ class Doze(unittest.TestCase):
         self.assertGreater(asleep, 0.8 * (900 - 100), self.said)
         self.assertLess(self.w["dear"], 60 / 5 * 2 + 2 * (900 / 120 + 2), self.sleeps[:9])      # every 5 s in the first minute, two questions each
 
+    def test_small_things_from_the_server(self):
+        """its own sign of life, 24 bytes, and the answers to ours: no reason to stay up"""
+        self.live(900, [(t + 0.5, "wa", 24) for t in range(150, 900, 30)])
+        ups = [a - b for (_, b), (a, _) in zip(self.sleeps, self.sleeps[1:])]
+        self.assertLessEqual(sorted(ups)[len(ups) // 2], 3, ups)
+        self.assertRegex((self.r / "run/river-doze/now").read_text(), r"whatsapp 0\b")
+
     def test_what_changes_between_false_wakes(self):
         for event, late in (((301, "ssh", 1), 8), ((301, "conn", 0), 8), ((301, "sound", 1), 130), ((301, "blocked", "sleep"), 130)):
             with self.subTest(event):
@@ -154,7 +161,7 @@ class Doze(unittest.TestCase):
         self.assertEqual(len(wake), 1, self.sleeps)
         following = [a for a, b in self.sleeps if a > 200][0]
         self.assertGreaterEqual(following, 209 + 8)                     # 8 s after the last of it
-        self.assertLess(following, 225)
+        self.assertLess(following, 230)          # a sign of life of its own may fall into the wait and lengthen it once
         self.assertRegex((self.r / "run/river-doze/now").read_text(), r"whatsapp 1\b")
 
     def test_call_lights_the_screen(self):
