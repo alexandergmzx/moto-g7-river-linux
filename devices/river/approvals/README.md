@@ -81,7 +81,8 @@ Alexander wants the most of this battery: a daily stop at about 95 %, and 100 % 
 
 Alexander approved [one charge at a Dell wall charger](riverX18-dell-fast.md) with steps up to 3000 mA, 40 min or 1200 mAh, and nobody beside the phone.
 For it he waived the rehearsals at the charger, the early voltage ends, the limits on how fast a sensor may rise, and the 3.80 V of the battery rule before a hands-on round. It passed.
-Further wall charges, the 3000 mA step and wall charging as an installed function still need their own yes.
+The same day he approved [automatic charging from wall chargers](riverX18-wall.md), installed, up to 2000 mA and with nobody at the phone.
+Still with their own yes: the 3000 mA step, a higher daily limit than 92 %, and pushes.
 
 ## Apps and packages: Alexander's decision of 2026-12-24
 
