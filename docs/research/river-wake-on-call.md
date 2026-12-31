@@ -95,7 +95,16 @@ River on riverX18, no cable, WhatsApp open, with a changed Wi-Fi driver loaded f
 - **A call:** asleep 13 s in 4 sleeps, then the screen lit and it rang. Answer then failed for another reason, [since mended](../../devices/river/approvals/river-apps.md#answer-did-nothing-while-the-lock-screen-was-up-2026-12-31).
 - **The filter works:** later the same day, with the driver told to drop messages to everybody and to groups during sleep, River slept 52 s in one piece, where it had woken 18 times a minute. WhatsApp's two connections stayed the same. The one wake was the alarm clock.
 - **WhatsApp's rhythm,** counted for an hour with the screen dark, sizes and times only: 212 short exchanges, nearly all begun by River's page itself, every 20 to 30 s. The server begins one about every 5 minutes, usually 24 bytes.
-- **Not shown:** that every message and call gets through, sleeps longer than some seconds, and any gain in battery time. River was awake three quarters of the time.
+- **Five minutes undisturbed, three times,** WhatsApp's connection the same each time:
+
+| Version of river-doze | Asleep | Wakes |
+| --- | --- | --- |
+| first | 48 % | 22 |
+| asks less after a false wake | 54 % | 22 |
+| waits long only for more than 200 bytes | **80 %** | 28 |
+
+- **What still wakes it:** other devices that call for printers and players. The router hands such calls to each device by itself, so the filter does not see them as calls to a group. They come in bursts.
+- **Not shown:** that every message and call gets through (one of each was tried, with the first version), sleeps of an hour and more, and the gain in battery time, which is not measured.
 
 ## What is not known yet and how to measure it
 
