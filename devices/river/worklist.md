@@ -244,7 +244,7 @@ driver) · **n/a** (not feasible or no hardware).
 - [ ] A quick swap of the USB port during a charge (cable back within about a second) is taken for a fault, "the chip does not charge, state 7", seen on 2026-12-26 with charging safely off. The driver had not noticed the swap either, so its state does not help; the kernel's count of plug interrupts does. A draft exists, not installed.
 - [x] Charging above that: [to about 92 %](approvals/riverX18-92.md#outcome-2026-12-28), installed 2026-12-28. 95 and 100 % later, each with its own approval.
 - [ ] The main back camera sometimes does not answer at a start (timeout on its control bus), and then no camera is listed: once in 24 starts of riverX12, once in riverX18's first starts. A restart helps.
-  A [small service](fixes/camera/river-camera-retry) asks the camera again, at most three times; written and tested on the PC on 2026-12-31, not installed. Shown only when the fault comes back.
+  A [small service](fixes/camera/river-camera-retry) asks the camera again, at most three times; installed on 2026-12-31. Shown only when the fault comes back.
 - [x] Recordings were too quiet (speech at arm's length about -48 dBFS). Since 2026-12-30 the bottom microphone is 24 dB louder, in software: about -28 dBFS, loud enough and clear by ear, also after a restart ([record](approvals/river-apps.md#speed-radio-recordings-and-one-whatsapp-call-2026-12-30)). WhatsApp calls on the loudspeaker use the top microphone at its normal level.
 - [ ] Tests without SIM. Done: speaker, earpiece (river27, -12 dB cap), headphones, bottom/top/back mics, headphones after a 60 s sleep (riverX14, 2026-12-24, [record](approvals/riverX14.md#outcome)). Open: 10 min without xruns, the speaker after a sleep off the cable, and an ADSP restart, which needs its own yes because it also reaches the modem and Wi-Fi.
 
@@ -274,7 +274,7 @@ driver) · **n/a** (not feasible or no hardware).
   from RAM without keys ([custom-kernel.md](../../docs/guides/custom-kernel.md), section 5).
 - [ ] AW8691 at i2c_2 0x5B (reset PMI632 GPIO 8, IRQ PM8953 GPIO 5): the pending AW8695 driver (v4) plus our AW8691 variant (ID 0x91). **Works in the daily kernel** since river29 (2026-12-12), with the stronger start since riverX15 ([felt](approvals/riverX14.md#outcome) 2026-12-24). Left: only the variant for upstream, with the report below. No version after v4 found on 2026-12-31.
 - Rule: `pmi632_vib` stays disabled (Motorola deletes it on river). Checked in riverX18's device tree, kept in the [kernel guide](../../docs/guides/custom-kernel.md).
-- [ ] Tests: buzz felt by hand (river27, 2026-12-12), keyboard taps felt on 2026-12-26. Open: one `fftest` run (no hands needed). Our own scripts have tested rumble; its effect 0, a periodic sine, is untested.
+- [x] Tests: buzz felt by hand (river27, 2026-12-12), keyboard taps felt on 2026-12-26. The driver takes a rumble and a periodic sine, as `fftest` sends them (2026-12-31).
 - [ ] Upstream: report the AW8691 behaviour on the AW8695 series (kernel; disclosure).
 
 #### Torch and camera flash
@@ -314,7 +314,7 @@ driver) · **n/a** (not feasible or no hardware).
   `G_MESSAGES_DEBUG=phosh-screen-saver-manager`. 2026-12-18: not reproduced on river29 (one
   press woke the phone in 3 of 3 rounds, [log](logs/2026-12-18-unplugged-and-handson.txt)); kept
   open until it stays away in daily use.
-- [ ] **A WhatsApp call or message wakes a sleeping River** (wanted by Alexander, 2026-12-31). Today River stays awake for it. The Wi-Fi driver can wake the phone, never tried ([steps](../../docs/research/river-wake-on-call.md#whatsapp-the-same-wish-another-way)). Decisive: does WhatsApp's connection survive the sleep. No hands until the last step.
+- [ ] **A WhatsApp call or message wakes a sleeping River** (wanted by Alexander, 2026-12-31). Today River stays awake for it. Waking over Wi-Fi works since 2026-12-31, but 18 times a minute; a driver module that ignores messages to everybody is built, not tried ([steps](../../docs/research/river-wake-on-call.md#whatsapp-the-same-wish-another-way)). Decisive: does WhatsApp's connection survive the sleep. No hands until the last step.
 - [ ] Wake on incoming call or SMS from s2idle: the kernel switches the modem's interrupt off in sleep. A phone with the same chip was made to wake by a small change ([research and steps](../../docs/research/river-wake-on-call.md), 2026-12-31). First step: does ModemManager keep the modem over a sleep; on 2026-12-18 it was lost for about 21 s at 5 of 5 resumes. No hands. Then a test kernel, then outdoors with the SIM. **dts+drv**
 
 #### Tests with the gear on hand (no new kernel)
@@ -491,7 +491,7 @@ driver) · **n/a** (not feasible or no hardware).
 - [x] **Video playback on Phosh** ([fix and measurements](../../docs/guides/phone-apps.md#video-playback)): both players show 1080p at 30 frames per second. Open: hardware decoding for VP8 and VP9, which would save power.
 - [x] WhatsApp calls in both directions on the loudspeaker, incoming calls ring ([record](approvals/river-apps.md#whatsapp-calls-and-a-4-pole-headset-2026-12-27)).
 - [ ] WhatsApp on a phone's screen: [the add-on](approvals/river-apps.md#whatsapp-on-a-phones-screen-2026-12-27) works on the real page; a call with it passed on 2026-12-30. Left: play a video sent in a chat, and send a photo, both by Alexander in passing.
-- [ ] **WhatsApp video calls:** the other side's camera shows on River since 2026-12-31, seen in a call; the hardware video decoder was the cause of the black picture ([record](approvals/river-apps.md#a-whatsapp-video-call-2026-12-31)). Left: the other side's shared screen without a load test beside it, and sharing River's own screen. The normal Firefox uses the same decoder; whether its videos suffer is not tested.
+- [ ] **WhatsApp video calls:** the other side's camera shows on River since 2026-12-31, seen in a call; the hardware video decoder was the cause of the black picture ([record](approvals/river-apps.md#a-whatsapp-video-call-2026-12-31)). The other side's shared screen can be shown at full size, by a test. Left: see that in a call, and sharing River's own screen, which freezes after one picture.
 - [x] WhatsApp always reachable: [installed on 2026-12-30](approvals/river-apps.md#whatsapp-always-on-2026-12-30). Open: an answered call with it, without a question for the microphone; the battery cost of a whole day; sleep after it closed at a low battery.
 - [ ] Camera app: photos in daylight with the back cameras free; why the main camera gives only 1024×576 in the app.
 - [ ] **FM kernel radio driver**: in the daily kernel riverX18 and used by the radio app. Passed on test kernels X03 to X06: 48/48 compliance, both RDS formats, idle sleep and wake, reader disconnect, a WCNSS restart with Wi-Fi down ([X03](logs/2026-12-13-riverX03-desk.txt), [X04](logs/2026-12-13-riverX04-suspend.txt), [X05](logs/2026-12-13-riverX05-unbind.txt), [X06](logs/2026-12-13-riverX06-wcnss.txt)). Station name and 6 texts outdoors on 91.3 MHz, 2026-12-26 ([record](approvals/riverX18-outdoor.md#outcome)).

@@ -321,9 +321,18 @@ For River's own camera the page really tries to open WebGL and then goes another
 
 So the profile now has `media.hardware-video-decoding.enabled` off ([user.js](../../../apps/river-whatsapp/user.js)); the processor decodes, as in the video players. **Seen by Alexander in a real call the same day: the second phone's camera shows on River.**
 
-**The second phone's shared screen, not judged.** River stalled when it was shared in that call. A test program that empties the battery kept all eight cores busy at that time, so the try says nothing about River by itself. To repeat without it.
+**The second phone's shared screen.** River stalled when it was shared in that call. A test program that empties the battery kept all eight cores busy at that time. Repeated the same day without it, with test videos of that size and WhatsApp's own drawing code:
 
-**Sharing River's own screen:** the service for it was not offered at all. River starts Phosh without the login screen, so nothing tells the desktop portal that this is Phosh, and it does not read Phosh's settings. Two [small files](../fixes/portal/) in the user's home set that and choose the one screen, at most 15 pictures a second. The portal now offers it; the sharing itself was not tried. Undo: delete `~/.config/systemd/user/xdg-desktop-portal.service.d/50-river-desktop.conf` and `~/.config/xdg-desktop-portal-wlr/config`, then start the phone again.
+| Picture, H.264 | Drawn | Late, usually | Late, at most |
+| --- | --- | --- | --- |
+| 720 x 1600, 30 a second | 150 of 150 | 0.04 s | 0.1 s |
+| 1080 x 2400, 15 a second | 150 of 150 | 0.07 s | 0.15 s |
+| 1080 x 2400, 15 a second, River's own camera beside it | 150 of 150 | 0.6 s | 0.8 s |
+| 1080 x 2400, 30 a second | 150 of 150 | 0.4 s | 1.1 s |
+
+AV1 is about as good at the small size and slower at the large one. So River can show a shared screen; not seen in a call yet. Ordinary web videos play in the normal Firefox (H.264 and VP9, 720p, 155 and 188 of 240 pictures shown), so the fault of the hardware decoder does not show there.
+
+**Sharing River's own screen:** the service for it was not offered at all. River starts Phosh without the login screen, so nothing tells the desktop portal that this is Phosh, and it does not read Phosh's settings. Two [small files](../fixes/portal/) in the user's home set that and choose the one screen, at most 15 pictures a second. The portal now offers it, but only one picture arrives and then the whole picture stands still, with and without the limit of 15 a second. Open. Undo: delete `~/.config/systemd/user/xdg-desktop-portal.service.d/50-river-desktop.conf` and `~/.config/xdg-desktop-portal-wlr/config`, then start the phone again.
 
 **Which camera:** Firefox gives the front camera when nobody asks for one, 1280 x 720. It also gives the front one when a page asks for the back; choosing a camera by its name was not tried.
 

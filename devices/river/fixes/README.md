@@ -304,3 +304,12 @@ Which one runs: `cat /run/river-gauge/driver` (`new` or `old`).
 
 Undo: `sudo sh river-gauge-setup.sh undo` ([script](gauge/river-gauge-setup.sh)), **then** `sudo mv /boot/extlinux/extlinux.conf.before-gauge /boot/extlinux/extlinux.conf`, both before the next start:
 with only the first, the phone would have no gauge, no low-battery switch-off and no charging.
+
+## No location service (2026-12-31)
+
+`geoclue` is locked: `systemctl mask geoclue`, its agent is off (`~/.config/autostart/geoclue-demo-agent.desktop` with `Hidden=true`), and `org.gnome.system.location enabled` is false. It asked an internet server for the position in bursts around every sleep, for a night light that is switched off.
+The package stays, because GNOME's settings service needs its library. **It stays off in every later installation until Alexander says otherwise.** Maps, Weather and Clocks do not find the position by themselves any more; the GPS through ModemManager is not affected. Undo: `systemctl unmask geoclue`, delete that file, set the value to true.
+
+## A camera that did not answer at the start (2026-12-31)
+
+[river-camera-retry](camera/river-camera-retry) in `/usr/local/sbin`, started once 20 s after the start by [its service](camera/river-camera-retry.service). Installed; all three cameras were there, so it had nothing to do yet. Undo: `systemctl disable river-camera-retry`, delete both files.

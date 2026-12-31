@@ -69,6 +69,15 @@ Wanted by Alexander, 2026-12-31: a WhatsApp call and a WhatsApp message wake a s
 - **Unknown, and decisive:** in sleep Firefox stands still and sends no signs of life. If WhatsApp's server then closes the connection, nothing arrives that could wake River. A short wake every few minutes could keep it open.
 - **Unknown:** how many other packets would wake it (the server's own signs of life, other traffic on the Wi-Fi). Too many, and sleeping saves nothing.
 
+**Tried on 2026-12-31**, with the cable in and no WhatsApp yet:
+
+- **It wakes.** With "wake on any packet" River slept with Wi-Fi connected and a packet ended the sleep, each time within about 2 s, because something always came.
+- NetworkManager takes Wi-Fi down and up again after every sleep that it is told about: about 4 s, and it would cut WhatsApp's connection. When the kernel is asked directly (`echo freeze > /sys/power/state`), Wi-Fi simply stays connected. The programs that are normally told then are not: charging has to be paused by hand.
+- The low-battery guard takes a wake by an alarm clock for its own and suspends River again after 2 s. A block inhibitor for sleep prevents it.
+- GNOME's location service asked an internet server for the position 61 times around one sleep. It is locked now, at Alexander's request.
+- **Far too many wakes:** 18 in a minute. One device on the Wi-Fi asks everybody for an address every 2 s, and now and then the router looks for devices.
+- The driver tells the Wi-Fi chip to filter nothing during sleep (`smd.c`, `configured_mcst_bcst_filter_setting = 0`). A module for riverX18 with a parameter for it is built, not loaded yet. The chip answers questions for River's own address by itself, so it should stay reachable.
+
 Steps, all without hands, with test messages and test calls only at the end:
 
 1. River awake, screen dark, WhatsApp open: count the packets of that connection for an hour, sizes and times only, never the content. That shows how often the server speaks by itself.

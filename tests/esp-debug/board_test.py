@@ -7,8 +7,8 @@ board_test.py BOARD PROGRAM.elf     BOARD: the end of its serial number. Restart
 import os, pty, re, select, subprocess, sys, tempfile, time
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
-TOOL = str(ROOT / "apps/esp-debug/esp-debug")
+ROOT = Path(__file__).resolve().parent.parent.parent
+TOOL = os.environ.get("ESP_TOOL") or str(ROOT / "apps/esp-debug/esp-debug")
 board, elf = sys.argv[1:]
 bad = 0
 
