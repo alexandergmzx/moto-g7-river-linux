@@ -6,7 +6,7 @@ user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);    // us
 user_pref("media.autoplay.default", 0);                     // the ringtone of an incoming call
 user_pref("media.block-autoplay-until-in-foreground", false);    // ... also when WhatsApp was opened with the screen dark
 user_pref("toolkit.startup.max_resumed_crashes", -1);       // no question about a safe mode after crashes
-user_pref("permissions.manager.defaultsUrl", "file://@HERE@/permissions");    // the microphone without a question, for WhatsApp's page only
+user_pref("permissions.manager.defaultsUrl", "file://@HERE@/permissions");    // microphone and camera without a question, for WhatsApp's page only
 user_pref("media.getusermedia.aec_enabled", true);          // echo, noise and level of the microphone
 user_pref("media.getusermedia.noise_enabled", true);
 user_pref("media.getusermedia.agc_enabled", true);

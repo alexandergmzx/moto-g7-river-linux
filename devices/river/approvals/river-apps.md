@@ -300,11 +300,15 @@ Seen by Alexander in a video call with a second phone, River on riverX18, WhatsA
 | Direction | Result |
 | --- | --- |
 | River's camera, on the second phone | seen |
-| The second phone's camera, on River | **no picture** |
-| The second phone's shared screen, on River | **no picture** |
+| The second phone's camera, on River | **no picture, black** |
+| The second phone's shared screen, on River | **no picture, black** |
+| Sound | normal in both directions |
 
-Not noted: which of River's cameras it was, the sound, and what River showed in place of the picture. The cause is open. First thing to test: our profile switches WebGL off, because the page's 3D graphics froze the whole window, and the page may draw received pictures with it.
+Not noted: which of River's cameras it was. The cause is open. First thing to test: our profile switches WebGL off, because the page's 3D graphics froze the whole window, and the page may draw received pictures with it.
 Second: whether Firefox on River can decode the format in which they arrive.
+
+**The question for the camera goes the way of the one for the microphone.** WhatsApp's page, and no other, now has [both](../../../apps/river-whatsapp/permissions) without a question, and the starter clears an old "always ask" for both. Tried on the PC in an empty Firefox profile with a made-up camera:
+allowed at once with the new file, waiting at the question with the old one. **Not installed on River yet.** To check there: which of the three cameras WhatsApp takes when nobody is asked.
 
 ### river-battery on riverX18, 2026-12-30
 
