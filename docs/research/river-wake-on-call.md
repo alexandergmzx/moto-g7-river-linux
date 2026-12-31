@@ -60,6 +60,23 @@ Before each sleep test: WhatsApp always on is off, `river-charging off`, and `sy
    Test: `power/wakeup` reads `enabled` after a start. The boot menu still names the right kernel. Charging still works: the charging services know only riverX18 and riverX15.
    Back: delete the rule, which switches waking off; start riverX18.
 
+## WhatsApp: the same wish, another way
+
+Wanted by Alexander, 2026-12-31: a WhatsApp call and a WhatsApp message wake a sleeping River too. They come over Wi-Fi, so the modem change above does not help them.
+
+- **Today** River does not sleep while "WhatsApp always on" is on. That is why calls ring, and it costs about 54 mA with the screen dark, against 30 to 51 mA asleep on older kernels.
+- **Shown:** the Wi-Fi driver can wake the phone. It offers "wake on any packet" (`drivers/net/wireless/ath/wcn36xx/main.c:179-182`) and its receive interrupt may wake the system (`dxe.c:569`). Nothing on River switches it on. Never tried here.
+- **Unknown, and decisive:** in sleep Firefox stands still and sends no signs of life. If WhatsApp's server then closes the connection, nothing arrives that could wake River. A short wake every few minutes could keep it open.
+- **Unknown:** how many other packets would wake it (the server's own signs of life, other traffic on the Wi-Fi). Too many, and sleeping saves nothing.
+
+Steps, all without hands, with test messages and test calls only at the end:
+
+1. River awake, screen dark, WhatsApp open: count the packets of that connection for an hour, sizes and times only, never the content. That shows how often the server speaks by itself.
+2. Switch on "wake on any packet" (`iw phy phy0 wowlan enable any`), sleep, send one ping from the PC. *Pass:* River wakes within 2 s and Wi-Fi still works. Without the setting it sleeps on. Back: `iw phy phy0 wowlan disable`.
+3. Sleep for 5, 15 and 60 minutes with WhatsApp open. *Pass:* the same connection is still there after each.
+4. One message, then one call from a second phone to the sleeping River. *Pass:* the call lights the screen and rings while the caller still waits; the message arrives with its notice, and River sleeps again within a minute.
+5. Compare the current of a long sleep like that with "always on" as it is. Only if it is clearly lower is it worth installing.
+
 ## What is not known yet and how to measure it
 
 | Question | How to measure | Hands |

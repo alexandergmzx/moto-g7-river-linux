@@ -314,6 +314,7 @@ driver) · **n/a** (not feasible or no hardware).
   `G_MESSAGES_DEBUG=phosh-screen-saver-manager`. 2026-12-18: not reproduced on river29 (one
   press woke the phone in 3 of 3 rounds, [log](logs/2026-12-18-unplugged-and-handson.txt)); kept
   open until it stays away in daily use.
+- [ ] **A WhatsApp call or message wakes a sleeping River** (wanted by Alexander, 2026-12-31). Today River stays awake for it. The Wi-Fi driver can wake the phone, never tried ([steps](../../docs/research/river-wake-on-call.md#whatsapp-the-same-wish-another-way)). Decisive: does WhatsApp's connection survive the sleep. No hands until the last step.
 - [ ] Wake on incoming call or SMS from s2idle: the kernel switches the modem's interrupt off in sleep. A phone with the same chip was made to wake by a small change ([research and steps](../../docs/research/river-wake-on-call.md), 2026-12-31). First step: does ModemManager keep the modem over a sleep; on 2026-12-18 it was lost for about 21 s at 5 of 5 resumes. No hands. Then a test kernel, then outdoors with the SIM. **dts+drv**
 
 #### Tests with the gear on hand (no new kernel)

@@ -21,7 +21,7 @@ Being worked on ([research](../../docs/research/river-turbopower.md)). Two charg
 
 | # | What | By hand |
 | --- | --- | --- |
-| 1 | Waking for a call and an SMS: needs a test kernel | none |
+| 1 | Waking for a WhatsApp call or message over Wi-Fi, then for a call and an SMS, which needs a test kernel ([steps](../../docs/research/river-wake-on-call.md)) | none |
 | 2 | One outing: calls and SMS while asleep, GPS under open sky, radio, compass, daylight photos | 45 min, with the SIM |
 | 3 | Switched off with the cable in: stay dark and charge, a plan of its own | one look |
 | 4 | Laggy apps, the black screen, the camera that is sometimes missing, the quick swap of the USB port | none |
