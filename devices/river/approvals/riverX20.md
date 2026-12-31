@@ -53,3 +53,19 @@ The 3 seconds cannot be proven on the phone, because the service that sets them 
 Not checked by it: the two adapter drivers, calls, cameras, sleep, a whole day.
 
 Approval: approved by Alexander on 2026-12-31 ("x20 would be a great improvement with all those changes"): the build and one start from RAM, after the battery reading. Installing it is not part of this.
+
+## Outcome of the start on 2026-12-31
+
+Partly passed. riverX20 started from RAM at the first try and ran for about a minute and a half.
+
+| Check | Result |
+| --- | --- |
+| Release, modules, no charger driver, charge enable 00, services, sound card, speaker limits 817 and 8 | passed |
+| Kernel log | no serious line, no graphics hang |
+| Battery percentage | the kernel's own driver follows the voltage; shown 82 % half a minute after the start, by the voltage 78 (up to 7 allowed) |
+| Scrolling | **not measured**: the lock screen did not open for the test. So nothing is known about speed |
+| The way back | riverX18 did not come by itself, see below |
+
+**The way back led to Nura's own kernel, and riverX20 was not the reason.** The boot menu on the phone had been written anew the evening before, with Nura's entry only, when `openocd` was installed: a package with files in
+`/usr/lib/udev` triggers mkinitfs, and that rewrites `extlinux.conf`. The phone had not been restarted since. Nura's kernel has no battery gauge, so the low-battery switch-off would not have worked on it.
+The menu was put back from the copy on the phone, with `qcom_qg` in the block list as before; riverX18's three files had the approved sums. After one restart riverX18 ran with its battery driver, the switch-off, charging and WhatsApp, no failed service.

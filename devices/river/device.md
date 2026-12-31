@@ -266,6 +266,8 @@ are floor values, not the phone's limits.
 | 2026-12-30 | **WhatsApp's microphone without a question, corrected:** an old "always ask" in the profile won over our permission; the starter removes it. The old and the new starter compared on River in a separate profile ([record](approvals/river-apps.md#whatsapp-always-on-2026-12-30)) |
 | 2026-12-30 | **Real WhatsApp calls with the call screen:** Answer, Hang up and Decline work. River's microphone was silent at the other end, because our helper kept changing it; corrected, and heard in the next real call ([record](approvals/river-apps.md#a-whatsapp-call-as-a-phone-call-2026-12-30)) |
 | 2026-12-09 | Decision: the POCO F5 (marble) leaves the lab; the G7 is the development phone |
+| 2026-12-31 | **riverX20 started from RAM**: start checks, sound and battery driver passed, scrolling not measured ([record](approvals/riverX20.md#outcome-of-the-start-on-2026-12-31)). The way back showed that installing `openocd` the evening before had reset the boot menu to Nura's own kernel; put back, riverX18 runs again after a restart |
+| 2026-12-31 | Battery percentage after 2 hours of rest without a cable: shown 78 %, by the voltage 79 %. Dark screen with WhatsApp waiting: about 54 mA |
 
 ## Backups
 

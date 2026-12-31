@@ -290,7 +290,8 @@ Undo: delete the first two; `sudo systemctl disable --now river-gpu-wait`, which
 
 The kernel's gauge driver only counted charge, from a start value that could be wrong and with a capacity the old battery no longer has: up to 13 points too high in five replayed runs. The changed
 driver ([gauge.diff](gauge/gauge.diff), on top of riverX18's `qcom_qg.c`) counts with 2500 mAh and pulls the number towards what the voltage says, with 0.35 ohm for the load: within 10 minutes when it
-is too high, 60 when too low. In the same replays it stayed within about 3 points. The values were chosen on those runs, so **daily use is the real test and still open**. Not tested in the cold or near empty.
+is too high, 60 when too low. In the same replays it stayed within about 3 points. The values were chosen on those runs, so use is the real test: on 2026-12-31, after 2 hours of rest without a cable, it showed 78 % where the voltage
+said 79 (allowed were 7 less to 3 more). That is one check, high up. Lower down, in the cold and near empty it is not checked yet.
 
 | On the phone | What |
 | --- | --- |
