@@ -12,12 +12,12 @@ Installed since 2026-12-31, up to 2 A ([record](approvals/riverX18-wall.md#outco
 
 ## Then, in this order
 
-1. The other phone's shared screen in a WhatsApp video call, tried with a test video of that size; videos in the normal Firefox ([record](approvals/river-apps.md#a-whatsapp-video-call-2026-12-31)).
-2. **Waking for a WhatsApp call or message over Wi-Fi** ([steps](../../docs/research/river-wake-on-call.md#whatsapp-the-same-wish-another-way)). By hand at the end: one message and one call from a second phone.
-3. Switched off with the cable in: read after five power-offs whether the phone names the cable as the reason ([step 1](../../docs/research/river-off-charging.md#the-way-for-river)). Nothing is installed.
-4. [Debugging an ESP32](../../docs/guides/esp32-debugging.md) from River. By hand: the hub with the board plugged in.
-5. The [camera service](fixes/camera/river-camera-retry), one `fftest` run, 10 minutes of sound, sound after a sleep.
-6. **One whole discharge between two rests of 2 hours**, for the [percentage](fixes/README.md#battery-percentage-that-follows-the-voltage-2026-12-30). By hand: the cable out, once.
+1. **Waking for a WhatsApp call or message:** works in a first trial ([results](../../docs/research/river-wake-on-call.md#first-try-with-a-message-and-a-call-2026-12-31)). Left: several messages and calls after longer sleeps, 15 and 60 minutes, the current of a night, then the install with its own approval: a changed Wi-Fi driver and [river-doze](fixes/doze/river-doze).
+2. **The main camera at 12 MP** ([results](../../docs/guides/river-camera-app.md#the-main-camera-at-its-full-size-2026-12-31)). By hand: one photo in daylight with the main camera chosen in the app. Then the install, with its own approval. After that autofocus.
+3. **Switched off with the cable in:** the phone names the cable as the reason, 5 of 5 ([step 1](../../docs/research/river-off-charging.md#the-way-for-river)). Next a service that only writes down what it would do.
+4. Sharing the phone's screen, and seeing another phone's, in a real WhatsApp video call ([record](approvals/river-apps.md#a-whatsapp-video-call-2026-12-31)).
+5. The hub is lost when the phone starts with it ([worklist](worklist.md)): find what switches the USB controller back.
+6. **One whole discharge between two rests of 2 hours**, for the [percentage](fixes/README.md#battery-percentage-that-follows-the-voltage-2026-12-30).
 
 ## Later, in this order
 
