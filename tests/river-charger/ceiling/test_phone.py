@@ -220,4 +220,6 @@ def main():
 
 
 if __name__ == "__main__":
+    if not KIT.is_dir():
+        sys.exit(print("skipped: the kit is not part of the repository"))
     main()
