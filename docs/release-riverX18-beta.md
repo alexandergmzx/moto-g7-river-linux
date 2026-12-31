@@ -27,7 +27,7 @@ It is **not an installable system**: source, tools, the [alpha's kernel kit](htt
 | **Works** | Calls with sound, SMS, LTE data, Wi-Fi, Bluetooth headphones and keyboard, touch, rotation, FM radio, sound recordings, WhatsApp calls over Wi-Fi, vibration, torch, light and proximity sensors, wired headphones, microSD |
 | | USB devices through a hub, at most 1 A for everything together: a serial board (ESP32-S3), and debugging it with OpenOCD and GDB on the phone; drive, keyboard, mouse and Ethernet. No driver for CH340 and PL2303 serial adapters |
 | **Partly** | WhatsApp always open: except at a low battery, and the phone does not sleep meanwhile. With the screen dark that takes about 54 mA, so about 32 hours from 92 % to the switch-off (worked out from 2 hours) |
-| | WhatsApp video calls: both sides see each other's camera, tried in one call. The other side's shared screen and sharing the phone's own are not judged yet ([record](../devices/river/approvals/river-apps.md#a-whatsapp-video-call-2026-12-31)) |
+| | WhatsApp video calls: both sides see each other's camera, tried in one call. The other side's shared screen can be shown at full size, by a test, not seen in a call yet. Sharing the phone's own screen freezes ([record](../devices/river/approvals/river-apps.md#a-whatsapp-video-call-2026-12-31)) |
 | | Battery percentage: new, one point off in its one check at 79 %. Not checked at half charge or lower, in the cold or near empty |
 | | Charging: slow, about 300 mA with the screen dark, far less with it on and bright; only from the USB port of a PC that is awake |
 | | Cameras: photos with all three, the main camera's only 1024 by 576, no autofocus, daylight not judged yet. At some starts the cameras are missing until the next start |
