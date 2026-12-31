@@ -4,9 +4,9 @@ Short list for the next days. The full list is the [worklist](worklist.md), the 
 the plan behind it the [feature roadmap](../../docs/feature-roadmap.md). Replace this file's contents each time.
 
 The installed default is **riverX18** ([record](approvals/riverX18-daily.md#outcome)), riverX15 the second entry. lk2nd shows no menu: the default starts.
-It charges by itself from a PC port to about 92 % ([record](approvals/riverX18-92.md#outcome-2026-12-28)). Rules: [records](approvals/README.md).
+It charges by itself to about 92 %, from wall chargers at up to 2 A and from an awake PC at 300 mA ([guide](../../docs/guides/charging.md)). Rules: [records](approvals/README.md).
 
-## First: the wall charger
+## Charging: installed, a few looks left
 
 Installed since 2026-12-31, up to 2 A ([record](approvals/riverX18-wall.md#outcome-2026-12-31)). In passing: another charger, the phone in use while it charges, a start of the phone at the charger. Then [faster charging from a PC](worklist.md), and a try at 3 A with its own yes.
 

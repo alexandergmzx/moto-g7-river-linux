@@ -9,7 +9,7 @@ It is **not an installable system**: source, tools, the [alpha's kernel kit](htt
 
 ## New since the alpha
 
-- **Charges by itself to about 92 %** from the USB port of a PC that is awake, in place of 75 % ([record](../devices/river/approvals/riverX18-92.md#outcome-2026-12-28)).
+- **Charges by itself from a wall charger, at up to 2 A**, and to about 92 % in place of 75 %. From a PC as before, at about 300 mA ([how](guides/charging.md)).
 - **The battery percentage is pulled towards what the voltage says**, in place of only counting from a start value ([how](../devices/river/fixes/README.md#battery-percentage-that-follows-the-voltage-2026-12-30)). Replayed on the five recorded runs its values were chosen on, it stayed within about 3 points, before up to 13 too high. Then checked once in use: after 2 hours of rest it showed 78 %, the voltage said 79 %.
 - **The low-battery guard was changed to judge the battery better under load**: checked on five recorded readings, not yet over a whole discharge ([record](../devices/river/approvals/river-lowbatt.md#outcome)).
 - **Silent low-battery notices** ([how](../devices/river/fixes/README.md#low-battery-guard-2026-12-24)). Shown on the phone in a trial, not yet seen at a really low battery.

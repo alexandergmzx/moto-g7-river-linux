@@ -1,6 +1,6 @@
 # River: automatic charging from a PC USB port (2026-12-23)
 
-Design and a first version. **Nothing here is installed.** The program first
+**The design of the first version.** What is installed today is described in the [guide](../guides/charging.md) and the [record of 2026-12-31](../../devices/river/approvals/riverX18-wall.md): it ends at about 92 % and takes wall chargers at up to 2 A. The pages below keep the first numbers. The program first
 ran on the phone on 2026-12-23, without a driver ([record](../../devices/river/approvals/riverX13-controller.md)), and charged for the first time
 on 2026-12-24 ([record](../../devices/river/approvals/riverX13-controller-charge.md)). No text here is meant for submission. **(assumed)** marks what was not seen on river.
 
@@ -107,7 +107,7 @@ state 1 to 4 in `0x1006`.
 | Unplugged | the plug-in bit (`0x1310` bit 4) ends the charge within 5 s; the driver does it by itself too |
 | Plugged in again | a new measurement of about a minute first. A loose contact cannot start charging quickly |
 | Awake PC | charging allowed. Seen on river on 2026-12-23, charging off: `state` configured, `suspended` 0, `0x1307` 11, `0x1308` 01 |
-| Wall charger, power bank | no charging, see [Which port](#which-port) |
+| Wall charger, power bank | first version: no charging. Since 2026-12-31 see [Which port](#which-port) |
 | PC falls asleep while charging | first version: off within 5 s, an interruption; measured again after the wake. With the [rule for a sleeping PC](#a-pc-that-sleeps-or-is-off): goes on if the PC was seen awake since the cable went in |
 | PC is switched off | the same, as long as the port keeps its power |
 | PC wakes or starts, with a bus reset | the same rule: goes on. If the port's power drops for a moment: off, and only an awake PC starts it again |
@@ -123,6 +123,8 @@ state 1 to 4 in `0x1006`.
 | Phone loses power while charging | the marker stays: a fault at the next start |
 
 ## Which port
+
+**Since 2026-12-31 a wall charger is accepted too:** type DCP, or type 02 together with the Type-C offer of 3 A; Quick Charge off, no over-voltage, and no PC on the data lines (`configured`, `addressed` or `default`), three looks in a row. The rest of this section is about telling a PC.
 
 Charging needs a host that has set up the phone as a USB device and is awake, and no wall charger. Read from the kernel source
 the module is built for (USB controller dwc3, gadget through configfs, as river's logs show); **not yet checked on the phone:**

@@ -433,6 +433,16 @@ BROKEN = [      # file, rule, what stands there instead, the test that must noti
 ][1:]
 
 
+class Copies(unittest.TestCase):
+    def test_the_repository_shows_what_is_installed(self):
+        here = REPO / "devices/river/fixes/charging"
+        names = sorted(f.name for f in here.iterdir())
+        self.assertEqual(len(names), 12)
+        for name in names:
+            kit = next(p for p in (KIT / "charge" / name, KIT / "phone" / name) if p.exists())
+            self.assertEqual((here / name).read_bytes(), kit.read_bytes(), name)
+
+
 class Broken(unittest.TestCase):
     def test_each_rule_has_a_test_that_needs_it(self):
         import subprocess

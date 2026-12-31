@@ -1,7 +1,7 @@
 # Topping up river's battery in Motorola's fastboot
 
-**Since 2026-12-24 this lab's River charges by itself under Linux** from the USB port of an awake PC
-([how](../../devices/river/fixes/README.md)), so it needs this page only below 3.40 V at rest, where that charging does not start.
+**Since 2026-12-24 this lab's River charges by itself under Linux** from an awake PC, since
+2026-12-31 also from wall chargers ([how](charging.md)), so it needs this page only below 3.40 V at rest, where that charging does not start.
 Nura's own kernel still has no charger driver: there the cable only powers the phone, and Motorola's own fastboot is the way to charge it. A top-up means restarting the phone
 into that screen, leaving it on the cable for 45 to 95 minutes, and starting Linux again.
 

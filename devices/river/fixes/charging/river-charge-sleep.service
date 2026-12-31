@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: MIT
+# NOT INSTALLED. Charging off before any system sleep, also a forced one; allowed again after it.
+[Unit]
+Description=Pause River's charging around a system sleep
+Before=sleep.target
+StopWhenUnneeded=yes
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+SyslogIdentifier=river-charge
+ExecStart=/usr/local/sbin/river-charge sleep
+# Not run when the start failed; the controller then sees by itself that the phone has slept
+ExecStop=/usr/local/sbin/river-charge wake
+TimeoutStartSec=10
+
+[Install]
+WantedBy=sleep.target

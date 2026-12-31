@@ -149,7 +149,7 @@ driver) · **n/a** (not feasible or no hardware).
   each case, with lowered limits.
 - [x] Charging step 5, first full charge, reached another way than in the [design](../../docs/research/river-charger-steps-4-5-design.md): the first whole charge ended by our own rule for the falling current at about 92 % on 2026-12-28 ([record](approvals/riverX18-92.md#outcome-2026-12-28)); the hardware dead-man was proven with the real driver on 2026-12-24 ([record](approvals/riverX13-controller-charge.md)). Not shown: the chip's own stop, and a kernel that freezes during a charge.
 - [ ] One charge at the 4.37 V setting, about 95 % at rest: approved, rehearsal pending ([record](approvals/riverX18-100.md)).
-- [x] Automatic charge control ([design](../../docs/research/river-charge-controller-design.md)): installed 2026-12-24, on riverX18 since 2026-12-26. It charges only from a PC that is awake.
+- [x] Automatic charge control ([design](../../docs/research/river-charge-controller-design.md)): installed 2026-12-24, on riverX18 since 2026-12-26, with wall chargers since 2026-12-31 ([guide](../../docs/guides/charging.md)).
 - [ ] Charging while the PC sleeps or is off ([rule](../../docs/research/river-charge-controller-design.md#a-pc-that-sleeps-or-is-off)): tested on the PC only, not installed, no approval record yet. A port that loses its power with the PC, like the laptop's, cannot do it. The desktop's port is still to be recorded.
 - [x] Low-battery guard: [installed 2026-12-24](approvals/river-lowbatt.md#outcome), limit 3.75 V at rest. Open: a power-off straight from sleep, and going back to sleep on battery.
 - [x] Root filesystem backup with `scripts/river-rootfs-backup.sh`

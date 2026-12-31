@@ -4,6 +4,8 @@ Approval: approved 2026-12-28 by Alexander, for one charge from the laptop, once
 Rehearsal: not passed 2026-12-29, nothing charged ([below](#first-rehearsal-2026-12-29))
 Outcome: pending
 
+**Not run.** The [fast charge at the Dell](riverX18-dell-fast.md) and the [installed wall charging](riverX18-wall.md) of 2026-12-31 took its place.
+
 Step 2 of [the wall charger research](../../../docs/research/river-turbopower.md). The borrowed charger (Motorola MC-681N, original cable), from the laptop. No build:
 the installed driver, 300 mA into the battery and at most 500 mA from the charger, as in every daily charge.
 

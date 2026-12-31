@@ -71,6 +71,6 @@ Passed when every step says so, the charge at the Dell reaches at least the 1000
 
 ## Files
 
-Made by `tests/river-x18-wall/prepare.py` from the installed set. All sums are in `build/riverX18-wall/SHA256SUMS`, whose own sum is
+Made by `tests/river-x18-wall/prepare.py` from the installed set. The programs and units as installed are in `devices/river/fixes/charging/`. All sums are in `build/riverX18-wall/SHA256SUMS`, whose own sum is
 
     466f08ae7f7fbbeee30ffd878216d4ff9b146367ef19884ec1c7ef9e3c25b103

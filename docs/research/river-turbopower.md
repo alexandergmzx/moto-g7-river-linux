@@ -1,6 +1,6 @@
 # River: wall chargers and TurboPower (2026-12-27)
 
-Research only, from published source. Nothing was tried on the phone, and nothing here is an approval.
+Research from published source, begun on 2026-12-27. **Since 2026-12-31 River charges by itself from wall chargers at 5 V and up to 2 A** ([guide](../guides/charging.md), [record](../../devices/river/approvals/riverX18-wall.md)); more than that is open. Nothing here is an approval.
 Source of Motorola's values: the [LineageOS kernel for sdm632](https://github.com/LineageOS/android_kernel_motorola_sdm632/tree/lineage-23.0),
 files `sdm632-river-common-overlay.dtsi`, `qpnp-smb5.c`, `smb5-lib.c`. It derives from Motorola's kernel; not compared with the stock one.
 
@@ -32,7 +32,7 @@ Battery temperature zones (`qcom,mmi-temp-zones`: upper end, voltage, current be
 | 15 to 45 °C | 4.25 V | 3000 mA | 2000 mA |
 | 45 to 60 °C | 4.20 V | 1460 mA | 0 |
 
-## What River's own driver does now
+## What River's own driver did on 2026-12-27
 
 - Input fixed at 500 mA (`PMI632_LOCAL_FIRST_TEST_ICL_UA`), build limits 1000 mA input and 1500 mA charge.
 - Quick Charge negotiation off (`0x1362`), so it asks for 5 V only.
@@ -40,6 +40,8 @@ Battery temperature zones (`qcom,mmi-temp-zones`: upper end, voltage, current be
 - The chip has no USB PD. A Type-C charger can still offer 3 A at 5 V by its resistor.
 
 ## Steps, each with its own record, limits and yes
+
+Where they stand on 2026-12-31: step 1 done at two chargers; step 2 skipped; step 3 done, and 2 A with the 3 A offer out of step 4. Open: the 3000 mA step, Quick Charge, and heat steps as fine as Motorola's.
 
 1. **Look, no charging** ([plan](../../devices/river/approvals/riverX18-wall-look.md)): read `0x1307`, `0x1308` and the Type-C current offered. The voltage cannot be read safely.
 2. **5 V, 500 mA input, 300 mA charge:** as from the PC, but the stop must work without a PC (today's permission comes over USB; Wi-Fi or on the phone).
@@ -102,5 +104,5 @@ The driver installed on River has no cap on what it puts back. After a crash at 
   without Quick Charge. All earlier tests used a PC port. The original cable is there.
 - Whether the charger also speaks Quick Charge: the label does not say.
 - What the chip does with a TurboPower before the driver is loaded: the handover setting has Quick Charge on (`0x1362` = `0c`) and allows 5 to 9 V (`0x1360` = `08`).
-  So no start of the phone at a wall charger until this is known.
+  A start of the phone at a wall charger is therefore untried. The Dell does not speak Quick Charge, as far as known.
 - Whether AICL works on River. At the Dell it had nothing to do: the input limit followed every step up to 2200 mA.

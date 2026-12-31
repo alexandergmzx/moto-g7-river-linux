@@ -220,27 +220,25 @@ Host test: `tests/river-awake/test_usb_awake.py`. First run on the phone (riverX
 blocker with the cable in, released it at the next read after the cable came out, and took it again when the
 cable was back. Not yet seen on the phone: its own suspend after 15 minutes without USB power.
 
-## Automatic charging from wall chargers (2026-12-31)
+## Automatic charging (2026-12-31)
 
-Installed in place of the set below, with the same units, places and commands: [record, limits and way back](../approvals/riverX18-wall.md). Up to 2000 mA at a USB-C charger that offers 3 A, 300 mA at another plain one and at a PC, up to about 92 %.
-The changes against the earlier set are in `tests/river-x18-wall/prepare.py`; the files in `charge/` and `charging-daily/` here are an older version.
+From a PC that is awake since 2026-12-24 (300 mA), to about 92 % since 2026-12-28, from wall chargers at up to 2 A since 2026-12-31. How to use it: [guide](../../../docs/guides/charging.md). Limits, tests, way back: [record](../approvals/riverX18-wall.md).
+On riverX15 the same programs charge at 300 mA to about 75 %, with its own driver. On other kernels nothing charges; one check at the start reads charge enable back as off.
 
-## Automatic charging from a PC port (2026-12-24)
-
-Installed on riverX15 on 2026-12-24 ([record](../approvals/riverX15-charging.md#outcome)), since 2026-12-26 for riverX18 and riverX15 ([record](../approvals/riverX18-charging.md#outcome)). 300 mA, stop at about 75 %. On other kernels
-nothing charges; there one check at the start reads charge enable back as off.
-
-| File here | On the phone |
+| File here, as installed | On the phone |
 | --- | --- |
-| [river-charge.py](charge/river-charge.py), [river-charge-off.sh](charge/river-charge-off.sh) | `/usr/local/sbin/river-charge`, `river-charge-off` |
-| `river-charge-driver`, `river-charge-guard`, `river-charging` in [charging-daily/](charging-daily/) | `/usr/local/sbin/` |
-| The five `.service` files in `charge/` and `charging-daily/` | `/etc/systemd/system/` |
-| `river-charge.conf`, `river-charge-sleep.conf` in `charging-daily/` | `river-charge.service.d/10-kernels.conf`, `river-charge-sleep.service.d/10-kernels.conf` there |
-| Three switch-off modules, one per kernel (built, not in git) | `/usr/local/lib/river-charge/` |
+| [river-charge.py](charging/river-charge.py): the controller; [river-charge-off.sh](charging/river-charge-off.sh) | `/usr/local/sbin/river-charge`, `river-charge-off` |
+| [river-charge-guard](charging/river-charge-guard): the second pair of eyes; [river-charge-driver](charging/river-charge-driver): loads the driver; [river-charging](charging/river-charging): the switch | `/usr/local/sbin/` |
+| The five `.service` files in [charging/](charging/) | `/etc/systemd/system/` |
+| `river-charge.conf`, `river-charge-sleep.conf` there | `river-charge.service.d/10-kernels.conf`, `river-charge-sleep.service.d/10-kernels.conf` in the same place |
+| The driver with current steps and three switch-off modules (built, not in git) | `/usr/local/lib/river-charge/` |
 
     sudo river-charging status      # what it does now, faults
     sudo river-charging off         # holds over restarts, until: on
     sudo river-charging remove      # undo: charging off, everything taken away
+
+Installed with `build/riverX18-wall/charging.sh`. `tests/river-x18-wall/prepare.py` makes these files from the set before and holds every change against it.
+[charge/](charge/) and [charging-daily/](charging-daily/) are the first version, of 2026-12-24 (300 mA, about 75 %). Older tests and records use them; they are not what is installed.
 
 Before another kernel is started after a hard reset: cable out ([way back](../approvals/riverX15-charging.md#way-back)).
 Do not run `scripts/river-battery-check.sh` during a charge: it reads the USB voltage, which can interrupt the charger's input.

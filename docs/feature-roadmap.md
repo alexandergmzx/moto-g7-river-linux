@@ -21,8 +21,8 @@ independent voltage, temperature, current and timeout limits, and
 keep fault stops latched. A gauge percentage alone cannot authorize
 charging. Verify source type, stable input, real battery current,
 hardware cutoff, thermal protection, termination and replug behavior
-before enabling an installed charger. Keep wall charging and fast
-charging outside the first release. Decide the 80 % stop and the 75 %
+before enabling an installed charger. Wall charging at up to 2 A is
+installed since 2026-12-31; more than that stays outside the first release. Decide the 80 % stop and the 75 %
 resume by estimated rest voltage (about 4.13 V and 4.08 V on the ATL
 table at 25 C); the gauge percentage is shown, not trusted.
 
@@ -69,7 +69,7 @@ for later. The December 10 track order below is historical.
 | 4 | Plasma Mobile | **Dropped 2026-12-17; Phosh stays.** Reached: simulated package transaction, staged package root, nested smoke test under Phosh with software rendering; no native session |
 | 5 | Hardware completion | Bluetooth, USB hub, keys and microSD checked 2026-12-18. Cause found for proximity ([riverX08](../devices/river/approvals/riverX08.md#outcome)), likely cause for rotation; a plug is detected on [riverX09](../devices/river/approvals/riverX09.md#outcome); short vibrations are stronger on [riverX10](../devices/river/approvals/riverX10.md#outcome). All four passed by hand on 2026-12-24 ([record](../devices/river/approvals/riverX14.md#outcome)); GPS and the Camera app work. Open: compass, camera quality, a headset's microphone and button |
 | 6 | Mobian on the microSD card | **Resumed 2026-12-24**, in parallel. Reached by 2026-12-17: Debian trixie arm64 root on the TF card boots natively under the touch-gauge test kernel and returns to river29; firmware subset staged. Since 2026-12-24 [Mobian with Phosh](research/river-mobian-port.md#first-start-2026-12-24) runs from the card, its kernel started from RAM by the PC, and [charges by itself](../devices/river/approvals/mobian-charging.md#outcome) |
-| 7 | Daily-driver candidate | [riverX18](../devices/river/approvals/riverX18-daily.md) is the default since 2026-12-26, [riverX15](../devices/river/approvals/riverX15-daily.md) the way back. Both charge by themselves from a PC port ([record](../devices/river/approvals/riverX18-charging.md#outcome)). Five cold starts passed on riverX12. Check warm restart reliability (a [rare hang](../devices/river/worklist.md#shutdown-hang) when restarting into fastboot is unexplained) and recovery to riverX15. |
+| 7 | Daily-driver candidate | [riverX18](../devices/river/approvals/riverX18-daily.md) is the default since 2026-12-26, [riverX15](../devices/river/approvals/riverX15-daily.md) the way back. Both charge by themselves from a PC, riverX18 also from wall chargers ([guide](guides/charging.md)). Five cold starts passed on riverX12. Check warm restart reliability (a [rare hang](../devices/river/worklist.md#shutdown-hang) when restarting into fastboot is unexplained) and recovery to riverX15. |
 | 8 | Upstream contributions | Collect validation and evidence for each submission |
 | 9 | Voice calls | **Done on 2026-12-26:** real calls in and out on riverX18, sound both ways ([record](../devices/river/approvals/riverX18-outdoor.md)). WhatsApp calls work both ways since 2026-12-27 ([record](../devices/river/approvals/river-apps.md#whatsapp-calls-and-a-4-pole-headset-2026-12-27)). Next: a call that wakes the phone |
 | 10 | Fingerprint reader | Investigate the TrustZone route (desk research only, no hardware access). The reader is an Egistec ET516 on TrustZone-owned SPI (GPIO 96-99); matching runs in a closed TrustZone app |

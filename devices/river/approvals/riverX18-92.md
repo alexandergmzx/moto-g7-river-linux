@@ -5,6 +5,8 @@ Approval: approved by Alexander on 2026-12-27: take the 75 % files off, run the 
 The [automatic charging of riverX18](riverX18-charging.md) with a higher end: about 92 % instead of about 75 %, at the 4.33 V setting that [one charge has shown](riverX18-95.md#outcome-2026-12-27).
 Parts, failure table and way back are those of [riverX15](riverX15-charging.md); this page has what differs.
 
+**Since 2026-12-31 a newer set is installed**, which also takes [wall chargers](riverX18-wall.md); what this page says about the PC and the end at about 92 % still holds.
+
 ## What differs
 
 - **The driver** is the one with a selectable voltage, tested in that charge. It is a file of its own; the kernel's own driver stays where it is and as it is.
