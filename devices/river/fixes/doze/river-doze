@@ -7,6 +7,8 @@
 # records, no cable, nobody is logged in over SSH, nobody else forbids sleep, the battery is above FLOOR_UV, and Wi-Fi is connected.
 # After a wake it looks whether WhatsApp's connection brought something. If so it stays up until GRACE_S after the last of it; a call
 # goes on by its sound and the lit screen. If not, it sleeps again after LOOK_S.
+# Other devices on the Wi-Fi call for printers and players, and such a call wakes River too. After a wake that brought nothing only the
+# cheap questions are asked again, as long as the dear ones are younger than FRESH_S: so it is asleep again after about a second.
 # In sleep the page's clock stands still, so it gives no sign of life. Therefore KEEP_S wakes River in any case, and then it stays up
 # until the page has spoken by itself and has its answer, at most SIGN_S.
 #
@@ -19,7 +21,7 @@
 # RIVER_ROOT and the names in capitals are for the test on the PC.
 set -u
 R=${RIVER_ROOT:-}
-DARK_S=${DARK_S:-60} LOOK_S=${LOOK_S:-2} GRACE_S=${GRACE_S:-8} KEEP_S=${KEEP_S:-240} SIGN_S=${SIGN_S:-35} IDLE_S=${IDLE_S:-600} TICK=${TICK:-1}
+DARK_S=${DARK_S:-60} LOOK_S=${LOOK_S:-1} GRACE_S=${GRACE_S:-8} KEEP_S=${KEEP_S:-240} SIGN_S=${SIGN_S:-35} IDLE_S=${IDLE_S:-600} FRESH_S=${FRESH_S:-120} TICK=${TICK:-1}
 FLOOR_UV=3720000
 WHO=${DOZE_USER:-user}
 MAP=$R/sys/kernel/debug/regmap/0-02/registers
@@ -43,8 +45,9 @@ quiet() { # also Bluetooth; no answer counts as a sound
 	s=$(as_user pactl list short sinks) && m=$(as_user pactl list short sources) || return 1
 	case "$s$m" in *RUNNING*) return 1 ;; esac
 }
+no_ssh() { [ -z "$(ss -tnH state established '( sport = :22 )' 2>/dev/null)" ]; }
 alone() { # nobody over SSH, and no sleep blocker but our own
-	[ -z "$(ss -tnH state established '( sport = :22 )' 2>/dev/null)" ] || return 1
+	no_ssh || return 1
 	# Each blocker on a line of its own: "sleep","who","why","block",uid,pid. WhatsApp's own is "block-weak" and does not count.
 	# systemd-inhibit --list is no good here: it cuts its columns off
 	b=$(busctl --json=short call org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager ListInhibitors 2>/dev/null) || return 1
@@ -69,7 +72,12 @@ may() { # sets why. Cheap questions first
 	[ "$n_" -gt 0 ] || { why="WhatsApp is not connected"; return 1; }
 	quiet || { why="sound"; return 1; }
 	alone || { why="somebody needs River awake"; return 1; }
-	why=''
+	why='' asked=$(up)
+}
+still() { # the last look brought nothing, and all was asked a moment ago: may() in short
+	[ $calm = 1 ] && [ $(($(up) - asked)) -lt "$FRESH_S" ] && dark && no_cable && battery && wifi && no_ssh || return 1
+	got
+	[ "$n_" -gt 0 ]
 }
 arm() {
 	[ $armed = 0 ] || return 0
@@ -109,7 +117,8 @@ look() { # look SECONDS [sign]: stays up so long, and longer while something com
 }
 doze() { # one sleep and the look afterwards
 	rtcwake -m no -s "$KEEP_S" >/dev/null 2>&1 || { why="no alarm clock"; return 1; }
-	sync
+	[ $calm = 1 ] || sync
+	calm=0
 	# The questions took a second or two. What came meanwhile would be slept over: so once more, as the last thing
 	got
 	if [ "$n_:$in_" != "$seen" ] || [ "$wait_" != 0 ]; then seen=$n_:$in_; look "$GRACE_S"; tell; return 0; fi
@@ -120,7 +129,7 @@ doze() { # one sleep and the look afterwards
 		look "$LOOK_S"; tell; return 0
 	fi
 	b=$(up); slept=$((slept + b - a)) wakes=$((wakes + 1)) failed=0
-	if [ $((b - a)) -ge $((KEEP_S - 3)) ]; then look "$SIGN_S" sign; else look "$LOOK_S"; fi
+	if [ $((b - a)) -ge $((KEEP_S - 3)) ]; then look "$SIGN_S" sign; else look "$LOOK_S"; [ $told = 1 ] || calm=1; fi
 	tell
 }
 tell() { [ $told = 0 ] || { brought=$((brought + 1)); told=0; }; }
@@ -141,9 +150,9 @@ normal_sleep() { # nothing to wait for: River may sleep as it does without this 
 trap 'trap "" INT TERM; disarm' EXIT       # a second signal must not break this off
 trap 'exit 0' INT TERM
 pids='' slept=0 wakes=0 brought=0 told=0 failed=0 since=$(up) hour=$(up) h_slept=0 h_wakes=0 h_brought=0
-first='' said='' idle='' last_why='' n_=0 in_=0 out_=0 wait_=0 s_at=0 s_slept=0
+first='' said='' idle='' last_why='' n_=0 in_=0 out_=0 wait_=0 s_at=0 s_slept=0 asked=0 calm=0
 while :; do
-	if may; then
+	if still || may; then
 		idle=''
 		[ -n "$first" ] || { first=$(up) s_at=$(up) s_slept=$slept; }
 		[ -n "$seen" ] || seen=$n_:$in_
@@ -163,7 +172,7 @@ while :; do
 		fi
 	else
 		[ -z "$said" ] || say "awake: $why (asleep $slept s in $wakes sleeps so far)"
-		first='' said='' seen=''; disarm
+		first='' said='' seen='' calm=0; disarm
 		dark && no_cable && normal_sleep
 	fi
 	sleep $((5 * TICK))

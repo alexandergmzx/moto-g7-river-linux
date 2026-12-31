@@ -49,7 +49,7 @@ elif me == "iw":
 elif me == "pgrep":
     if w["open"]: print(41); print(42)
     else: rc = 1
-elif me == "su": print("1\tx\tmodule\ts16le\t" + ("RUNNING" if w["sound"] else "SUSPENDED")); rc = w.get("su_rc", 0)
+elif me == "su": w["dear"] = w.get("dear", 0) + 1; print("1\tx\tmodule\ts16le\t" + ("RUNNING" if w["sound"] else "SUSPENDED")); rc = w.get("su_rc", 0)
 elif me == "ss":
     if "-tnH" in a: print("0 0 ip:22 ip:5" if w["ssh"] else "", end="\n" if w["ssh"] else "")
     else:
@@ -133,6 +133,20 @@ class Doze(unittest.TestCase):
     def test_other_packets_cost_little(self):
         asleep = self.live(1200, [(t, "packet", 0) for t in range(100, 1200, 20)])
         self.assertGreater(asleep, 850, self.said)
+
+    def test_false_wakes_in_a_row(self):
+        """calls of other devices every 8 s: short looks, and sound and blockers are asked for only now and then"""
+        asleep = self.live(900, [(t, "packet", 0) for t in range(100, 900, 8)])
+        self.assertGreater(asleep, 0.8 * (900 - 100), self.said)
+        self.assertLess(self.w["dear"], 60 / 5 * 2 + 2 * (900 / 120 + 2), self.sleeps[:9])      # every 5 s in the first minute, two questions each
+
+    def test_what_changes_between_false_wakes(self):
+        for event, late in (((301, "ssh", 1), 8), ((301, "conn", 0), 8), ((301, "sound", 1), 130), ((301, "blocked", "sleep"), 130)):
+            with self.subTest(event):
+                self.live(520, [(t, "packet", 0) for t in range(100, 520, 8)] + [event])
+                self.assertFalse([a for a, b in self.sleeps if a > 301 + late], self.sleeps[-3:])
+                self.assertTrue([a for a, b in self.sleeps if 200 < a < 300])
+                self.setUp()
 
     def test_message_keeps_it_up(self):
         self.live(600, [(200, "wa", 300), (203, "wa", 500), (209, "wa", 90)])
