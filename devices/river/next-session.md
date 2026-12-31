@@ -10,21 +10,23 @@ It charges by itself from a PC port to about 92 % ([record](approvals/riverX18-9
 
 Being worked on ([research](../../docs/research/river-turbopower.md)). Two chargers looked at, both offer 3 A. River is not used for anything else meanwhile.
 
-## Then, without hands, in this order
+## Then, in this order
 
-1. The other phone's shared screen in a WhatsApp video call, tried with a test video of that size; then sharing River's own screen, and videos in the normal Firefox ([record](approvals/river-apps.md#a-whatsapp-video-call-2026-12-31)).
-2. Debugging an ESP32 from River with one command. By hand: the hub with the board plugged in.
-3. One `fftest` run, 10 minutes of sound, sound after a sleep, memory card formats.
-4. **One whole discharge between two rests of 2 hours**, for the [percentage](fixes/README.md#battery-percentage-that-follows-the-voltage-2026-12-30). By hand: the cable out, once.
+1. The other phone's shared screen in a WhatsApp video call, tried with a test video of that size; videos in the normal Firefox ([record](approvals/river-apps.md#a-whatsapp-video-call-2026-12-31)).
+2. **Waking for a WhatsApp call or message over Wi-Fi** ([steps](../../docs/research/river-wake-on-call.md#whatsapp-the-same-wish-another-way)). By hand at the end: one message and one call from a second phone.
+3. Switched off with the cable in: read after five power-offs whether the phone names the cable as the reason ([step 1](../../docs/research/river-off-charging.md#the-way-for-river)). Nothing is installed.
+4. [Debugging an ESP32](../../docs/guides/esp32-debugging.md) from River. By hand: the hub with the board plugged in.
+5. The [camera service](fixes/camera/river-camera-retry), one `fftest` run, 10 minutes of sound, sound after a sleep.
+6. **One whole discharge between two rests of 2 hours**, for the [percentage](fixes/README.md#battery-percentage-that-follows-the-voltage-2026-12-30). By hand: the cable out, once.
 
-## January, in this order
+## Later, in this order
 
 | # | What | By hand |
 | --- | --- | --- |
-| 1 | Waking for a WhatsApp call or message over Wi-Fi, then for a call and an SMS, which needs a test kernel ([steps](../../docs/research/river-wake-on-call.md)) | none |
-| 2 | One outing: calls and SMS while asleep, GPS under open sky, radio, compass, daylight photos | 45 min, with the SIM |
-| 3 | Switched off with the cable in: stay dark and charge, a plan of its own | one look |
-| 4 | Laggy apps, the black screen, the camera that is sometimes missing, the quick swap of the USB port | none |
+| 1 | Dark charging when switched off, after the measurement and with its own approval | one look |
+| 2 | Laggy apps, the black screen, the quick swap of the USB port | none |
+| 3 | Waking for a call and an SMS: a test kernel first | none |
+| 4 | One outing: calls and SMS while asleep, GPS under open sky, radio, compass, daylight photos | 45 min, with the SIM |
 | 5 | Upgrade drill, then a real kernel package | none |
 | 6 | The [headset's microphone](../../docs/research/river-headset.md), with another 4-pole headset or under Android | the headset |
 
