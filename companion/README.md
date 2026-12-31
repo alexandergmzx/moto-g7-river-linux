@@ -65,7 +65,7 @@ Two more versions of the program are there for it, `robot` and `remote`. **No mo
 | The ground's board or River falls silent | 20 of 20: the robot's board stops following wishes after 0.23 to 0.35 s |
 | The robot's processor halted | 10 of 10: the motor output falls 29 ms after the last step |
 
-The balancing maths gives the same numbers as the [firmware that balances the robot today](https://github.com/alexandergmzx/self-balancing). Before anything moves, these two versions need ESP-IDF 5.4.2 or later: ESP-NOW in 5.4.1 has a hole that strangers can use (CVE-2025-52471).
+The balancing maths gives the same numbers as the firmware that balances the robot today with its own controller. Before anything moves, these two versions need ESP-IDF 5.4.2 or later: ESP-NOW in 5.4.1 has a hole that strangers can use (CVE-2025-52471).
 
 Learned on the way: the motion sensor hangs for good if it is spoken to within 30 ms after a reset, and only losing its power helps; the memory card on the same wires must be put into SPI mode first; and a board without a battery cell once switched itself off with Wi-Fi on and 500 mA allowed, so these two versions allow 900.
 
