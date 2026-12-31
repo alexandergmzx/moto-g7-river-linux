@@ -17,7 +17,7 @@ static const esp_partition_t *s_part;
 static SemaphoreHandle_t s_lock;
 static uint32_t s_slots, s_next, s_last;  // number of slots, next slot, last sequence number
 static uint16_t s_boot = 1;
-static uint32_t s_erase_ms;
+static uint32_t s_erase_ms, s_ahead;  // s_ahead: sectors after the current one that are blank already
 
 // An entry lives in slot seq % slots, so any entry is found without searching.
 static bool load(uint32_t slot, record_t *r) {
@@ -67,12 +67,45 @@ uint32_t record_erase_ms(void) { return s_erase_ms; }
 
 void record_range(uint32_t *first, uint32_t *last) {
     // The sector being written was erased, so the oldest entries still there begin one sector later.
-    uint32_t next_erase = (s_last / PER_SECTOR + 1) * PER_SECTOR;
+    uint32_t next_erase = (s_last / PER_SECTOR + 1 + s_ahead) * PER_SECTOR;
     *last = s_last;
     *first = next_erase > s_slots ? next_erase - s_slots : (s_last ? PER_SECTOR : 0);
 }
 
-bool record_add(record_t *r) {
+static bool erase(uint32_t sector) {
+    int64_t t = esp_timer_get_time();
+    esp_err_t e = esp_partition_erase_range(s_part, sector * SECTOR, SECTOR);
+    uint32_t ms = (uint32_t)((esp_timer_get_time() - t) / 1000);
+    if (ms > s_erase_ms) s_erase_ms = ms;
+    return e == ESP_OK;
+}
+
+static bool blank(uint32_t sector) {
+    record_t r;
+    for (uint32_t i = 0; i < PER_SECTOR; i++) {
+        if (!load(sector * PER_SECTOR + i, &r)) return false;
+        for (size_t k = 0; k < sizeof r; k++) if (((uint8_t *)&r)[k] != 0xFF) return false;
+    }
+    return true;
+}
+
+void record_ahead(uint32_t sectors) {
+    if (!s_part) return;
+    xSemaphoreTake(s_lock, portMAX_DELAY);
+    uint32_t now = (s_next - 1) / PER_SECTOR, all = s_slots / PER_SECTOR;
+    while (s_ahead < sectors) {
+        uint32_t sector = (now + 1 + s_ahead) % all;
+        if (!blank(sector) && !erase(sector)) break;
+        s_ahead++;
+        vTaskDelay(1);   // the watchdog wants to see the idle task
+    }
+    s_erase_ms = 0;   // from here on it counts what disturbs others
+    xSemaphoreGive(s_lock);
+}
+
+uint32_t record_blank(void) { return s_ahead; }
+
+bool record_add(record_t *r, bool may_erase) {
     if (!s_part) return false;
     xSemaphoreTake(s_lock, portMAX_DELAY);
     bool ok = false;
@@ -80,11 +113,9 @@ bool record_add(record_t *r) {
     for (unsigned tries = 0; tries <= PER_SECTOR && !ok; tries++, s_next++) {
         uint32_t slot = s_next % s_slots;
         if (slot % PER_SECTOR == 0) {
-            int64_t t = esp_timer_get_time();
-            esp_err_t e = esp_partition_erase_range(s_part, slot * sizeof *r, SECTOR);
-            uint32_t ms = (uint32_t)((esp_timer_get_time() - t) / 1000);
-            if (ms > s_erase_ms) s_erase_ms = ms;
-            if (e != ESP_OK) continue;
+            if (s_ahead) s_ahead--;
+            else if (!may_erase) break;   // no entry is better than a stop: the next one tries again
+            else if (!erase(slot / PER_SECTOR)) continue;
         } else {
             record_t old, blank;
             memset(&blank, 0xFF, sizeof blank);

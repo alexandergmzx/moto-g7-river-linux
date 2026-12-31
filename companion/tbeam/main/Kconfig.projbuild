@@ -2,4 +2,11 @@ menu "River's nerve"
     config NERVE_GROUND
         bool "Ground station: listens instead of sending, never drives the output"
         default n
+    config NERVE_LINK
+        bool "ESP-NOW between the two boards"
+        default n
+    config NERVE_ROBOT
+        bool "The robot's brain: a balancing loop feeds the guardian"
+        depends on NERVE_LINK && !NERVE_GROUND
+        default n
 endmenu

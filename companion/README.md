@@ -16,7 +16,19 @@ The display says whether the board hears River.
 
 ## State
 
-**Tested on 2026-12-31 on a computer's USB port, in River's place. Not yet on River.**
+**Works on River since 2026-12-31**, through a USB-C hub, on riverX18. It starts by itself when the board is plugged in.
+
+| Test on River | Result |
+| --- | --- |
+| River's program killed, frozen, the board's USB task hung, its processor halted; output on | 14 of 14: output off 299 ms after the last sign of life |
+| Ten busy programs and constant writing to River's storage, 40 s | no false stop; longest gap between two signs of life 108 ms, of 300 allowed |
+| River asleep for a minute | output off after 299 ms; the board went on alone and reported it by radio to the computer. After waking up River's program went on; the output stayed off until asked for |
+| Damaged messages, port opened 20 times | all 55 refused; no restart |
+| Flight record read by River | 1260 entries in 0.7 s, none missing |
+| River's low-battery switch-off while it powers the hub | sees correctly that no charger is there |
+| Battery | 160 to 220 mA for River, hub and board, screen dark |
+
+Before that, on a computer's USB port in River's place:
 
 | Test on the real board | Result |
 | --- | --- |
@@ -34,17 +46,34 @@ The guardian's 0.3 s do not depend on the board's program. A timer in the chip's
 
 **Limits**
 
+- River cannot charge while it powers the board.
 - The board times its own output. An independent witness, a lamp or a motor on the pin, is the next step.
 - While the board starts, nothing drives the pin. Whatever hangs on it needs a resistor of about 10 kOhm to ground.
 - Without a battery cell the board gets its power from River, so it cannot outlive a River that is empty or switches the USB port off. Charging a cell is switched off in the program.
 - The temperature is measured on the board, which warms itself.
 - The radio packets are not encrypted and contain the position.
 
+## Next: a robot that balances
+
+The same board is to become the brain of a small balancing robot, an Elegoo Tumbller, with a second one on the ground beside River. River wishes a speed over [ESP-NOW](https://docs.espressif.com/projects/esp-idf/en/v5.4.1/esp32s3/api-reference/network/esp_now.html), the board on the robot keeps the balance.
+Two more versions of the program are there for it, `robot` and `remote`. **No motor has been connected yet.** On the desk, on 2026-12-31:
+
+| Test, two boards side by side | Result |
+| --- | --- |
+| Wishes and answers, 20 a second for 13 minutes, LoRa sending beside it | 17,309, none lost; there and back 6.7 ms on average, 54 at worst |
+| The balancing loop, 200 steps a second, over the same time | 162,716 steps, none missed, the latest 0.18 ms late |
+| The ground's board or River falls silent | 20 of 20: the robot's board stops following wishes after 0.23 to 0.35 s |
+| The robot's processor halted | 10 of 10: the motor output falls 29 ms after the last step |
+
+The balancing maths gives the same numbers as the [firmware that balances the robot today](https://github.com/alexandergmzx/self-balancing). Before anything moves, these two versions need ESP-IDF 5.4.2 or later: ESP-NOW in 5.4.1 has a hole that strangers can use (CVE-2025-52471).
+
+Learned on the way: the motion sensor hangs for good if it is spoken to within 30 ms after a reset, and only losing its power helps; the memory card on the same wires must be put into SPI mode first; and a board without a battery cell once switched itself off with Wi-Fi on and 500 mA allowed, so these two versions allow 900.
+
 ## Folders
 
-- [`tbeam/`](tbeam/): the board's program for ESP-IDF 5.4.1. `build.sh river` builds River's board, `build.sh ground` the listening one. Radio, power chip and display come unchanged from the [SWARM firmware](https://github.com/alexandergmzx/swarm-node-firmware), which must lie beside this repository at the commit named in `tbeam/CMakeLists.txt`.
+- [`tbeam/`](tbeam/): the board's program for ESP-IDF 5.4.1. `build.sh river` builds River's board, `build.sh ground` the listening one, `robot` and `remote` the pair for the robot. Radio, power chip and display come unchanged from the [SWARM firmware](https://github.com/alexandergmzx/swarm-node-firmware), which must lie beside this repository at the commit named in `tbeam/CMakeLists.txt`.
 - [`river/`](river/): `nerve.py`, the phone's side. `install.sh` puts it on the phone; then it runs while the board is plugged in.
-- [`../tests/companion/`](../tests/companion/): `test_companion.py` for the computer, `board_test.py` for a real board.
+- [`../tests/companion/`](../tests/companion/): `test_companion.py` for the computer, `board_test.py` for a real board, `pair_test.py` for the robot's pair.
 
 On the phone:
 

@@ -28,18 +28,48 @@ static bool wr(i2c_master_dev_handle_t d, uint8_t reg, uint8_t v) {
 }
 
 // AXP2101 registers, as named in XPowersLib: 0x18 bit 1 = charge the cell, 0x16 bits 2..0 = input limit.
+// Without a cell the limit is hard: what goes over it, even for a moment, pulls the whole board down. With
+// Wi-Fi on, a board once switched itself off at 500 mA, for good, until it was unplugged (2026-12-31).
+#ifdef CONFIG_NERVE_LINK
+#define USB_LIMIT 2  // 900 mA
+#else
+#define USB_LIMIT 1  // 500 mA
+#endif
 static void power_limits(void) {
     i2c_device_config_t c = {.dev_addr_length = I2C_ADDR_BIT_LEN_7, .device_address = 0x34, .scl_speed_hz = 100000};
     uint8_t charge = 0xFF, limit = 0xFF;
     if (i2c_master_bus_add_device(swarm_pmu_bus(), &c, &s_power) == ESP_OK && rd(s_power, 0x18, &charge, 1) &&
         rd(s_power, 0x16, &limit, 1)) {
         wr(s_power, 0x18, charge & ~0x02);
-        wr(s_power, 0x16, (limit & 0xF8) | 0x01);
+        wr(s_power, 0x16, (limit & 0xF8) | USB_LIMIT);
         rd(s_power, 0x18, &charge, 1);
         rd(s_power, 0x16, &limit, 1);
     }
-    bool ok = !(charge & 0x02) && (limit & 0x07) == 1;
-    ESP_LOGI(TAG, "power limits %s: 0x18=%02x 0x16=%02x", ok ? "set" : "NOT SET", charge, limit);
+    bool ok = !(charge & 0x02) && (limit & 0x07) == USB_LIMIT;
+    uint8_t why[2] = {0, 0};
+    rd(s_power, 0x20, why, 2);
+    ESP_LOGI(TAG, "power limits %s: 0x18=%02x 0x16=%02x; switched on by %02x, last off by %02x", ok ? "set" : "NOT SET", charge,
+             limit, why[0], why[1]);
+}
+
+// ALDO2 and BLDO1: 0x93 and 0x96 set the voltage (0.5 V + 0.1 V each step), 0x90 bits 1 and 4 switch them on.
+bool senses_motion_power(void) {
+    uint8_t on = 0, v;
+    static const uint8_t reg[] = {0x93, 0x96};
+    for (int i = 0; i < 2; i++)
+        if (!rd(s_power, reg[i], &v, 1) || !wr(s_power, reg[i], (v & 0xE0) | 28)) return false;
+    // off first: a card remembers its mode, also through a restart of the board
+    if (rd(s_power, 0x90, &on, 1)) wr(s_power, 0x90, on & ~0x12);
+    vTaskDelay(pdMS_TO_TICKS(100));
+    bool ok = rd(s_power, 0x90, &on, 1) && wr(s_power, 0x90, on | 0x12) && rd(s_power, 0x90, &on, 1) && (on & 0x12) == 0x12;
+    vTaskDelay(pdMS_TO_TICKS(50));
+    return ok;
+}
+
+void senses_power_cycle(void) {
+    uint8_t v;
+    if (rd(s_power, 0x10, &v, 1)) wr(s_power, 0x10, v | 0x02);
+    vTaskDelay(pdMS_TO_TICKS(1000));
 }
 
 // BME280: calibration and formulas from Bosch's data sheet BST-BME280-DS002, 4.2.2 and 4.2.3.
@@ -167,7 +197,19 @@ static void gps_task(void *arg) {
 
 i2c_master_bus_handle_t senses_start(void) {
     swarm_pmu_info_t p;
-    if (swarm_pmu_init(NULL, &p) == ESP_OK) power_limits();
+    if (swarm_pmu_init(NULL, &p) == ESP_OK) {
+        power_limits();
+#ifdef CONFIG_NERVE_ROBOT
+        // Everything on the sensor rails starts from nothing: ALDO1, ALDO2, BLDO1 off, before anybody uses their buses
+        uint8_t on;
+        if (rd(s_power, 0x90, &on, 1)) {
+            wr(s_power, 0x90, on & ~0x13);
+            vTaskDelay(pdMS_TO_TICKS(300));
+            wr(s_power, 0x90, on | 0x01);
+            vTaskDelay(pdMS_TO_TICKS(50));
+        }
+#endif
+    }
     else ESP_LOGE(TAG, "the power chip does not answer");
 
     i2c_master_bus_handle_t bus = NULL;

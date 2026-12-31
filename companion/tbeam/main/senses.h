@@ -24,3 +24,6 @@ typedef struct {
 // Power chip first: no battery charging, 500 mA from USB at most. Returns the sensor bus.
 i2c_master_bus_handle_t senses_start(void);
 void senses_read(senses_t *s);
+// 3.3 V for the motion sensor's bus and for the memory card on it, as the maker's own code does.
+bool senses_motion_power(void);
+void senses_power_cycle(void);   // the whole board off and on again, by the power chip

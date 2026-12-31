@@ -17,7 +17,7 @@ typedef struct {
     bool alive;            // a sign of life within the last second
     bool out;              // the pin as read back
     uint32_t beats;        // signs of life since the start
-    uint32_t gaps;         // silences longer than GUARD_MS that ended with a new sign
+    uint32_t gaps;         // longer silences that ended with a new sign
     uint32_t stops;        // times the output fell by silence
     uint32_t stop_ms;      // last one: ms from the last sign of life to the pin being low
     uint32_t silent_ms;    // since the last sign, 0xFFFFFFFF before the first
@@ -26,7 +26,7 @@ typedef struct {
     uint32_t reset_fell;   // after guard_halt(): ms from the last sign to the pin being low, 0 = never seen
 } guard_info_t;
 
-void guard_start(bool drive);
+void guard_start(bool drive, uint32_t ms);  // ms of silence until the output falls
 void guard_beat(void);
 const char *guard_on(void);  // NULL, or why not
 void guard_off(void);

@@ -7,8 +7,9 @@
 //   HELLO                who are you
 //   REC,<from>,<count>   entries of the flight record
 //   HANG,usb | HANG,cpu  for tests: this task, or the whole processor, stops for good
+// With ESP-NOW also: WISH,<speed>,<turn>,<hold> to the ground's board, MUTE,<ms> and CLEAR for tests
 // To River: HELLO, S (state, once a second), STOP (the output fell by silence), R and REND (record),
-// P (ground station: a packet heard), ACK, NAK. "#..." is log text.
+// P (ground station: a packet heard), L (ESP-NOW), T (the robot's loop), GO and HOLD (it follows the wishes, or not), ACK, NAK. "#..." is log text.
 #include <math.h>
 #include <stdarg.h>
 #include <stdio.h>
@@ -26,16 +27,34 @@
 #include "freertos/task.h"
 #include "guard.h"
 #include "line.h"
+#include "link.h"
 #include "lora_radio.h"
 #include "record.h"
+#include "robot.h"
 #include "senses.h"
 
 #ifdef CONFIG_NERVE_GROUND
 #define ROLE "ground"
 #define GROUND 1
 #else
+#ifdef CONFIG_NERVE_ROBOT
+#define ROLE "robot"
+#else
 #define ROLE "river"
+#endif
 #define GROUND 0
+#endif
+#ifdef CONFIG_NERVE_ROBOT
+#define ROBOT 1
+#define SILENCE_MS 30   // the balancing loop gives the signs of life, 200 a second
+#else
+#define ROBOT 0
+#define SILENCE_MS GUARD_MS
+#endif
+#ifdef CONFIG_NERVE_LINK
+#define LINK 1
+#else
+#define LINK 0
 #endif
 
 static const char *TAG = "nerve";
@@ -115,7 +134,7 @@ static void note(int kind) {
         .sys_mv = s.sys_mv, .stops = (uint16_t)g.stops, .stop_ms = (uint16_t)g.stop_ms, .sats = s.sats,
         .reset = esp_reset_reason(), .beats = g.beats};
     r.flags = flags(&g, &s) | (gps ? REC_F_GPSTIME : 0);
-    if (!record_add(&r)) s_rec_fail++;
+    if (!record_add(&r, !(ROBOT && g.out))) s_rec_fail++;
 }
 
 static void hello(void) {
@@ -134,7 +153,7 @@ static void obey(const char *l) {
         char *end;
         strtoul(l + 3, &end, 10);
         uint32_t t = *end == ',' ? strtoul(end + 1, NULL, 10) : 0;
-        guard_beat();
+        if (!ROBOT) guard_beat();
         if (t > 1750000000u) {
             portENTER_CRITICAL(&s_mux);
             s_phone_time = t;
@@ -159,6 +178,24 @@ static void obey(const char *l) {
             s_dump_from = from;
             s_dump_count = count;
         }
+#if LINK
+    } else if (!strncmp(l, "WISH,", 5)) {   // speed, turn, hold
+        int v[3] = {0, 0, 1};
+        if (sscanf(l + 5, "%d,%d,%d", v, v + 1, v + 2) == 3 && abs(v[0]) <= 100 && abs(v[1]) <= 100) {
+            link_wish(v[0], v[1], v[2] != 0);
+            say("ACK,WISH");
+        } else {
+            say("NAK,WISH");
+        }
+    } else if (!strncmp(l, "MUTE,", 5)) {
+        link_mute(strtoul(l + 5, NULL, 10));
+        say("ACK,MUTE");
+#endif
+#ifdef CONFIG_NERVE_ROBOT
+    } else if (!strcmp(l, "CLEAR")) {
+        robot_clear();
+        say("ACK,CLEAR");
+#endif
     } else if (!strcmp(l, "HANG,usb")) {
         say("ACK,HANG");
         for (;;) {}
@@ -287,8 +324,33 @@ static void draw(void) {
     swarm_display_row(7, "usb %.2f V", s.vbus_mv / 1000.0);
 }
 
+#if LINK
+static uint32_t river_age(void) {
+    guard_info_t g;
+    guard_get(&g);
+    return g.silent_ms;
+}
+
+static void link_lines(void) {
+    link_info_t i;
+    link_get(&i);
+    say("L,sent=%lu,heard=%lu,lost=%lu,refused=%lu,silent=%ld,n=%lu,avg=%lu,max=%lu,late20=%lu,late50=%lu,holds=%lu,hold_ms=%lu,go=%d,rssi=%d",
+        (unsigned long)i.sent, (unsigned long)i.heard, (unsigned long)i.lost, (unsigned long)i.refused, (long)i.silent_ms,
+        (unsigned long)i.round_n, (unsigned long)(i.round_n ? i.round_sum_us / i.round_n : 0), (unsigned long)i.round_max_us,
+        (unsigned long)i.late20, (unsigned long)i.late50, (unsigned long)i.holds, (unsigned long)i.hold_ms, i.go, i.rssi);
+#ifdef CONFIG_NERVE_ROBOT
+    robot_info_t r;
+    robot_get(&r);
+    say("T,steps=%lu,missed=%lu,late=%lu,over500=%lu,over1000=%lu,over2000=%lu,work=%lu,badread=%lu,state=%d,angle=%.2f,rate=%.2f,l=%.0f,r=%.0f",
+        (unsigned long)r.steps, (unsigned long)r.missed, (unsigned long)r.late_max_us, (unsigned long)r.late500,
+        (unsigned long)r.late1000, (unsigned long)r.late2000, (unsigned long)r.work_max_us, (unsigned long)r.bad_reads, r.state,
+        r.angle, r.gyro, r.left, r.right);
+#endif
+}
+#endif
+
 void app_main(void) {
-    guard_start(!GROUND);  // first of all: the output is held low from here on
+    guard_start(!GROUND, SILENCE_MS);  // first of all: the output is held low from here on
     usb_serial_jtag_driver_config_t u = {.tx_buffer_size = 4096, .rx_buffer_size = 1024};
     ESP_ERROR_CHECK(usb_serial_jtag_driver_install(&u));
     esp_log_set_vprintf(log_line);
@@ -305,6 +367,24 @@ void app_main(void) {
     if (radio) xTaskCreatePinnedToCore(radio_task, "radio", 6144, NULL, 7, NULL, 0);
     else ESP_LOGE(TAG, "no radio");
     xTaskCreatePinnedToCore(dump_task, "dump", 4096, NULL, 3, NULL, 0);
+
+#ifdef CONFIG_NERVE_ROBOT
+    record_ahead(120);   // ten hours without an erase, which would stop the balancing for 37 ms
+#endif
+#if LINK
+    if (!link_start(ROBOT, river_age)) ESP_LOGE(TAG, "no ESP-NOW");
+#endif
+#ifdef CONFIG_NERVE_ROBOT
+    if (!senses_motion_power() || !robot_start()) {
+        ESP_LOGE(TAG, "no motion sensor");
+        // A hung sensor gets better only without power. Once: after a real power-on there is nothing left to try.
+        if (esp_reset_reason() != ESP_RST_POWERON) {
+            ESP_LOGE(TAG, "switching the board off and on");
+            vTaskDelay(pdMS_TO_TICKS(100));
+            senses_power_cycle();
+        }
+    }
+#endif
 
     hello();
     esp_task_wdt_add(NULL);
@@ -342,6 +422,17 @@ void app_main(void) {
             say("G,fix=%d,sats=%u,lat=%.6f,lon=%.6f,alt=%.1f,time=%lu,gps=%d,lines=%lu", s.fix, s.sats, s.lat_1e7 / 1e7,
                 s.lon_1e7 / 1e7, s.alt_dm / 10.0, (unsigned long)t, gps, (unsigned long)s.gps_lines);
         }
+#if LINK
+        if (tick % 10 == 5) link_lines();
+        if (ROBOT) {
+            static uint32_t changes;
+            link_info_t i;
+            link_get(&i);
+            if (i.change_n != changes) say("%s,%lu,%lu", i.go ? "GO" : "HOLD", (unsigned long)i.change_n, (unsigned long)i.change_age_ms);
+            changes = i.change_n;
+            if (!g.out && record_blank() < 120) record_ahead(record_blank() + 1);
+        }
+#endif
         vTaskDelayUntil(&last, pdMS_TO_TICKS(100));
     }
 }

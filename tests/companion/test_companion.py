@@ -259,6 +259,24 @@ class Program(unittest.TestCase):
         self.assertIn("already", c.communicate(timeout=5)[1])
 
 
+class Balance(unittest.TestCase):
+    """The robot's maths against the Tumbller's own firmware, if that repository lies beside this one"""
+
+    def test_same_as_the_original(self):
+        old = os.path.join(HERE, "../../../Self_balancer/src/esp32s3")
+        if not os.path.exists(old + "/KalmanFilter.cpp"):
+            self.skipTest("no Self_balancer beside this repository")
+        with open(TMP + "/Arduino.h", "w") as f:
+            f.write("#include <cmath>\n#include <cstdint>\nusing namespace std;\n")
+        safe = "-fsanitize=address,undefined"
+        subprocess.run(["gcc", "-Wall", "-Wextra", "-Werror", safe, "-c", "-o", TMP + "/balance.o",
+                        HERE + "/../../companion/tbeam/main/balance.c"], check=True)
+        subprocess.run(["g++", "-DARDUINO=200", safe, "-I" + TMP, "-I" + old, "-o", TMP + "/balance", HERE + "/balance_test.cpp",
+                        old + "/KalmanFilter.cpp", TMP + "/balance.o", "-lm"], check=True)
+        r = subprocess.run([TMP + "/balance"], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+
 class BadStorage(unittest.TestCase):
     def test_full_and_missing(self):
         for path in ("/dev/full/x", "/proc/nope"):

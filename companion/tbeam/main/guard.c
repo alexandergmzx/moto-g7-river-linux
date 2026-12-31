@@ -17,6 +17,7 @@ static mcpwm_sync_handle_t s_sync;
 static mcpwm_gen_handle_t s_gen;
 static portMUX_TYPE s_mux = portMUX_INITIALIZER_UNLOCKED;
 static bool s_drive, s_wanted;
+static uint32_t s_ms = GUARD_MS;
 static int64_t s_last;  // last sign of life, 0 = none yet
 static uint32_t s_beats, s_run, s_gaps, s_stops, s_stop_ms, s_reset_gap;
 static uint32_t s_reset_fell;
@@ -41,7 +42,8 @@ static void fell(void *arg) {
     portEXIT_CRITICAL_ISR(&s_mux);
 }
 
-void guard_start(bool drive) {
+void guard_start(bool drive, uint32_t ms) {
+    s_ms = ms;
     esp_reset_reason_t why = esp_reset_reason();
     if (r_magic == RTC_MAGIC && why != ESP_RST_POWERON && why != ESP_RST_BROWNOUT && r_last) {
         uint64_t gap = (esp_clk_rtc_time() - r_last) / 1000;
@@ -60,7 +62,7 @@ void guard_start(bool drive) {
     mcpwm_oper_handle_t oper;
     ESP_ERROR_CHECK(mcpwm_new_timer(&(mcpwm_timer_config_t){
         .group_id = 0, .clk_src = MCPWM_TIMER_CLK_SRC_DEFAULT, .resolution_hz = TICK_HZ,
-        .count_mode = MCPWM_TIMER_COUNT_MODE_UP, .period_ticks = TICK_HZ / 1000 * GUARD_MS}, &timer));
+        .count_mode = MCPWM_TIMER_COUNT_MODE_UP, .period_ticks = TICK_HZ / 1000 * ms}, &timer));
     ESP_ERROR_CHECK(mcpwm_new_operator(&(mcpwm_operator_config_t){.group_id = 0}, &oper));
     ESP_ERROR_CHECK(mcpwm_operator_connect_timer(oper, timer));
     ESP_ERROR_CHECK(mcpwm_new_generator(oper, &(mcpwm_generator_config_t){
@@ -83,7 +85,7 @@ void guard_beat(void) {
     int64_t now = esp_timer_get_time();
     if (s_drive) mcpwm_soft_sync_activate(s_sync);
     portENTER_CRITICAL(&s_mux);
-    if (s_last && now - s_last <= GUARD_MS * 1000) {
+    if (s_last && now - s_last <= s_ms * 1000) {
         s_run++;
     } else {
         if (s_last) s_gaps++;
@@ -101,7 +103,7 @@ const char *guard_on(void) {
     // The look at the clock and the raise are one step: nothing may come between them.
     portENTER_CRITICAL(&s_mux);
     int64_t now = esp_timer_get_time();
-    if (!s_last || now - s_last > GUARD_MS * 1000 / 2) no = "silent";
+    if (!s_last || now - s_last > s_ms * 1000 / 2) no = "silent";
     else if (s_run < GUARD_NEED) no = "too few signs of life";
     else {
         s_wanted = true;

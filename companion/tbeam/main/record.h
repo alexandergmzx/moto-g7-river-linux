@@ -33,6 +33,9 @@ _Static_assert(sizeof(record_t) == 64, "one entry is 64 bytes");
 bool record_start(void);               // finds the end of the ring
 uint16_t record_boot(void);            // number of this start
 void record_range(uint32_t *first, uint32_t *last);
-bool record_add(record_t *r);          // fills in seq, boot, version and crc
+// fills in seq, boot, version and crc. may_erase: an erase stops the whole processor for about 40 ms
+bool record_add(record_t *r, bool may_erase);
 bool record_get(uint32_t seq, record_t *r);
+void record_ahead(uint32_t sectors);   // erases now what would be erased later: one sector lasts 5 minutes
+uint32_t record_blank(void);           // how many sectors are ready
 uint32_t record_erase_ms(void);        // the longest erase so far; the whole processor waits for it
