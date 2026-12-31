@@ -103,6 +103,7 @@ River on riverX18, no cable, WhatsApp open, with a changed Wi-Fi driver loaded f
 | asks less after a false wake | 54 % | 22 |
 | waits long only for more than 200 bytes | **80 %** | 28 |
 
+- **Fifteen minutes undisturbed** with the last version: 77 % asleep, 92 wakes, the connection the same.
 - **What still wakes it:** other devices that call for printers and players. The router hands such calls to each device by itself, so the filter does not see them as calls to a group. They come in bursts.
 - **Not shown:** that every message and call gets through (one of each was tried, with the first version), sleeps of an hour and more, and the gain in battery time, which is not measured.
 
