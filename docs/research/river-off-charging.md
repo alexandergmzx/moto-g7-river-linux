@@ -6,7 +6,7 @@ Marks: **[S]** shown by a source, **[I]** inferred, **[U]** unknown. `build/`, `
 **In short**
 
 - River cannot stay truly off with a cable in. The cable starts it again. The way out is to notice such a start and keep it dark.
-- The power chip very likely tells us the reason. One measurement without hands must confirm it. Everything else depends on it.
+- The power chip tells us the reason: measured on 2026-12-31, 5 of 5 (step 1). Everything else depends on it.
 - No partition is written. lk2nd stays as it is.
 - **Changed on 2026-12-31:** the [installed charging](../../devices/river/approvals/riverX18-wall.md) also takes wall chargers, at up to 2 A, and begins by itself at every start of River. So a dark River would charge overnight at a wall charger. At a PC that is off or asleep it still would not.
 - **Still to try before it:** a start of River while it is at the wall charger. So far the cable always went in with River running.
@@ -39,7 +39,7 @@ The first version keeps the normal system and only leaves the screen and the log
 
 **Before any step on the phone:** Alexander says River is free. Agree with whoever does the charging work. A verified backup exists. The battery at rest is well above 3.9 V.
 
-1. **Measure the reason. No hands, but somebody must be near.** Cable in at an awake PC. Stop charging, and check for `driver unloaded, charging off` in the journal. Read the registers listed in the next section. Then `systemctl poweroff` over SSH. Wait for the new start and read them again, the charger registers before the driver step runs. Do 5 rounds, then one ordinary restart.
+1. **Measure the reason. No hands, but somebody must be near.** **Passed on 2026-12-31:** after 5 of 5 power-offs with the cable in at a PC `0808` read `20`, `0809` to `080f` all `00`, `1310` read `10` and `1362` `0c`; the restart afterwards read `21`. River was back within about 35 s each time. Cable in at an awake PC. Stop charging, and check for `driver unloaded, charging off` in the journal. Read the registers listed in the next section. Then `systemctl poweroff` over SSH. Wait for the new start and read them again, the charger registers before the driver step runs. Do 5 rounds, then one ordinary restart.
    - *Pass:* `0808` is `20` in all 5 rounds, `080a` and `080b` are `00`, and the restart gives `21`. *Stop* if `0808` has bit 0 set after a power-off: that was a reset, not a cable start.
    - *Way back:* nothing is changed. If River stays off, press Power.
 2. **Key starts. Two short presses, three times, in a sitting that is held anyway.** River off, start with Power: three times with the cable in, once without. With the cable in, press before it starts by itself.

@@ -86,6 +86,15 @@ Steps, all without hands, with test messages and test calls only at the end:
 4. One message, then one call from a second phone to the sleeping River. *Pass:* the call lights the screen and rings while the caller still waits; the message arrives with its notice, and River sleeps again within a minute.
 5. Compare the current of a long sleep like that with "always on" as it is. Only if it is clearly lower is it worth installing.
 
+### First try with a message and a call, 2026-12-31
+
+River on riverX18, no cable, WhatsApp open, with a changed Wi-Fi driver loaded for this start only and [river-doze](../../devices/river/fixes/doze/river-doze) running as a trial, not installed.
+
+- **75 seconds alone:** asleep 18 s in 7 sleeps, WhatsApp's connection kept.
+- **A message:** sent while River was dozing (asleep 23 s in 4 sleeps). It sounded and vibrated, the screen stayed dark, as it is meant for messages.
+- **A call:** asleep 13 s in 4 sleeps, then the screen lit and it rang. Answer then failed for another reason, [since mended](../../devices/river/approvals/river-apps.md#answer-did-nothing-while-the-lock-screen-was-up-2026-12-31).
+- **Not shown:** that every message and call gets through, sleeps longer than some seconds, and any gain in battery time. River was awake three quarters of the time.
+
 ## What is not known yet and how to measure it
 
 | Question | How to measure | Hands |

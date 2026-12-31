@@ -262,6 +262,14 @@ the gap for the end of the call and changed back, about once a second. Now the c
 
 Added package: `wtype`. Phosh's own call page was not used: it belongs to GNOME Calls, which needs it for calls through the SIM.
 
+#### Answer did nothing while the lock screen was up, 2026-12-31
+
+In a real call River rang and lit up, but Answer did not pick up: WhatsApp did not come to the front in six tries, and Firefox gives the microphone only to the window in front. The cause: Phosh starts with its lock screen up and reports "not locked" for it, and also after a lock with the Power button. The call screen unlocked only when the phone said it was locked. So after every start Answer failed until somebody had unlocked the phone by hand.
+
+Mended in the [call screen](../../../apps/river-whatsapp/call-screen): it always asks for the unlock. Where a PIN is required, "not locked" is no longer believed, so the phone locks again after the call and the way to WhatsApp's window stays closed meanwhile. Repeated without a call first: right after a start neither keys nor the window command brought WhatsApp to the front, the unlock did at once.
+
+**Result:** 2 of 2 real calls picked up, 1 to 2 seconds after the touch: one right after a start, one with the screen dark and locked after WhatsApp had been closed and had opened again by itself. Alexander confirmed that it works. Undo on River: `~/.cache/wa-old/call-screen.1230`.
+
 ### WhatsApp on a phone's screen, 2026-12-27
 
 WhatsApp Web shows the chats and one chat side by side, so each gets half of the screen. The add-on
