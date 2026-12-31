@@ -1,0 +1,25 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# River: at some starts a camera does not answer the first time, and then the phone lists no camera at all. This asks
+# its driver again, at most three times. Run once after the start by river-camera-retry.service. Root.
+# SYS, WAIT and BIND are for the test on the PC.
+set -u
+SYS=${SYS:-/sys} WAIT=${WAIT:-2}
+rc=0
+for dev in "$SYS"/bus/i2c/devices/*-*; do
+	name=$(cat "$dev/name" 2>/dev/null) || continue
+	case $name in ov12a10 | s5k4h7yx | s5k5e9) ;; *) continue ;; esac
+	[ ! -e "$dev/driver" ] || continue
+	# No driver there: the module is not loaded, and that is another fault
+	[ -d "$SYS/bus/i2c/drivers/$name" ] || { echo "$name: no driver loaded"; rc=1; continue; }
+	n=0
+	while [ ! -e "$dev/driver" ] && [ $n -lt 3 ]; do
+		n=$((n + 1))
+		sleep "$WAIT"
+		${BIND:-tee} "$SYS/bus/i2c/drivers/$name/bind" >/dev/null 2>&1 <<-END
+			${dev##*/}
+		END
+	done
+	if [ -e "$dev/driver" ]; then echo "$name: answered at try $n after the start"; else echo "$name: no answer in $n more tries"; rc=1; fi
+done
+exit $rc

@@ -244,7 +244,7 @@ driver) · **n/a** (not feasible or no hardware).
 - [ ] A quick swap of the USB port during a charge (cable back within about a second) is taken for a fault, "the chip does not charge, state 7", seen on 2026-12-26 with charging safely off. The driver had not noticed the swap either, so its state does not help; the kernel's count of plug interrupts does. A draft exists, not installed.
 - [x] Charging above that: [to about 92 %](approvals/riverX18-92.md#outcome-2026-12-28), installed 2026-12-28. 95 and 100 % later, each with its own approval.
 - [ ] The main back camera sometimes does not answer at a start (timeout on its control bus), and then no camera is listed: once in 24 starts of riverX12, once in riverX18's first starts. A restart helps.
-  Look for a second try in the driver or the bus.
+  A [small service](fixes/camera/river-camera-retry) asks the camera again, at most three times; written and tested on the PC on 2026-12-31, not installed. Shown only when the fault comes back.
 - [x] Recordings were too quiet (speech at arm's length about -48 dBFS). Since 2026-12-30 the bottom microphone is 24 dB louder, in software: about -28 dBFS, loud enough and clear by ear, also after a restart ([record](approvals/river-apps.md#speed-radio-recordings-and-one-whatsapp-call-2026-12-30)). WhatsApp calls on the loudspeaker use the top microphone at its normal level.
 - [ ] Tests without SIM. Done: speaker, earpiece (river27, -12 dB cap), headphones, bottom/top/back mics, headphones after a 60 s sleep (riverX14, 2026-12-24, [record](approvals/riverX14.md#outcome)). Open: 10 min without xruns, the speaker after a sleep off the cable, and an ADSP restart, which needs its own yes because it also reaches the modem and Wi-Fi.
 
