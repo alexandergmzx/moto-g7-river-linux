@@ -319,7 +319,11 @@ For River's own camera the page really tries to open WebGL and then goes another
 | Hardware decoder off, eight busy programs beside it | 90 of 90 |
 | Hardware decoder off, 1280 x 720, four busy programs beside it | 90 of 90 |
 
-So the profile now has `media.hardware-video-decoding.enabled` off ([user.js](../../../apps/river-whatsapp/user.js)); the processor decodes, as in the video players. **Not seen in a real call yet.**
+So the profile now has `media.hardware-video-decoding.enabled` off ([user.js](../../../apps/river-whatsapp/user.js)); the processor decodes, as in the video players. **Seen by Alexander in a real call the same day: the second phone's camera shows on River.**
+
+**The second phone's shared screen, not judged.** River stalled when it was shared in that call. A test program that empties the battery kept all eight cores busy at that time, so the try says nothing about River by itself. To repeat without it.
+
+**Sharing River's own screen:** the service for it was not offered at all. River starts Phosh without the login screen, so nothing tells the desktop portal that this is Phosh, and it does not read Phosh's settings. Two [small files](../fixes/portal/) in the user's home set that and choose the one screen, at most 15 pictures a second. The portal now offers it; the sharing itself was not tried. Undo: delete `~/.config/systemd/user/xdg-desktop-portal.service.d/50-river-desktop.conf` and `~/.config/xdg-desktop-portal-wlr/config`, then start the phone again.
 
 **Which camera:** Firefox gives the front camera when nobody asks for one, 1280 x 720. It also gives the front one when a page asks for the back; choosing a camera by its name was not tried.
 
