@@ -1,0 +1,4 @@
+# No memory for Wi-Fi settings needed: nothing is stored
+CONFIG_ESP_WIFI_NVS_ENABLED=n
+CONFIG_ESP_PHY_CALIBRATION_AND_DATA_STORAGE=n
+CONFIG_NERVE_LINK=y

@@ -49,7 +49,7 @@ The guardian's 0.3 s do not depend on the board's program. A timer in the chip's
 - River cannot charge while it powers the board.
 - The board times its own output. An independent witness, a lamp or a motor on the pin, is the next step.
 - While the board starts, nothing drives the pin. Whatever hangs on it needs a resistor of about 10 kOhm to ground.
-- Without a battery cell the board gets its power from River, so it cannot outlive a River that is empty or switches the USB port off. Charging a cell is switched off in the program.
+- Without a battery cell the board gets its power from River, so it cannot outlive a River that is empty or switches the USB port off. A cable in the hub's own power socket changes that: the hub then stays on without River. Charging a cell is switched off in the program.
 - The temperature is measured on the board, which warms itself.
 - The radio packets are not encrypted and contain the position.
 
