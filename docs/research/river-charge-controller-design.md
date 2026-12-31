@@ -190,8 +190,17 @@ The separate guard, the driver, the off script and the sleep unit do not look at
 
 ## Low current samples
 
-In 58 min of samples 14 of 674 were low for one reading, the lowest 145 instead of 292 mA, with normal registers; likely short peaks of the
-phone's own draw, not proven. One low sample must not end a charge, so:
+In 58 min of samples 14 of 674 were low for one reading, the lowest 145 instead of 292 mA, with normal registers.
+
+**Looked at more closely** in the two charges of 2026-12-27, logged four times a second (29,128 samples while charging). A dip is more than 40 mA below the median around it:
+
+| | Number | Length | Lowest | `0x1110` | Processor load |
+| --- | --- | --- | --- | --- | --- |
+| Short | 19 | 0.25 to 0.5 s | 164 to 253 mA | `80`, normal | peaks of 6 to 23 %, 0.2 to 0.4 % in between |
+| Long | 3 | 1.5, 3.3 and 5.8 s | 58, 30 and -160 mA (out of the battery) | `a0`: the chip reports "input current limiting" | peaks of 10 to 21 % |
+
+So the short ones go with short work of the phone, and in the long ones the phone needed more than the 500 mA that the charger takes from the port, and the battery gave the rest. That is how it should be, not a fault.
+Not known: what the phone was doing in the three long ones; the current at the port itself was not logged. One low sample must not end a charge, so:
 
 - "Too little current" needs less than 100 mA in every sample for 2 min. That is stricter than three in a row; one good sample starts it again.
 - "Full" comes from the median of 6 estimates or from a voltage reading of 4.19 V, never from the current of one sample.

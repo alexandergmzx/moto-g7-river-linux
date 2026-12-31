@@ -141,7 +141,7 @@ driver) · **n/a** (not feasible or no hardware).
   emergency restart during a charge passed, charging off each time.
 - [x] Its checks by hand, 2026-12-26: Power held during a charge (reset after about 11 s, charging off), asleep and woken by the cable, one start of riverX12 ([record](approvals/riverX15-charging.md#outcome)).
 - [ ] Left of test 4: charging stays off over a power-off. No hands needed: with the cable in River starts again by itself. That shows less than a power-off without a cable.
-- [ ] Short current dips while charging: logged 4 times a second in the two charges of 2026-12-27. The three longest (up to about 6 s) come with the chip's own "input current limiting" bit (`0x1110`), which fits the phone's own draw meeting the 500 mA limit; the input current was not logged. The short ones mostly lack that bit. Left: the write-up.
+- [x] Short current dips while charging: harmless ([evaluation](../../docs/research/river-charge-controller-design.md#low-current-samples), 2026-12-31). 19 of 22 last half a second at most and go with short work of the phone; in the three long ones the chip reports that the phone needs more than the 500 mA of the port.
 - [x] Charging step 3, what a reset leaves in charge enable ([record](approvals/river29-charge-reset.md#outcome-of-2026-12-23)), 2026-12-23: off after a crash and after a
   restart, one run each, cable pulled right after the reset.
 - [x] Restart with the cable left in: passed on riverX13 and, in the middle of a charge, on riverX15, 2026-12-24.
