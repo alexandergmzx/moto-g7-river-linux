@@ -73,7 +73,7 @@ First come input limiting (AICL) and the heat steps. Whether the charger answers
 
 **It ran on River on 2026-12-31** at a Dell charger: every step up to 2000 mA was taken and really came, 2.01 A at most ([record](../../devices/river/approvals/riverX18-dell-fast.md#outcome-2026-12-31)). The heading keeps its older words so that links to it hold.
 
-riverX18's charger driver with one more load setting, `river_current_max_ma`. Without it nothing changes: 300 mA into the battery, 500 mA from the charger.
+Its source: [patches/charger](../../patches/charger/README.md). It is riverX18's charger driver with one more load setting, `river_current_max_ma`. Without it nothing changes: 300 mA into the battery, 500 mA from the charger.
 
 - **Steps** of 500, 1000, 1500, 2000 and 3000 mA, set in `river_current` while River charges. Up one step at a time, at least 10 s apart; down at any time. The input limit is the step plus 200 mA, at most 3000 mA. All steps work in one load, because the driver may not be unloaded at the charger.
 - **Only at a wall charger** (`08` or `02`) **with the 3 A offer**, looked at again every 5 s. When the source changes, or its signs are gone for a moment, it goes back to the low limits and charges on; when the cable goes, it pauses.

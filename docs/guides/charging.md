@@ -55,7 +55,7 @@ The line `why:` in the status:
 ## What watches over it
 
 Two programs look every 5 s, and the second only ever switches off. Without a sign of life the driver stops after 20 s, and the chip by itself after about 136 s. The voltage is held by the chip, not by a program.
-Limits, tests and the way back: [record](../../devices/river/approvals/riverX18-wall.md). Files and undo: [fixes](../../devices/river/fixes/README.md#automatic-charging-2026-12-31).
+Limits, tests and the way back: [record](../../devices/river/approvals/riverX18-wall.md). The driver's source: [patches](../../patches/charger/README.md). Files and undo: [fixes](../../devices/river/fixes/README.md#automatic-charging-2026-12-31).
 
 ## Not yet
 

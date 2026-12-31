@@ -231,7 +231,7 @@ On riverX15 the same programs charge at 300 mA to about 75 %, with its own drive
 | [river-charge-guard](charging/river-charge-guard): the second pair of eyes; [river-charge-driver](charging/river-charge-driver): loads the driver; [river-charging](charging/river-charging): the switch | `/usr/local/sbin/` |
 | The five `.service` files in [charging/](charging/) | `/etc/systemd/system/` |
 | `river-charge.conf`, `river-charge-sleep.conf` there | `river-charge.service.d/10-kernels.conf`, `river-charge-sleep.service.d/10-kernels.conf` in the same place |
-| The driver with current steps and three switch-off modules (built, not in git) | `/usr/local/lib/river-charge/` |
+| The driver with current steps ([source as patches](../../../patches/charger/README.md)) and three switch-off modules; built, not in git | `/usr/local/lib/river-charge/` |
 
     sudo river-charging status      # what it does now, faults
     sudo river-charging off         # holds over restarts, until: on

@@ -1,0 +1,2878 @@
+diff --git a/Documentation/devicetree/bindings/power/supply/qcom,pmi8998-charger.yaml b/Documentation/devicetree/bindings/power/supply/qcom,pmi8998-charger.yaml
+index 25511e2e33691592f93060b3ea35e519b40c73f7..9da54ed27b3818377d2450fbc267f21108d84a64 100644
+--- a/Documentation/devicetree/bindings/power/supply/qcom,pmi8998-charger.yaml
++++ b/Documentation/devicetree/bindings/power/supply/qcom,pmi8998-charger.yaml
+@@ -13,6 +13,7 @@ properties:
+   compatible:
+     oneOf:
+       - enum:
++          - qcom,pmi632-charger
+           - qcom,pmi8998-charger
+           - qcom,pm660-charger
+           - qcom,pm8150b-charger
+diff --git a/arch/arm64/boot/dts/qcom/pmi632.dtsi b/arch/arm64/boot/dts/qcom/pmi632.dtsi
+index 8c899d148e461c4737c70f5d53f8568545b8b435..7bd4b21e7aab2c5604606a556661d06727f995f0 100644
+--- a/arch/arm64/boot/dts/qcom/pmi632.dtsi
++++ b/arch/arm64/boot/dts/qcom/pmi632.dtsi
+@@ -44,6 +44,27 @@
+ 		#address-cells = <1>;
+ 		#size-cells = <0>;
+ 
++		/* LOCAL TEST ONLY: needs the local qcom,pmi632-charger entry */
++		pmi632_charger: charger@1000 {
++			compatible = "qcom,pmi632-charger";
++			reg = <0x1000>;
++
++			interrupts = <0x2 0x13 0x4 IRQ_TYPE_EDGE_BOTH>,
++				     <0x2 0x12 0x2 IRQ_TYPE_EDGE_BOTH>,
++				     <0x2 0x16 0x1 IRQ_TYPE_EDGE_RISING>,
++				     <0x2 0x13 0x7 IRQ_TYPE_EDGE_RISING>;
++			interrupt-names = "usb-plugin",
++					  "bat-ov",
++					  "wdog-bark",
++					  "usbin-icl-change";
++
++			io-channels = <&pmi632_adc ADC5_USB_IN_I>,
++				      <&pmi632_adc ADC5_USB_IN_V_16>;
++			io-channel-names = "usbin_i", "usbin_v";
++
++			status = "disabled";
++		};
++
+ 		pmi632_vbus: usb-vbus-regulator@1100 {
+ 			compatible = "qcom,pmi632-vbus-reg", "qcom,pm8150b-vbus-reg";
+ 			reg = <0x1100>;
+diff --git a/drivers/power/supply/qcom_smbx.c b/drivers/power/supply/qcom_smbx.c
+index bc2b1cd3ed6822693f8dd49d217f69a02f3d02b1..55ed1ed51261319f96a7d0a594f214113125a0db 100644
+--- a/drivers/power/supply/qcom_smbx.c
++++ b/drivers/power/supply/qcom_smbx.c
+@@ -8,18 +8,30 @@
+  * hardware found in pmi8998 and related PMICs.
+  */
+ 
++#include <linux/atomic.h>
+ #include <linux/bits.h>
++#include <linux/cleanup.h>
++#include <linux/delay.h>
+ #include <linux/devm-helpers.h>
+ #include <linux/iio/consumer.h>
+ #include <linux/interrupt.h>
++#include <linux/jiffies.h>
++#include <linux/kdebug.h>
+ #include <linux/kernel.h>
+ #include <linux/minmax.h>
+ #include <linux/module.h>
++#include <linux/mutex.h>
++#include <linux/notifier.h>
++#include <linux/panic_notifier.h>
+ #include <linux/platform_device.h>
+ #include <linux/pm_wakeirq.h>
+ #include <linux/of.h>
+ #include <linux/power_supply.h>
++#include <linux/reboot.h>
+ #include <linux/regmap.h>
++#include <linux/sysfs.h>
++#include <linux/timekeeping.h>
++#include <linux/timer.h>
+ #include <linux/types.h>
+ #include <linux/workqueue.h>
+ 
+@@ -321,6 +333,7 @@ enum smb_generation {
+ #define INPUT_CURRENT_LIMIT_MASK			GENMASK(7, 0)
+ 
+ #define SMB2_ICL_STATUS					0x607
++#define SMB5_ICL_STATUS					0x107
+ #define SMB5_AICL_ICL_STATUS				0x108
+ 
+ #define POWER_PATH_STATUS(smb)				(SMB_REG_OFFSET(smb) + 0x0B)
+@@ -371,8 +384,194 @@ enum smb_generation {
+ 
+ /* PMI8998 registers represent current in increments of 1/40th of an amp. */
+ #define SMB2_CURRENT_STEP_UA				25000
++
++/*
++ * LOCAL TEST ONLY (Moto G7 "river", PMI632): ceilings for this build, below
++ * what the PMI632 registers can encode (float 3.6 V + 10 mV/step up to 4.8 V,
++ * fast charge and input current 50 mA/step up to 3 A). They hold whatever
++ * the device tree says.
++ */
++#define PMI632_HW_FV_MAX_UV				4800000
++#define PMI632_HW_CURRENT_MAX_UA			3000000
++#define PMI632_LOCAL_FV_MAX_UV				4400000
++#define PMI632_LOCAL_FCC_MAX_UA				1500000
++#define PMI632_LOCAL_ICL_MAX_UA				1000000
++/*
++ * LOCAL TEST ONLY: first-test rules for the PMI632 entry. The input limit
++ * stays at 500 mA whatever charger type is detected; charger-type detection
++ * is re-run at most three times per plug-in; charging needs a confirmation
++ * from userspace at least every river_confirm_s seconds and is checked every
++ * five seconds against the fuel gauge.
++ */
++#define PMI632_LOCAL_FIRST_TEST_ICL_UA			500000
++#define PMI632_LOCAL_APSD_RERUN_MAX			3
++/*
++ * LOCAL TEST ONLY: more current than the battery node's, in steps, only with
++ * river_current_max_ma. The input limit follows the step, with a reserve for
++ * the phone itself. Above PMI632_LOCAL_FAST_HIGH_UV Motorola's table for river
++ * goes from 3 A to 2 A; its zone for these currents is 15 to 45 degC.
++ */
++#define PMI632_LOCAL_FAST_RESERVE_MA			200
++#define PMI632_LOCAL_FAST_ICL_MAX_MA			3000
++#define PMI632_LOCAL_FAST_HIGH_UV			4250000
++#define PMI632_LOCAL_FAST_HIGH_MA			2000
++#define PMI632_LOCAL_FAST_TEMP_MIN_DECIC		150
++#define PMI632_LOCAL_FAST_WAIT_MS			10000
++/* What river has before any driver: 1 A and 500 mA. More is not put back */
++#define PMI632_LOCAL_HANDOVER_FCC_UA			1000000
++/* After a step the effective limit and the gauge may still show the old one */
++#define PMI632_LOCAL_FAST_SETTLE_MS			5000
++/* The gauge may show this much more than the step before a stop */
++#define PMI632_LOCAL_FAST_OVER_UA(ma)			((int)(ma) * 1100 + 100000)
++
++/* Read only, names as in Motorola's smb5-reg.h */
++#define SMB5_USBIN_INT_RT_STS				0x310
++#define SMB5_USBIN_OV_RT_STS_BIT			BIT(3)
++#define SMB5_USBIN_PLUGIN_RT_STS_BIT			BIT(4)
++#define SMB5_TYPE_C_SNK_STATUS				0x506
++#define SMB5_DETECTED_SRC_TYPE_MASK			GENMASK(3, 0)
++#define SMB5_SNK_RP_3P0_BIT				BIT(1)
++#define SMB5_AICL_STATUS				0x10a
++#define SMB5_BATIF_ADC_CHANNEL_EN			0x282
++#define SMB5_DIE_TEMP_CHANNEL_EN_BIT			BIT(2)
++#define SMB5_THERMREG_DIE_SRC_EN_BITS			GENMASK(1, 0)
++#define SMB5_DCDC_FSW_SEL				0x150
++#define SMB5_USBIN_5V_AICL_THRESHOLD			0x381
++#define SMB5_USBIN_CONT_AICL_THRESHOLD			0x384
++#define SMB5_MISC_THERMREG_SRC_CFG			0x670
++#define SMB5_MISC_TEMP_RANGE_STATUS			0x606
++#define SMB5_MISC_DIE_TEMP_STATUS			0x607
++#define SMB5_DIE_TEMP_SHDN_BIT				BIT(3)
++#define SMB5_DIE_TEMP_RST_BIT				BIT(2)
++#define PMI632_LOCAL_CONFIRM_S				20
++#define PMI632_LOCAL_CONFIRM_MIN_S			5
++#define PMI632_LOCAL_CONFIRM_MAX_S			60
++#define PMI632_LOCAL_CHECK_MS				5000
++/* Lock-free backstop: this long after a confirmation was due */
++#define PMI632_LOCAL_BACKSTOP_EXTRA_MS			5000
++/* The chip itself holds the charge: pause. No other call here returns it. */
++#define PMI632_LOCAL_CHIP_HOLDS				(-ECANCELED)
++/* A disable is a write plus a read-back; tried this often in a row */
++#define PMI632_LOCAL_DISABLE_TRIES			3
++/*
++ * Early in the restart and power-off chains. Not SYS_OFF_PRIO_HIGH itself:
++ * a non-default priority must be unique in its chain.
++ */
++#define PMI632_LOCAL_SYS_OFF_PRIO			(SYS_OFF_PRIO_HIGH + 1)
++#define PMI632_LOCAL_VBAT_MARGIN_UV			50000
++#define PMI632_LOCAL_VBAT_MARGIN_4370_UV		30000	/* a stop above 4.400 V, the battery's maximum */
++#define PMI632_LOCAL_TEMP_MIN_DECIC			100
++#define PMI632_LOCAL_TEMP_MAX_DECIC			450
++#define PMI632_LOCAL_GAUGE_NAME				"qcom-qg"
++#define PMI632_LOCAL_VBAT_MIN_UV				3000000
++#define PMI632_LOCAL_SAVED_MAX				28
++#define PMI632_LOCAL_NUM_IRQS				4
++/*
++ * LOCAL TEST ONLY: the only two values ever written to WD_CFG by the hardware
++ * dead-man. Whole bytes, not bits. Armed = bark interrupt (bit 6) and timer on
++ * at plug-in (bit 1), as in the watchdog tests on river; bit 7 (AFP) stays 0.
++ */
++#define PMI632_LOCAL_WDOG_ARMED				0x42
++#define PMI632_LOCAL_WDOG_OFF				0x00
++/*
++ * The inherited timeouts the dead-man relies on and never writes: bit 7 makes
++ * a bite disable charging, bark 128 s, bite 8 s. The bark was measured on
++ * river (129.4 s). The bite was NEVER SEEN there.
++ */
++#define PMI632_LOCAL_WDOG_TIMEOUTS			0x8f
++
++/* SMB5 BATTERY_CHARGER_STATUS_7: hard limits and AFP, per downstream */
++#define SMB5_BAT_TEMP_STATUS_HARD_MASK			GENMASK(3, 0)
++
++/* PMIC interrupt configuration registers of a peripheral (spmi-pmic-arb) */
++#define SMB_PERIPH_INT_SET_TYPE				0x11
++#define SMB_PERIPH_INT_POLARITY_HIGH			0x12
++#define SMB_PERIPH_INT_POLARITY_LOW			0x13
++#define SMB_PERIPH_INT_EN_SET				0x15
+ /* clang-format on */
+ 
++static_assert(PMI632_LOCAL_FV_MAX_UV <= PMI632_HW_FV_MAX_UV);
++static_assert(PMI632_LOCAL_FV_MAX_UV <= 4400000);
++static_assert(PMI632_LOCAL_FCC_MAX_UA <= 1500000);
++static_assert(PMI632_LOCAL_FCC_MAX_UA <= PMI632_HW_CURRENT_MAX_UA);
++static_assert(PMI632_LOCAL_ICL_MAX_UA <= 1000000);
++static_assert(PMI632_LOCAL_ICL_MAX_UA <= PMI632_HW_CURRENT_MAX_UA);
++static_assert(PMI632_LOCAL_FIRST_TEST_ICL_UA <= 500000);
++static_assert(PMI632_LOCAL_FIRST_TEST_ICL_UA <= PMI632_LOCAL_ICL_MAX_UA);
++
++/*
++ * LOCAL TEST ONLY: the PMI632 entry does nothing at all unless the module is
++ * loaded with river_arm=1. Both parameters are read-only after loading.
++ */
++static bool river_arm;
++module_param(river_arm, bool, 0444);
++MODULE_PARM_DESC(river_arm, "LOCAL TEST ONLY: let the PMI632 entry touch the charger");
++
++/*
++ * LOCAL TEST ONLY: the float voltage of this load in mV; 0 is the battery
++ * node's. Read-only after loading, so one load has one voltage. Only values
++ * whose use on river was worked out are taken: the chip holds about 25 mV
++ * more than its setting there, measured with the gauge at 4200 and 4330. The battery
++ * node's 4.40 V is therefore not a setting to allow here.
++ */
++static unsigned int river_float_mv;
++module_param(river_float_mv, uint, 0444);
++MODULE_PARM_DESC(river_float_mv,
++		 "LOCAL TEST ONLY: float voltage in mV: 0 (battery node), 4200, 4330 or 4370");
++
++/*
++ * LOCAL TEST ONLY: the highest step river_current takes in this load, in mA;
++ * 0 leaves the battery node's current and 500 mA of input, as without this
++ * code. A charge always begins there, and goes up one step at a time.
++ */
++static unsigned int river_current_max_ma;
++module_param(river_current_max_ma, uint, 0444);
++MODULE_PARM_DESC(river_current_max_ma,
++		 "LOCAL TEST ONLY: highest river_current step in mA: 0 (off), 500, 1000, 1500, 2000 or 3000");
++
++static const unsigned int smb_local_steps_ma[] = { 0, 500, 1000, 1500, 2000, 3000 };
++
++static unsigned int river_confirm_s = PMI632_LOCAL_CONFIRM_S;
++module_param(river_confirm_s, uint, 0444);
++MODULE_PARM_DESC(river_confirm_s,
++		 "LOCAL TEST ONLY: seconds a river_confirm write keeps charging enabled");
++
++/*
++ * LOCAL TEST ONLY: run the charger's own watchdog timer while charging, so
++ * that the chip can stop a charge when the kernel hangs. Off by default; off,
++ * every register access is the same as without this code.
++ *
++ * Not proven on river, do not rely on it before both are:
++ * - step 1 (watchdog bite, charging off): that a pet before the bark restarts
++ *   the count. If it does not, the bark comes about 129 s after arming and
++ *   ends the session with a latched stop.
++ * - step 2 (watchdog cutoff, with a pulse): that a bite happens at all and
++ *   cuts the battery current.
++ */
++static bool river_hw_deadman;
++module_param(river_hw_deadman, bool, 0444);
++MODULE_PARM_DESC(river_hw_deadman,
++		 "LOCAL TEST ONLY: arm the PMIC watchdog while charging, pet it on each confirmation (unproven)");
++
++/*
++ * LOCAL TEST ONLY: the hand-over values to put back on a stop, one byte per
++ * saved register in the order of the "saved"/"baseline" log lines. Without it
++ * the values found in the chip at load time are used, which is only right if
++ * the previous session ended in an orderly stop.
++ */
++static u8 river_baseline[PMI632_LOCAL_SAVED_MAX];
++static unsigned int river_baseline_n;
++module_param_array(river_baseline, byte, &river_baseline_n, 0444);
++MODULE_PARM_DESC(river_baseline,
++		 "LOCAL TEST ONLY: register values to restore instead of those found at load");
++
++/*
++ * LOCAL TEST ONLY: set by every stop for good, also by the ones that run
++ * without the lock (backstop timer, oops, panic, restart). Module-wide, so
++ * that only a module reload, not a re-bind, charges again.
++ */
++static atomic_t smb_local_tripped;
++
+ enum smb2_charger_status {
+ 	SMB2_TRICKLE_CHARGE = 0,
+ 	SMB2_PRE_CHARGE,
+@@ -403,6 +602,21 @@ struct smb_init_register {
+ 
+ struct smb_match_data;
+ 
++/*
++ * LOCAL TEST ONLY: a register as it was before this driver's first write.
++ * mask holds the bits the driver may change and puts back; 0 means the
++ * register is only compared. irq_cfg entries belong to the PMIC interrupt
++ * controller and are only put back once the interrupts are released. val is
++ * what a stop puts back (river_baseline if given), live what the chip held.
++ */
++struct smb_saved_reg {
++	u16 addr;
++	u8 mask;
++	u8 val;
++	u8 live;
++	bool irq_cfg;
++};
++
+ /**
+  * struct smb_chip - smb chip structure
+  * @dev:		Device reference for power_supply
+@@ -423,6 +637,37 @@ struct smb_match_data;
+  * @usb_in_i_chan:	USB_IN current measurement channel
+  * @usb_in_v_chan:	USB_IN voltage measurement channel
+  * @chg_psy:		Charger power supply instance
++ * @local_lock:		LOCAL TEST ONLY: serialises everything below and
++ *			all register writes of the PMI632 entry
++ * @local_check_work:	Dead-man and safety check while charging
++ * @local_backstop:	Clears charge enable without the lock when a
++ *			confirmation is overdue and the check work did not act
++ * @local_panic_nb:	Disables charging on a kernel panic
++ * @local_die_nb:	Disables charging on a kernel oops
++ * @local_saved:	Register values before the first write
++ * @local_num_saved:	Number of entries in @local_saved
++ * @local_irqs:		Requested interrupts, released early on shutdown
++ * @local_num_irqs:	Number of entries in @local_irqs
++ * @local_confirm:	Boot time of the last userspace confirmation
++ * @local_fv_sel:	Programmed float voltage selector
++ * @local_fcc_sel:	Programmed fast charge current selector
++ * @local_dt_fv_sel:	Float voltage selector from the battery node
++ * @local_want_fv_sel:	Float voltage selector for this load, see river_float_mv
++ * @local_vbat_margin_uv: The gauge may read this much above the setting
++ * @local_dt_fcc_sel:	Fast charge current selector from the battery node
++ * @local_step_ma:	river_current step in use, 0 for the battery node's current
++ * @local_prev_ma:	Highest step that readings may still show after a change
++ * @local_icl_ua:	Input limit that belongs to the step
++ * @local_step_time:	Boot time of the last step
++ * @local_apsd_reruns:	APSD re-runs since the last plug event
++ * @local_apsd_capped:	The re-run limit was logged for this plug-in
++ * @local_charging:	This driver has charging enabled
++ * @local_latched:	Stopped for good; needs a module reload
++ * @local_disable_failed: Charge enable did not read back as 0; the check
++ *			work keeps retrying
++ * @local_last_pause:	Why charging was last paused, NULL if never
++ * @local_wdog_armed:	This driver may have the PMIC watchdog running: set
++ *			before the arming write, cleared by a verified disarm
+  */
+ struct smb_chip {
+ 	struct device *dev;
+@@ -446,6 +691,34 @@ struct smb_chip {
+ 	struct iio_channel *usb_in_v_chan;
+ 
+ 	struct power_supply *chg_psy;
++
++	struct mutex local_lock;
++	struct delayed_work local_check_work;
++	struct timer_list local_backstop;
++	struct notifier_block local_panic_nb;
++	struct notifier_block local_die_nb;
++	struct smb_saved_reg local_saved[PMI632_LOCAL_SAVED_MAX];
++	unsigned int local_num_saved;
++	int local_irqs[PMI632_LOCAL_NUM_IRQS];
++	unsigned int local_num_irqs;
++	ktime_t local_confirm;
++	unsigned int local_fv_sel;
++	unsigned int local_fcc_sel;
++	unsigned int local_dt_fv_sel;
++	unsigned int local_want_fv_sel;
++	int local_vbat_margin_uv;
++	unsigned int local_dt_fcc_sel;
++	unsigned int local_step_ma;
++	unsigned int local_prev_ma;
++	unsigned int local_icl_ua;
++	ktime_t local_step_time;
++	unsigned int local_apsd_reruns;
++	bool local_apsd_capped;
++	bool local_charging;
++	bool local_latched;
++	bool local_disable_failed;
++	const char *local_last_pause;
++	bool local_wdog_armed;
+ };
+ 
+ struct smb_match_data {
+@@ -462,8 +735,26 @@ struct smb_match_data {
+ 	u16 icl_status;
+ 	unsigned int usbin_current_scale;
+ 	const struct smb_init_register *init_seq;
++	/*
++	 * LOCAL TEST ONLY: nothing is touched unless river_arm is set; battery
++	 * limits are checked and the registers saved before the first write;
++	 * programmed limits are read back; probe never enables charging, only
++	 * a river_confirm write does, for river_confirm_s seconds at a time
++	 * and under the safety checks; every stop disables charging and puts
++	 * the saved registers back.
++	 */
++	bool local_strict;
+ };
+ 
++/* LOCAL TEST ONLY: stopped for good, by this binding or by an earlier one */
++static bool smb_local_is_latched(struct smb_chip *chip)
++{
++	return chip->local_latched || atomic_read(&smb_local_tripped);
++}
++
++static void smb_local_stop(struct smb_chip *chip, const char *why, bool final);
++static int smb_local_set_step(struct smb_chip *chip, unsigned int ma);
++
+ static enum power_supply_property smb_properties[] = {
+ 	POWER_SUPPLY_PROP_MANUFACTURER,
+ 	POWER_SUPPLY_PROP_MODEL_NAME,
+@@ -476,6 +767,23 @@ static enum power_supply_property smb_properties[] = {
+ 	POWER_SUPPLY_PROP_USB_TYPE,
+ };
+ 
++/*
++ * LOCAL TEST ONLY: on PMI632 a conversion of the USB input voltage ADC
++ * channel can drop the charger input for about 110-130 ms, measured on river
++ * with charging off; the current channel is suspect too. The PMI632 supply
++ * does not offer current_now or voltage_now, so a uevent from
++ * power_supply_changed(), sysfs and hwmon never read those channels.
++ */
++static enum power_supply_property smb_pmi632_properties[] = {
++	POWER_SUPPLY_PROP_MANUFACTURER,
++	POWER_SUPPLY_PROP_MODEL_NAME,
++	POWER_SUPPLY_PROP_CURRENT_MAX,
++	POWER_SUPPLY_PROP_STATUS,
++	POWER_SUPPLY_PROP_HEALTH,
++	POWER_SUPPLY_PROP_ONLINE,
++	POWER_SUPPLY_PROP_USB_TYPE,
++};
++
+ static int smb_get_prop_usb_online(struct smb_chip *chip, int *val)
+ {
+ 	unsigned int stat;
+@@ -656,6 +964,15 @@ static int smb_set_current_limit(struct smb_chip *chip, unsigned int val)
+ {
+ 	unsigned char val_raw;
+ 
++	if (chip->match_data->local_strict &&
++	    (smb_local_is_latched(chip) ||
++	     val > PMI632_LOCAL_FIRST_TEST_ICL_UA)) {
++		dev_err(chip->dev, "input limit %u uA refused (first test: %u uA%s)\n",
++			val, PMI632_LOCAL_FIRST_TEST_ICL_UA,
++			smb_local_is_latched(chip) ? ", stopped" : "");
++		return -EPERM;
++	}
++
+ 	if (val > chip->icl_max_ua) {
+ 		dev_err(chip->dev,
+ 			"Can't set current limit higher than %uuA",
+@@ -668,16 +985,19 @@ static int smb_set_current_limit(struct smb_chip *chip, unsigned int val)
+ 			    val_raw);
+ }
+ 
+-static void smb_status_change_work(struct work_struct *work)
++static void smb_status_change(struct smb_chip *chip)
+ {
++	const bool strict = chip->match_data->local_strict;
+ 	unsigned int charger_type, current_ua;
+ 	int usb_online = 0;
+ 	int count, rc;
+-	struct smb_chip *chip;
+-
+-	chip = container_of(work, struct smb_chip, status_change_work.work);
+ 
+-	smb_get_prop_usb_online(chip, &usb_online);
++	/* LOCAL TEST ONLY: for the local entry any register error stops */
++	rc = smb_get_prop_usb_online(chip, &usb_online);
++	if (rc < 0 && strict) {
++		smb_local_stop(chip, "status work: power path unreadable", false);
++		return;
++	}
+ 	if (!usb_online)
+ 		return;
+ 
+@@ -691,12 +1011,29 @@ static void smb_status_change_work(struct work_struct *work)
+ 
+ 	if (rc < 0 && rc != -EAGAIN) {
+ 		dev_err(chip->dev, "get charger type failed: %d\n", rc);
++		if (strict)
++			smb_local_stop(chip, "status work: charger type unreadable",
++				       false);
+ 		return;
+ 	}
+ 
+-	if (rc < 0) {
++	if (rc < 0 && chip->match_data->local_strict &&
++	    chip->local_apsd_reruns >= PMI632_LOCAL_APSD_RERUN_MAX) {
++		if (!chip->local_apsd_capped)
++			dev_warn(chip->dev,
++				 "charger type not detected after %u re-runs; treating as SDP\n",
++				 chip->local_apsd_reruns);
++		chip->local_apsd_capped = true;
++		charger_type = POWER_SUPPLY_USB_TYPE_SDP;
++	} else if (rc < 0) {
++		chip->local_apsd_reruns++;
+ 		rc = regmap_update_bits(chip->regmap, chip->base + CMD_APSD,
+ 					APSD_RERUN_BIT, APSD_RERUN_BIT);
++		if (rc < 0 && strict) {
++			smb_local_stop(chip, "status work: APSD re-run write failed",
++				       false);
++			return;
++		}
+ 		schedule_delayed_work(&chip->status_change_work,
+ 				      msecs_to_jiffies(1000));
+ 		dev_dbg(chip->dev, "get charger type failed, rerun apsd\n");
+@@ -716,15 +1053,58 @@ static void smb_status_change_work(struct work_struct *work)
+ 		break;
+ 	}
+ 
+-	smb_set_current_limit(chip, current_ua);
++	/*
++	 * LOCAL TEST ONLY: a step was set after the plug event that queued this
++	 * work, at a source that was checked then: its input limit stays, unless
++	 * it turns out not to be a wall charger.
++	 */
++	if (strict && chip->local_step_ma) {
++		if (charger_type != POWER_SUPPLY_USB_TYPE_DCP &&
++		    smb_local_set_step(chip, 0))
++			smb_local_stop(chip, "status work: current step not taken back",
++				       false);
++		power_supply_changed(chip->chg_psy);
++		return;
++	}
++
++	/* Never ask for more than this PMIC entry allows */
++	current_ua = min(current_ua, chip->icl_max_ua);
++	if (chip->match_data->local_strict)
++		current_ua = min(current_ua, PMI632_LOCAL_FIRST_TEST_ICL_UA);
++
++	rc = smb_set_current_limit(chip, current_ua);
++	if (rc < 0 && strict)
++		smb_local_stop(chip, "status work: input limit write failed", false);
+ 	power_supply_changed(chip->chg_psy);
+ }
+ 
++static void smb_status_change_work(struct work_struct *work)
++{
++	struct smb_chip *chip;
++
++	chip = container_of(work, struct smb_chip, status_change_work.work);
++
++	if (!chip->match_data->local_strict) {
++		smb_status_change(chip);
++		return;
++	}
++
++	guard(mutex)(&chip->local_lock);
++	if (!smb_local_is_latched(chip))
++		smb_status_change(chip);
++}
++
+ static int smb_get_iio_chan(struct smb_chip *chip, struct iio_channel *chan,
+ 			     int *val)
+ {
+ 	int rc, status;
+ 
++	/* LOCAL TEST ONLY: never convert a USB input channel on PMI632 */
++	if (chip->match_data->local_strict) {
++		*val = 0;
++		return -ENODATA;
++	}
++
+ 	rc = smb_get_prop_status(chip, &status);
+ 	if (rc < 0 || status != POWER_SUPPLY_STATUS_CHARGING) {
+ 		*val = 0;
+@@ -818,84 +1198,1495 @@ static int smb2_get_prop_health(struct smb_chip *chip, int *val)
+ 	else
+ 		*val = POWER_SUPPLY_HEALTH_GOOD;
+ 
+-	return 0;
++	return 0;
++}
++
++static int smb_get_prop_health(struct smb_chip *chip, int *val)
++{
++	switch (chip->gen) {
++	case SMB2:
++		return smb2_get_prop_health(chip, val);
++	case SMB5:
++		return smb5_get_prop_health(chip, val);
++	default:
++		dev_err(chip->dev, "unsupported SMB chip generation\n");
++		return -EINVAL;
++	}
++}
++
++static int smb_get_property(struct power_supply *psy,
++			     enum power_supply_property psp,
++			     union power_supply_propval *val)
++{
++	struct smb_chip *chip = power_supply_get_drvdata(psy);
++
++	switch (psp) {
++	case POWER_SUPPLY_PROP_MANUFACTURER:
++		val->strval = "Qualcomm";
++		return 0;
++	case POWER_SUPPLY_PROP_MODEL_NAME:
++		val->strval = chip->name;
++		return 0;
++	case POWER_SUPPLY_PROP_CURRENT_MAX:
++		return smb_get_current_limit(chip, &val->intval);
++	case POWER_SUPPLY_PROP_CURRENT_NOW:
++		return smb_get_prop_current_now(chip, &val->intval);
++	case POWER_SUPPLY_PROP_VOLTAGE_NOW:
++		return smb_get_iio_chan(chip, chip->usb_in_v_chan,
++					 &val->intval);
++	case POWER_SUPPLY_PROP_ONLINE:
++		return smb_get_prop_usb_online(chip, &val->intval);
++	case POWER_SUPPLY_PROP_STATUS:
++		return smb_get_prop_status(chip, &val->intval);
++	case POWER_SUPPLY_PROP_HEALTH:
++		return smb_get_prop_health(chip, &val->intval);
++	case POWER_SUPPLY_PROP_USB_TYPE:
++		return smb_apsd_get_charger_type(chip, &val->intval);
++	default:
++		dev_err(chip->dev, "invalid property: %d\n", psp);
++		return -EINVAL;
++	}
++}
++
++static int smb_set_property(struct power_supply *psy,
++			     enum power_supply_property psp,
++			     const union power_supply_propval *val)
++{
++	struct smb_chip *chip = power_supply_get_drvdata(psy);
++
++	/*
++	 * LOCAL TEST ONLY: nothing is writable for the local entry. USB input
++	 * suspend is never touched and the input limit is fixed for the first
++	 * test.
++	 */
++	if (chip->match_data->local_strict)
++		return -EPERM;
++
++	switch (psp) {
++	case POWER_SUPPLY_PROP_STATUS:
++		return regmap_update_bits(chip->regmap, chip->base + USBIN_CMD_IL,
++					  USBIN_SUSPEND_BIT, !val->intval);
++	case POWER_SUPPLY_PROP_CURRENT_MAX:
++		return smb_set_current_limit(chip, val->intval);
++	default:
++		dev_err(chip->dev, "No setter for property: %d\n", psp);
++		return -EINVAL;
++	}
++}
++
++static int smb_property_is_writable(struct power_supply *psy,
++				     enum power_supply_property psp)
++{
++	struct smb_chip *chip = power_supply_get_drvdata(psy);
++
++	switch (psp) {
++	case POWER_SUPPLY_PROP_STATUS:
++	case POWER_SUPPLY_PROP_CURRENT_MAX:
++		return !chip->match_data->local_strict;
++	default:
++		return 0;
++	}
++}
++
++/*
++ * LOCAL TEST ONLY: what the PMI632 entry may change besides its init
++ * sequence. The interrupt entries follow the charger node in pmi632.dtsi:
++ * bat-ov is interrupt 2 of peripheral 0x12, usb-plugin and usbin-icl-change
++ * are 4 and 7 of 0x13, wdog-bark is 1 of 0x16. Charge enable comes last and
++ * is never put back to 1.
++ */
++#define SMB_USB_IRQS	(BIT(4) | BIT(7))
++
++static const struct smb_saved_reg smb_local_extra_regs[] = {
++	{ .addr = FLOAT_VOLTAGE_CFG, .mask = FLOAT_VOLTAGE_SETTING_MASK },
++	{ .addr = FAST_CHARGE_CURRENT_CFG, .mask = FAST_CHARGE_CURRENT_SETTING_MASK },
++	{ .addr = USBIN_CURRENT_LIMIT_CFG, .mask = USBIN_CURRENT_LIMIT_MASK },
++	/* A command bit: compared, never written back */
++	{ .addr = CMD_APSD },
++	/* Interrupt type and polarity are put back; enable is compared */
++	{ .addr = 0x200 + SMB_PERIPH_INT_SET_TYPE, .mask = BIT(2), .irq_cfg = true },
++	{ .addr = 0x200 + SMB_PERIPH_INT_POLARITY_HIGH, .mask = BIT(2), .irq_cfg = true },
++	{ .addr = 0x200 + SMB_PERIPH_INT_POLARITY_LOW, .mask = BIT(2), .irq_cfg = true },
++	{ .addr = 0x200 + SMB_PERIPH_INT_EN_SET, .irq_cfg = true },
++	{ .addr = 0x300 + SMB_PERIPH_INT_SET_TYPE, .mask = SMB_USB_IRQS, .irq_cfg = true },
++	{ .addr = 0x300 + SMB_PERIPH_INT_POLARITY_HIGH, .mask = SMB_USB_IRQS, .irq_cfg = true },
++	{ .addr = 0x300 + SMB_PERIPH_INT_POLARITY_LOW, .mask = SMB_USB_IRQS, .irq_cfg = true },
++	{ .addr = 0x300 + SMB_PERIPH_INT_EN_SET, .irq_cfg = true },
++	{ .addr = 0x600 + SMB_PERIPH_INT_SET_TYPE, .mask = BIT(1), .irq_cfg = true },
++	{ .addr = 0x600 + SMB_PERIPH_INT_POLARITY_HIGH, .mask = BIT(1), .irq_cfg = true },
++	{ .addr = 0x600 + SMB_PERIPH_INT_POLARITY_LOW, .mask = BIT(1), .irq_cfg = true },
++	{ .addr = 0x600 + SMB_PERIPH_INT_EN_SET, .irq_cfg = true },
++	{ .addr = USBIN_CMD_IL, .mask = USBIN_SUSPEND_BIT },
++	{ .addr = CHARGING_ENABLE_CMD, .mask = CHARGING_ENABLE_CMD_BIT },
++};
++
++static int smb_local_save_reg(struct smb_chip *chip, u16 addr, u8 mask,
++			      bool irq_cfg)
++{
++	struct smb_saved_reg *saved;
++	unsigned int idx = chip->local_num_saved;
++	unsigned int reg;
++	int rc;
++
++	if (idx >= ARRAY_SIZE(chip->local_saved))
++		return -ENOSPC;
++
++	rc = regmap_read(chip->regmap, chip->base + addr, &reg);
++	if (rc < 0)
++		return dev_err_probe(chip->dev, rc,
++				     "could not read 0x%04x; charger not touched\n",
++				     chip->base + addr);
++
++	saved = &chip->local_saved[idx];
++	saved->addr = addr;
++	saved->mask = mask;
++	saved->live = reg;
++	saved->val = river_baseline_n ? river_baseline[idx] : reg;
++	saved->irq_cfg = irq_cfg;
++	chip->local_num_saved++;
++
++	if (!river_baseline_n)
++		dev_info(chip->dev, "saved 0x%04x = 0x%02x (driver mask 0x%02x)\n",
++			 chip->base + addr, reg, mask);
++	else if (saved->val == reg)
++		dev_info(chip->dev, "baseline 0x%04x = 0x%02x, chip has the same (driver mask 0x%02x)\n",
++			 chip->base + addr, saved->val, mask);
++	else
++		dev_warn(chip->dev, "baseline 0x%04x = 0x%02x, chip has 0x%02x: DIFFERS (driver mask 0x%02x)\n",
++			 chip->base + addr, saved->val, reg, mask);
++
++	return 0;
++}
++
++/* The watchdog must hold exactly this control value and the known timeouts. */
++static int smb_local_wdog_verify(struct smb_chip *chip, unsigned int control)
++{
++	unsigned int reg;
++	int rc;
++
++	rc = regmap_read(chip->regmap, chip->base + WD_CFG, &reg);
++	if (rc < 0) {
++		dev_err(chip->dev, "could not read watchdog control: %d\n", rc);
++		return rc;
++	}
++	if (reg != control) {
++		dev_err(chip->dev, "watchdog control 0x%02x, expected 0x%02x\n",
++			reg, control);
++		return -EIO;
++	}
++
++	rc = regmap_read(chip->regmap, chip->base + SNARL_BARK_BITE_WD_CFG, &reg);
++	if (rc < 0) {
++		dev_err(chip->dev, "could not read watchdog timeouts: %d\n", rc);
++		return rc;
++	}
++	if (reg != PMI632_LOCAL_WDOG_TIMEOUTS) {
++		dev_err(chip->dev, "watchdog timeouts 0x%02x, expected 0x%02x\n",
++			reg, PMI632_LOCAL_WDOG_TIMEOUTS);
++		return -EIO;
++	}
++
++	return 0;
++}
++
++/*
++ * Start the watchdog just before charge enable is set. Only from exactly off.
++ * On failure the caller must stop: the write may have reached the chip.
++ */
++static int smb_local_wdog_arm(struct smb_chip *chip)
++{
++	int rc;
++
++	lockdep_assert_held(&chip->local_lock);
++
++	rc = smb_local_wdog_verify(chip, PMI632_LOCAL_WDOG_OFF);
++	if (rc < 0)
++		return rc;
++
++	chip->local_wdog_armed = true;
++	rc = regmap_write(chip->regmap, chip->base + WD_CFG,
++			  PMI632_LOCAL_WDOG_ARMED);
++	if (rc < 0)
++		return rc;
++
++	return smb_local_wdog_verify(chip, PMI632_LOCAL_WDOG_ARMED);
++}
++
++/*
++ * Stop the watchdog. Called from one place only, right after charge enable
++ * read back as 0. On failure local_wdog_armed stays set: every caller then
++ * latches the stop and the check work keeps retrying.
++ */
++static void smb_local_wdog_disarm(struct smb_chip *chip)
++{
++	unsigned int reg;
++	int rc = 0, try;
++
++	lockdep_assert_held(&chip->local_lock);
++
++	for (try = 0; try < PMI632_LOCAL_DISABLE_TRIES; try++) {
++		if (try)
++			msleep(50);
++
++		rc = regmap_write(chip->regmap, chip->base + WD_CFG,
++				  PMI632_LOCAL_WDOG_OFF);
++		if (rc < 0)
++			continue;
++
++		rc = regmap_read(chip->regmap, chip->base + WD_CFG, &reg);
++		if (rc < 0)
++			continue;
++
++		if (reg == PMI632_LOCAL_WDOG_OFF) {
++			chip->local_wdog_armed = false;
++			return;
++		}
++		rc = -EIO;
++	}
++
++	dev_err(chip->dev, "charging is off, but the hardware watchdog could not be stopped: %d\n",
++		rc);
++}
++
++/*
++ * Refuse an unexpected timer: inherited at handover, before any charger
++ * register is changed, or turned on by something else later. While this
++ * driver has the timer armed, the opposite holds: it must still be running
++ * with exactly the values it was armed with.
++ */
++static int smb_local_check_watchdog(struct smb_chip *chip)
++{
++	unsigned int reg;
++	int rc;
++
++	if (chip->local_wdog_armed)
++		return smb_local_wdog_verify(chip, PMI632_LOCAL_WDOG_ARMED);
++
++	rc = regmap_read(chip->regmap, chip->base + WD_CFG, &reg);
++	if (rc < 0)
++		return dev_err_probe(chip->dev, rc, "could not read watchdog config\n");
++	if (reg & (WDOG_TIMER_EN_BIT | WDOG_TIMER_EN_ON_PLUGIN_BIT))
++		return dev_err_probe(chip->dev, -EBUSY,
++				     "watchdog enabled at handover\n");
++
++	return 0;
++}
++
++/*
++ * Read and log every register the local entry may change. No writes.
++ *
++ * With river_baseline the given values become what a stop puts back, after a
++ * check that they can not raise a limit or suspend the USB input. Without it
++ * the values found in the chip are used, unless they look like what this
++ * driver left behind after an unclean stop.
++ */
++static int smb_local_save(struct smb_chip *chip)
++{
++	const struct smb_match_data *match_data = chip->match_data;
++	unsigned int n = match_data->init_seq_len +
++			 ARRAY_SIZE(smb_local_extra_regs);
++	char param[PMI632_LOCAL_SAVED_MAX * 5 + 1];
++	const struct smb_saved_reg *saved;
++	bool leftovers = true;
++	int rc, i, len = 0;
++
++	if (river_baseline_n && river_baseline_n != n)
++		return dev_err_probe(chip->dev, -EINVAL,
++				     "river_baseline has %u values, this build needs %u; charger not touched\n",
++				     river_baseline_n, n);
++
++	for (i = 0; i < match_data->init_seq_len; i++) {
++		rc = smb_local_save_reg(chip, match_data->init_seq[i].addr,
++					match_data->init_seq[i].mask, false);
++		if (rc < 0)
++			return rc;
++
++		if ((chip->local_saved[i].live ^ match_data->init_seq[i].val) &
++		    match_data->init_seq[i].mask)
++			leftovers = false;
++	}
++
++	for (i = 0; i < ARRAY_SIZE(smb_local_extra_regs); i++) {
++		rc = smb_local_save_reg(chip, smb_local_extra_regs[i].addr,
++					smb_local_extra_regs[i].mask,
++					smb_local_extra_regs[i].irq_cfg);
++		if (rc < 0)
++			return rc;
++	}
++
++	if (!river_baseline_n && leftovers)
++		return dev_err_probe(chip->dev, -EUCLEAN,
++				     "every init-sequence register already holds this driver's value: looks like its leftovers after an unclean stop. Load with river_baseline= from the preflight list; charger not touched\n");
++
++	/*
++	 * A higher float voltage than the battery node's can only be left from
++	 * a load with river_float_mv that had no orderly stop: not put back.
++	 */
++	for (i = 0; !river_baseline_n && i < chip->local_num_saved; i++) {
++		if (chip->local_saved[i].addr != FLOAT_VOLTAGE_CFG ||
++		    chip->local_saved[i].val <= chip->local_dt_fv_sel)
++			continue;
++		dev_warn(chip->dev, "float voltage 0x%02x found, a stop will put back 0x%02x\n",
++			 chip->local_saved[i].val, chip->local_dt_fv_sel);
++		chip->local_saved[i].val = chip->local_dt_fv_sel;
++	}
++
++	/* The same for the two limits: raised ones are left from river_current */
++	for (i = 0; !river_baseline_n && i < chip->local_num_saved; i++) {
++		unsigned int most;
++
++		if (chip->local_saved[i].addr == FAST_CHARGE_CURRENT_CFG)
++			most = PMI632_LOCAL_HANDOVER_FCC_UA / match_data->fcc_step_ua;
++		else if (chip->local_saved[i].addr == USBIN_CURRENT_LIMIT_CFG)
++			most = PMI632_LOCAL_FIRST_TEST_ICL_UA / chip->icl_step_ua;
++		else
++			continue;
++		if (chip->local_saved[i].val <= most)
++			continue;
++		dev_warn(chip->dev, "0x%04x = 0x%02x found, a stop will put back 0x%02x\n",
++			 chip->base + chip->local_saved[i].addr,
++			 chip->local_saved[i].val, most);
++		chip->local_saved[i].val = most;
++	}
++
++	for (i = 0; river_baseline_n && i < chip->local_num_saved; i++) {
++		unsigned int want;
++
++		saved = &chip->local_saved[i];
++		switch (saved->addr) {
++		case FLOAT_VOLTAGE_CFG:
++			want = chip->local_dt_fv_sel;
++			break;
++		case FAST_CHARGE_CURRENT_CFG:
++			want = chip->local_dt_fcc_sel;
++			break;
++		case USBIN_CURRENT_LIMIT_CFG:
++			want = SDP_CURRENT_UA / chip->icl_step_ua;
++			break;
++		case USBIN_CMD_IL:
++			/* only bit 0 matters: never restore a suspended input */
++			if (!(saved->val & USBIN_SUSPEND_BIT))
++				continue;
++			return dev_err_probe(chip->dev, -EINVAL,
++					     "river_baseline would suspend the USB input (0x%04x = 0x%02x); charger not touched\n",
++					     chip->base + saved->addr, saved->val);
++		default:
++			continue;
++		}
++
++		if (saved->val != want)
++			return dev_err_probe(chip->dev, -EINVAL,
++					     "river_baseline 0x%04x = 0x%02x, the battery node gives 0x%02x; charger not touched\n",
++					     chip->base + saved->addr, saved->val,
++					     want);
++	}
++
++	for (i = 0; i < chip->local_num_saved; i++)
++		len += scnprintf(param + len, sizeof(param) - len, "%s0x%02x",
++				 i ? "," : "", chip->local_saved[i].val);
++	dev_info(chip->dev, "a stop will restore: river_baseline=%s\n", param);
++
++	return 0;
++}
++
++/*
++ * Clear charge enable without local_lock and latch module-wide. For the
++ * paths that must work when the lock can not be had: backstop timer, oops,
++ * panic, restart, and first thing in unbind and shutdown. regmap uses a
++ * spinlock here (fast_io) and the SPMI arbiter polls with interrupts off, so
++ * this does not sleep; it can still hang if the calling CPU was interrupted
++ * by an oops or panic inside one of those two locks.
++ */
++static int smb_local_clear_nolock(struct smb_chip *chip)
++{
++	int rc;
++
++	atomic_set(&smb_local_tripped, 1);
++
++	rc = regmap_update_bits(chip->regmap, chip->base + CHARGING_ENABLE_CMD,
++				CHARGING_ENABLE_CMD_BIT, 0);
++
++	/* After a restart nobody else would take a high step back */
++	if (READ_ONCE(chip->local_step_ma)) {
++		regmap_write(chip->regmap, chip->base + FAST_CHARGE_CURRENT_CFG,
++			     chip->local_dt_fcc_sel);
++		regmap_write(chip->regmap, chip->base + USBIN_CURRENT_LIMIT_CFG,
++			     PMI632_LOCAL_FIRST_TEST_ICL_UA / chip->icl_step_ua);
++	}
++
++	return rc;
++}
++
++static unsigned int smb_local_step_icl_ua(unsigned int ma)
++{
++	return !ma ? PMI632_LOCAL_FIRST_TEST_ICL_UA :
++	       min(ma + PMI632_LOCAL_FAST_RESERVE_MA,
++		   PMI632_LOCAL_FAST_ICL_MAX_MA) * 1000;
++}
++
++/* Too early after a step to hold the current of the one before against it */
++static bool smb_local_step_settling(struct smb_chip *chip)
++{
++	return chip->local_step_time &&
++	       ktime_ms_delta(ktime_get_boottime(), chip->local_step_time) <
++		       PMI632_LOCAL_FAST_SETTLE_MS;
++}
++
++/*
++ * Program one step and read it back. Upwards the input limit goes first,
++ * downwards the battery current. The caller stops on an error: the registers
++ * then no longer match, and the next check would see it too.
++ */
++static int smb_local_set_step(struct smb_chip *chip, unsigned int ma)
++{
++	const bool up = ma > chip->local_step_ma;
++	const unsigned int icl_ua = smb_local_step_icl_ua(ma);
++	const unsigned int fcc_sel = !ma ? chip->local_dt_fcc_sel :
++		ma * 1000 / chip->match_data->fcc_step_ua;
++	const unsigned int icl_sel = icl_ua / chip->icl_step_ua;
++	unsigned int reg;
++	int rc = 0, ret = 0, i;
++
++	lockdep_assert_held(&chip->local_lock);
++
++	chip->local_prev_ma = smb_local_step_settling(chip) ?
++		max(chip->local_prev_ma, chip->local_step_ma) : chip->local_step_ma;
++
++	/* Set before the first raised write: a lock-free stop looks at it */
++	if (up)
++		WRITE_ONCE(chip->local_step_ma, ma);
++	chip->local_fcc_sel = fcc_sel;
++	chip->local_icl_ua = icl_ua;
++	chip->local_step_time = ktime_get_boottime();
++
++	/* Both writes in any case: a failed one must not leave the other high */
++	for (i = 0; i < 2; i++) {
++		const bool icl = up ? !i : i;
++		const u16 addr = icl ? USBIN_CURRENT_LIMIT_CFG :
++				       FAST_CHARGE_CURRENT_CFG;
++
++		rc = regmap_write(chip->regmap, chip->base + addr,
++				  icl ? icl_sel : fcc_sel);
++		if (!rc)
++			rc = regmap_read(chip->regmap, chip->base + addr, &reg);
++		if (!rc && reg != (icl ? icl_sel : fcc_sel))
++			rc = -EIO;
++		if (rc) {
++			dev_err(chip->dev, "current step %u mA: 0x%04x not set: %d\n",
++				ma, chip->base + addr, rc);
++			ret = ret ?: rc;
++			if (up)
++				break;
++		}
++	}
++	/* Kept after a failed step down: a lock-free stop then tries again */
++	if (!up && !ret)
++		WRITE_ONCE(chip->local_step_ma, ma);
++
++	return ret;
++}
++
++/*
++ * Clear charge enable and read it back, a few times if needed. On failure
++ * local_disable_failed stays set and the check work keeps retrying. The
++ * hardware watchdog is only stopped once charge enable reads 0: after a
++ * failed disable it is the one thing left that may end the charge, and
++ * nothing pets it any more because confirmations are refused.
++ */
++static int smb_local_disable(struct smb_chip *chip)
++{
++	unsigned int reg;
++	int rc = 0, try;
++
++	lockdep_assert_held(&chip->local_lock);
++
++	chip->local_charging = false;
++
++	for (try = 0; try < PMI632_LOCAL_DISABLE_TRIES; try++) {
++		if (try)
++			msleep(50);
++
++		rc = regmap_update_bits(chip->regmap,
++					chip->base + CHARGING_ENABLE_CMD,
++					CHARGING_ENABLE_CMD_BIT, 0);
++		if (rc < 0)
++			continue;
++
++		rc = regmap_read(chip->regmap, chip->base + CHARGING_ENABLE_CMD,
++				 &reg);
++		if (rc < 0)
++			continue;
++
++		if (!(reg & CHARGING_ENABLE_CMD_BIT)) {
++			chip->local_disable_failed = false;
++			timer_delete(&chip->local_backstop);
++			if (chip->local_wdog_armed)
++				smb_local_wdog_disarm(chip);
++			/* The next charge begins low, or not at all: see the callers */
++			for (try = 0; chip->local_step_ma &&
++			     try < PMI632_LOCAL_DISABLE_TRIES; try++)
++				smb_local_set_step(chip, 0);
++			return 0;
++		}
++		rc = -EIO;
++	}
++
++	chip->local_disable_failed = true;
++	if (chip->local_step_ma)
++		smb_local_set_step(chip, 0);
++	dev_err(chip->dev, "COULD NOT DISABLE CHARGING after %d tries: %d. PULL THE CABLE.\n",
++		PMI632_LOCAL_DISABLE_TRIES, rc);
++
++	return rc;
++}
++
++/* Disable charging for good; only a module reload charges again. */
++static int smb_local_latch(struct smb_chip *chip, const char *why)
++{
++	int rc;
++
++	lockdep_assert_held(&chip->local_lock);
++
++	chip->local_latched = true;
++	atomic_set(&smb_local_tripped, 1);
++
++	rc = smb_local_disable(chip);
++	if (rc < 0)
++		dev_err(chip->dev, "stop (%s): charge enable not confirmed off: %d\n",
++			why, rc);
++	else
++		dev_warn(chip->dev,
++			 "stop (%s): charging disabled until the module is reloaded\n",
++			 why);
++
++	return rc;
++}
++
++/*
++ * Put the saved registers back, then read everything back and report. The
++ * interrupt configuration is only put back once the interrupts are released.
++ * The three limit registers are left alone unless charge enable is known to
++ * be off, so that a restore can never raise a limit under a live charger.
++ * The same goes for the watchdog control with river_hw_deadman, so that a
++ * restore can never stop the timer under a live charger.
++ */
++static void smb_local_restore(struct smb_chip *chip, bool irqs_released,
++			      bool charging_off)
++{
++	const struct smb_saved_reg *saved;
++	unsigned int reg, expected;
++	int rc, i;
++
++	lockdep_assert_held(&chip->local_lock);
++
++	for (i = 0; i < chip->local_num_saved; i++) {
++		saved = &chip->local_saved[i];
++		if (!saved->mask || saved->addr == CHARGING_ENABLE_CMD ||
++		    (saved->irq_cfg && !irqs_released))
++			continue;
++
++		if (!charging_off && (saved->addr == FLOAT_VOLTAGE_CFG ||
++				      saved->addr == FAST_CHARGE_CURRENT_CFG ||
++				      saved->addr == USBIN_CURRENT_LIMIT_CFG)) {
++			dev_err(chip->dev, "0x%04x not restored: charge enable not confirmed off\n",
++				chip->base + saved->addr);
++			continue;
++		}
++
++		if (saved->addr == WD_CFG &&
++		    (chip->local_wdog_armed ||
++		     (river_hw_deadman && !charging_off))) {
++			dev_err(chip->dev, "0x%04x not restored: hardware watchdog left as it is\n",
++				chip->base + saved->addr);
++			continue;
++		}
++
++		/* Quick Charge may ask a wall charger for more than 5 V */
++		if (saved->addr == USBIN_OPTIONS_1_CFG && river_current_max_ma) {
++			int usb_online = 1;
++
++			/* The power path alone says "no input" while it restarts */
++			if (smb_get_prop_usb_online(chip, &usb_online) < 0 ||
++			    usb_online ||
++			    regmap_read(chip->regmap, chip->base +
++					SMB5_USBIN_INT_RT_STS, &reg) < 0 ||
++			    reg & SMB5_USBIN_PLUGIN_RT_STS_BIT) {
++				dev_warn(chip->dev, "0x%04x not restored with the cable in: Quick Charge stays off\n",
++					 chip->base + saved->addr);
++				continue;
++			}
++		}
++
++		rc = regmap_update_bits(chip->regmap, chip->base + saved->addr,
++					saved->mask, saved->val);
++		if (rc < 0)
++			dev_err(chip->dev, "could not restore 0x%04x: %d\n",
++				chip->base + saved->addr, rc);
++	}
++
++	for (i = 0; i < chip->local_num_saved; i++) {
++		saved = &chip->local_saved[i];
++		if (saved->irq_cfg && !irqs_released)
++			continue;
++
++		expected = saved->val;
++		if (saved->addr == CHARGING_ENABLE_CMD)
++			expected &= ~CHARGING_ENABLE_CMD_BIT;
++
++		rc = regmap_read(chip->regmap, chip->base + saved->addr, &reg);
++		if (rc < 0)
++			dev_err(chip->dev, "0x%04x: MISMATCH (read failed: %d)\n",
++				chip->base + saved->addr, rc);
++		else if (reg != expected)
++			dev_err(chip->dev, "0x%04x = 0x%02x, expected 0x%02x: MISMATCH\n",
++				chip->base + saved->addr, reg, expected);
++		else
++			dev_info(chip->dev, "0x%04x = 0x%02x: %s\n",
++				 chip->base + saved->addr, reg,
++				 saved->mask ? "restored" : "unchanged");
++	}
++}
++
++/*
++ * Every stop path ends here: disable charging first, then restore and
++ * report. final is the last stop of a binding (interrupts released, works
++ * cancelled); before that a failed disable is retried from the check work.
++ */
++static void smb_local_stop(struct smb_chip *chip, const char *why, bool final)
++{
++	int rc;
++
++	rc = smb_local_latch(chip, why);
++	smb_local_restore(chip, final, !rc);
++
++	if ((rc < 0 || chip->local_wdog_armed) && !final)
++		schedule_delayed_work(&chip->local_check_work,
++				      msecs_to_jiffies(PMI632_LOCAL_CHECK_MS));
++}
++
++/* Disable charging until the next confirmation; no latch. */
++static void smb_local_pause(struct smb_chip *chip, const char *why)
++{
++	lockdep_assert_held(&chip->local_lock);
++
++	if (chip->local_charging)
++		chip->local_last_pause = why;
++
++	if (smb_local_disable(chip) < 0)
++		smb_local_stop(chip, "could not disable charging", false);
++	else if (chip->local_wdog_armed)
++		smb_local_stop(chip, "could not stop the hardware watchdog",
++			       false);
++	else if (chip->local_step_ma)
++		smb_local_stop(chip, "current step not taken back", false);
++	else
++		dev_warn(chip->dev, "charging disabled: %s\n", why);
++}
++
++/* The highest step the effective limit and the gauge may show now */
++static unsigned int smb_local_step_seen(struct smb_chip *chip)
++{
++	return smb_local_step_settling(chip) ?
++	       max(chip->local_prev_ma, chip->local_step_ma) : chip->local_step_ma;
++}
++
++static int smb_local_read(struct smb_chip *chip, u16 addr, unsigned int *val)
++{
++	int rc = regmap_read(chip->regmap, chip->base + addr, val);
++
++	if (rc < 0)
++		dev_err(chip->dev, "safety check: could not read 0x%04x: %d\n",
++			chip->base + addr, rc);
++	return rc;
++}
++
++/*
++ * Battery voltage and temperature come from the fuel gauge's power supply,
++ * looked up by name each time so that a gauge that went away is noticed.
++ * The charger has no battery channel of its own.
++ */
++static int smb_local_read_gauge(struct smb_chip *chip, int *vbat_uv,
++				int *temp_decic)
++{
++	union power_supply_propval val;
++	struct power_supply *gauge;
++	int rc;
++
++	gauge = power_supply_get_by_name(PMI632_LOCAL_GAUGE_NAME);
++	if (!gauge) {
++		dev_err(chip->dev, "safety check: no %s fuel gauge\n",
++			PMI632_LOCAL_GAUGE_NAME);
++		return -ENODEV;
++	}
++
++	rc = power_supply_get_property(gauge, POWER_SUPPLY_PROP_VOLTAGE_NOW,
++				       &val);
++	if (!rc) {
++		*vbat_uv = val.intval;
++		rc = power_supply_get_property(gauge, POWER_SUPPLY_PROP_TEMP,
++					       &val);
++	}
++	if (!rc)
++		*temp_decic = val.intval;
++	else
++		dev_err(chip->dev, "safety check: fuel gauge read failed: %d\n",
++			rc);
++
++	power_supply_put(gauge);
++
++	return rc;
++}
++
++/*
++ * End a supervised session at hardware termination. Automatic recharge
++ * needs separate validation, including the PMI632 termination workaround.
++ *
++ * Two things are not faults and only pause, like a missing input:
++ * - the input went away after smb_local_check() had looked at it, seen as
++ *   state inhibit, pause or disabled with no input any more: -ENOLINK;
++ * - the chip itself holds the charge although the input is there: inhibit
++ *   (a start within 100 mV below float) or pause (seen on river while the
++ *   chip restarted its input): PMI632_LOCAL_CHIP_HOLDS.
++ * Disabled with the input still there is what a watchdog bite looks like
++ * and stays a stop for good, and so does termination.
++ */
++static int smb_local_check_charge_state(struct smb_chip *chip, unsigned int reg)
++{
++	unsigned int state = reg & BATTERY_CHARGER_STATUS_MASK;
++	int usb_online = 0, rc;
++
++	if (!chip->local_charging)
++		return 0;
++
++	switch (state) {
++	case SMB5_INHIBIT_CHARGE:
++	case SMB5_PAUSE_CHARGE:
++	case SMB5_DISABLE_CHARGE:
++		rc = smb_get_prop_usb_online(chip, &usb_online);
++		if (rc < 0)
++			return rc;
++		if (!usb_online)
++			return -ENOLINK;
++		if (state != SMB5_DISABLE_CHARGE) {
++			dev_warn(chip->dev, "the chip holds the charge, state %u\n",
++				 state);
++			return PMI632_LOCAL_CHIP_HOLDS;
++		}
++		fallthrough;
++	case SMB5_TERMINATE_CHARGE:
++		dev_warn(chip->dev, "stopping session at charger state %u\n", state);
++		return -EIO;
++	default:
++		return 0;
++	}
++}
++
++/*
++ * Does the source offer 3 A at 5 V? A wall charger by its data lines (DCP, or
++ * OCP, which Motorola treats alike) and 3 A by its Type-C resistor, else
++ * -ENODEV. -EIO with Quick Charge on or an overvoltage.
++ */
++static int smb_local_source_3a(struct smb_chip *chip)
++{
++	unsigned int apsd, result, snk, qc, usbin;
++	int rc;
++
++	rc = smb_local_read(chip, APSD_STATUS, &apsd);
++	if (!rc)
++		rc = smb_local_read(chip, APSD_RESULT_STATUS, &result);
++	if (!rc)
++		rc = smb_local_read(chip, SMB5_TYPE_C_SNK_STATUS, &snk);
++	if (!rc)
++		rc = smb_local_read(chip, USBIN_OPTIONS_1_CFG, &qc);
++	if (!rc)
++		rc = smb_local_read(chip, SMB5_USBIN_INT_RT_STS, &usbin);
++	if (rc)
++		return rc;
++
++	if ((qc & (HVDCP_AUTH_ALG_EN_CFG_BIT | HVDCP_AUTONOMOUS_MODE_EN_CFG_BIT |
++		   HVDCP_EN_BIT)) || (usbin & SMB5_USBIN_OV_RT_STS_BIT)) {
++		dev_err(chip->dev, "the input may be above 5 V: options 0x%02x, input 0x%02x\n",
++			qc, usbin);
++		return -EIO;
++	}
++
++	result &= APSD_RESULT_STATUS_MASK;
++	if (!(apsd & APSD_DTC_STATUS_DONE_BIT) ||
++	    (result != DCP_CHARGER_BIT && result != OCP_CHARGER_BIT) ||
++	    (snk & SMB5_DETECTED_SRC_TYPE_MASK) != SMB5_SNK_RP_3P0_BIT) {
++		dev_warn(chip->dev, "not a 3 A wall charger: apsd 0x%02x 0x%02x, type-c 0x%02x\n",
++			 apsd, result, snk);
++		return -ENODEV;
++	}
++
++	return 0;
++}
++
++/*
++ * The chip limits itself by its own temperature only if both sources and the
++ * channel are on, as river has them. Never written here: only checked.
++ */
++static int smb_local_check_die(struct smb_chip *chip)
++{
++	unsigned int src, chan, die;
++	int rc;
++
++	rc = smb_local_read(chip, SMB5_MISC_THERMREG_SRC_CFG, &src);
++	if (!rc)
++		rc = smb_local_read(chip, SMB5_BATIF_ADC_CHANNEL_EN, &chan);
++	if (!rc)
++		rc = smb_local_read(chip, SMB5_MISC_DIE_TEMP_STATUS, &die);
++	if (rc)
++		return rc;
++
++	if ((src & SMB5_THERMREG_DIE_SRC_EN_BITS) != SMB5_THERMREG_DIE_SRC_EN_BITS ||
++	    !(chan & SMB5_DIE_TEMP_CHANNEL_EN_BIT) ||
++	    (die & (SMB5_DIE_TEMP_SHDN_BIT | SMB5_DIE_TEMP_RST_BIT))) {
++		dev_err(chip->dev, "safety check: charger chip too hot or not watched: 0x%02x 0x%02x 0x%02x\n",
++			src, chan, die);
++		return -EIO;
++	}
++
++	return 0;
++}
++
++/* Battery current from the gauge, positive while charging */
++static int smb_local_read_current(struct smb_chip *chip, int *ibat_ua)
++{
++	union power_supply_propval val;
++	struct power_supply *gauge;
++	int rc;
++
++	gauge = power_supply_get_by_name(PMI632_LOCAL_GAUGE_NAME);
++	if (!gauge)
++		return -ENODEV;
++
++	rc = power_supply_get_property(gauge, POWER_SUPPLY_PROP_CURRENT_NOW,
++				       &val);
++	if (!rc)
++		*ibat_ua = val.intval;
++	power_supply_put(gauge);
++
++	return rc;
++}
++
++/* What a raised step needs on top of the ordinary check */
++static int smb_local_check_fast(struct smb_chip *chip, int vbat_uv,
++				int temp_decic)
++{
++	int ibat_ua, usb_online = 0, rc;
++
++	rc = smb_local_source_3a(chip);
++	if (rc == -ENODEV) {
++		/*
++		 * The cable may just be going, or this is another source: the
++		 * low current is right for any, as without a step.
++		 */
++		rc = smb_local_set_step(chip, 0);
++		if (rc)
++			return rc;
++		msleep(100);
++		rc = smb_get_prop_usb_online(chip, &usb_online);
++		if (rc < 0)
++			return rc;
++		return usb_online ? 0 : -ENOLINK;
++	}
++	if (rc)
++		return rc;
++
++	rc = smb_local_check_die(chip);
++	if (rc)
++		return rc;
++
++	rc = smb_local_read_current(chip, &ibat_ua);
++	if (rc) {
++		dev_err(chip->dev, "safety check: battery current unreadable: %d\n",
++			rc);
++		return rc;
++	}
++	if (ibat_ua > PMI632_LOCAL_FAST_OVER_UA(smb_local_step_seen(chip))) {
++		dev_err(chip->dev, "safety check: %d uA into the battery at the %u mA step\n",
++			ibat_ua, chip->local_step_ma);
++		return -ERANGE;
++	}
++
++	if (temp_decic < PMI632_LOCAL_FAST_TEMP_MIN_DECIC) {
++		dev_err(chip->dev, "safety check: battery temperature %d too low for the %u mA step\n",
++			temp_decic, chip->local_step_ma);
++		return -ERANGE;
++	}
++
++	if (vbat_uv > PMI632_LOCAL_FAST_HIGH_UV &&
++	    chip->local_step_ma > PMI632_LOCAL_FAST_HIGH_MA) {
++		dev_info(chip->dev, "battery at %d uV: down to the %u mA step\n",
++			 vbat_uv, PMI632_LOCAL_FAST_HIGH_MA);
++		rc = smb_local_set_step(chip, PMI632_LOCAL_FAST_HIGH_MA);
++		/* A lock-free stop meanwhile: these writes came after its own */
++		if (!rc && atomic_read(&smb_local_tripped))
++			rc = -EIO;
++		return rc;
++	}
++
++	return 0;
++}
++
++/*
++ * Return 0 when charging may be, or stay, enabled; -ENOLINK without USB
++ * input; PMI632_LOCAL_CHIP_HOLDS when the chip holds the charge; another
++ * error for everything that must stop charging for good.
++ */
++static int smb_local_check(struct smb_chip *chip)
++{
++	unsigned int reg;
++	int usb_online = 0, float_uv, vbat_uv, temp_decic, rc;
++
++	lockdep_assert_held(&chip->local_lock);
++
++	rc = smb_get_prop_usb_online(chip, &usb_online);
++	if (rc < 0)
++		return rc;
++	if (!usb_online)
++		return -ENOLINK;
++
++	rc = smb_local_check_watchdog(chip);
++	if (rc < 0)
++		return rc;
++
++	rc = smb_local_read(chip, FLOAT_VOLTAGE_CFG, &reg);
++	if (rc < 0)
++		return rc;
++	if (reg != chip->local_fv_sel) {
++		dev_err(chip->dev, "safety check: float voltage register 0x%02x, programmed 0x%02x\n",
++			reg, chip->local_fv_sel);
++		return -EIO;
++	}
++
++	rc = smb_local_read(chip, FAST_CHARGE_CURRENT_CFG, &reg);
++	if (rc < 0)
++		return rc;
++	if (reg != chip->local_fcc_sel) {
++		dev_err(chip->dev, "safety check: fast charge register 0x%02x, programmed 0x%02x\n",
++			reg, chip->local_fcc_sel);
++		return -EIO;
++	}
++
++	rc = smb_local_read(chip, USBIN_CURRENT_LIMIT_CFG, &reg);
++	if (rc < 0)
++		return rc;
++	if (reg > chip->local_icl_ua / chip->icl_step_ua) {
++		dev_err(chip->dev, "safety check: input limit register 0x%02x above %u uA\n",
++			reg, chip->local_icl_ua);
++		return -EIO;
++	}
++
++	rc = smb_local_read(chip, chip->icl_status, &reg);
++	if (rc < 0)
++		return rc;
++	if (reg > smb_local_step_icl_ua(smb_local_step_seen(chip)) /
++		  chip->icl_step_ua) {
++		dev_err(chip->dev, "safety check: effective input limit 0x%02x above %u uA\n",
++			reg, chip->local_icl_ua);
++		return -EIO;
++	}
++
++	rc = smb_local_read(chip, BATTERY_CHARGER_STATUS_2, &reg);
++	if (rc < 0)
++		return rc;
++	if (reg & SMB5_CHARGER_ERROR_STATUS_BAT_OV_BIT) {
++		dev_err(chip->dev, "safety check: battery overvoltage, status 2 = 0x%02x\n",
++			reg);
++		return -EIO;
++	}
++
++	rc = smb_local_read(chip, BATTERY_CHARGER_STATUS_7, &reg);
++	if (rc < 0)
++		return rc;
++	if (reg & SMB5_BAT_TEMP_STATUS_HARD_MASK) {
++		dev_err(chip->dev, "safety check: temperature fault, status 7 = 0x%02x\n",
++			reg);
++		return -EIO;
++	}
++
++	rc = smb_local_read(chip, BATTERY_CHARGER_STATUS_1, &reg);
++	if (rc < 0)
++		return rc;
++	rc = smb_local_check_charge_state(chip, reg);
++	if (rc < 0)
++		return rc;
++
++	rc = smb_local_read_gauge(chip, &vbat_uv, &temp_decic);
++	if (rc < 0)
++		return rc;
++
++	float_uv = chip->match_data->fv_min_uv +
++		   chip->local_fv_sel * chip->match_data->fv_step_uv;
++	if (vbat_uv < PMI632_LOCAL_VBAT_MIN_UV ||
++	    vbat_uv > float_uv + chip->local_vbat_margin_uv) {
++		dev_err(chip->dev, "safety check: battery at %d uV, allowed %d to %d uV\n",
++			vbat_uv, PMI632_LOCAL_VBAT_MIN_UV,
++			float_uv + chip->local_vbat_margin_uv);
++		return -ERANGE;
++	}
++
++	if (temp_decic < PMI632_LOCAL_TEMP_MIN_DECIC ||
++	    temp_decic > PMI632_LOCAL_TEMP_MAX_DECIC) {
++		dev_err(chip->dev, "safety check: battery temperature %d, allowed %d to %d (0.1 degC)\n",
++			temp_decic, PMI632_LOCAL_TEMP_MIN_DECIC,
++			PMI632_LOCAL_TEMP_MAX_DECIC);
++		return -ERANGE;
++	}
++
++	if (chip->local_step_ma)
++		return smb_local_check_fast(chip, vbat_uv, temp_decic);
++
++	return 0;
++}
++
++/* Keep the software session in sync with the PMIC's charge command. */
++static int smb_local_verify_enable(struct smb_chip *chip, bool expected)
++{
++	unsigned int reg;
++	int rc;
++
++	rc = smb_local_read(chip, CHARGING_ENABLE_CMD, &reg);
++	if (rc < 0)
++		return rc;
++	if (!!(reg & CHARGING_ENABLE_CMD_BIT) != expected)
++		return -EIO;
++
++	return 0;
++}
++
++/* Run the checks and act on the result if charging is enabled. */
++static int smb_local_guard(struct smb_chip *chip)
++{
++	int rc;
++
++	rc = smb_local_verify_enable(chip, chip->local_charging);
++	if (rc < 0) {
++		smb_local_stop(chip, "charge command readback failed", false);
++		return rc;
++	}
++
++	rc = smb_local_check(chip);
++	if (!rc || !chip->local_charging)
++		return rc;
++
++	if (rc == -ENOLINK)
++		smb_local_pause(chip, "no USB input");
++	else if (rc == PMI632_LOCAL_CHIP_HOLDS)
++		smb_local_pause(chip, "held by the chip");
++	else
++		smb_local_stop(chip, "safety check failed", false);
++
++	return rc;
++}
++
++static s64 smb_local_confirm_ms(void)
++{
++	return (s64)clamp(river_confirm_s, PMI632_LOCAL_CONFIRM_MIN_S,
++			  PMI632_LOCAL_CONFIRM_MAX_S) * MSEC_PER_SEC;
++}
++
++/*
++ * Dead-man switch and safety checks while charging is enabled: without a
++ * confirmation newer than river_confirm_s seconds charging is disabled. Boot
++ * time is used, so time spent suspended counts. Also finishes a stop that
++ * ran without the lock, and retries a disable that did not read back.
++ */
++static void smb_local_check_work(struct work_struct *work)
++{
++	struct smb_chip *chip;
++	s64 left_ms;
++
++	chip = container_of(work, struct smb_chip, local_check_work.work);
++
++	guard(mutex)(&chip->local_lock);
++
++	if (atomic_read(&smb_local_tripped) && !chip->local_latched) {
++		smb_local_stop(chip, "stopped without the lock (backstop, oops or restart)",
++			       false);
++		return;
++	}
++
++	/* An armed watchdog without charging: its disarm failed */
++	if (chip->local_disable_failed ||
++	    (chip->local_wdog_armed && !chip->local_charging)) {
++		if (smb_local_disable(chip) < 0 || chip->local_wdog_armed) {
++			schedule_delayed_work(&chip->local_check_work,
++					      msecs_to_jiffies(PMI632_LOCAL_CHECK_MS));
++			return;
++		}
++		dev_warn(chip->dev, "charge enable now reads back off\n");
++		smb_local_restore(chip, false, true);
++		return;
++	}
++
++	if (!chip->local_charging)
++		return;
++
++	left_ms = smb_local_confirm_ms() -
++		  ktime_ms_delta(ktime_get_boottime(), chip->local_confirm);
++	if (left_ms <= 0) {
++		smb_local_stop(chip, "no confirmation from userspace", false);
++		return;
++	}
++
++	if (smb_local_guard(chip))
++		return;
++
++	schedule_delayed_work(&chip->local_check_work,
++			      msecs_to_jiffies(min_t(s64, left_ms,
++						     PMI632_LOCAL_CHECK_MS)));
++}
++
++/*
++ * Lock-free backstop. Armed by every confirmation for river_confirm_s plus
++ * five seconds and deleted by every verified disable, so it only fires when
++ * the check work did not act at the deadline (stuck on the lock, or the
++ * workqueue is not running). Timer context: no lock, no sleep.
++ */
++static void smb_local_backstop(struct timer_list *t)
++{
++	struct smb_chip *chip = timer_container_of(chip, t, local_backstop);
++	int rc;
++
++	rc = smb_local_clear_nolock(chip);
++	dev_err(chip->dev, "backstop: confirmation overdue and the check work did not act; charge enable cleared without the lock (%d), latched\n",
++		rc);
++}
++
++/*
++ * Userspace writes 1 to river_confirm to start charging and to keep it
++ * enabled for another river_confirm_s seconds; 0 disables it at once.
++ */
++static ssize_t river_confirm_store(struct device *dev,
++				   struct device_attribute *attr,
++				   const char *buf, size_t count)
++{
++	struct smb_chip *chip = dev_get_drvdata(dev);
++	bool confirm;
++	int rc;
++
++	rc = kstrtobool(buf, &confirm);
++	if (rc < 0)
++		return rc;
++
++	guard(mutex)(&chip->local_lock);
++
++	if (smb_local_is_latched(chip) || chip->local_disable_failed)
++		return -EPERM;
++
++	/*
++	 * A late confirmation cannot extend the session if the check work
++	 * is waiting for this lock or has not run yet.
++	 */
++	if (chip->local_charging &&
++	    ktime_ms_delta(ktime_get_boottime(), chip->local_confirm) >=
++		    smb_local_confirm_ms()) {
++		smb_local_stop(chip, "confirmation deadline expired", false);
++		return -ETIMEDOUT;
++	}
++
++	if (!confirm) {
++		smb_local_pause(chip, "river_confirm 0");
++		return count;
++	}
++
++	rc = smb_local_guard(chip);
++	if (rc < 0)
++		return rc;
++
++	/* The backstop is armed before charge enable is ever set */
++	chip->local_confirm = ktime_get_boottime();
++	mod_timer(&chip->local_backstop,
++		  jiffies + msecs_to_jiffies(smb_local_confirm_ms() +
++					     PMI632_LOCAL_BACKSTOP_EXTRA_MS));
++	if (chip->local_charging) {
++		if (!river_hw_deadman)
++			return count;
++
++		/*
++		 * The only pet. This confirmation was in time and passed the
++		 * checks; do not pet if a lock-free stop ran meanwhile.
++		 */
++		if (atomic_read(&smb_local_tripped)) {
++			smb_local_stop(chip, "stopped without the lock while confirming",
++				       false);
++			return -EPERM;
++		}
++		rc = regmap_write(chip->regmap, chip->base + BARK_BITE_WDOG_PET,
++				  BARK_BITE_WDOG_PET_BIT);
++		if (rc < 0) {
++			smb_local_stop(chip, "could not pet the hardware watchdog",
++				       false);
++			return rc;
++		}
++		return count;
++	}
++
++	/* No charge begins with a step that was not taken back */
++	if (chip->local_step_ma) {
++		smb_local_stop(chip, "current step left at the start", false);
++		return -EIO;
++	}
++
++	if (river_hw_deadman) {
++		rc = smb_local_wdog_arm(chip);
++		if (rc < 0) {
++			smb_local_stop(chip, "could not arm the hardware watchdog",
++				       false);
++			return rc;
++		}
++	}
++
++	rc = regmap_update_bits(chip->regmap, chip->base + CHARGING_ENABLE_CMD,
++				CHARGING_ENABLE_CMD_BIT,
++				CHARGING_ENABLE_CMD_BIT);
++	if (rc < 0) {
++		smb_local_stop(chip, "could not enable charging", false);
++		return rc;
++	}
++
++	rc = smb_local_verify_enable(chip, true);
++	if (rc < 0) {
++		smb_local_stop(chip, "charge enable did not read back", false);
++		return rc;
++	}
++	chip->local_charging = true;
++
++	/* A lock-free stop may have run between the check above and here */
++	if (atomic_read(&smb_local_tripped)) {
++		smb_local_stop(chip, "stopped without the lock while enabling",
++			       false);
++		return -EPERM;
++	}
++
++	dev_info(chip->dev, "charging enabled; next confirmation due within %lld s\n",
++		 smb_local_confirm_ms() / MSEC_PER_SEC);
++	schedule_delayed_work(&chip->local_check_work,
++			      msecs_to_jiffies(PMI632_LOCAL_CHECK_MS));
++
++	return count;
++}
++
++static ssize_t river_confirm_show(struct device *dev,
++				  struct device_attribute *attr, char *buf)
++{
++	struct smb_chip *chip = dev_get_drvdata(dev);
++	int len;
++
++	guard(mutex)(&chip->local_lock);
++
++	len = sysfs_emit(buf,
++			 "charging=%d latched=%d disable_failed=%d confirm_age_ms=%lld timeout_ms=%lld\n",
++			 chip->local_charging, smb_local_is_latched(chip),
++			 chip->local_disable_failed,
++			 chip->local_charging ?
++			 ktime_ms_delta(ktime_get_boottime(), chip->local_confirm) : -1,
++			 smb_local_confirm_ms());
++	if (river_hw_deadman)
++		len += sysfs_emit_at(buf, len, "hw_deadman=1 wdog_armed=%d\n",
++				     chip->local_wdog_armed);
++
++	return len;
++}
++static DEVICE_ATTR_RW(river_confirm);
++
++/*
++ * Userspace writes a step in mA, or 0 for the battery node's current. Only
++ * while charging, up to river_current_max_ma, up one step at a time and not
++ * before the last one has settled; down at any time. A plug event, a pause
++ * and a stop go back to 0.
++ */
++static ssize_t river_current_store(struct device *dev,
++				   struct device_attribute *attr,
++				   const char *buf, size_t count)
++{
++	struct smb_chip *chip = dev_get_drvdata(dev);
++	unsigned int ma, reg, i, now = 0, want = ARRAY_SIZE(smb_local_steps_ma);
++	int rc, vbat_uv, temp_decic;
++
++	rc = kstrtouint(buf, 10, &ma);
++	if (rc < 0)
++		return rc;
++
++	guard(mutex)(&chip->local_lock);
++
++	if (!river_current_max_ma || smb_local_is_latched(chip) ||
++	    chip->local_disable_failed)
++		return -EPERM;
++	if (!chip->local_charging)
++		return -ENOTCONN;
++
++	for (i = 0; i < ARRAY_SIZE(smb_local_steps_ma); i++)
++		if (smb_local_steps_ma[i] == ma)
++			want = i;
++	if (want == ARRAY_SIZE(smb_local_steps_ma) || ma > river_current_max_ma)
++		return -EINVAL;
++
++	/* The dead-man is not extended here, and a late step is none */
++	if (ktime_ms_delta(ktime_get_boottime(), chip->local_confirm) >=
++	    smb_local_confirm_ms()) {
++		smb_local_stop(chip, "confirmation deadline expired", false);
++		return -ETIMEDOUT;
++	}
++
++	rc = smb_local_guard(chip);
++	if (rc < 0)
++		return rc;
++	/* The check itself may have gone down */
++	if (ma == chip->local_step_ma)
++		return count;
++	while (smb_local_steps_ma[now] != chip->local_step_ma)
++		now++;
++
++	if (ma > chip->local_step_ma) {
++		if (want != now + 1)
++			return -EINVAL;
++		if (chip->local_step_ma &&
++		    ktime_ms_delta(ktime_get_boottime(), chip->local_step_time) <
++			    PMI632_LOCAL_FAST_WAIT_MS)
++			return -EAGAIN;
++
++		rc = smb_local_source_3a(chip);
++		if (!rc)
++			rc = smb_local_check_die(chip);
++		if (rc)
++			return rc;
++
++		/* Already held back by the input: no more to be had there */
++		rc = smb_local_read(chip, chip->icl_status, &reg);
++		if (rc)
++			return rc;
++		if (reg < chip->local_icl_ua / chip->icl_step_ua)
++			return -EBUSY;
++
++		rc = smb_local_read_gauge(chip, &vbat_uv, &temp_decic);
++		if (rc)
++			return rc;
++		if (temp_decic < PMI632_LOCAL_FAST_TEMP_MIN_DECIC ||
++		    (ma > PMI632_LOCAL_FAST_HIGH_MA &&
++		     vbat_uv > PMI632_LOCAL_FAST_HIGH_UV))
++			return -ERANGE;
++	}
++
++	rc = smb_local_set_step(chip, ma);
++	if (rc) {
++		smb_local_stop(chip, "current step failed", false);
++		return rc;
++	}
++	if (atomic_read(&smb_local_tripped)) {
++		smb_local_stop(chip, "stopped without the lock while stepping",
++			       false);
++		return -EPERM;
++	}
++	dev_info(chip->dev, "current step %u mA, input limit %u uA\n",
++		 ma, chip->local_icl_ua);
++
++	return count;
+ }
+ 
+-static int smb_get_prop_health(struct smb_chip *chip, int *val)
++/* The registers as they are, for the log of a test; XX: unreadable */
++static ssize_t river_current_show(struct device *dev,
++				  struct device_attribute *attr, char *buf)
+ {
+-	switch (chip->gen) {
+-	case SMB2:
+-		return smb2_get_prop_health(chip, val);
+-	case SMB5:
+-		return smb5_get_prop_health(chip, val);
+-	default:
+-		dev_err(chip->dev, "unsupported SMB chip generation\n");
+-		return -EINVAL;
++	static const struct {
++		const char *name;
++		u16 addr;
++	} regs[] = {
++		{ "fcc", FAST_CHARGE_CURRENT_CFG },
++		{ "icl_set", USBIN_CURRENT_LIMIT_CFG },
++		{ "icl", SMB5_ICL_STATUS },
++		{ "aicl", SMB5_AICL_ICL_STATUS },
++		{ "aicl_done", SMB5_AICL_STATUS },
++		{ "aicl_th", SMB5_USBIN_5V_AICL_THRESHOLD },
++		{ "aicl_cont", SMB5_USBIN_CONT_AICL_THRESHOLD },
++		{ "fsw", SMB5_DCDC_FSW_SEL },
++		{ "heat_src", SMB5_MISC_THERMREG_SRC_CFG },
++		{ "heat_chan", SMB5_BATIF_ADC_CHANNEL_EN },
++		{ "range", SMB5_MISC_TEMP_RANGE_STATUS },
++		{ "die", SMB5_MISC_DIE_TEMP_STATUS },
++	};
++	struct smb_chip *chip = dev_get_drvdata(dev);
++	unsigned int reg;
++	int len, i;
++
++	guard(mutex)(&chip->local_lock);
++
++	len = sysfs_emit(buf, "step=%u max=%u", chip->local_step_ma,
++			 river_current_max_ma);
++	for (i = 0; i < ARRAY_SIZE(regs); i++) {
++		if (regmap_read(chip->regmap, chip->base + regs[i].addr, &reg))
++			len += sysfs_emit_at(buf, len, " %s=XX", regs[i].name);
++		else
++			len += sysfs_emit_at(buf, len, " %s=%02x", regs[i].name, reg);
+ 	}
++
++	return len + sysfs_emit_at(buf, len, "\n");
+ }
++static DEVICE_ATTR_RW(river_current);
+ 
+-static int smb_get_property(struct power_supply *psy,
+-			     enum power_supply_property psp,
+-			     union power_supply_propval *val)
++/* Why charging was last paused, not stopped for good; "none" since loading. */
++static ssize_t river_last_pause_show(struct device *dev,
++				     struct device_attribute *attr, char *buf)
+ {
+-	struct smb_chip *chip = power_supply_get_drvdata(psy);
++	struct smb_chip *chip = dev_get_drvdata(dev);
+ 
+-	switch (psp) {
+-	case POWER_SUPPLY_PROP_MANUFACTURER:
+-		val->strval = "Qualcomm";
+-		return 0;
+-	case POWER_SUPPLY_PROP_MODEL_NAME:
+-		val->strval = chip->name;
+-		return 0;
+-	case POWER_SUPPLY_PROP_CURRENT_MAX:
+-		return smb_get_current_limit(chip, &val->intval);
+-	case POWER_SUPPLY_PROP_CURRENT_NOW:
+-		return smb_get_prop_current_now(chip, &val->intval);
+-	case POWER_SUPPLY_PROP_VOLTAGE_NOW:
+-		return smb_get_iio_chan(chip, chip->usb_in_v_chan,
+-					 &val->intval);
+-	case POWER_SUPPLY_PROP_ONLINE:
+-		return smb_get_prop_usb_online(chip, &val->intval);
+-	case POWER_SUPPLY_PROP_STATUS:
+-		return smb_get_prop_status(chip, &val->intval);
+-	case POWER_SUPPLY_PROP_HEALTH:
+-		return smb_get_prop_health(chip, &val->intval);
+-	case POWER_SUPPLY_PROP_USB_TYPE:
+-		return smb_apsd_get_charger_type(chip, &val->intval);
+-	default:
+-		dev_err(chip->dev, "invalid property: %d\n", psp);
+-		return -EINVAL;
+-	}
++	guard(mutex)(&chip->local_lock);
++
++	return sysfs_emit(buf, "%s\n", chip->local_last_pause ?: "none");
+ }
++static DEVICE_ATTR_RO(river_last_pause);
+ 
+-static int smb_set_property(struct power_supply *psy,
+-			     enum power_supply_property psp,
+-			     const union power_supply_propval *val)
++static struct attribute *smb_local_attrs[] = {
++	&dev_attr_river_confirm.attr,
++	&dev_attr_river_current.attr,
++	&dev_attr_river_last_pause.attr,
++	NULL
++};
++
++static const struct attribute_group smb_local_group = {
++	.attrs = smb_local_attrs,
++};
++
++/* Clear charge enable on a kernel panic; see smb_local_clear_nolock() */
++static int smb_local_panic(struct notifier_block *nb, unsigned long event,
++			   void *unused)
+ {
+-	struct smb_chip *chip = power_supply_get_drvdata(psy);
++	struct smb_chip *chip = container_of(nb, struct smb_chip, local_panic_nb);
+ 
+-	switch (psp) {
+-	case POWER_SUPPLY_PROP_STATUS:
+-		return regmap_update_bits(chip->regmap, chip->base + USBIN_CMD_IL,
+-					  USBIN_SUSPEND_BIT, !val->intval);
+-	case POWER_SUPPLY_PROP_CURRENT_MAX:
+-		return smb_set_current_limit(chip, val->intval);
+-	default:
+-		dev_err(chip->dev, "No setter for property: %d\n", psp);
+-		return -EINVAL;
+-	}
++	smb_local_clear_nolock(chip);
++
++	return NOTIFY_DONE;
+ }
+ 
+-static int smb_property_is_writable(struct power_supply *psy,
+-				     enum power_supply_property psp)
++/*
++ * Clear charge enable on any kernel oops. Without panic_on_oops the oopsing
++ * task is killed with whatever it holds; if that is local_lock, nothing that
++ * takes the lock can stop charging any more.
++ */
++static int smb_local_die(struct notifier_block *nb, unsigned long event,
++			 void *unused)
+ {
+-	switch (psp) {
+-	case POWER_SUPPLY_PROP_STATUS:
+-	case POWER_SUPPLY_PROP_CURRENT_MAX:
+-		return 1;
+-	default:
+-		return 0;
+-	}
++	struct smb_chip *chip = container_of(nb, struct smb_chip, local_die_nb);
++
++	if (event == DIE_OOPS)
++		smb_local_clear_nolock(chip);
++
++	return NOTIFY_DONE;
++}
++
++/*
++ * Clear charge enable when the restart or power-off handlers run. Covers
++ * emergency_restart() (sysrq-b, the reboot after a panic), which calls no
++ * shutdown hook. Interrupts are off and the other CPUs are stopped here.
++ */
++static int smb_local_sys_off(struct sys_off_data *data)
++{
++	smb_local_clear_nolock(data->cb_data);
++
++	return NOTIFY_DONE;
+ }
+ 
+ static irqreturn_t smb_handle_batt_overvoltage(int irq, void *data)
+@@ -904,6 +2695,11 @@ static irqreturn_t smb_handle_batt_overvoltage(int irq, void *data)
+ 	int rc;
+ 
+ 	rc = smbx_ov_status(chip);
++	if (rc && chip->match_data->local_strict) {
++		guard(mutex)(&chip->local_lock);
++		smb_local_stop(chip, rc < 0 ? "overvoltage status unreadable" :
++			       "battery overvoltage interrupt", false);
++	}
+ 	if (rc < 0) {
+ 		dev_err(chip->dev, "could not read overvoltage status: %d\n", rc);
+ 		return IRQ_HANDLED;
+@@ -923,6 +2719,16 @@ static irqreturn_t smb_handle_usb_plugin(int irq, void *data)
+ {
+ 	struct smb_chip *chip = data;
+ 
++	if (chip->match_data->local_strict) {
++		guard(mutex)(&chip->local_lock);
++		chip->local_apsd_reruns = 0;
++		chip->local_apsd_capped = false;
++		/* Another source may be there now, long before its type is known */
++		if (chip->local_step_ma && smb_local_set_step(chip, 0))
++			smb_local_stop(chip, "plug event: current step not taken back",
++				       false);
++	}
++
+ 	power_supply_changed(chip->chg_psy);
+ 
+ 	schedule_delayed_work(&chip->status_change_work,
+@@ -945,6 +2751,18 @@ static irqreturn_t smb_handle_wdog_bark(int irq, void *data)
+ 	struct smb_chip *chip = data;
+ 	int rc;
+ 
++	if (chip->match_data->local_strict) {
++		guard(mutex)(&chip->local_lock);
++		/*
++		 * Also with river_hw_deadman: a timer that is petted in time
++		 * never barks, so a bark means the pets did not work.
++		 */
++		smb_local_stop(chip, chip->local_wdog_armed ?
++			       "hardware watchdog bark" :
++			       "unexpected watchdog bark", false);
++		return IRQ_HANDLED;
++	}
++
+ 	power_supply_changed(chip->chg_psy);
+ 
+ 	rc = regmap_write(chip->regmap, chip->base + BARK_BITE_WDOG_PET,
+@@ -961,6 +2779,29 @@ static bool smb_batt_info_has_prop(struct power_supply_battery_info *batt_info,
+ 	return power_supply_battery_info_has_prop(batt_info, prop);
+ }
+ 
++/*
++ * LOCAL TEST ONLY: read a limit register back and compare it with what was
++ * programmed. The PMIC regmap has no cache, so this is a bus read.
++ */
++static int smb_local_verify_reg(struct smb_chip *chip, u16 addr,
++				unsigned int expected, const char *what)
++{
++	unsigned int reg;
++	int rc;
++
++	rc = regmap_read(chip->regmap, chip->base + addr, &reg);
++	if (rc < 0)
++		return dev_err_probe(chip->dev, rc,
++				     "could not read back %s\n", what);
++
++	if (reg != expected)
++		return dev_err_probe(chip->dev, -EIO,
++				     "%s reads back 0x%02x, expected 0x%02x\n",
++				     what, reg, expected);
++
++	return 0;
++}
++
+ static int smb_power_supply_init(struct power_supply *psy)
+ {
+ 	struct smb_chip *chip = power_supply_get_drvdata(psy);
+@@ -969,6 +2810,7 @@ static int smb_power_supply_init(struct power_supply *psy)
+ 	unsigned int fast_charge_current_sel;
+ 	unsigned int float_voltage_sel;
+ 	bool program_float_voltage = true;
++	unsigned int float_voltage_orig = 0;
+ 	int fast_charge_current_ua;
+ 	int float_voltage_uv;
+ 	int rc;
+@@ -990,6 +2832,21 @@ static int smb_power_supply_init(struct power_supply *psy)
+ 		program_float_voltage = false;
+ 	}
+ 
++	if (match_data->local_strict && !program_float_voltage) {
++		rc = dev_err_probe(chip->dev, -EINVAL,
++				   "no battery float voltage; not charging\n");
++		goto out_put_batt_info;
++	}
++
++	if (match_data->local_strict &&
++	    batt_info->voltage_max_design_uv > (int)match_data->fv_max_uv) {
++		rc = dev_err_probe(chip->dev, -EINVAL,
++				   "battery design voltage %d uV above %u uV\n",
++				   batt_info->voltage_max_design_uv,
++				   match_data->fv_max_uv);
++		goto out_put_batt_info;
++	}
++
+ 	if (program_float_voltage) {
+ 		if (float_voltage_uv < match_data->fv_min_uv ||
+ 		    float_voltage_uv > match_data->fv_max_uv) {
+@@ -1004,6 +2861,28 @@ static int smb_power_supply_init(struct power_supply *psy)
+ 		float_voltage_sel =
+ 			(float_voltage_uv - match_data->fv_min_uv) /
+ 			match_data->fv_step_uv;
++
++		if (match_data->local_strict) {
++			/* Same battery node as in the pre-check? */
++			if (float_voltage_sel != chip->local_dt_fv_sel) {
++				rc = dev_err_probe(chip->dev, -EINVAL,
++						   "battery node gives 0x%02x, 0x%02x in the pre-check\n",
++						   float_voltage_sel,
++						   chip->local_dt_fv_sel);
++				goto out_put_batt_info;
++			}
++			float_voltage_sel = chip->local_want_fv_sel;
++
++			rc = regmap_read(chip->regmap,
++					 chip->base + FLOAT_VOLTAGE_CFG,
++					 &float_voltage_orig);
++			if (rc < 0) {
++				rc = dev_err_probe(chip->dev, rc,
++						   "could not read float voltage\n");
++				goto out_put_batt_info;
++			}
++		}
++
+ 		rc = regmap_update_bits(chip->regmap,
+ 					chip->base + FLOAT_VOLTAGE_CFG,
+ 					FLOAT_VOLTAGE_SETTING_MASK,
+@@ -1013,6 +2892,22 @@ static int smb_power_supply_init(struct power_supply *psy)
+ 					   "could not set float voltage\n");
+ 			goto out_put_batt_info;
+ 		}
++
++		if (match_data->local_strict) {
++			rc = smb_local_verify_reg(chip, FLOAT_VOLTAGE_CFG,
++						  float_voltage_sel,
++						  "float voltage");
++			if (rc < 0) {
++				/*
++				 * Charging is still disabled here. Put the
++				 * previous setting back, best effort.
++				 */
++				regmap_write(chip->regmap,
++					     chip->base + FLOAT_VOLTAGE_CFG,
++					     float_voltage_orig);
++				goto out_put_batt_info;
++			}
++		}
+ 	}
+ 
+ 	if (chip->gen == SMB5) {
+@@ -1023,6 +2918,14 @@ static int smb_power_supply_init(struct power_supply *psy)
+ 		else
+ 			fast_charge_current_ua = DCP_CURRENT_UA;
+ 
++		if (match_data->local_strict &&
++		    fast_charge_current_ua > (int)match_data->fcc_max_ua) {
++			dev_warn(chip->dev,
++				 "fast charge current %d uA clamped to %u uA\n",
++				 fast_charge_current_ua, match_data->fcc_max_ua);
++			fast_charge_current_ua = match_data->fcc_max_ua;
++		}
++
+ 		if (fast_charge_current_ua > match_data->fcc_max_ua) {
+ 			rc = dev_err_probe(chip->dev, -EINVAL,
+ 					   "fast charge current %d uA exceeds %u uA\n",
+@@ -1050,6 +2953,38 @@ static int smb_power_supply_init(struct power_supply *psy)
+ 			goto out_put_batt_info;
+ 		}
+ 
++		if (match_data->local_strict) {
++			rc = smb_local_verify_reg(chip, FAST_CHARGE_CURRENT_CFG,
++						  fast_charge_current_sel,
++						  "fast charge current");
++			if (rc < 0)
++				goto out_put_batt_info;
++
++			rc = smb_local_verify_reg(chip, USBIN_CURRENT_LIMIT_CFG,
++						  SDP_CURRENT_UA /
++						  chip->icl_step_ua,
++						  "USB input current");
++			if (rc < 0)
++				goto out_put_batt_info;
++		}
++
++		if (match_data->local_strict) {
++			chip->local_fv_sel = float_voltage_sel;
++			chip->local_fcc_sel = fast_charge_current_sel;
++
++			/* What the pre-check and river_baseline were held to */
++			if (float_voltage_sel != chip->local_want_fv_sel ||
++			    fast_charge_current_sel != chip->local_dt_fcc_sel) {
++				rc = dev_err_probe(chip->dev, -EINVAL,
++						   "programmed limits 0x%02x/0x%02x differ from the pre-check 0x%02x/0x%02x\n",
++						   float_voltage_sel,
++						   fast_charge_current_sel,
++						   chip->local_want_fv_sel,
++						   chip->local_dt_fcc_sel);
++				goto out_put_batt_info;
++			}
++		}
++
+ 		if (program_float_voltage)
+ 			dev_info(chip->dev,
+ 				 "charge limits: float=%u uV fast=%u uA input=%u uA\n",
+@@ -1075,6 +3010,14 @@ out_put_batt_info:
+ 	if (chip->gen != SMB5)
+ 		return 0;
+ 
++	/*
++	 * LOCAL TEST ONLY: the limits are programmed and verified; charging
++	 * stays disabled until userspace confirms, and USB input suspend was
++	 * never touched.
++	 */
++	if (match_data->local_strict)
++		return 0;
++
+ 	rc = regmap_update_bits(chip->regmap,
+ 				chip->base + CHARGING_ENABLE_CMD,
+ 				CHARGING_ENABLE_CMD_BIT,
+@@ -1154,6 +3097,50 @@ static const struct smb_init_register smb5_init_seq[] = {
+ 	  .val = AICL_RERUN_TIME_12_SECS },
+ };
+ 
++/*
++ * LOCAL TEST ONLY: PMI632 (Moto G7 "river"). The SMB5 sequence above, checked
++ * register by register against Motorola's downstream smb5-reg.h and
++ * qpnp-smb5.c (LineageOS android_kernel_motorola_sdm632, lineage-23.0):
++ *
++ * - USBIN_TYPE_C_CFG (0x1358) and AICL_RERUN_TIME_CFG (0x1661) have no
++ *   definition there, so they are not written.
++ * - The watchdog timeout write only covers the bits downstream defines.
++ * - ICL override after APSD is set: downstream sets it for Type-C in
++ *   high-current mode and treats the input limit as unbounded by software
++ *   without it, and this entry relies on USBIN_CURRENT_LIMIT_CFG.
++ * - AICL options use the value downstream writes for PMI632 (no input
++ *   suspend on collapse).
++ */
++static const struct smb_init_register smb5_pmi632_init_seq[] = {
++	/* BC1.2 source detection, no HVDCP: the input stays at 5 V */
++	{ .addr = USBIN_OPTIONS_1_CFG,
++	  .mask = HVDCP_AUTH_ALG_EN_CFG_BIT |
++		  HVDCP_AUTONOMOUS_MODE_EN_CFG_BIT | AUTO_SRC_DETECT_BIT |
++		  HVDCP_EN_BIT,
++	  .val = AUTO_SRC_DETECT_BIT },
++	/* Input current limit taken from USBIN_CURRENT_LIMIT_CFG */
++	{ .addr = USBIN_ICL_OPTIONS,
++	  .mask = USBIN_MODE_CHG_BIT,
++	  .val = USBIN_MODE_CHG_BIT },
++	{ .addr = CMD_ICL_OVERRIDE,
++	  .mask = ICL_OVERRIDE_BIT,
++	  .val = 0 },
++	{ .addr = USBIN_LOAD_CFG,
++	  .mask = ICL_OVERRIDE_AFTER_APSD_BIT,
++	  .val = ICL_OVERRIDE_AFTER_APSD_BIT },
++	/* Snapshot the inherited bite configuration without changing it. */
++	{ .addr = SNARL_BARK_BITE_WD_CFG, .mask = 0, .val = 0 },
++	{ .addr = WD_CFG,
++	  .mask = WATCHDOG_TRIGGER_AFP_EN_BIT | WDOG_TIMER_EN_ON_PLUGIN_BIT |
++		  BARK_WDOG_INT_EN_BIT,
++	  .val = 0 },
++	{ .addr = USBIN_AICL_OPTIONS_CFG,
++	  .mask = SUSPEND_ON_COLLAPSE_USBIN_BIT |
++		  USBIN_AICL_PERIODIC_RERUN_EN_BIT | USBIN_AICL_ADC_EN_BIT |
++		  USBIN_AICL_EN_BIT,
++	  .val = USBIN_AICL_PERIODIC_RERUN_EN_BIT | USBIN_AICL_EN_BIT },
++};
++
+ /* Init sequence derived from vendor downstream driver */
+ static const struct smb_init_register smb2_init_seq[] = {
+ 	{ .addr = AICL_RERUN_TIME_CFG,
+@@ -1307,12 +3294,40 @@ static const struct smb_match_data pm8150b_match_data = {
+ 	.usbin_current_scale = 5,
+ };
+ 
++/*
++ * LOCAL TEST ONLY: PMI632 on the Moto G7 "river". SMB5 register layout;
++ * float voltage 3.6 V + 10 mV per step, currents 50 mA per step (downstream
++ * smb5_pmi632_params). The maxima are this build's ceilings, not the
++ * hardware's (4.8 V, 3 A, 3 A). The effective input limit is read from
++ * ICL_STATUS, not AICL_ICL_STATUS. The current-sense scale is not verified
++ * for PMI632 and only affects the reported input current.
++ */
++static const struct smb_match_data pmi632_match_data = {
++	.init_seq = smb5_pmi632_init_seq,
++	.init_seq_len = ARRAY_SIZE(smb5_pmi632_init_seq),
++	.name = "pmi632",
++	.gen = SMB5,
++	.fv_min_uv = 3600000,
++	.fv_max_uv = PMI632_LOCAL_FV_MAX_UV,
++	.fv_step_uv = 10000,
++	.fcc_max_ua = PMI632_LOCAL_FCC_MAX_UA,
++	.fcc_step_ua = 50000,
++	.icl_max_ua = PMI632_LOCAL_ICL_MAX_UA,
++	.icl_step_ua = 50000,
++	.icl_status = SMB5_ICL_STATUS,
++	.usbin_current_scale = 5,
++	.local_strict = true,
++};
++
+ static int smb_init_hw(struct smb_chip *chip,
+ 		       const struct smb_init_register *init_seq, size_t len)
+ {
+ 	int rc, i;
+ 
+ 	for (i = 0; i < len; i++) {
++		if (!init_seq[i].mask)
++			continue;
++
+ 		dev_dbg(chip->dev, "%d: Writing 0x%02x to 0x%02x\n", i,
+ 			init_seq[i].val, init_seq[i].addr);
+ 		rc = regmap_update_bits(chip->regmap,
+@@ -1346,6 +3361,10 @@ static int smb_init_irq(struct smb_chip *chip, int *irq, const char *name,
+ 	if (irq)
+ 		*irq = irqnum;
+ 
++	if (chip->match_data->local_strict &&
++	    chip->local_num_irqs < ARRAY_SIZE(chip->local_irqs))
++		chip->local_irqs[chip->local_num_irqs++] = irqnum;
++
+ 	return 0;
+ }
+ 
+@@ -1374,6 +3393,154 @@ static void smb_restore_charge_state(void *data)
+ 	}
+ }
+ 
++/*
++ * LOCAL TEST ONLY: look at the battery node before the first register write.
++ * Refuse when it is missing, gives no float voltage, or gives any voltage
++ * above this entry's ceiling. Mirrors how smb_power_supply_init() picks the
++ * float voltage: constant-charge-voltage-max-microvolt first, then
++ * voltage-max-design-microvolt.
++ */
++static int smb_local_check_battery(struct smb_chip *chip)
++{
++	const struct smb_match_data *match_data = chip->match_data;
++	struct fwnode_handle *batt;
++	u32 ccv_uv = 0, design_uv = 0, float_uv, fcc_ua = DCP_CURRENT_UA;
++	bool has_ccv, has_design, simple;
++	int i;
++
++	batt = fwnode_find_reference(dev_fwnode(chip->dev),
++				     "monitored-battery", 0);
++	if (IS_ERR(batt))
++		return dev_err_probe(chip->dev, -EINVAL,
++				     "no monitored-battery; charger not touched\n");
++
++	simple = fwnode_device_is_compatible(batt, "simple-battery");
++	has_ccv = !fwnode_property_read_u32(batt,
++			"constant-charge-voltage-max-microvolt", &ccv_uv);
++	has_design = !fwnode_property_read_u32(batt,
++			"voltage-max-design-microvolt", &design_uv);
++	/* Absent: smb_power_supply_init() falls back to DCP_CURRENT_UA too */
++	fwnode_property_read_u32(batt, "constant-charge-current-max-microamp",
++				 &fcc_ua);
++	fwnode_handle_put(batt);
++
++	if (!simple)
++		return dev_err_probe(chip->dev, -EINVAL,
++				     "battery is not a simple-battery; charger not touched\n");
++
++	if (!has_ccv && !has_design)
++		return dev_err_probe(chip->dev, -EINVAL,
++				     "battery gives no voltage limit; charger not touched\n");
++
++	if ((has_ccv && ccv_uv > match_data->fv_max_uv) ||
++	    (has_design && design_uv > match_data->fv_max_uv))
++		return dev_err_probe(chip->dev, -EINVAL,
++				     "battery voltage limit above %u uV (charge %u, design %u); charger not touched\n",
++				     match_data->fv_max_uv, ccv_uv, design_uv);
++
++	float_uv = has_ccv ? ccv_uv : design_uv;
++	if (float_uv < match_data->fv_min_uv)
++		return dev_err_probe(chip->dev, -EINVAL,
++				     "battery float voltage %u uV below %u uV; charger not touched\n",
++				     float_uv, match_data->fv_min_uv);
++
++	/* A stop puts back the battery node's value, whatever is programmed */
++	chip->local_dt_fv_sel = (float_uv - match_data->fv_min_uv) /
++				match_data->fv_step_uv;
++
++	/* The selectors smb_power_supply_init() will program */
++	chip->local_vbat_margin_uv = PMI632_LOCAL_VBAT_MARGIN_UV;
++	switch (river_float_mv) {
++	case 0:
++		break;
++	case 4370:
++		chip->local_vbat_margin_uv = PMI632_LOCAL_VBAT_MARGIN_4370_UV;
++		fallthrough;
++	case 4200:
++	case 4330:
++		/* The gauge may read this much more before a stop */
++		if (!has_design ||
++		    river_float_mv * 1000 + chip->local_vbat_margin_uv > design_uv)
++			return dev_err_probe(chip->dev, -EINVAL,
++					     "river_float_mv=%u too close to the battery's %u uV; charger not touched\n",
++					     river_float_mv, design_uv);
++		float_uv = river_float_mv * 1000;
++		break;
++	default:
++		return dev_err_probe(chip->dev, -EINVAL,
++				     "river_float_mv=%u is not a known setting; charger not touched\n",
++				     river_float_mv);
++	}
++	chip->local_want_fv_sel = (float_uv - match_data->fv_min_uv) /
++				  match_data->fv_step_uv;
++	chip->local_dt_fcc_sel = min(fcc_ua, match_data->fcc_max_ua) /
++				 match_data->fcc_step_ua;
++
++	chip->local_icl_ua = PMI632_LOCAL_FIRST_TEST_ICL_UA;
++	for (i = 0; i < ARRAY_SIZE(smb_local_steps_ma); i++)
++		if (smb_local_steps_ma[i] == river_current_max_ma)
++			break;
++	if (i == ARRAY_SIZE(smb_local_steps_ma))
++		return dev_err_probe(chip->dev, -EINVAL,
++				     "river_current_max_ma=%u is not a known step; charger not touched\n",
++				     river_current_max_ma);
++	if (river_current_max_ma && !river_hw_deadman)
++		return dev_err_probe(chip->dev, -EINVAL,
++				     "river_current_max_ma needs river_hw_deadman=1; charger not touched\n");
++
++	return 0;
++}
++
++/*
++ * LOCAL TEST ONLY: what river_hw_deadman needs to find before the first
++ * write: timer off, known timeouts, and a baseline that says the same, so
++ * that no stop can put back a running timer. No writes.
++ */
++static int smb_local_wdog_check_handover(struct smb_chip *chip)
++{
++	const struct smb_saved_reg *saved;
++	int rc, i;
++
++	rc = smb_local_wdog_verify(chip, PMI632_LOCAL_WDOG_OFF);
++	if (rc < 0)
++		return dev_err_probe(chip->dev, rc,
++				     "river_hw_deadman refused; charger not touched\n");
++
++	for (i = 0; i < chip->local_num_saved; i++) {
++		saved = &chip->local_saved[i];
++		if ((saved->addr == WD_CFG &&
++		     saved->val != PMI632_LOCAL_WDOG_OFF) ||
++		    (saved->addr == SNARL_BARK_BITE_WD_CFG &&
++		     saved->val != PMI632_LOCAL_WDOG_TIMEOUTS))
++			return dev_err_probe(chip->dev, -EINVAL,
++					     "river_hw_deadman refused: baseline 0x%04x = 0x%02x; charger not touched\n",
++					     chip->base + saved->addr,
++					     saved->val);
++	}
++
++	dev_warn(chip->dev, "LOCAL TEST ONLY: hardware dead-man on, its cutoff is not proven\n");
++
++	return 0;
++}
++
++/*
++ * LOCAL TEST ONLY: last step of unbind and of a failed probe, after the
++ * interrupts, the works and the power supply are gone. Leaves the charger as
++ * it was found, with charging disabled.
++ */
++static void smb_local_release(void *data)
++{
++	struct smb_chip *chip = data;
++
++	unregister_die_notifier(&chip->local_die_nb);
++	atomic_notifier_chain_unregister(&panic_notifier_list,
++					 &chip->local_panic_nb);
++	timer_shutdown_sync(&chip->local_backstop);
++
++	guard(mutex)(&chip->local_lock);
++	smb_local_stop(chip, "driver released", true);
++}
++
+ static int smb_probe(struct platform_device *pdev)
+ {
+ 	struct power_supply_config supply_config = {};
+@@ -1383,10 +3550,30 @@ static int smb_probe(struct platform_device *pdev)
+ 	unsigned int reg;
+ 	int rc, irq;
+ 
++	/*
++	 * LOCAL TEST ONLY: before anything else, so that an autoloaded module
++	 * reads and writes nothing and registers nothing.
++	 */
++	match_data = device_get_match_data(&pdev->dev);
++	if (match_data && match_data->local_strict && !river_arm) {
++		dev_info(&pdev->dev,
++			 "LOCAL TEST ONLY: not armed (river_arm=1 not given); charger not touched\n");
++		return -ENODEV;
++	}
++
++	/* One binding per module load: a stop is only undone by a reload */
++	if (match_data && match_data->local_strict &&
++	    atomic_read(&smb_local_tripped)) {
++		dev_info(&pdev->dev,
++			 "LOCAL TEST ONLY: stopped earlier; reload the module to bind again; charger not touched\n");
++		return -ENODEV;
++	}
++
+ 	chip = devm_kzalloc(&pdev->dev, sizeof(*chip), GFP_KERNEL);
+ 	if (!chip)
+ 		return -ENOMEM;
+ 
++	mutex_init(&chip->local_lock);
+ 	chip->dev = &pdev->dev;
+ 	chip->name = pdev->name;
+ 
+@@ -1423,6 +3610,12 @@ static int smb_probe(struct platform_device *pdev)
+ 	chip->icl_status = match_data->icl_status;
+ 	chip->usbin_current_scale = match_data->usbin_current_scale;
+ 
++	if (match_data->local_strict) {
++		rc = smb_local_check_battery(chip);
++		if (rc < 0)
++			return rc;
++	}
++
+ 	dev_info(chip->dev, "Generation %s\n", chip->gen == SMB2 ? "SMB2" : "SMB5");
+ 	if (chip->gen == SMB5) {
+ 		rc = regmap_read(chip->regmap, chip->base + USBIN_CMD_IL, &reg);
+@@ -1438,13 +3631,65 @@ static int smb_probe(struct platform_device *pdev)
+ 		return dev_err_probe(chip->dev, rc,
+ 				     "could not read charging state\n");
+ 	chip->initial_charge_enable = reg & CHARGING_ENABLE_CMD_BIT;
++	if (match_data->local_strict && chip->initial_charge_enable)
++		return dev_err_probe(chip->dev, -EBUSY,
++				     "charge enabled at handover; disconnect USB\n");
+ 
+-	rc = devm_add_action_or_reset(chip->dev,
+-				      smb_restore_charge_state, chip);
++	if (match_data->local_strict) {
++		rc = smb_local_check_watchdog(chip);
++		if (rc < 0)
++			return rc;
++
++		/* Still no write: read and log what may be changed */
++		rc = smb_local_save(chip);
++		if (rc < 0)
++			return rc;
++
++		if (river_hw_deadman) {
++			rc = smb_local_wdog_check_handover(chip);
++			if (rc < 0)
++				return rc;
++		}
++
++		/*
++		 * Still no write. Registered before the release action, so
++		 * they outlive it; they only clear charge enable.
++		 */
++		rc = devm_register_sys_off_handler(chip->dev,
++						   SYS_OFF_MODE_RESTART,
++						   PMI632_LOCAL_SYS_OFF_PRIO,
++						   smb_local_sys_off, chip);
++		if (!rc)
++			rc = devm_register_sys_off_handler(chip->dev,
++							   SYS_OFF_MODE_POWER_OFF,
++							   PMI632_LOCAL_SYS_OFF_PRIO,
++							   smb_local_sys_off,
++							   chip);
++		if (rc < 0)
++			return dev_err_probe(chip->dev, rc,
++					     "no restart handler; charger not touched\n");
++
++		timer_setup(&chip->local_backstop, smb_local_backstop, 0);
++		chip->local_panic_nb.notifier_call = smb_local_panic;
++		atomic_notifier_chain_register(&panic_notifier_list,
++					       &chip->local_panic_nb);
++		chip->local_die_nb.notifier_call = smb_local_die;
++		register_die_notifier(&chip->local_die_nb);
++		rc = devm_add_action_or_reset(chip->dev, smb_local_release,
++					      chip);
++	} else {
++		rc = devm_add_action_or_reset(chip->dev,
++					      smb_restore_charge_state, chip);
++	}
+ 	if (rc < 0)
+ 		return rc;
+ 
+-	if (chip->gen == SMB5) {
++	/*
++	 * LOCAL TEST ONLY: the local entry leaves USB input suspend alone.
++	 * Charging is disabled before anything is configured and probe never
++	 * enables it, so the bootloader's limits are not used either way.
++	 */
++	if (chip->gen == SMB5 && !match_data->local_strict) {
+ 		/* Do not use bootloader charge limits while configuring SMB5. */
+ 		rc = regmap_update_bits(chip->regmap,
+ 					chip->base + USBIN_CMD_IL,
+@@ -1452,7 +3697,14 @@ static int smb_probe(struct platform_device *pdev)
+ 		if (rc < 0)
+ 			return dev_err_probe(chip->dev, rc,
+ 					     "could not suspend USB input\n");
++	}
+ 
++	if (match_data->local_strict) {
++		guard(mutex)(&chip->local_lock);
++		rc = smb_local_disable(chip);
++		if (rc < 0)
++			return rc;
++	} else if (chip->gen == SMB5) {
+ 		rc = regmap_update_bits(chip->regmap,
+ 					chip->base + CHARGING_ENABLE_CMD,
+ 					CHARGING_ENABLE_CMD_BIT, 0);
+@@ -1472,6 +3724,10 @@ static int smb_probe(struct platform_device *pdev)
+ 	if (!desc)
+ 		return -ENOMEM;
+ 	memcpy(desc, &smb_psy_desc, sizeof(smb_psy_desc));
++	if (match_data->local_strict) {
++		desc->properties = smb_pmi632_properties;
++		desc->num_properties = ARRAY_SIZE(smb_pmi632_properties);
++	}
+ 	desc->name =
+ 		devm_kasprintf(chip->dev, GFP_KERNEL, "%s-charger",
+ 			       match_data->name);
+@@ -1491,6 +3747,14 @@ static int smb_probe(struct platform_device *pdev)
+ 		return dev_err_probe(chip->dev, rc,
+ 				     "Failed to init status change work\n");
+ 
++	if (match_data->local_strict) {
++		rc = devm_delayed_work_autocancel(chip->dev,
++						  &chip->local_check_work,
++						  smb_local_check_work);
++		if (rc)
++			return rc;
++	}
++
+ 	rc = smb_init_irq(chip, &irq, "bat-ov", smb_handle_batt_overvoltage);
+ 	if (rc < 0)
+ 		return rc;
+@@ -1514,17 +3778,103 @@ static int smb_probe(struct platform_device *pdev)
+ 	if (rc < 0)
+ 		return dev_err_probe(chip->dev, rc, "Couldn't set wake irq\n");
+ 
+-	devm_remove_action(chip->dev, smb_restore_charge_state, chip);
++	if (!match_data->local_strict)
++		devm_remove_action(chip->dev, smb_restore_charge_state, chip);
+ 
+ 	platform_set_drvdata(pdev, chip);
+ 
++	if (match_data->local_strict) {
++		rc = devm_device_add_group(chip->dev, &smb_local_group);
++		if (rc < 0)
++			return rc;
++	}
++
+ 	/* Initialise charger state */
+ 	schedule_delayed_work(&chip->status_change_work, 0);
+ 
+ 	return 0;
+ }
+ 
++/*
++ * LOCAL TEST ONLY: unbind disables charging before anything is torn down,
++ * first without the lock in case the lock can not be had.
++ */
++static void smb_remove(struct platform_device *pdev)
++{
++	struct smb_chip *chip = platform_get_drvdata(pdev);
++
++	if (!chip || !chip->match_data->local_strict)
++		return;
++
++	smb_local_clear_nolock(chip);
++	timer_shutdown_sync(&chip->local_backstop);
++
++	guard(mutex)(&chip->local_lock);
++	smb_local_latch(chip, "driver unbind");
++}
++
++static void smb_shutdown(struct platform_device *pdev)
++{
++	struct smb_chip *chip = platform_get_drvdata(pdev);
++	int i;
++
++	if (!chip || !chip->match_data->local_strict)
++		return;
++
++	/* Without the lock first: the rest may block if the lock is lost */
++	smb_local_clear_nolock(chip);
++	timer_shutdown_sync(&chip->local_backstop);
++
++	scoped_guard(mutex, &chip->local_lock)
++		smb_local_latch(chip, "shutdown");
++
++	/* Not under the lock: the handlers and the works take it */
++	for (i = 0; i < chip->local_num_irqs; i++)
++		devm_free_irq(chip->dev, chip->local_irqs[i], chip);
++	cancel_delayed_work_sync(&chip->status_change_work);
++	cancel_delayed_work_sync(&chip->local_check_work);
++
++	guard(mutex)(&chip->local_lock);
++	smb_local_stop(chip, "shutdown", true);
++}
++
++/*
++ * LOCAL TEST ONLY: never sleep with charging enabled. A suspend that finds
++ * charging enabled stops for good, so nothing can re-enable it after resume;
++ * otherwise it takes a new confirmation. The suspend is refused unless charge
++ * enable reads back as 0.
++ */
++static int smb_suspend(struct device *dev)
++{
++	struct smb_chip *chip = dev_get_drvdata(dev);
++	int rc;
++
++	if (!chip || !chip->match_data->local_strict)
++		return 0;
++
++	/* Without the lock first; this one does not latch */
++	regmap_update_bits(chip->regmap, chip->base + CHARGING_ENABLE_CMD,
++			   CHARGING_ENABLE_CMD_BIT, 0);
++
++	guard(mutex)(&chip->local_lock);
++
++	if (chip->local_charging) {
++		smb_local_stop(chip, "system suspend while charging", false);
++		return chip->local_disable_failed ? -EIO : 0;
++	}
++
++	rc = smb_local_disable(chip);
++	if (rc < 0)
++		smb_local_stop(chip, "could not disable charging for suspend",
++			       false);
++
++	return rc;
++}
++
++static DEFINE_SIMPLE_DEV_PM_OPS(smb_pm_ops, smb_suspend, NULL);
++
+ static const struct of_device_id smb_match_id_table[] = {
++	{ .compatible = "qcom,pmi632-charger", .data = &pmi632_match_data },
+ 	{ .compatible = "qcom,pmi8998-charger", .data = &pmi8998_match_data },
+ 	{ .compatible = "qcom,pm660-charger", .data = &pm660_match_data },
+ 	{ .compatible = "qcom,pm8150b-charger", .data = &pm8150b_match_data },
+@@ -1534,9 +3884,12 @@ MODULE_DEVICE_TABLE(of, smb_match_id_table);
+ 
+ static struct platform_driver qcom_spmi_smb = {
+ 	.probe = smb_probe,
++	.remove = smb_remove,
++	.shutdown = smb_shutdown,
+ 	.driver = {
+ 		.name = "qcom-smbx-charger",
+ 		.of_match_table = smb_match_id_table,
++		.pm = pm_sleep_ptr(&smb_pm_ops),
+ 		},
+ };
+ 

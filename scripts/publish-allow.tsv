@@ -8,6 +8,7 @@ tool	docs/upstream/.*		upstream AI-policy notes
 tool	docs/research/river-(subsystems-2026-12-10|fm-driver-2026-12-12)\.md		facts about third-party code and kernel disclosure rules
 email	docs/(upstream|research|guides)/.*		public maintainer and mailing-list addresses in references
 email	devices/river/fixes/touch/.*		upstream copyright headers of the touch driver
+email	patches/charger/0001-smb5-and-fixes-from-upstream\.patch	^casey\.connolly@linaro\.org$	the public address of the upstream author, in the driver's own author lines
 email	devices/river/logs/.*-dmesg\.txt		module authors printed by the kernel
 email	devices/river/logs/2026-12-09-nura-modem-fixed\.txt		module authors printed by the kernel
 ipv4	devices/river/device.md	^43\.192\.01\.165$	baseband version string
