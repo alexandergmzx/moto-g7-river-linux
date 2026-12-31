@@ -11,7 +11,7 @@ It writes nothing to the board.
 | Where | State |
 | --- | --- |
 | PC | Works, 2026-12-31: 14 checks on a T-Beam Supreme, four runs in a row (`tests/esp-debug/board_test.py`) |
-| River | OpenOCD and GDB worked by hand on 2026-12-30 ([timeline](../../devices/river/device.md#timeline)); `esp-debug` itself is not installed there yet |
+| River | Installed on 2026-12-31, all 14 checks passed with a T-Beam S3 on the USB-C hub. Before that, GDB crashed as soon as it read a program with its source lines; [its start script](../../apps/esp-debug/esp-gdb) now makes it read all names at once. If `nerve` runs, only the serial monitor needs it stopped first: `systemctl --user stop nerve` |
 
 Tried on a board with ESP-IDF programs only. Arduino programs built with PlatformIO carry the same fingerprint (two builds looked at) and run `loop()` on the second core, which is covered.
 

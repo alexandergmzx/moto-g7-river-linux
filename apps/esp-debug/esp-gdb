@@ -1,5 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: MIT
 # On River: Espressif's GDB for the ESP32-S3, made for glibc, under musl with gcompat; ESP_CHIP=esp32 or esp32s2 for the older ones
+# It reads names in the background, and that ends in a crash here ("std::system_error"). So: no extra threads, and all names at once
 d=$HOME/.local/share/esp-gdb
-LD_PRELOAD=$d/lib/noprof.so XTENSA_GNU_CONFIG=$d/lib/xtensa_${ESP_CHIP:-esp32s3}.so exec "$d/bin/xtensa-esp-elf-gdb-no-python" --data-directory="$d/share/gdb" "$@"
+LD_PRELOAD=$d/lib/noprof.so XTENSA_GNU_CONFIG=$d/lib/xtensa_${ESP_CHIP:-esp32s3}.so exec "$d/bin/xtensa-esp-elf-gdb-no-python" --data-directory="$d/share/gdb" -iex "maint set worker-threads 0" -readnow "$@"
