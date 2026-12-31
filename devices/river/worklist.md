@@ -188,7 +188,7 @@ driver) · **n/a** (not feasible or no hardware).
 - [x] Charger driver: SMB5 backports for `qcom_smbx` plus a PMI632 entry with the right float-voltage encoding (3.6 V + 10 mV per step; PR #239's entry is wrong, see above). **dts+drv** Installed since 2026-12-24 ([record](approvals/riverX18-92.md#outcome-2026-12-28)).
   Passed: the chip's own cutoff ([record](approvals/river29-watchdog-cutoff.md#runs-of-2026-12-23)); voltage, temperature and cable stops, the first two with lowered limits ([record](approvals/river29-charge-stops.md#outcome-of-2026-12-23)).
 - [ ] Charging from a wall charger under Linux ([research](../../docs/research/river-turbopower.md)): two chargers looked at (2026-12-29 and 2026-12-30, both offer 3 A at 5 V), nothing charged as of this entry.
-- [ ] **Switched off with the cable in, River should stay dark and charge** (Alexander, 2026-12-31). Today it starts again after 15 to 30 s. First find out how the phone reports that a cable started it, then a small charging mode in place of the full start. A plan of its own.
+- [ ] **Switched off with the cable in, River should stay dark and charge** (Alexander, 2026-12-31). Today the cable starts it again after 15 to 30 s, and that cannot be prevented; the power chip most likely names the cable as the reason, so such a start can be kept dark ([research and steps](../../docs/research/river-off-charging.md), 2026-12-31). First step: read that reason after five power-offs, no hands. Needs approval before anything is installed.
 - [ ] Tests: percentage and temperature shown in Phosh and `upower -d` (2026-12-10); the charging state right in the battery status, 309 of 309 samples ([record](approvals/riverX15-controller-charge.md), 2026-12-24). Open: the charging icon on the screen, looked at once. The learned capacity is dropped: the driver counts with 2500 mAh since 2026-12-30.
 - [ ] Upstream: `Tested-by` on the QGauge and SMB5 series from river (kernel lists; disclosure). With it for the gauge: no resting sample in 55 min of s2idle, so without counting the percentage stands still ([log](logs/2026-12-10-charging-and-sleep.txt)).
 
@@ -314,8 +314,7 @@ driver) · **n/a** (not feasible or no hardware).
   `G_MESSAGES_DEBUG=phosh-screen-saver-manager`. 2026-12-18: not reproduced on river29 (one
   press woke the phone in 3 of 3 rounds, [log](logs/2026-12-18-unplugged-and-handson.txt)); kept
   open until it stays away in daily use.
-- [ ] Wake on incoming call or SMS from s2idle: not supported in the kernel today (SMD/QRTR
-  interrupts are not wake-enabled). Test once the SIM is back in the phone (out since the Android trip). **dts+drv**
+- [ ] Wake on incoming call or SMS from s2idle: the kernel switches the modem's interrupt off in sleep. A phone with the same chip was made to wake by a small change ([research and steps](../../docs/research/river-wake-on-call.md), 2026-12-31). First step: does ModemManager keep the modem over a sleep; on 2026-12-18 it was lost for about 21 s at 5 of 5 resumes. No hands. Then a test kernel, then outdoors with the SIM. **dts+drv**
 
 #### Tests with the gear on hand (no new kernel)
 
