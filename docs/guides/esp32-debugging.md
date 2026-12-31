@@ -13,7 +13,7 @@ It writes nothing to the board.
 | PC | Works, 2026-12-31: 14 checks on a T-Beam Supreme, four runs in a row (`tests/esp-debug/board_test.py`) |
 | River | OpenOCD and GDB worked by hand on 2026-12-30 ([timeline](../../devices/river/device.md#timeline)); `esp-debug` itself is not installed there yet |
 
-Tried with ESP-IDF programs only. Arduino programs (PlatformIO) keep the same fingerprint and run `loop()` on the second core, which is covered, but none was tried yet.
+Tried on a board with ESP-IDF programs only. Arduino programs built with PlatformIO carry the same fingerprint (two builds looked at) and run `loop()` on the second core, which is covered.
 
 ## Use
 
