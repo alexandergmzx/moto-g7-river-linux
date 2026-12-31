@@ -41,6 +41,8 @@ It is **not an installable system**: source, tools, the [alpha's kernel kit](htt
 
 Photos from the Camera app, Bluetooth devices, USB drive, keyboard, mouse and Ethernet, turning the phone by hand, the torch, the light and proximity sensors and microSD were last tried on earlier kernels, not again on riverX18.
 
+**This is not finished.** On 2026-12-31 the lists of this project had 69 open lines, checked one by one against the records; 17 of them are messages to other projects. The [worklist](../devices/river/worklist.md) has them all, [the next steps](../devices/river/next-session.md) the order.
+
 ## Good to know
 
 - Without a cable the phone switches itself off when the battery is low, to spare an old one: at about 22 % at rest, judged by the voltage and not by the percentage shown. With the screen on it warns 30 seconds before. Plug it in before starting it again.
