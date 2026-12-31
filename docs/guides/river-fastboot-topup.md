@@ -1,7 +1,8 @@
 # Topping up river's battery in Motorola's fastboot
 
-On the Moto G7 (river) the battery **does not charge while Linux runs**: the cable only
-powers the phone. Motorola's own fastboot does charge it. A top-up means restarting the phone
+**Since 2026-12-24 this lab's River charges by itself under Linux** from the USB port of an awake PC
+([how](../../devices/river/fixes/README.md)), so it needs this page only below 3.40 V at rest, where that charging does not start.
+Nura's own kernel still has no charger driver: there the cable only powers the phone, and Motorola's own fastboot is the way to charge it. A top-up means restarting the phone
 into that screen, leaving it on the cable for 45 to 95 minutes, and starting Linux again.
 
 Nothing is flashed or erased. The phone is offline the whole time: no calls, messages, alarms
@@ -9,8 +10,8 @@ or SSH. Tested on one Moto G7 (XT1962-4) only; do not assume another phone charg
 
 ## When to do it
 
-Go by **voltage**. On the daily kernel (riverX12) the percentage moves with use, but it has not been
-compared over a full charge yet. On river29 it stays at its boot value.
+Go by **voltage**. The percentage of the current kernel follows it since 2026-12-30, but has been checked at rest only once. On older
+kernels it stays at its boot value.
 
 | Resting voltage | What to do |
 | --- | --- |

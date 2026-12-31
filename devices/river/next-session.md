@@ -1,51 +1,42 @@
-# River next session (2026-12-30)
+# River next session (2026-12-31)
 
-Short list for the next time Alexander is available. The plan behind it is the
-[feature roadmap](../../docs/feature-roadmap.md), the full list the [worklist](worklist.md), the
-results are in the [records](approvals/README.md). Replace this file's contents each time.
+Short list for the next days. The full list is the [worklist](worklist.md), the results are in the [records](approvals/README.md),
+the plan behind it the [feature roadmap](../../docs/feature-roadmap.md). Replace this file's contents each time.
 
 The installed default is **riverX18** ([record](approvals/riverX18-daily.md#outcome)), riverX15 the second entry. lk2nd shows no menu: the default starts.
 It charges by itself from a PC port to about 92 % ([record](approvals/riverX18-92.md#outcome-2026-12-28)). Rules: [records](approvals/README.md).
 
 ## First: the wall charger
 
-The [look](approvals/riverX18-wall-look.md#outcome-2026-12-29) is done. The borrowed charger is at hand only once more, so everything is built, read by somebody else, tested and approved before:
+Being worked on ([research](../../docs/research/river-turbopower.md)). Two chargers looked at, both offer 3 A. River is not used for anything else meanwhile.
 
-1. [300 mA charge](approvals/riverX18-wall300.md#first-rehearsal-2026-12-29): the scripts that accept the type this charger really has are approved. Left: a passed rehearsal, then the one charge.
-2. More current with input limiting and heat steps, in short [steps from 0.5 to 3 A](approvals/riverX18-steps.md): driver and script are tested on the PC only and not approved for the phone ([research](../../docs/research/river-turbopower.md#measured-at-this-charger-2026-12-29)).
-3. A reading test without charging at another USB-C charger, a Dell 65 W: prepared and approved ([record](approvals/riverX18-dell-look.md)).
+## Then, without hands, in this order
 
-## Without hands, in this order
+1. The other phone's shared screen in a WhatsApp video call, tried with a test video of that size; then sharing River's own screen, and videos in the normal Firefox ([record](approvals/river-apps.md#a-whatsapp-video-call-2026-12-31)).
+2. Debugging an ESP32 from River with one command. By hand: the hub with the board plugged in.
+3. One `fftest` run, 10 minutes of sound, sound after a sleep, memory card formats.
+4. **One whole discharge between two rests of 2 hours**, for the [percentage](fixes/README.md#battery-percentage-that-follows-the-voltage-2026-12-30). By hand: the cable out, once.
 
-| # | What | Record |
+## January, in this order
+
+| # | What | By hand |
 | --- | --- | --- |
-| 1 | One charge with the 4.37 V setting, from the laptop: approved, after its rehearsal | [4.37 V](approvals/riverX18-100.md) |
-| 2 | The percentage against the rest voltage, after two rests of 2 hours without a cable | [how it works](fixes/README.md#battery-percentage-that-follows-the-voltage-2026-12-30) |
+| 1 | Waking for a call and an SMS: needs a test kernel | none |
+| 2 | One outing: calls and SMS while asleep, GPS under open sky, radio, compass, daylight photos | 45 min, with the SIM |
+| 3 | Switched off with the cable in: stay dark and charge, a plan of its own | one look |
+| 4 | Laggy apps, the black screen, the camera that is sometimes missing, the quick swap of the USB port | none |
+| 5 | Upgrade drill, then a real kernel package | none |
+| 6 | The [headset's microphone](../../docs/research/river-headset.md), with another 4-pole headset or under Android | the headset |
 
-## With hands
-
-| # | What | Hands |
-| --- | --- | --- |
-| 1 | A day of ordinary use, then a word on how it feels | none |
-| 2 | One real game of SuperTuxKart, with a turn of the screen | 5 min |
-| 3 | One WhatsApp call with [the add-on](approvals/river-apps.md#whatsapp-on-a-phones-screen-2026-12-27), with a chat open and with the list open; a video in a chat | about 5 min |
-| 4 | [Headset investigation](../../docs/research/river-headset.md) paused until Alexander tests the same headset under Android next week | Deferred |
-
-Outside: GPS under open sky, no SIM needed. Left from the charging checks: off over a power-off by hand ([record](approvals/riverX15-charging.md#outcome)); with the cable in the phone starts again by itself.
+In passing, no appointment: a video in a WhatsApp chat, a word on how a day with River feels.
 
 ## Needs its own approval
 
-- More than one charge at a wall charger ([one charge at 300 mA](approvals/riverX18-wall300.md) is approved), and 4.37 V as a daily setting.
+- 4.37 V as a daily setting ([one charge](approvals/riverX18-100.md) is approved), and wall charging as an installed function.
 - The fix for a quick swap of the USB port, after its research and tests.
 - Anything louder on the loudspeaker ([steps](../../docs/research/river-loudspeaker-protection.md#steps)).
 
-## After it
+## Messages to other projects, written by Alexander
 
-- Whether the louder recording level outlasts a restart ([record](approvals/river-apps.md#speed-radio-recordings-and-one-whatsapp-call-2026-12-30)).
-
-## Where the older notes went
-
-- riverX12's trial period: [record](approvals/riverX12-daily.md). Watchdog runs of 2026-12-14 and 2026-12-15: [short-bark record](approvals/river29-watchdog-short.md#earlier-runs-2026-12-14-and-2026-12-15).
-- Charging pulses and the cutoff preparation: [pulses record](approvals/river29-charging-pulses.md).
-- Madera suspend fix, what is left before proposing it: [kernel notes](../../docs/upstream/kernel.md#1c-madera-suspend-fix-status).
-- FM client retest: [worklist](worklist.md#closed-not-feasible-or-no-hardware). Results by date: [timeline](device.md#timeline).
+17 lines of the lists are of this kind; the facts are in [docs/upstream](../../docs/upstream/README.md).
+Kernel lists: results for the touch, gauge, charger, flash, camera and vibration series. Nura: the test report, the Wi-Fi file, `rmtfs` and `tqftpserv`, the wiki page. msm8953-mainline and lk2nd: the touch and sensor nodes.

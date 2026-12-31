@@ -57,7 +57,7 @@ from lk2nd's fastboot with `fastboot fetch`, which only reads. It first ran on
        cp -a backups/river/<folder> /media/<disk>/nura-backups/river/
        (cd /media/<disk>/nura-backups/river/<folder> && sha256sum -c SHA256SUMS)
 
-   Whether the 2026-12-09 backup has been copied to a second disk is not recorded in the repo.
+   Which folders have a second copy is noted below the Backups table of [device.md](../../devices/river/device.md).
 
 4. Record the folder in the Backups table of `devices/river/device.md` and commit.
    `backups/` is git-ignored; only the record is tracked.

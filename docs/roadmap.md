@@ -26,9 +26,9 @@ The POCO F5 Pro plan is in [POCO F5 Pro](devices/poco-f5-pro.md), and the archiv
 
 Decided on December 9, 2026: the Moto G7 runs Nura with Wi-Fi, LTE data, SMS, calls (with sound since 2026-12-26) and touch, after four fixes kept in the local repository. The POCO F5 leaves the lab. The decision, its evidence and the F5 plan are in [POCO F5 (legacy)](archive/poco-f5.md).
 
-The G7 boots the generic MSM8953 mainline port (kernel 7.1.3) with Wi-Fi, mobile data, SMS and GPS working; audio and every sensor are broken ([Nura wiki: Moto G7](<https://wiki.nura.eco/wiki/Motorola_Moto_G7_(motorola-river)>)).
+The G7 boots the generic MSM8953 mainline port (kernel 7.1.3) with Wi-Fi, mobile data, SMS and GPS working; at the start audio and every sensor were broken ([Nura wiki: Moto G7](<https://wiki.nura.eco/wiki/Motorola_Moto_G7_(motorola-river)>)).
 
-The table started as this unit's state on Nura's own kernel 7.1.3-msm8953 (Nura v26.12, 2026-12-09, some rows 2026-12-10), after four local fixes kept in [devices/river/fixes](../devices/river/fixes/README.md): 1 Wi-Fi NV file, 2 rmtfs slot, 3 modem per-phone files, 4 touch driver. Since 2026-12-12 the phone boots the self-built river29 kernel (`7.1.3-river29-g8437cb0261ec`) by default, river26 second and Nura's own kernel third; the Touch, Camera, Audio and Sensors rows below show river29. The current per-feature state is in [device.md, What works](../devices/river/device.md#what-works).
+The table started as this unit's state on Nura's own kernel 7.1.3-msm8953 (Nura v26.12, 2026-12-09, some rows 2026-12-10), after four local fixes kept in [devices/river/fixes](../devices/river/fixes/README.md): 1 Wi-Fi NV file, 2 rmtfs slot, 3 modem per-phone files, 4 touch driver. The phone has run self-built kernels since 2026-12-12, riverX18 since 2026-12-26; the rows below show that one, state of 2026-12-31. The current per-feature state is in [device.md, What works](../devices/river/device.md#what-works).
 
 | Feature | State | Note |
 | --- | --- | --- |
@@ -37,12 +37,12 @@ The table started as this unit's state on Nura's own kernel 7.1.3-msm8953 (Nura 
 | 3D acceleration | Works | Adreno 506. The GPU firmware loads from the v26.12 rootfs once it is mounted; none was installed by hand |
 | Wi-Fi, Bluetooth | Works | Wi-Fi after fix 1; Bluetooth controller up (hci0); on river29 a headphone paired and played audio (2026-12-18) |
 | Mobile data, SMS | Works | After fixes 2 and 3; LTE, 3G and 2G register on Telcel; data needs a SIM with a data plan |
-| GPS | Untested | The wiki lists it as working. Ready on this unit except the SIM (2026-12-10); outdoor test planned |
+| GPS | Works | Finds its position on riverX18, not yet tried under open sky (2026-12-26, [record](../devices/river/approvals/riverX18-outdoor.md#outcome)) |
 | Calls | Works | In and out, sound both ways on riverX18 ([record](../devices/river/approvals/riverX18-outdoor.md)) |
-| Battery | Partial: no charging under Linux | RiverX12, the daily kernel since 2026-12-20, reads voltage, current and temperature, and its percentage follows the current; on river29 the percentage stayed at its boot value. Nura v26.12's kernel has no gauge or charger driver; the voltage can be read from the PMI632 ADC (4.08 V on USB, 2026-12-10). The fuel gauge on [draft PR #239](https://github.com/msm8953-mainline/linux/pull/239) overreacts to voltage swings; the route is Val Packett's QGauge series with OCV tables already converted for river ([custom-kernel.md](guides/custom-kernel.md)). **Never boot PR #239's charger code on river (about 4.82 V float)** **2026-12-10, on a self-built test kernel booted from RAM:** Val Packett's QGauge series reads voltage, current and temperature on river and Phosh shows a percentage, but that percentage never moves after boot (no resting sample in 55 min of s2idle). The battery **does not charge while Linux runs** (charger disabled from the hand-over on; Motorola's fastboot charges). The PMI632 flash series works: torch at 100 mA. See [worklist](../devices/river/worklist.md), Track 1. |
-| Camera | Works (river29 daily) | All three stream through libcamera: main OV12A10 720p 30 fps, front S5K4H7 8 MP, depth S5K5E9 5 MP. Not yet: a photo from a camera app, autofocus (VCM), 12 MP mode on the main camera, flash with a capture, daylight image check. See the [feature roadmap](feature-roadmap.md), Track B |
-| Audio, haptics | Partial (river29 daily) | CS47L35 codec over SLIMbus with CS35L41 amp: headphones (default), Speaker and Bottom/Top/Back mics in the installed UCM profile (mics-spk), sound server PulseAudio. Earpiece plays at its cap and is in the profile since 2026-12-12; clear at the ear on 2026-12-18. Vibration: AW8691 via the local aw8695 driver, buzzes. Not yet: call audio, jack detection, stronger short vibrations. Plan in [audio-plan.md](guides/audio-plan.md) |
-| Accelerometer, gyroscope, magnetometer, light, proximity | Works in river29 daily (local dts nodes) | No sensor hub on river, the chips sit on SSC buses. LSM6DSM over spi-gpio (mount matrix confirmed vs Android), MMC5603 over i2c-gpio, TMD3702 via a local polled driver. Proximity in iio-sensor-proxy since 2026-12-12 (near level 150, provisional), but on 2026-12-18 it did not respond to a cover or a hand. The accelerometer follows turns, but Phosh did not rotate the screen (2026-12-18). Not yet: working proximity, compass calibration, rotation in Phosh, upstream. Feature roadmap, Track D |
+| Battery | Works, slowly | Charges by itself from the USB port of an awake PC to about 92 %, about 300 mA, with River's own charger driver and guard ([record](../devices/river/approvals/riverX18-92.md#outcome-2026-12-28)). The percentage follows the voltage since 2026-12-30. Not yet: wall chargers. Nura's own v26.12 kernel has no gauge or charger driver |
+| Camera | Partial | All three stream through libcamera and take photos in the Camera app (2026-12-24): main OV12A10 720p 30 fps, front S5K4H7 8 MP, depth S5K5E9 5 MP. Not yet: autofocus, 12 MP mode on the main camera, flash with a capture, a check in daylight. See the [feature roadmap](feature-roadmap.md), Track B |
+| Audio, haptics | Works | CS47L35 codec over SLIMbus with CS35L41 amp: headphones, speaker, earpiece, three microphones, calls with sound both ways. Vibration: AW8691 with a stronger start since riverX15. Not yet: a headset's microphone and button, switching to headphones by itself |
+| Accelerometer, gyroscope, magnetometer, light, proximity | Works (local dts nodes) | No sensor hub on river, the chips sit on SSC buses. LSM6DSM over spi-gpio (the screen follows every turn since 2026-12-24), MMC5603 over i2c-gpio (not calibrated), TMD3702 via a local polled driver: proximity since 2026-12-24, light as raw counts |
 
 **Done means**
 
@@ -64,7 +64,7 @@ The table started as this unit's state on Nura's own kernel 7.1.3-msm8953 (Nura 
 1. **Phase 0 — Arrival checks.** Check model, touch and Telcel 4G; request Motorola's unlock code before anything else.
    *Gate: bootloader unlocked.* Done 2026-12-09.
 2. **Phase 1 — Install Nura.** DTBO, lk2nd and the generic MSM8953 rootfs on microSD; Telcel APN; then the two mainline cameras.
-   *Gate: Wi-Fi, data, SMS and GPS work on Nura.* Done 2026-12-09 except GPS (untested; needs the SIM back and an outdoor test). Cameras: all three stream through libcamera since 2026-12-11 (720p on the main camera).
+   *Gate: Wi-Fi, data, SMS and GPS work on Nura.* Done: Wi-Fi, data and SMS 2026-12-09, GPS 2026-12-26. Cameras: all three stream through libcamera since 2026-12-11 (720p on the main camera).
 3. **Phase 2 — Bring up the IMU** (the main contribution). Reach the sensors on the SSC buses with bit-banged GPIO buses and the existing IIO drivers, validate against Android.
    *Gate: accelerometer passes validation.* Done 2026-12-12 (river18 IMU over spi-gpio; matrix confirmed against Android's registry and flat reading; no per-pose Android data). Compass and light/proximity also read (river27, river28).
 4. **Phase 3 — Upstream.** Sensor device-tree nodes to msm8953-mainline, then upstream Linux; update the wiki.
@@ -82,13 +82,13 @@ Each phase ends at a gate; Phase 2 is the contribution, and Phases 3 and 4 depen
 Run every check on stock Android before unlocking: a fault found later cannot be told apart from a Linux problem.
 
 - [x] Model is XT1962-4 with 4 GB RAM and 64 GB storage (Settings > About phone)
-- [ ] Touch responds across the whole replaced screen, edges and corners included (touch worked on stock Android; edges and corners not recorded)
-- [ ] Telcel SIM: a call, an SMS and 4G data (XT1962-4 lists LTE bands 4, 7 and 66, per [DeviceBeast](https://devicebeast.com/devices/motorola-moto-g7-lte-a-latam-64gb-xt1962-4))
-- [ ] Wi-Fi, Bluetooth, a GPS fix, front and rear cameras
+- [x] Touch responds across the whole replaced screen: not recorded on stock Android, shown under Nura on 2026-12-10, corners reached ([log](../devices/river/logs/2026-12-10-hx83112a-luca-v1.txt))
+- [x] Telcel SIM: a call, an SMS and 4G data. Not all recorded on stock Android; all three passed on riverX18 on 2026-12-26 ([record](../devices/river/approvals/riverX18-outdoor.md#outcome))
+- [x] Wi-Fi, Bluetooth and the cameras work on stock Android ([table](../devices/river/device.md#what-works)); a GPS fix was not recorded there, it came on riverX18 on 2026-12-26 ([record](../devices/river/approvals/riverX18-outdoor.md#outcome))
 - [x] Developer options: enable OEM unlocking and USB debugging
 - [x] In fastboot (Power + Volume Down), run `fastboot oem get_unlock_data`, join the lines without spaces and request a code on [Motorola's unlock site](https://motorola-global-portal.custhelp.com/app/standalone/bootloader/unlock-your-device-a); if Motorola says the device is not eligible, return it
-- [ ] Record Phase 2's ground truth: `adb shell dumpsys sensorservice > android-sensors.txt` (done), then log the accelerometer with a sensor app lying flat and rotated 90° about each axis (not recorded)
-- [ ] ~~List the sensor hub's firmware and config files~~: superseded, river has no sensor hub (see Phase 2)
+- [x] Record Phase 2's ground truth: `android-sensors.txt` is saved. Accelerometer numbers per pose were never logged on Android; the axes were confirmed another way on 2026-12-12 ([log](../devices/river/logs/2026-12-12-imu-vs-android.txt)), and the screen follows every quarter turn since 2026-12-24 ([record](../devices/river/approvals/riverX14.md#outcome))
+- [x] ~~List the sensor hub's firmware and config files~~: superseded, river has no sensor hub (see Phase 2)
 
 ## Phase 1 — Unlock and install Nura
 
@@ -119,10 +119,10 @@ If USB networking works but the screen stays black, the packaged lk2nd predates 
 - [x] SSH over USB: `ssh user@172.16.42.1` (key only, on the SSH-enabled image)
 - [x] Wi-Fi joins your network (after fix 1)
 - [x] Telcel data: `nmcli c add type gsm ifname '*' con-name telcel apn internet.itelcel.com`
-- [ ] SMS in both directions (done) and a GPS fix (untested)
+- [x] SMS in both directions, and a GPS fix: after 121 and 211 s, 18 and 25 s at a second start, not under open sky, 2026-12-26 ([record](../devices/river/approvals/riverX18-outdoor.md#outcome))
 - [x] Copy `modemst1`, `modemst2`, `fsg` and `persist` off the phone with `dd` before changing anything else; they hold the IMEI and calibration (done with `fastboot fetch` from lk2nd instead, 58 partitions)
 - [x] Adreno 506 firmware: not needed by hand; the image's firmware loads after the rootfs mounts (a530_pm4/pfp, 2026-12-09)
-- [ ] Calls: switch to the earpiece profile manually in the audio settings, since output switching does not follow the dialer (sound in calls since riverX18)
+- [ ] Calls: River goes to the earpiece by itself since 2026-12-27, and the Speaker, Mute and volume buttons act on the call, checked without a call and without sound ([record](../devices/river/approvals/river-apps.md#call-buttons-and-whatsapp-web-2026-12-27)). Left: the buttons in a real call, and headphones plugged in during one
 
 ## Phase 1b — Cameras
 
@@ -241,7 +241,7 @@ The two risks that could have ended the G7 plan, Motorola refusing the unlock an
 - [x] Which driver and chips sit behind the G7's sensor hub? No hub: LSM6DSM, MMC5603NJ and TMD3702 on the Qualcomm SSC, driven by the ADSP on stock (Phase 2).
 - [x] Does the packaged lk2nd include the March 2026 river panel support? Yes: lk2nd 23.1-r0-postmarketos from the v26.12 image detects the BOE panel and the screen works.
 - [x] SSC SPI `0x1006` = GPIO 20-23 and I2C bus 4 = GPIO 14/15: yes (river18, river27, river28, bit-banged). Open: whether TZ blocks the hardware QUPs (not tried).
-- [ ] Which regulators feed the sensors?
+- [ ] Which regulators feed the sensors? The proximity sensor's infrared emitter: `pm8953_l10` at 3.0 V, shown on 2026-12-19 ([record](../devices/river/approvals/riverX08.md#outcome)). The main supply of that chip and the rail of the accelerometer and the compass are not known; both work without Linux asking for one, so it matters only for an upstream device tree
 - [x] Does river's `persist` hold `sensors/sns.reg`? Yes, 28163 bytes (backup 2026-12-10-fetch; Android harvest 2026-12-11). The SMGR route was not needed.
 
 ## References

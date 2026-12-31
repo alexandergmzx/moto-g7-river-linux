@@ -285,7 +285,11 @@ are floor values, not the phone's limits.
 | `2026-12-12-android-harvest-2` | harvest script under rooted stock Android 13 (U0, one prompted sitting, U1 final) | 1069 files, sums checked, 328 MB; ground truth for the drivers ([notes](../../docs/research/android-ground-truth-2026-12-11.md)) |
 | `2026-12-12-fetch-2` | `scripts/backup-modem.sh river` from lk2nd fastboot (RAM boot), after the return from Android | 58 partitions, each read twice. Differs from both pre-trip fetches only in `modemst1`, `modemst2`, `persist`, `persist2`, `utags`, `utagsBackup`, `frp`, `logs` (Android writes these); the pre-trip `2026-12-10-fetch` stays the reference |
 | `2026-12-19-fetch` | `scripts/backup-modem.sh river` from lk2nd fastboot (RAM boot), on 2026-12-18 local date | 58 partitions, each read twice, sums verified. `modemst1`, `modemst2`, `persist` and `fsg` equal `2026-12-12-fetch-2` |
-| `2026-12-19-rootfs` | `scripts/river-rootfs-backup.sh` over SSH from running river29 | 1.8 GB zstd, 159,762 entries, listing checked. File-level, for restoring files. Holds the home folder and network secrets: keep it private. One copy only |
+| `2026-12-19-rootfs` | `scripts/river-rootfs-backup.sh` over SSH from running river29 | 1.8 GB zstd, 159,762 entries, listing checked. File-level, for restoring files. Holds the home folder and network secrets: keep it private |
+| `2026-12-20-rootfs`, `2026-12-24-rootfs`, `2026-12-24-rootfs-2`, `2026-12-27-rootfs`, `2026-12-30-rootfs` | `scripts/river-rootfs-backup.sh`, each before an install | File-level copies of the running system. Private, as above |
+| `2026-12-21-fetch` | `scripts/backup-modem.sh river` | 58 partitions, the newest partition backup |
+
+**Second copies** are on another disk of the desktop since 2026-12-30: `2026-12-10-fetch`, `2026-12-19-fetch`, `2026-12-21-fetch` and the system copies of 2026-12-19, 20, 24 (both) and 30. Sums of all but the last checked there on 2026-12-31. That disk is not encrypted.
 
 Truly empty on this phone: `boot_a` past lk2nd, `carrier`, `devinfo`, `dpo`, `fsc`, `metadata`,
 `mota`, `msadp`, `padA`, `ssd`, `syscfg`, `vbmeta_a`, `vbmeta_b`. Slot b holds firmware

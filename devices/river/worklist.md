@@ -103,9 +103,10 @@ driver) · **n/a** (not feasible or no hardware).
   and reboot run `scripts/river-apply-fixes.sh --check`. Document in the guides. **config**
   2026-12-10: 15 upgrades pending (Python, wpa_supplicant, sudo-rs, stevia, libs); no kernel,
   firmware, udev or deviceinfo package, so they would not recopy the dtb ([log](logs/2026-12-10-platform-readonly.txt)).
-- [ ] **Recovery from a bad device tree** tested once: what happens if `/boot`'s dtb does not
-  boot, and how to get back (lk2nd fastboot, re-flash the `-sshd` image, re-apply fixes).
-- [ ] **Second backup copy** of `backups/river/2026-12-10-fetch/` on another disk.
+- [ ] **Recovery from a bad device tree:** a missing one passed on 2026-12-20 ([drill](approvals/river-bad-boot-drill.md#outcome)): lk2nd opens its own fastboot by itself, a kernel from RAM starts, the menu goes back over SSH, nothing is flashed.
+  Open: a device tree that is there but wrong, so that the kernel hangs. Expected to need Volume Down at power-on.
+- [x] **Second backup copy** of `backups/river/2026-12-10-fetch/` on another disk: its 58 sums checked there on 2026-12-31. The later partition and system backups up to 2026-12-30 are on that disk too.
+- [ ] That second disk is not encrypted, and the backups hold the phone's identity ([guide](../../docs/guides/backups.md)).
 
 ### Track 1: daily use (priority)
 
@@ -139,35 +140,26 @@ driver) · **n/a** (not feasible or no hardware).
 - [x] **Automatic charging installed on riverX15** ([record](approvals/riverX15-charging.md#outcome)), 2026-12-24: kills, a sleep, a restart and an
   emergency restart during a charge passed, charging off each time.
 - [x] Its checks by hand, 2026-12-26: Power held during a charge (reset after about 11 s, charging off), asleep and woken by the cable, one start of riverX12 ([record](approvals/riverX15-charging.md#outcome)).
-- [ ] Left of test 4: off over a power-off, in round `leave`.
-- [ ] Short current dips while charging (single samples, down to 145 mA): most likely short peaks in the phone's own draw at the
-  500 mA input limit, not proven. Settle it with a faster read-only log during the next supervised charge.
+- [ ] Left of test 4: charging stays off over a power-off. No hands needed: with the cable in River starts again by itself. That shows less than a power-off without a cable.
+- [ ] Short current dips while charging: logged 4 times a second in the two charges of 2026-12-27. The three longest (up to about 6 s) come with the chip's own "input current limiting" bit (`0x1110`), which fits the phone's own draw meeting the 500 mA limit; the input current was not logged. The short ones mostly lack that bit. Left: the write-up.
 - [x] Charging step 3, what a reset leaves in charge enable ([record](approvals/river29-charge-reset.md#outcome-of-2026-12-23)), 2026-12-23: off after a crash and after a
   restart, one run each, cable pulled right after the reset.
 - [x] Restart with the cable left in: passed on riverX13 and, in the middle of a charge, on riverX15, 2026-12-24.
 - [x] Charging step 4, voltage, temperature and cable stops ([record](approvals/river29-charge-stops.md#outcome-of-2026-12-23)), 2026-12-23: the driver stopped the charge in
   each case, with lowered limits.
-- [ ] Charging step 5, first full charge ([design](../../docs/research/river-charger-steps-4-5-design.md)):
-  the driver's [hardware dead-man](../../docs/research/river-charger-hardware-deadman.md) is
-  written and host-tested, off by default. It needs the results of steps 1 and 2, and a proof
-  pulse that is not designed yet.
-- [ ] Automatic charge control ([design](../../docs/research/river-charge-controller-design.md)): first version written, reviewed and
-  tested on the PC against a made-up phone (2026-12-23). First run on the phone without charging passed on 2026-12-24
-  ([record](approvals/riverX13-controller.md)), cable out and back included; a sleeping PC is still to check. Steps 3 and 4 have passed. On an awake PC the phone's
-  USB state reads as the design expects; a sleeping PC and a wall charger are still to be checked.
+- [x] Charging step 5, first full charge, reached another way than in the [design](../../docs/research/river-charger-steps-4-5-design.md): the first whole charge ended by our own rule for the falling current at about 92 % on 2026-12-28 ([record](approvals/riverX18-92.md#outcome-2026-12-28)); the hardware dead-man was proven with the real driver on 2026-12-24 ([record](approvals/riverX13-controller-charge.md)). Not shown: the chip's own stop, and a kernel that freezes during a charge.
+- [ ] One charge at the 4.37 V setting, about 95 % at rest: approved, rehearsal pending ([record](approvals/riverX18-100.md)).
+- [x] Automatic charge control ([design](../../docs/research/river-charge-controller-design.md)): installed 2026-12-24, on riverX18 since 2026-12-26. It charges only from a PC that is awake.
+- [ ] Charging while the PC sleeps or is off ([rule](../../docs/research/river-charge-controller-design.md#a-pc-that-sleeps-or-is-off)): tested on the PC only, not installed, no approval record yet. A port that loses its power with the PC, like the laptop's, cannot do it. The desktop's port is still to be recorded.
 - [x] Low-battery guard: [installed 2026-12-24](approvals/river-lowbatt.md#outcome), limit 3.75 V at rest. Open: a power-off straight from sleep, and going back to sleep on battery.
 - [x] Root filesystem backup with `scripts/river-rootfs-backup.sh`
-  ([guide](../../docs/guides/backups.md)): **done 2026-12-19**, 1.8 GB, 159,762 entries. Still one copy:
-  a second disk is needed before any install.
+  ([guide](../../docs/guides/backups.md)): **done 2026-12-19**, 1.8 GB, 159,762 entries. A second copy is on another disk.
 - [x] Bad-boot drill passed 2026-12-20 ([record](approvals/river-bad-boot-drill.md#outcome)); riverX12 was then
   installed instead of riverX07. lk2nd never tries a second boot entry by itself, so the way
   back is SSH or river29 from RAM.
-- [ ] Upgrade drill: read-only check (`scripts/river-apply-fixes.sh --upgrade-check`) and
-  [guide](../../docs/guides/upgrading-river.md) ready. First run on the phone 2026-12-19: boot menu
-  fine, 19 upgrades pending, none a kernel; it says STOP only because the kernel package is not held.
-  Next: the kernel hold, then the drill.
-- [ ] **Until a charger driver exists, charge in Motorola's fastboot:** `sudo reboot bootloader`,
-  later `fastboot reboot` ([guide](../../docs/guides/river-fastboot-topup.md)). The charger driver is the first daily-use item.
+- [ ] Upgrade drill: [guide](../../docs/guides/upgrading-river.md) and read-only check (`scripts/river-apply-fixes.sh --upgrade-check`) ready, kernel package held since 2026-12-24. The repair of the boot menu was needed for real on 2026-12-31, after `openocd` had reset it ([record](approvals/riverX20.md#outcome-of-the-start-on-2026-12-31)), and worked.
+  Left: the check must know the menu as changed on 2026-12-30 (by its code it now says STOP on the good one); then one `apk upgrade` with the drill.
+- [x] ~~Until a charger driver exists, charge in Motorola's fastboot~~: not needed from a PC since 2026-12-24, River charges by itself ([guide](../../docs/guides/river-fastboot-topup.md), still the way below 3.40 V at rest).
 - [x] **riverX15 installed as the daily kernel, 2026-12-24** ([record](approvals/riverX15-daily.md#outcome)), riverX12 second. Charging with the system comes next.
 - [x] **riverX12 installed as the daily kernel, 2026-12-20** ([record](approvals/riverX12-daily.md#outcome)), river29
   second. Open: the checks by hand after the install, the trial period, and adapting the test tools that expect
@@ -182,50 +174,27 @@ driver) · **n/a** (not feasible or no hardware).
   `scripts/river-ramboot-image.sh`, started with lk2nd's `fastboot boot`; nothing written to a
   partition. Full Nura runs on it (Wi-Fi, modem, GPU, touch, no failed units). Guide:
   [custom-kernel.md](../../docs/guides/custom-kernel.md).
-- [ ] Later: an installable package (pmbootstrap, local pmaports fork) to replace the
-  hand-installed `/boot/river29` entry. River29 is the daily kernel without one since
-  2026-12-12. Needs `pmbootstrap` installed. **config**
+- [ ] Later: an installable package (pmbootstrap, local pmaports fork) to replace the hand-installed `/boot/riverX18` entry. A package that rewrites the boot menu drops hand-made entries, as `openocd` did on 2026-12-30 ([record](approvals/riverX20.md#outcome-of-the-start-on-2026-12-31)). Needs `pmbootstrap` installed. **config**
 - [x] Fuel gauge works in the test kernel (2026-12-10, [log](logs/2026-12-10-river1-testkernel.txt)): Val Packett's QGauge series v1,
   river battery node (3000 mAh, 3.4-4.4 V) with the ATL OCV tables. Phosh and upower show
   79 %, 4.09 V, 27 °C; on battery the current reads -250 to -390 mA. **dts+drv**
-  - [ ] Limit of v1: the percentage is an OCV lookup only (power-on, or the PMIC's resting
-    sample); it does not follow the current, so it stands still while the phone is awake.
-    Local prototype tested 2026-12-10 on river3 ([log](logs/2026-12-10-river3-sleep-current.txt)): with `follow_current=1` the
-    percentage follows a charge counter built from the PMIC's own samples; over 3 h awake and a
-    41-minute sleep it agreed with the independent measurement within about 7 %. Branch
-    `river-gauge`. Tested 2026-12-10: **no resting sample in 55 min of s2idle**, so the percentage is frozen
-    after boot ([log](logs/2026-12-10-charging-and-sleep.txt)). Needs the driver to configure the PMIC's rest detection or to count
-    charge; feedback for the series. 2026-12-18: on the
-    touch-gauge kernel the counter stayed within 2-6 % of a 1 s current log ([log](logs/2026-12-18-unplugged-and-handson.txt)); riverX07 carries it.
+  - [x] Limit of v1, the percentage stood still while the phone was awake: it follows the current since riverX12 (2026-12-20) and is pulled towards the voltage since 2026-12-30 ([how](fixes/README.md#battery-percentage-that-follows-the-voltage-2026-12-30)). One check, high up: 78 % shown, 79 % by the voltage.
   - [x] OCV tables converted, both variants (ATL and SCUD), checked with `dtc` (2026-12-10):
     `fixes/dt/river-battery-jg30-*-ocv.dtsi`.
   - [x] Which battery is fitted: **ATL** (Motorola fastboot `getvar battid` = SB18C34004,
     2026-12-10; no need to open the phone).
 - [x] Battery temperature: the ADC5 `BAT_THERM_100K_PU` patch and `channel@4a` give 27-31 °C;
   the fuel-gauge node needs `io-channels`/`io-channel-names = "batt-therm"` (2026-12-10). **dts+drv**
-- [ ] Charger: SMB5 series for `qcom_smbx` plus a PMI632 entry with the PMI632 float-voltage
-  encoding (3.6 V + 10 mV per step; PR #239's entry is wrong, see above). **dts+drv**
-  2026-12-10: local driver written on branch `river-charger3` (seven backports, SMB5 v4, a
-  PMI632 entry that writes nothing unless armed, charges only while userspace confirms every
-  20 s, trips on voltage and temperature, and restores every register on unload); two review
-  rounds. The original river2 build was never run. On 2026-12-15 a
-  river29-based build delivered two supervised charging pulses up to
-  360 mA. Manual stop and the software timeout both cleared charge
-  enable. All 25 saved register values matched after unload.
-  Hardware cutoff, charge termination and thermal protection remain
-  open. See the [test record](approvals/river29-charging-pulses.md) and the historical
-  [first-test guide](../../docs/guides/charger-first-test.md).
-- [ ] Tests: percentage in Phosh and `upower -d` (done: shown, 79 %); temperature plausible
-  (done); discharge current (done). Open: charging state and current (needs the charger
-  driver), behaviour over a full cycle, whether a reboot keeps the learned capacity
-  (`charge_full` read 3047 mAh from the PMIC's memory on first load).
-- [ ] Upstream: `Tested-by` on the QGauge and SMB5 series from river (kernel lists; disclosure).
+- [x] Charger driver: SMB5 backports for `qcom_smbx` plus a PMI632 entry with the right float-voltage encoding (3.6 V + 10 mV per step; PR #239's entry is wrong, see above). **dts+drv** Installed since 2026-12-24 ([record](approvals/riverX18-92.md#outcome-2026-12-28)).
+  Passed: the chip's own cutoff ([record](approvals/river29-watchdog-cutoff.md#runs-of-2026-12-23)); voltage, temperature and cable stops, the first two with lowered limits ([record](approvals/river29-charge-stops.md#outcome-of-2026-12-23)).
+- [ ] Charging from a wall charger under Linux ([research](../../docs/research/river-turbopower.md)): two chargers looked at (2026-12-29 and 2026-12-30, both offer 3 A at 5 V), nothing charged as of this entry.
+- [ ] **Switched off with the cable in, River should stay dark and charge** (Alexander, 2026-12-31). Today it starts again after 15 to 30 s. First find out how the phone reports that a cable started it, then a small charging mode in place of the full start. A plan of its own.
+- [ ] Tests: percentage and temperature shown in Phosh and `upower -d` (2026-12-10); the charging state right in the battery status, 309 of 309 samples ([record](approvals/riverX15-controller-charge.md), 2026-12-24). Open: the charging icon on the screen, looked at once. The learned capacity is dropped: the driver counts with 2500 mAh since 2026-12-30.
+- [ ] Upstream: `Tested-by` on the QGauge and SMB5 series from river (kernel lists; disclosure). With it for the gauge: no resting sample in 55 min of s2idle, so without counting the percentage stands still ([log](logs/2026-12-10-charging-and-sleep.txt)).
 
 #### Audio (weeks; river uses a Cirrus codec over SLIMbus, unlike other msm8953 phones)
 
-- [ ] Do **not** enable the generic msm8953 codec (`audio-codec@f000`): it is not wired on river,
-  and its pins collide with river's: GPIO 68 is the CS47L35 reset, 63 and 94 the amp's IRQ and
-  reset.
+- Rule: the generic msm8953 codec (`audio-codec@f000`) stays off, checked in riverX18 and riverX20. It is not wired on river, and its pins collide with river's: GPIO 68 is the CS47L35 reset, 63 and 94 the amp's IRQ and reset.
 - Research 2026-12-10 ([audio/haptics research](../../docs/research/river-audio-haptics-2026-12-10.md)): the full map (codec on spi_7 at 26 MHz, reset GPIO 68, IRQ 46,
   32 kHz clock on PM8953 GPIO 6; amp at i2c_2 0x40 fed from the codec's AIF1; SLIMbus NGD at
   `0xc140000` with BAM at `0xc104000`; no MI2S path to the codec, so no shortcut around
@@ -255,35 +224,29 @@ driver) · **n/a** (not feasible or no hardware).
 - [x] Machine driver: SLIMbus back ends, Madera clocks, the codec-to-amp link, model
   `motorola-river`. **dts+drv**
   **Done** (river-madera.c, test-only; caps for HPOUT1, inputs, speaker).
-- [ ] UCM2 profile: speaker, earpiece (start quiet), headphones, mics. **config** Installed 2026-12-12 with headphones, three mics and speaker (`fixes/ucm-drafts/mics-spk`); earpiece added the same day (`fixes/ucm-drafts/mics-spk-ep`, [sheet](approvals/river29-quickwins.md)). Earpiece clear at the ear in both rounds on 2026-12-18 ([log](logs/2026-12-18-unplugged-and-handson.txt)); the open audio items are below. Speaker first in the profile: drafted, not installed; the silent amplifier's battery cost has to be measured first.
+- [x] UCM2 profile: speaker, earpiece, headphones, mics. **config** Installed 2026-12-12; since 2026-12-27 with the call routes ([installed files](fixes/README.md)). The earpiece carried real calls on 2026-12-26 ([record](approvals/riverX18-outdoor.md)).
+- [ ] The sound does not switch to headphones by itself: the profile does not use the plug detection, the output is chosen in the settings. With it, speaker first in the profile; the silent amplifier's battery cost has to be measured before, off the cable.
 - [x] Voice calls: q6voice SLIMbus ports. **dts+drv** Sound in both directions on riverX18, 2026-12-26 ([record](approvals/riverX18-outdoor.md)).
-- [ ] Headset jack detection and buttons: port Madera accessory detection. **port**
-  Plug in and out only: test kernel riverX09 ran from RAM 2026-12-19 and sees the plug
-  ([outcome](approvals/riverX09.md#outcome)). Plug cycles by hand passed on riverX14 2026-12-24, also with nothing playing ([record](approvals/riverX14.md#outcome)). Microphone and buttons stay open.
+- [x] Headphone plug detection in the kernel: passed by hand on riverX14, 2026-12-24, also with nothing playing ([record](approvals/riverX14.md#outcome)); in the daily kernel since riverX15. **port**
 - [ ] Louder speaker, the proper way: Motorola's protection firmware inside the amplifier first, more gain only after it is shown to protect
-  ([research and steps](../../docs/research/river-loudspeaker-protection.md), 2026-12-26). **The firmware runs on the phone**, in silence, on test kernel riverX17 from RAM ([record](approvals/riverX17.md#outcome)). Sound through it passed on riverX18, limit unchanged at 8.5 dB: clean, no rattle, as good as without it or better ([record](approvals/riverX18-sound.md#outcome)). Next: show that it protects, before any more gain.
-  riverX11 ([record](approvals/riverX11.md)), more gain without that firmware, is put aside.
+  ([research and steps](../../docs/research/river-loudspeaker-protection.md)). On riverX18, 2026-12-26 ([record](approvals/riverX18-sound.md#outcome)): sound through it is clean at the unchanged 8.5 dB. The temperature it reports reacts to its calibration as expected (6.0 °C, 5.4 expected); whether it is right in degrees is not shown. Off in daily use.
+  Next: a long run with it (step 6: music, notifications, sleep, sound server killed). More gain needs its own approval. riverX11 ([record](approvals/riverX11.md)), more gain without that firmware, is put aside.
 - [x] **Automatic charging on riverX18**, 2026-12-26 ([record](approvals/riverX18-charging.md#outcome)).
 - [x] riverX18 ends a charge by itself: 4190 mV, 4.084 V at rest, 2026-12-26.
 - [x] The false charging fault after an interrupted charge (the guard kept the first starting temperature): mended in the [92 % kit](approvals/riverX18-92.md#outcome-2026-12-28), installed 2026-12-28.
 - [x] A warning before the low-battery switch-off: [silent notices](fixes/README.md#low-battery-guard-2026-12-24), installed 2026-12-28 and shown on the phone. Open: seen in ordinary use.
-- [ ] The percentage was far too high under heavy use: about 43 % shown shortly before the switch-off, 8 % after the start, 22 % at rest later (2026-12-28). River divides by 3047 mAh; the battery holds clearly less
-  ([gauge notes](../../docs/research/river-gauge-scale.md), [order of work](../../docs/research/river-corrections-2026-12-28.md#8-the-percentage)). The first whole charge to 92 % gave 26.5 mAh per point, against 23 in the discharge and 30 for a new battery: one discharge between two long rests is still needed.
-- [ ] SuperTuxKart hangs the graphics chip (17 times in half an hour, 2026-12-28; the kernel recovers it). In a run by itself the hang is a false alarm: 0 in 5 runs with a longer waiting time, 1 in each at the usual one ([results](../../docs/research/river-graphics-2026-12-28.md#results-on-river-2026-12-28)). Next: that setting from the start, then a real game.
+- [ ] The percentage was far too high under heavy use (2026-12-28: about 43 % shown shortly before the switch-off, 22 % at rest later). Since 2026-12-30 it [follows the voltage](fixes/README.md#battery-percentage-that-follows-the-voltage-2026-12-30) and counts with 2500 mAh in place of 3047. **Still to be checked: one whole discharge down to the switch-off between two rests of 2 hours**, and the cold.
+- [ ] SuperTuxKart hung the graphics chip (17 times in half an hour, 2026-12-28; the kernel recovered it). In a run by itself the hang was a false alarm: 0 in 5 runs with a longer waiting time ([results](../../docs/research/river-graphics-2026-12-28.md#results-on-river-2026-12-28)). That waiting time, 3 s, is [set at every start](fixes/README.md#settings-and-the-graphics-wait-2026-12-30) since 2026-12-30. Left: the kernel log read after real games. It was played on 2026-12-31.
 - [x] Turning the screen after such a hang crashed phoc 0.59.0 and with it the session. Cause found: a missing check when an app's picture is gone ([part 7](../../docs/research/river-corrections-2026-12-28.md#7-graphics-chip-and-the-crash-of-phosh)).
   Repeated on the PC with phoc's own test program; with the check it keeps running and all 77 tests pass. Turned 16 times on River with the check in, no crash; [installed](fixes/README.md#mended-phoc-2026-12-28) 2026-12-28.
-- [ ] Most GTK 4 apps lag. The graphics chip in place of the processor helps some and slows others down, so there is no switch for all ([measurements](../../docs/research/river-corrections-2026-12-28.md)). Next: the changed graphics drivers, one app at a time.
-- [ ] The screen went black with Firefox and the keyboard, not the lock screen (2026-12-28). Nothing in the log; to be looked for by turning the screen by command.
-- [ ] With the cable in, River starts again 15 to 30 s after it is switched off. Wanted, or should it stay off?
+- [ ] GTK 4 apps lag. Per app, because no switch suits all ([measurements](../../docs/research/river-corrections-2026-12-28.md)): Console and Ptyxis on the graphics chip since 2026-12-28, [Settings](fixes/README.md#settings-and-the-graphics-wait-2026-12-30) since 2026-12-30 (28 pictures a second, before 15 to 18). Files gets slower on it, Software and Sound Level gain nothing. riverX20 was no faster in Settings' list of apps ([record](approvals/riverX20.md)). Next: the changed graphics drivers in Settings and Files; so far they were measured in the game only.
+- [ ] The screen went black with Firefox and the keyboard, not the lock screen (2026-12-28, once). Nothing in the log. Looked for the same day: 16 turns by command, with Settings, the keyboard, Firefox and both, on the mended phoc: it did not come back ([part 7](../../docs/research/river-corrections-2026-12-28.md#7-graphics-chip-and-the-crash-of-phosh)). If it happens again, save the log before restarting.
 - [ ] A quick swap of the USB port during a charge (cable back within about a second) is taken for a fault, "the chip does not charge, state 7", seen on 2026-12-26 with charging safely off. The driver had not noticed the swap either, so its state does not help; the kernel's count of plug interrupts does. A draft exists, not installed.
 - [x] Charging above that: [to about 92 %](approvals/riverX18-92.md#outcome-2026-12-28), installed 2026-12-28. 95 and 100 % later, each with its own approval.
 - [ ] The main back camera sometimes does not answer at a start (timeout on its control bus), and then no camera is listed: once in 24 starts of riverX12, once in riverX18's first starts. A restart helps.
   Look for a second try in the driver or the bus.
-- [ ] Recordings are too quiet (speech at arm's length about -48 dBFS). +12 dB tried 2026-12-26: -37 dBFS, better but still too quiet, nothing clipped ([record](approvals/riverX18-sound.md#outcome)); 15 to 20 dB more needed, in software. Then `IN1L Volume` 18, calls checked
-  on their own ([values](../../docs/research/river-loudspeaker-protection.md#without-a-new-kernel)).
-- [ ] Tests without SIM: done: speaker, earpiece (river27, -12 dB cap), headphones,
-  bottom/top/back mics. Open: headset mic, 10 min without xruns, suspend/resume with the amp
-  loaded, ADSP restart.
+- [x] Recordings were too quiet (speech at arm's length about -48 dBFS). Since 2026-12-30 the bottom microphone is 24 dB louder, in software: about -28 dBFS, loud enough and clear by ear, also after a restart ([record](approvals/river-apps.md#speed-radio-recordings-and-one-whatsapp-call-2026-12-30)). WhatsApp calls on the loudspeaker use the top microphone at its normal level.
+- [ ] Tests without SIM. Done: speaker, earpiece (river27, -12 dB cap), headphones, bottom/top/back mics, headphones after a 60 s sleep (riverX14, 2026-12-24, [record](approvals/riverX14.md#outcome)). Open: 10 min without xruns, the speaker after a sleep off the cable, and an ADSP restart, which needs its own yes because it also reaches the modem and Wi-Fi.
 
 #### Haptics
 
@@ -309,14 +272,9 @@ driver) · **n/a** (not feasible or no hardware).
   read ([log](logs/2026-12-10-river3-sleep-current.txt)).
   Since 2026-12-10 no install is needed: enable `i2c_2` in the test kernel's dts and boot it
   from RAM without keys ([custom-kernel.md](../../docs/guides/custom-kernel.md), section 5).
-- [ ] AW8691 at i2c_2 0x5B (reset PMI632 GPIO 8, IRQ PM8953 GPIO 5): the pending AW8695 driver
-  (v4) plus an AW8691 variant (ID 0x91; v4 has no F0 detection any more, so no F0 tweak is
-  needed); i2c_2 enablement. **port** Being ported 2026-12-10 (branch `river-haptics`, feature
-  roadmap Track E). **Works locally** (river27 buzz test; driver in the daily kernel river29 since 2026-12-12); the stronger start (riverX10, above) and the upstream variant still open.
-- [ ] Leave `pmi632_vib` disabled (Motorola deletes it on river).
-- [ ] Tests: buzz test done and felt by hand (river27, 2026-12-12). Open: an `fftest` run (no
-  hands needed) and Phosh keyboard feedback felt by hand: the udev rule that gives feedbackd
-  the device is installed since 2026-12-12 ([sheet](approvals/river29-quickwins.md)).
+- [ ] AW8691 at i2c_2 0x5B (reset PMI632 GPIO 8, IRQ PM8953 GPIO 5): the pending AW8695 driver (v4) plus our AW8691 variant (ID 0x91). **Works in the daily kernel** since river29 (2026-12-12), with the stronger start since riverX15 ([felt](approvals/riverX14.md#outcome) 2026-12-24). Left: only the variant for upstream, with the report below. No version after v4 found on 2026-12-31.
+- Rule: `pmi632_vib` stays disabled (Motorola deletes it on river). Checked in riverX18's device tree, kept in the [kernel guide](../../docs/guides/custom-kernel.md).
+- [ ] Tests: buzz felt by hand (river27, 2026-12-12), keyboard taps felt on 2026-12-26. Open: one `fftest` run (no hands needed). Our own scripts have tested rumble; its effect 0, a periodic sine, is untested.
 - [ ] Upstream: report the AW8691 behaviour on the AW8695 series (kernel; disclosure).
 
 #### Torch and camera flash
@@ -341,10 +299,8 @@ driver) · **n/a** (not feasible or no hardware).
   deep sleep (a collapsed SoC would be a few mA).
 - [x] Standby of river29 as carried, 2026-12-19 ([record](approvals/river29-long-unplugged-run.md)):
   30.4 mA asleep by the gauge, steady over 50 sleeps; about 1.7 %/h by rest voltage.
-- [ ] Gauge scale and cell capacity: the rest voltage asks for about 1.44 times the gauge's charge.
-  Compare the gauge with a known load, or discharge further with two hours of rest on both sides.
-- [ ] The touch-gauge kernel booked 84 mA asleep in one run and 51 mA in the next (2026-12-18);
-  river29 was in neither state. Cause unknown.
+- [ ] Gauge scale and cell capacity: narrowed down, not settled ([notes](../../docs/research/river-gauge-scale.md)). A gauge that reads 1.44 times too low at every current is excluded (2026-12-24); a smaller cell fits best, not proven: 23 mAh per point in a discharge, 26.5 in the first whole charge (after half an hour of rest only), 30 for a new battery. Left: the whole discharge above, and the gauge against a known load of 30 to 60 mA without the cable.
+- [ ] Sleep current differs between kernels, cause unknown: 84 mA with the first touch-gauge image, 51 mA with the second (2026-12-18, after a fresh start), about 51 mA on riverX12 (2026-12-20), 30.4 mA on river29 (2026-12-19). **Not measured on riverX18.** Next: one unplugged run of riverX18 with WhatsApp always on switched off, because that keeps the phone awake.
 - [x] Superseded estimate, 2026-12-10: 55 min of s2idle cost about 54 mV under load, at most
   about 7 %/h (around 200 mA; upper bound, [log](logs/2026-12-10-charging-and-sleep.txt)). s2idle is not a deep sleep here: see the RPM
   statistics item in Track 5.
@@ -390,28 +346,20 @@ driver) · **n/a** (not feasible or no hardware).
   (a tap and a click both arrive as `BTN_LEFT`); it reconnects by itself in 13 s after an
   off/on. Its input device came only after an off/on following the pairing, and it dropped
   once for about 4 s.
-- [ ] **Headset mic and button paused.** Alexander plans to test the same headset on Android next week. [Evidence and comparison checklist](../../docs/research/river-headset.md).
+- [ ] **Headset microphone and button:** the headset works on a laptop, River sees an open contact (2026-12-30, [record](approvals/river-apps.md#the-headsets-microphone-again-2026-12-30)). Paused until another 4-pole headset, or the same one under Android ([notes](../../docs/research/river-headset.md)).
 
 #### SIM-dependent (later; no SIM in the phone since 2026-12-11)
 
 - [x] GPS readiness, read-only (2026-12-10, [log](logs/2026-12-10-gps-readiness.txt)): ModemManager
   1.25.95 offers gps-raw/nmea and both A-GPS modes with XTRA; memshare loaded; geoclue has the
   modem source. Without a SIM the modem stays `failed: sim-missing`, so the outdoor test needs the SIM.
-- [ ] GPS outdoors (memshare, which the modem's GPS needs, is already loaded):
-  `mmcli -m any --location-enable-gps-nmea`, time to first fix; engine lock
-  (`qmicli -d qrtr://0 --loc-set-engine-lock=none`) and XTRA injection if needed; geoclue and
-  GNOME Maps. Works on 2026-12-26, but not under open sky ([record](approvals/riverX18-outdoor.md)); one run under open sky is left, no SIM needed.
+- [ ] GPS outdoors: **finds its position** on riverX18 (2026-12-26, [record](approvals/riverX18-outdoor.md#outcome)): first fix after 121 and 211 s, 18 and 25 s at a second start. Left: one run under open sky, and the position in GNOME Maps. Take the SIM along: whether it works without one is not tested.
 - [x] Incoming call while awake, SMS from another number: 2026-12-26.
 - [ ] Incoming call and SMS while suspended.
 
 ### Track 2: touch upstream (decided: all three, in order)
 
-- [ ] **Tested-by on Luca Weiss's HX83112A series** (patchwork series 1149516): build his exact
-  binding and driver patches for 7.1.3 (the driver's ID-table hunk needs a hand backport), a
-  dtb without supply properties and without `l10` always-on, then the checklist in
-  [kernel.md](../../docs/upstream/kernel.md): probe, 45 s position test, 10 screen off/on
-  cycles, suspend/resume, 5 cold boots, `rmmod`/`insmod`, probe with the screen off. Alexander
-  writes and sends the reply himself.
+- [ ] **Tested-by on Luca Weiss's HX83112A series** (patchwork series 1149516): the checklist was run on river on 2026-12-10 and passed ([kernel.md](../../docs/upstream/kernel.md#results-on-river-2026-12-10)), except: a load with the screen off fails silently until the module is loaded again; two fingers as two slots were not captured in `evtest`. Still v1 on patchwork on 2026-12-31. Left: the reply, written and sent by Alexander.
   - [x] Module and dtb built and installed (2026-12-10); clean probe, IRQ named `hx83112a`
     ([log](logs/2026-12-10-hx83112a-luca-v1.txt)).
   - [x] Position test (full screen, 52 touches) and screen off/on cycles (79 touches over 9
@@ -444,10 +392,7 @@ driver) · **n/a** (not feasible or no hardware).
 - [x] Magnetometer MMC5603 (SSC i2c bus 4, 0x30) over i2c-gpio on GPIO 14/15, as sibling phones
   do. **dts** **Reads on Linux 2026-12-12** (river27, [log](logs/2026-12-12-river27.txt)); In the daily kernel river29; calibration in userspace still to do.
 - [x] Proximity near level: 500 from riverX14 on, installed with riverX15 on 2026-12-24 ([rule](fixes/proximity/61-river-proximity.rules)).
-- [ ] Light/proximity TMD3702 (0x49, IRQ GPIO 43): no mainline compatible yet. **new** Local polled driver (river28, 2026-12-12, [log](logs/2026-12-12-river28-light.txt)): chip answers, **proximity and light work** (1280 counts with the room light, 0 dark; [log](logs/2026-12-12-river-therm-and-light.txt)). In the daily kernel river29 since 2026-12-12; Proximity in iio-sensor-proxy since 2026-12-12: the near-level rule is installed and HasProximity reads true ([sheet](approvals/river29-quickwins.md)); the level 150 is provisional. Lux conversion and the final near level still to do. **2026-12-18: proximity does not respond** (97-107 counts covered, uncovered and with a hand at 3 cm; light dropped to 0 when covered): log STATUS/PDATA per read, read back the pulse and LED settings, check the stock device tree for an IR-LED supply before setting any level.
-  **Cause found 2026-12-19** with test kernel riverX08 ([outcome](approvals/riverX08.md#outcome)): the
-  infrared emitter lacks its `pm8953_l10` supply; with it on, 103 becomes 780 face down. Next: cover
-  and hover rounds by hand, the near level, then the supply in the daily kernel.
+- [ ] Light/proximity TMD3702 (0x49, IRQ GPIO 43): local polled driver, in the daily kernel. **new** **Proximity works since 2026-12-24:** the infrared emitter lacked its `pm8953_l10` supply ([riverX08](approvals/riverX08.md#outcome)). A hand on the glass is seen at near level 500; at about 3 cm it was seen on [riverX14](approvals/riverX14.md#outcome) but not on [riverX15](approvals/riverX15-daily.md#outcome). Light reacts to the room. Left: brightness in lux; the driver gives raw counts only.
 - [x] LSM6DSM accel/gyro (SSC SPI, IRQ GPIO 42) over spi-gpio; the GPIO 20-23 mapping is an
   inference to verify. **dts**
   **Done** (river18: bit-banged SPI, mount matrix measured; in the daily kernel river29, and in
@@ -483,41 +428,14 @@ driver) · **n/a** (not feasible or no hardware).
   camera library), so no clash with the front camera; DT rotation 270. **dts+drv**
   **Done** at 720p (river17c; in the daily kernel river29). 12 MP modes still need the author.
 - [ ] Autofocus VCM (LC898217XH) and module EEPROM (GT24P64B). **dts+drv**
-- [ ] libcamera: `cam -l`, captures, gnome-snapshot. **config** `cam` lists and captures all three (river21b, river26 night test 2026-12-12: real scenes after 60 frames). Snapshot is installed and not tried yet; check and one alternative: [guide](../../docs/guides/river-camera-app.md). (libcamera refuses AI-assisted
-  contributions; any sensor-helper patch is Alexander's own work.)
+- [x] libcamera: `cam -l`, captures, gnome-snapshot. **config** `cam` lists and captures all three (river21b, river26). The Camera app took photos with all three and video with the main one on 2026-12-24, on riverX12, by a script in a dark room ([first run](../../docs/guides/river-camera-app.md#first-run-2026-12-24)). Daylight is an item further down. (libcamera refuses AI-assisted contributions; any sensor-helper patch is Alexander's own work.)
 - [ ] Upstream: `Tested-by` on the tissot CAMSS/OV12A10 patches and on sensor drivers when posted.
 
 ### Shutdown hang
 
-- [ ] **About 2 in 100 restarts into Motorola's fastboot hang during the shutdown**, found 2026-12-19
-  with [riverX07](approvals/riverX07.md#outcome). The phone is back on the installed kernel by
-  itself after 36-38 s without USB. Seen four times in about 130 such restarts, in the PC's USB log:
-  2026-12-11, 2026-12-12 (river-therm), 2026-12-13 (installed river29) and 2026-12-19 (riverX07).
-  Plain reboots: none seen in about 89, which does not clear them.
-  Known: the last log line is 0.23 s after the request and the USB link drops at about 1.1 s; the
-  file systems were not unmounted (journal recovery at the next boot); no crash record in pstore,
-  which does survive a normal restart. Too fast for a kernel panic (120 s timeout) and no Linux
-  watchdog is built in, so something outside Linux ends the hang, probably firmware.
-  **Tried on purpose, 2026-12-19: 0 hangs in 81 restarts** (riverX07 40, river29 41, alternating, 69
-  minutes, with a recorder running to the end of each shutdown), after 0 in 5 in a trial. riverX07 is
-  no worse than river29 here. This does not clear the fault: at 3 in 100, a run of 81 stays clean
-  about 1 time in 12. All but the first were asked about 29 s after boot; the earlier four came in other
-  states, so time since boot or what ran before may matter.
-  **Seen a fifth time, 2026-12-19**, in the first endurance run of riverX07: the seventh restart, 44
-  minutes after boot and after four sleeps. USB went away about as usual and river29 was back after 38 s. No recorder ran,
-  but the pmsg record in ramoops survived the hang, so a recorder can show the step. The endurance run was
-  repeated with the recorder at every restart: **16 of 16 clean** in 10 hours, 15 of them from riverX07 after
-  30 to 44 minutes of use. So neither long uptime nor sleeps alone cause it. The recorder may also hide
-  it.
-  **Seen a sixth time, 2026-12-20**, in an endurance run of riverX12: the third restart, after four sleeps, 10 s after the
-  last wake, river29 back by itself after about 38 s. No recorder ran. Restarts from riverX07 or riverX12 after such use: 2 hangs
-  in 8 without the recorder, 0 in 16 with it. That hints that the recorder hides the fault, but chance alone gives
-  this about 1 time in 9. The last sleep's length and the screen-off error do not separate hangs from
-  clean restarts. Total now: six hangs in about 245 restarts.
-  Not known: which step hangs. Suspects: stopping the modem or Wi-Fi processor, the USB gadget
-  switch, the display handover. Next: no more restart rounds for their own sake; compare what ran
-  before the known hangs, and leave the recorder on in restarts that other tests need anyway.
-  Until then: never restart the phone while the charging module is loaded.
+- [ ] **About 2 in 100 restarts into Motorola's fastboot hang during the shutdown**: 6 of 306 by 2026-12-24, none in 152 plain restarts; the phone comes back by itself after 36 to 38 s without USB. [Study](../../docs/research/river-shutdown-hang.md): in the best recorded case it stopped while the modem, Wi-Fi, USB or display was being stopped; which one is not known.
+  From 2026-12-24 to 2026-12-31 the PC's USB log shows no such gap in 47 more restarts. Two plain restarts out of riverX20 on 2026-12-31 were dark for about 32 s in place of 17, not explained.
+  Next: the study's light recorder in restarts that are needed anyway; no restart rounds of their own.
 
 ### Found in the riverX07 endurance run
 
@@ -528,16 +446,7 @@ driver) · **n/a** (not feasible or no hardware).
   bound after every cycle; flash, wear and sleep current were not checked. No fix needed before the
   install. In the second run it appeared in each of the 16 boots, first at a screen-off in 8 and at a sleep in
   8; all screen and touch checks still passed. Later: send screen-off and sleep-in from the panel's `disable` step, in its own test kernel.
-- [ ] **Sleeps without gauge readings**: 16 of 28 timed sleeps on USB. Very likely an effect of the cable: at about
-  0 mA the gauge rests and takes a new resting voltage instead, which corrects the percentage. It stayed
-  within one point of the voltage table. Second run: 37 of 64, and it depends on the length: 16 of 22 at 120 s,
-  21 of 21 at 540 s, 0 of 21 at 900 s. **Explained 2026-12-20:** at every one of these wakes the
-  gauge was at rest (both sample counters zero, a new resting voltage taken), after 900 s too. The driver counts a
-  window longer than its memory as fully sampled, by length alone, so the 900 s sleeps only looked measured. No
-  effect on the percentage so far: the new resting voltage resets the count at the same moment. One-line fix in
-  test kernel [riverX12](approvals/riverX12.md), which passed the full acceptance run the same day. On battery the older gauge images booked 14 of 14 sleeps;
-  riverX07 has not slept on battery yet. Next, **before the install**: one short unplugged run of riverX07 with
-  sleeps of 120, 540, 900 and 540 s, saving the gauge's `follow` file around each.
+- [x] **Sleeps without gauge readings**: explained and mended 2026-12-20. On USB the gauge rests and takes a new resting voltage, which is normal; the driver counted a window longer than its memory as fully sampled. The one-line fix is in [riverX12](approvals/riverX12.md) and every daily kernel since. On battery 5 of 5 sleeps were booked the same day, without errors ([timeline](device.md#timeline)).
 
 ### Track 5: platform polish
 
@@ -556,7 +465,7 @@ driver) · **n/a** (not feasible or no hardware).
 - [x] Notification LED: check visually whether one exists (charging, phone off) before any dts.
   `CONFIG_LEDS_QCOM_LPG=m`; no LED node in the dtb, only the MMC activity LEDs exist ([log](logs/2026-12-10-platform-readonly.txt)).
   **Closed 2026-12-12:** under stock Android Alexander saw no LED (harvest step k02, "no led").
-- [ ] SAR sensor SX9331 (i2c_2 0x28): new driver, low value; only RF power back-off. **new**
+- SAR sensor SX9331 (i2c_2 0x28): dropped 2026-12-31. It would only lower the radio power near the body.
 
 ### Track 6: community and documentation
 
@@ -568,7 +477,7 @@ driver) · **n/a** (not feasible or no hardware).
   by Alexander ([pmaports.md](../../docs/upstream/pmaports.md),
   [rmtfs-tqftpserv.md](../../docs/upstream/rmtfs-tqftpserv.md)).
 - [ ] Wiki river page status, agreed with ValPackett (BOE touch variant, fixes needed on v26.12).
-- [ ] Keep this worklist, `device.md` and `docs/roadmap.md` current after each session.
+- Standing rule: keep this worklist, `device.md` and `docs/roadmap.md` current after each session. An item is ticked only with a dated record.
 
 ### Closed: not feasible or no hardware
 
@@ -578,12 +487,14 @@ driver) · **n/a** (not feasible or no hardware).
 - [x] Plasma Mobile on Nura: **dropped 2026-12-17**, Phosh stays. Reached: simulated package transaction, staged package root, nested smoke test under Phosh with software rendering; no native session.
 - [x] Mobian: **paused 2026-12-17**. Reached: a Debian trixie arm64 root on the TF card boots natively under the touch-gauge test kernel and returns to river29; firmware subset staged. No login, no Mobian interface ([timeline](device.md#timeline)).
 - [x] FM radio: **works under Linux** (2026-12-12): the WCNSS firmware offers `APPS_FM`; the receiver is driven from userspace ([notes](../../docs/research/river-fm-2026-12-12.md)), its audio comes through the new INT_FM_TX DSP port (test kernel river31), and `scripts/river-radio.py` plays it live to the earphones or the loudspeaker with tune, seek and status ([guide](../../docs/guides/fm-radio.md); logs: [outdoors](logs/2026-12-12-river31-fm-live.txt), [tool](logs/2026-12-12-river31-radio-tool.txt)). Earphones are the antenna; reception is best outdoors. Open: the INT_FM_TX port in the daily kernel (in the candidate riverX07; install with a yes). A Phosh app is being adapted since 2026-12-24 ([everyday apps](../../docs/guides/phone-apps.md)).
-- [ ] **FM radio app on Phosh**: installed and playing on riverX12, but about 20 dB too weak ([trial](approvals/river-apps.md#fm-radio-trial)). The lab tool is as weak, so not the app. Measured indoors: judge it outdoors with a headset as antenna, then decide whether anything is wrong.
+- [x] **FM radio app on Phosh**: the weak sound was not the app; the lab tool was as weak indoors ([trial](approvals/river-apps.md#fm-radio-trial)). Outdoors with a headset as antenna 3 of 3 stations were good by ear on 2026-12-26 ([record](approvals/riverX18-outdoor.md#outcome)). On the loudspeaker loud enough and clean on 2026-12-30 ([record](approvals/river-apps.md#speed-radio-recordings-and-one-whatsapp-call-2026-12-30)).
 - [x] **Video playback on Phosh** ([fix and measurements](../../docs/guides/phone-apps.md#video-playback)): both players show 1080p at 30 frames per second. Open: hardware decoding for VP8 and VP9, which would save power.
 - [x] WhatsApp calls in both directions on the loudspeaker, incoming calls ring ([record](approvals/river-apps.md#whatsapp-calls-and-a-4-pole-headset-2026-12-27)).
-- [ ] WhatsApp on a phone's screen: [the add-on](approvals/river-apps.md#whatsapp-on-a-phones-screen-2026-12-27) is installed and works on the real page; a call with it passed on 2026-12-30. Next: a video, because of the freeze with WebGL.
+- [ ] WhatsApp on a phone's screen: [the add-on](approvals/river-apps.md#whatsapp-on-a-phones-screen-2026-12-27) works on the real page; a call with it passed on 2026-12-30. Left: play a video sent in a chat, and send a photo, both by Alexander in passing.
 - [ ] **WhatsApp video calls:** the other side's camera shows on River since 2026-12-31, seen in a call; the hardware video decoder was the cause of the black picture ([record](approvals/river-apps.md#a-whatsapp-video-call-2026-12-31)). Left: the other side's shared screen without a load test beside it, and sharing River's own screen. The normal Firefox uses the same decoder; whether its videos suffer is not tested.
 - [x] WhatsApp always reachable: [installed on 2026-12-30](approvals/river-apps.md#whatsapp-always-on-2026-12-30). Open: an answered call with it, without a question for the microphone; the battery cost of a whole day; sleep after it closed at a low battery.
 - [ ] Camera app: photos in daylight with the back cameras free; why the main camera gives only 1024×576 in the app.
-- [ ] **FM kernel radio driver**. [X02 results](logs/2026-12-12-riverX02-desk.txt) showed poll, timeout, suspend and power cycling issues. [X03](logs/2026-12-13-riverX03-desk.txt) passed compliance and both injected RDS formats. Single-loss recovery, delayed replies, concurrent handles and active suspend refusal passed. Confirmed loudspeaker reception on 97.7 MHz. The [X04 run](logs/2026-12-13-riverX04-suspend.txt) passed both idle sleep checks without the Madera warning. The listener confirmed 97.7 MHz after wake. The [X04 disconnect check](logs/2026-12-13-riverX04-unbind.txt) freed the reader but re-enable timed out. The [X05 rebind retest](logs/2026-12-13-riverX05-unbind.txt) passed reader disconnect, tuning on a new handle and 48/48 compliance. The [WCNSS restart](logs/2026-12-13-riverX05-wcnss.txt) stalled in Wi-Fi removal. The [X06 restart](logs/2026-12-13-riverX06-wcnss.txt) passed with Wi-Fi down. The [X06 RDS decoder](logs/2026-12-13-riverX06-rds.txt) matched firmware payloads on two stations. Raw block integrity bits and active Wi-Fi teardown recovery remain open. Client retest open: 60 s of 97.7 MHz (the best station here; skip 95.9) with text updates, no new FIFO overruns (593 [before the fix](logs/2026-12-14-riverX06-rds-text.txt)), no transport drops and a clean close (ask Alexander before playing it on the speaker); on 2026-12-17 no groups arrived at -98 dBm, inconclusive.
-- [ ] **AM radio through a USB SDR stick** (Alexander, 2026-12-12: his favourite AM station plays cumbias): the phone's FM chip has no AM band, so an RTL-SDR-type stick on USB-C OTG with a medium-wave antenna (long wire or loop), received with `rtl_fm` (AM mode) or an SDR app and played through PulseAudio. USB OTG works since 2026-12-18 (1 A limit); mind the stick's power draw while Linux cannot charge. Fallback: the station's internet stream. **config**
+- [ ] **FM kernel radio driver**: in the daily kernel riverX18 and used by the radio app. Passed on test kernels X03 to X06: 48/48 compliance, both RDS formats, idle sleep and wake, reader disconnect, a WCNSS restart with Wi-Fi down ([X03](logs/2026-12-13-riverX03-desk.txt), [X04](logs/2026-12-13-riverX04-suspend.txt), [X05](logs/2026-12-13-riverX05-unbind.txt), [X06](logs/2026-12-13-riverX06-wcnss.txt)). Station name and 6 texts outdoors on 91.3 MHz, 2026-12-26 ([record](approvals/riverX18-outdoor.md#outcome)).
+  Left: 60 s with text updates and the counters read (593 FIFO overruns [before the fix](logs/2026-12-14-riverX06-rds-text.txt)), with a wire in the jack as antenna, on 97.7 MHz, not 95.9; and a WCNSS restart with Wi-Fi active. Not planned: the meaning of the raw integrity bits, which needs a reference receiver.
+- [ ] **AM radio through a USB SDR stick**, waits for the stick (Alexander, 2026-12-12: his favourite AM station plays cumbias): the phone's FM chip has no AM band, so an RTL-SDR-type stick on USB-C OTG with a medium-wave antenna (long wire or loop), received with `rtl_fm` (AM mode) or an SDR app and played through PulseAudio. USB OTG works since 2026-12-18 (1 A limit); mind the stick's power draw while Linux cannot charge. Fallback: the station's internet stream. **config**
+- [ ] **Debugging an ESP32 from River as a tool.** OpenOCD and GDB stopped a T-Beam at a breakpoint and let it run on, 2026-12-30 ([timeline](device.md#timeline)). Left: one command and a guide, a program with its source, an S3 Nano, and River as the USB device of the board, which was stopped halfway.

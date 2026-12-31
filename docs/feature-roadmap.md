@@ -90,24 +90,9 @@ by itself from a PC port to about 92 % ([record](../devices/river/approvals/rive
   clock and GPIO definitions and adding a separate disabled charger node
   compiled with dtc. The decoded tree showed the disabled node linked to
   the JG30 battery. No merged kernel was built or installed.
-- [ ] Reproduce this on a separate development branch (done 2026-12-14 with the driver inactive,
-  [record](../devices/river/approvals/river29-watchdog-short.md#the-charger-disabled-image); touch and sound by hand not repeated on it). Review the shared
-  power_supply_core changes, preserve gauge tables and compare the compiled
-  board tree with river29. Build matching modules, keep the charger out of
-  automatic loading and check for regressions with the driver inactive.
-  Do not reuse river2 binaries, test approval or the draft #239 charger.
-- [ ] Exercise the actual driver logic with mocked register access. Check
-  zero writes when unarmed, limit encoding, failed reads and writes,
-  stale measurements, lost confirmations, cable removal, suspend, teardown
-  and restoration failures. Verify a fault cannot silently restart charging.
-  Host tests in `tests/river-charger/` cover much of this; on the phone the cable, voltage
-  and temperature stops ([record](../devices/river/approvals/river29-charge-stops.md#outcome-of-2026-12-23)) and a kill, sleep, restart and emergency restart ([record](../devices/river/approvals/riverX18-charging.md#outcome)) have run.
-- [ ] Review independent thermal and timeout protection, including what
-  happens if Linux hangs. Resolve the PMI632 termination workaround and
-  recharge behavior before full-cycle testing. Document remaining risks
-  and replace the river2 test sheet with a build-specific proposal.
-  The records of steps 1 to 4 and the [design of steps 4 and 5](research/river-charger-steps-4-5-design.md)
-  replace the sheet; the chip's own cutoff is proven ([record](../devices/river/approvals/riverX13-controller-charge.md#the-second-automatic-charge-passed)), a frozen kernel is still untested.
+- [x] Reproduce this on a separate development branch: done 2026-12-14 with the driver inactive ([record](../devices/river/approvals/river29-watchdog-short.md#the-charger-disabled-image)). The kernels made from it passed the checks by hand: riverX15 on 2026-12-26 ([record](../devices/river/approvals/riverX15-charging.md#outcome)), riverX18 with real calls the same day ([record](../devices/river/approvals/riverX18-outdoor.md)).
+- [x] Exercise the actual driver logic with mocked register access: the whole driver runs on a simulated charger in `tests/river-charger/hw-deadman/` ([record](research/river-charger-hardware-deadman.md)). A frozen sensor is noticed ([tests](../devices/river/approvals/riverX18-92.md#tests-on-the-pc)). On the phone the cable, voltage and temperature stops passed ([record](../devices/river/approvals/river29-charge-stops.md#outcome-of-2026-12-23)), and a kill, sleep, restart and emergency restart ([record](../devices/river/approvals/riverX18-charging.md#outcome)).
+- [ ] Independent protection when Linux hangs: the chip's own cutoff is proven ([record](../devices/river/approvals/river29-watchdog-cutoff.md#runs-of-2026-12-23)), a kernel that really freezes during a charge is still untested. Done: heat limits and the end of a charge by the falling current ([record](../devices/river/approvals/riverX18-92.md#outcome-2026-12-28)).
 - [x] After separate approval, establish a read-only baseline, then run a
   supervised, bounded trial. Compare battery current direction, voltage
   trend and temperature. Verify stop and restoration. A status icon alone
@@ -118,11 +103,7 @@ by itself from a PC port to about 92 % ([record](../devices/river/approvals/rive
   limit was read back). Charging was off after a crash and an emergency restart
   ([record](../devices/river/approvals/river29-charge-reset.md#outcome-of-2026-12-23)) and after a restart with the cable left in
   ([record](../devices/river/approvals/riverX13-controller-charge.md#the-second-automatic-charge-passed)).
-- [ ] Before daily use, verify termination, replug, reboot, sleep and wake,
-  and low-battery behavior across repeated cycles. Compare Linux
-  [power supply properties](https://docs.kernel.org/next/power/power_supply_class.html)
-  with UPower and the shell. Check capacity changes and persists across a
-  reboot. Keep voltage-based monitoring while capacity is unreliable.
+- [ ] Repeated cycles. Passed: the end of a charge ([record](../devices/river/approvals/riverX18-92.md#outcome-2026-12-28)), [replug](../devices/river/approvals/riverX13-replug.md), restart and emergency restart ([record](../devices/river/approvals/riverX18-charging.md#outcome)), sleep and waking by the cable ([record](../devices/river/approvals/riverX15-charging.md#outcome)). Left: many ordinary charges; the percentage across a restart; Linux's readings compared with UPower and the screen; one whole discharge between two long rests with the low-battery switch-off watched.
 
 ### 2. Daily phone acceptance
 
@@ -387,7 +368,7 @@ work:
 - A headset's microphone and button ([record](../devices/river/approvals/river-apps.md#the-headsets-microphone-again-2026-12-30)); suspend with the amp loaded (A5). The earpiece was clear at the ear on 2026-12-18.
 - Compass calibration (heading test away from the lab's iron).
 - OTG: power delivery into the hub while the phone is host (storage, keyboard, mouse and Ethernet work since 2026-12-18).
-- GPS under open sky (C2; needs no SIM).
+- GPS under open sky (C2; take the SIM along, without one it is not tested).
 - Charger development resumed on December 14.
 
 ## Decisions still open (asked when they come up)
