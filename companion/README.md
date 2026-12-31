@@ -39,7 +39,7 @@ Before that, on a computer's USB port in River's place:
 | Messages with one flipped bit | 55 of 55 refused |
 | Port opened and closed 100 times | No restart |
 | Flight record | 530 entries read back in 0.3 s, none missing |
-| Radio | Packets heard by the second board, a few centimetres away. The loss over hours is being counted |
+| Radio | Packets heard by the second board, a few centimetres away. 1172 of 1172 in 3.25 hours, none lost |
 | GPS | The receiver answers. No position yet, indoors |
 
 The guardian's 0.3 s do not depend on the board's program. A timer in the chip's motor-control unit counts them and pulls the pin low; a sign of life only sets that timer back.

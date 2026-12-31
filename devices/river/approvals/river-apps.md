@@ -304,11 +304,27 @@ Seen by Alexander in a video call with a second phone, River on riverX18, WhatsA
 | The second phone's shared screen, on River | **no picture, black** |
 | Sound | normal in both directions |
 
-Not noted: which of River's cameras it was. The cause is open. First thing to test: our profile switches WebGL off, because the page's 3D graphics froze the whole window, and the page may draw received pictures with it.
-Second: whether Firefox on River can decode the format in which they arrive.
+**The cause, found the same day without a call.** The parts of WhatsApp's page that check, decode and draw received video ran on River in a test page, in an empty Firefox profile:
+
+1. Firefox opens River's hardware video decoder (V4L2, H.264). It starts, but gives no picture.
+2. The page tries its own small H.264 video first, gets nothing back ("no_output") and gives up on that way.
+3. It takes WebGL next. It only looks whether the name `WebGLRenderingContext` exists, and Firefox keeps the name when WebGL is switched off. So the drawing never starts and the picture stays black.
+
+For River's own camera the page really tries to open WebGL and then goes another way; that is why the sending worked.
+
+| Test on River, in a window | Pictures drawn |
+| --- | --- |
+| As it was, two runs | none |
+| Hardware decoder off | 90 of 90 |
+| Hardware decoder off, eight busy programs beside it | 90 of 90 |
+| Hardware decoder off, 1280 x 720, four busy programs beside it | 90 of 90 |
+
+So the profile now has `media.hardware-video-decoding.enabled` off ([user.js](../../../apps/river-whatsapp/user.js)); the processor decodes, as in the video players. **Not seen in a real call yet.**
+
+**Which camera:** Firefox gives the front camera when nobody asks for one, 1280 x 720. It also gives the front one when a page asks for the back; choosing a camera by its name was not tried.
 
 **The question for the camera goes the way of the one for the microphone.** WhatsApp's page, and no other, now has [both](../../../apps/river-whatsapp/permissions) without a question, and the starter clears an old "always ask" for both. Tried on the PC in an empty Firefox profile with a made-up camera:
-allowed at once with the new file, waiting at the question with the old one. **Not installed on River yet.** To check there: which of the three cameras WhatsApp takes when nobody is asked.
+allowed at once with the new file, waiting at the question with the old one. **Neither this nor the line for the decoder is installed on River yet.**
 
 ### river-battery on riverX18, 2026-12-30
 

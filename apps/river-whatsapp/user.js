@@ -18,5 +18,6 @@ user_pref("browser.aboutwelcome.enabled", false);
 user_pref("datareporting.policy.dataSubmissionEnabled", false);
 user_pref("signon.rememberSignons", false);
 user_pref("webgl.disabled", true);                         // the page's 3D graphics hang the whole window on River
+user_pref("media.hardware-video-decoding.enabled", false);  // River's video decoder gives no picture: the other side of a video call stayed black
 user_pref("xpinstall.signatures.required", false);         // our own add-on "phone view", in this profile only
 user_pref("extensions.autoDisableScopes", 0);              // ... and it is on without a question
