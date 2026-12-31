@@ -73,6 +73,7 @@ binary	docs/media/river/mobian\-usage\.png	^ab544cc64f668bd9a36635ab2d80f2989565
 binary	docs/media/river/mobian\-walk\-mode\.png	^6b0f7fdf549e19718cb1216bcdd088518be283d99c3d541b51010d5eb7e2f0b0$	Screenshot asked for by the owner; private details covered, pixels inspected
 binary	docs/media/river/mobian\-weather\.png	^75d826a8bc3c362a4af2ad282b6c501834848bf0cca65da6e9a44da2ad77028d$	Screenshot asked for by the owner; private details covered, pixels inspected
 binary	docs/media/river/mobian\-wifi\-analyzer\.png	^dad706c89ddf473cadd4e18a9d29c79fdb5d221d079804dca2429e13f4c523e7$	Screenshot asked for by the owner; private details covered, pixels inspected
+binary	docs/media/river/phone\-cases\.png	^e9e4c9db7fde1a717fe95bb2d7a9d1250e3add3c3d567d253e22c8a4a73836f6$	Photo of the two phone cases, taken by Alexander; no serial number, person or metadata (2026-12-31)
 epoch-time	tests/river-rootfs-backup/test_backup\.py	1700000000\.999999999	made-up round file time, tests sub-second rounding
 network-name	apps/thirdparty/wifi-analyzer/app\.py	^b?ssid(": [_sbf]|=n| = [spfn])$	variables named ssid and bssid in the code, no names of networks
 ipv4	apps/pace-beads-bridge/pace-beads-packages\.txt	^[12]\.	version numbers of Alpine packages

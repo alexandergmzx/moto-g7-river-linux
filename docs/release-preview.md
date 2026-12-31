@@ -1,5 +1,7 @@
 # Phone Lab 0.1 source preview
 
+State of the 0.1 preview. For today's state see the [River X18 beta](release-riverX18-beta.md).
+
 This preview shares the Moto G7 River porting work as source, test
 tools, and hardware results. The [changelog](../CHANGELOG.md) shows what improved
 since the first Nura boot. Start with the [device status](../devices/river/device.md)

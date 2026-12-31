@@ -1,8 +1,10 @@
 # Changelog
 
-## Unreleased
+## River X18 beta (2026-12-31)
 
-- **A battery percentage that follows the voltage** (2026-12-30): the old one only counted charge and ended up to 13 points too high in replayed runs. How exact the new one is in daily use is being checked.
+What works, what works partly and what is missing: [beta page](docs/release-riverX18-beta.md).
+
+- **A battery percentage that follows the voltage** (2026-12-30): the old one only counted charge and ended up to 13 points too high in replayed runs. In its first check in use it was one point off; over whole days it is still being checked.
   [How it works](devices/river/fixes/README.md#battery-percentage-that-follows-the-voltage-2026-12-30)
 - **A low-battery guard that judges the battery better under load** (2026-12-30): it should no longer switch the phone off early in heavy use. A whole discharge with it is open.
   [Record](devices/river/approvals/river-lowbatt.md#outcome)
@@ -10,7 +12,9 @@
   [How it is installed](devices/river/fixes/README.md#settings-and-the-graphics-wait-2026-12-30)
 - **Louder radio and recordings** (2026-12-30): the radio plays at the phone's own volume, with a boost for weak stations, and recordings are 24 dB louder.
   [Record](devices/river/approvals/river-apps.md#speed-radio-recordings-and-one-whatsapp-call-2026-12-30)
-- **USB serial works** (2026-12-30): an ESP32-S3 board through the USB-C hub, both directions. [Timeline](devices/river/device.md).
+- **A board that watches the phone** (2026-12-31): a T-Beam S3 on the USB-C hub measures the air, keeps a record, reports by radio, and switches its output off 0.3 seconds after the phone falls silent. Nothing hangs on that output yet. [Page](companion/README.md).
+- **Settings is in the menu again** (2026-12-31): it and Mobile Settings had been hidden. [How](devices/river/fixes/README.md#settings-and-the-graphics-wait-2026-12-30).
+- **USB serial works, and debugging over it** (2026-12-30): an ESP32-S3 board through the USB-C hub, both directions, stopped at breakpoints and run on with OpenOCD and GDB. [Timeline](devices/river/device.md).
 - **WhatsApp calls look like phone calls** (2026-12-30): a call opens a screen with Answer and Decline, also above the lock screen. In real calls Answer, Hang up and Decline work, and both sides hear each other. [Record](devices/river/approvals/river-apps.md#a-whatsapp-call-as-a-phone-call-2026-12-30).
 - **WhatsApp always on** (2026-12-30): it opens by itself, opens again after a crash, and a call lights the dark screen and vibrates. An icon switches it off. WhatsApp no longer asks for the microphone. [Record](devices/river/approvals/river-apps.md#whatsapp-always-on-2026-12-30)
 - **A WhatsApp call with the phone-view add-on** (2026-12-30): it rings, is clear and has no echo. [Record](devices/river/approvals/river-apps.md#speed-radio-recordings-and-one-whatsapp-call-2026-12-30)

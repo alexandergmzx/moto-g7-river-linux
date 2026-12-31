@@ -20,11 +20,11 @@ shown in portrait. The terminal uses landscape to show the hardware results.
 ```mermaid
 flowchart TD
   UI[Phosh and applications] --> Userspace[Linux userspace]
-  Userspace --> Kernel[river29 kernel and device configuration]
+  Userspace --> Kernel[riverX18 kernel and device configuration]
   Kernel --> Touch[Himax touchscreen]
   Kernel --> Camera[Qualcomm camera pipeline]
   Kernel --> Audio[Cirrus Logic audio and board sensors]
-  Userspace --> FM[X06 RAM-boot kernel and WCNSS FM]
+  Userspace --> FM[Radio app and WCNSS FM receiver]
 ```
 
 The device notes distinguish upstream components, adapted patches, and local
@@ -43,8 +43,8 @@ possible to iterate while preserving a working boot entry.
 The local sound stack brought up three microphones, headphones, the loudspeaker
 and earpiece. Headphones remain the default profile. The vibration driver,
 torch and timed flash also passed hardware checks. River29 reads five board
-temperatures, and the sensor proxy exposes motion and ambient light. The proximity
-channel does not respond yet.
+temperatures, and the sensor proxy exposes motion and ambient light. On river29
+the proximity channel did not respond; it works since riverX14.
 [Microphone results](../devices/river/logs/2026-12-12-river25-mics.txt) · [River29 checks](../devices/river/approvals/river29-quickwins.md)
 
 ## Camera streams
@@ -58,8 +58,8 @@ channel does not respond yet.
 These full frames were captured with libcamera's `cam` tool on river29.
 Each sample uses the last frame of a 60-frame run to give auto-exposure
 time to settle. Rotation is the only change to the frame. The rear depth
-sensor sample shows the sensor's image. Camera app integration and
-autofocus remain open. [Earlier three-camera test](../devices/river/logs/2026-12-12-river26-cameras-night.txt)
+sensor sample shows the sensor's image. The Camera app takes
+photos with all three since 2026-12-24; autofocus remains open. [Earlier three-camera test](../devices/river/logs/2026-12-12-river26-cameras-night.txt)
 
 | Rear main | Front | Rear depth sensor |
 | --- | --- | --- |
@@ -84,9 +84,10 @@ autofocus remain open. [Earlier three-camera test](../devices/river/logs/2026-12
 
 ## Remaining work
 
-Charging under Linux, call audio, GPS validation and automatic rotation remain
-open. Battery voltage, current and temperature work, while percentage stays
-at its boot value. [Full feature matrix](../devices/river/device.md#what-works)
+Calls with sound, automatic rotation and GPS positions work, and the phone
+charges by itself from the USB port of a PC. Open: wall chargers, GPS under
+open sky and compass calibration. How exact the battery percentage is over
+whole days is being checked. [Full feature matrix](../devices/river/device.md#what-works)
 
 ## Capture new gallery images
 

@@ -1,7 +1,9 @@
 # River X18 alpha
 
-The third release of the Moto G7 work, and the first called **alpha**: the phone now does most of a phone's daily work under Linux, on one phone, with limits you should know
-before you try it. It is named after its kernel, riverX18, the phone's daily kernel since 2026-12-26.
+State of 2026-12-27. Newer: the [River X18 beta](release-riverX18-beta.md), where the phone charges to about 92 %. The kernel kit is still this one.
+
+The third release of the Moto G7 work, and the first called **alpha**: the phone now does the basic work of a phone under Linux, on one phone, with limits you should know
+before you try it. It is named after its kernel, riverX18, installed on the phone since 2026-12-26.
 
 Like the [X12 preview](release-riverX12.md), it is source, tools, hardware results and a kernel kit for the Moto G7 (`river`), **not an installable system**.
 
@@ -46,10 +48,11 @@ Details and dates: [device status](../devices/river/device.md#what-works).
 
 - **Charging above about 75 %, and wall chargers.** The way to 95 % is [being tested](../devices/river/approvals/riverX18-95.md).
 - **A headset's microphone and button.** The microphone was heard in one call and not in a recording; the button was not seen.
-- **Calls that wake the phone** from sleep.
 - The main camera sometimes does not answer at a start, and then all three are missing until the next one.
 - Restarts into fastboot sometimes [hang](../devices/river/worklist.md#shutdown-hang) for about 37 seconds; the phone recovers by itself.
 - Fingerprint reader.
+
+Not tested: whether a call or an SMS wakes the phone from sleep.
 
 ## Read this before you try it
 
