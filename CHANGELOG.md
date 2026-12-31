@@ -6,6 +6,11 @@ What works, what works partly and what is missing: [beta page](docs/release-rive
 
 - **First charge from a wall charger under Linux** (2026-12-31): up to 2 A into the battery, 878 mAh in 40 minutes, against about 3 hours from a PC. One session with a test driver; the installed charging still takes PC ports only.
   [Record](devices/river/approvals/riverX18-dell-fast.md#outcome-2026-12-31)
+- **WhatsApp video calls show the other side** (2026-12-31): the picture had been black, because the phone's hardware video decoder gives none; now the processor decodes. Seen in a call. A shared screen of 1080 x 2400 is drawn completely in a test. The camera is used without a question, like the microphone.
+  [Record](devices/river/approvals/river-apps.md#a-whatsapp-video-call-2026-12-31)
+- **One command to debug an ESP32-S3** (2026-12-31): `esp-debug` shows the source line, steps, stops on both cores and lists the tasks by name. Tested on the PC with a real board, not on the phone yet.
+  [Guide](docs/guides/esp32-debugging.md)
+- **The location service is off** (2026-12-31): it asked an internet server for the position in bursts, for a night light that is switched off. [How](devices/river/fixes/README.md#no-location-service-2026-12-31)
 - **A battery percentage that follows the voltage** (2026-12-30): the old one only counted charge and ended up to 13 points too high in replayed runs. In its first check in use it was one point off; over whole days it is still being checked.
   [How it works](devices/river/fixes/README.md#battery-percentage-that-follows-the-voltage-2026-12-30)
 - **A low-battery guard that judges the battery better under load** (2026-12-30): it should no longer switch the phone off early in heavy use. A whole discharge with it is open.
