@@ -8,7 +8,7 @@ It charges by itself from a PC port to about 92 % ([record](approvals/riverX18-9
 
 ## First: the wall charger
 
-Being worked on ([research](../../docs/research/river-turbopower.md)). Two chargers looked at, both offer 3 A. River is not used for anything else meanwhile.
+It charges at a wall charger with the test driver, up to 2 A ([record](approvals/riverX18-dell-fast.md#outcome-2026-12-31)). Next: a plan for 3 A or a step between, then wall charging as an installed function. Each needs its own yes.
 
 ## Then, in this order
 

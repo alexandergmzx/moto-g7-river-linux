@@ -4,6 +4,8 @@
 
 What works, what works partly and what is missing: [beta page](docs/release-riverX18-beta.md).
 
+- **First charge from a wall charger under Linux** (2026-12-31): up to 2 A into the battery, 878 mAh in 40 minutes, against about 3 hours from a PC. One session with a test driver; the installed charging still takes PC ports only.
+  [Record](devices/river/approvals/riverX18-dell-fast.md#outcome-2026-12-31)
 - **A battery percentage that follows the voltage** (2026-12-30): the old one only counted charge and ended up to 13 points too high in replayed runs. In its first check in use it was one point off; over whole days it is still being checked.
   [How it works](devices/river/fixes/README.md#battery-percentage-that-follows-the-voltage-2026-12-30)
 - **A low-battery guard that judges the battery better under load** (2026-12-30): it should no longer switch the phone off early in heavy use. A whole discharge with it is open.

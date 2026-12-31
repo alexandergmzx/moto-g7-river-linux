@@ -3,7 +3,7 @@
 Approval: pending
 Rehearsal: pending
 Highest step allowed: 0 mA
-Outcome: pending
+Outcome: not run; replaced by [the fast charge at the Dell](riverX18-dell-fast.md), which passed on 2026-12-31
 
 Steps 3 and 4 of [the wall charger research](../../../docs/research/river-turbopower.md), with [its driver](../../../docs/research/river-turbopower.md#the-driver-for-more-current-built-2026-12-30-never-run-on-river).
 Before it: the [reading test](riverX18-dell-look.md) at the charger used, and the [300 mA charge](riverX18-wall300.md) or its rehearsal at a wall charger.

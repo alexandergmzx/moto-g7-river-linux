@@ -77,6 +77,12 @@ Alexander wants the most of this battery: a daily stop at about 95 %, and 100 % 
 - **Changed on 2026-12-28:** no separate step to 95 % any more. The next charge [aims at 100 %](riverX18-100.md), at 4.37 V; it is expected to end near 95 %. 92 % stays the daily stop.
 - Wall chargers, installs of a higher limit and pushes still need their own yes.
 
+### Added on 2026-12-31: one fast charge from a wall charger
+
+Alexander approved [one charge at a Dell wall charger](riverX18-dell-fast.md) with steps up to 3000 mA, 40 min or 1200 mAh, and nobody beside the phone.
+For it he waived the rehearsals at the charger, the early voltage ends, the limits on how fast a sensor may rise, and the 3.80 V of the battery rule before a hands-on round. It passed.
+Further wall charges, the 3000 mA step and wall charging as an installed function still need their own yes.
+
 ## Apps and packages: Alexander's decision of 2026-12-24
 
 Any app or package may be installed on River's Nura system without a yes for each one. Unchanged: a fresh verified

@@ -85,8 +85,8 @@ photos with all three since 2026-12-24; autofocus remains open. [Earlier three-c
 ## Remaining work
 
 Calls with sound, automatic rotation and GPS positions work, and the phone
-charges by itself from the USB port of a PC. Open: wall chargers, GPS under
-open sky and compass calibration. How exact the battery percentage is over
+charges by itself from the USB port of a PC. Open: wall chargers as an
+installed function (one session gave up to 2 A), GPS under open sky and compass calibration. How exact the battery percentage is over
 whole days is being checked. [Full feature matrix](../devices/river/device.md#what-works)
 
 ## Capture new gallery images

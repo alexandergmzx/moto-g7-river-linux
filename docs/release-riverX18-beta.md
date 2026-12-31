@@ -34,7 +34,7 @@ It is **not an installable system**: source, tools, the [alpha's kernel kit](htt
 | | Speed: YouTube's desktop page and Software stay slow |
 | | GPS: finds its position, not tested under open sky |
 | | Compass: read, not calibrated |
-| **Not yet** | Wall chargers and fast charging: two chargers were recognised with 3 A on offer, neither has charged the phone under Linux ([first](../devices/river/approvals/riverX18-wall-look.md#outcome-2026-12-29), [second](../devices/river/approvals/riverX18-dell-look.md)). Charging from a PC that sleeps or is off |
+| **Not yet** | Wall chargers in daily use: the installed charging takes PC ports only. One session with a test driver charged the phone from a 65 W USB-C charger at up to 2 A, 878 mAh in 40 minutes ([record](../devices/river/approvals/riverX18-dell-fast.md#outcome-2026-12-31)). Charging from a PC that sleeps or is off |
 | | A wired headset's microphone and button. Its sound works. The cause is open; the same headset is to be compared under Android ([record](../devices/river/approvals/river-apps.md#the-headsets-microphone-again-2026-12-30)) |
 | **Not expected** | Fingerprint reader |
 | **Not tested** | Waking from sleep for a normal call or an SMS. The Speaker, Mute and volume buttons in a normal call, and plugging headphones in during one. Automatic brightness, and a screen that goes dark at the ear. Run time over a day of use |

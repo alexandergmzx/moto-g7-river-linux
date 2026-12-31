@@ -82,7 +82,7 @@ See the [experiment records](../devices/river/approvals/README.md) and the [next
 [Baseline](../devices/river/logs/2026-12-10-charging-and-sleep.txt) and
 [prototype review](guides/charger-first-test.md). USB can power the phone
 while battery current stays near zero. Since 2026-12-28 riverX18 charges
-by itself from a PC port to about 92 % ([record](../devices/river/approvals/riverX18-92.md#outcome-2026-12-28)); Motorola fastboot remains the route for wall chargers.
+by itself from a PC port to about 92 % ([record](../devices/river/approvals/riverX18-92.md#outcome-2026-12-28)); a wall charger gave up to 2 A in one session with a test driver ([record](../devices/river/approvals/riverX18-dell-fast.md#outcome-2026-12-31)). Until that is installed, Motorola fastboot remains the route for wall chargers.
 
 - [x] Check integration offline. A trial Git merge of river-test29
   (8437cb0261ec) and river-charger3 (97ba6d713a47) found one conflict,

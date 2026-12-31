@@ -69,6 +69,8 @@ First come input limiting (AICL) and the heat steps. Whether the charger answers
 
 ## The driver for more current (built 2026-12-30, never run on River)
 
+**It ran on River on 2026-12-31** at a Dell charger: every step up to 2000 mA was taken and really came, 2.01 A at most ([record](../../devices/river/approvals/riverX18-dell-fast.md#outcome-2026-12-31)). The heading keeps its older words so that links to it hold.
+
 riverX18's charger driver with one more load setting, `river_current_max_ma`. Without it nothing changes: 300 mA into the battery, 500 mA from the charger.
 
 - **Steps** of 500, 1000, 1500, 2000 and 3000 mA, set in `river_current` while River charges. Up one step at a time, at least 10 s apart; down at any time. The input limit is the step plus 200 mA, at most 3000 mA. All steps work in one load, because the driver may not be unloaded at the charger.
@@ -83,16 +85,16 @@ riverX18's charger driver with one more load setting, `river_current_max_ma`. Wi
 A first reading by somebody else found four faults that had to be mended (a pulled cable could stop the driver for good, a bus error in a pause could keep a high step, a crash could leave high limits, the heat watch was not checked). All are mended, with tests, and read again; two smaller ones found then are mended too.
 Tested on the PC only: 60 cases on a made-up charger, and 50 versions with one protection taken out, each noticed (`tests/river-x18-fast/`). The earlier tests pass too.
 
-**Not tested:** real current, heat, the cable's voltage drop, and what the old battery does. For that come a script for the steps, its own record, and Alexander's yes.
+**Not tested:** the 3000 mA step and the cable's voltage drop.
 
-**The script for the steps** is written, not approved: [its record](../../devices/river/approvals/riverX18-steps.md).
+**The script for the steps** was [written first](../../devices/river/approvals/riverX18-steps.md) and then rebuilt for the charge that ran.
 The driver installed on River has no cap on what it puts back. After a crash at a high step it could find the high limits and put them back later. River's own charging is switched off during such a session and stays off after a crash; the script's way back looks for high limits first.
 
 **Known limits:**
 
 - If the whole phone hangs, the charge ends by the chip's own timer after about 136 s, also at a high step.
 - Motorola also lets the chip limit itself by the temperature of the connector. River has that off (`0x1670` = `03`, `0x1282` = `c5`, 2026-12-21). Whether its sensor is there is not known, so before 2 A the script has to watch the sensor beside the charger closely.
-- Motorola switches the charger at 600 kHz at 5 V (`0x1150` = `0f`). River's value has not been read yet; it comes first, at the lowest current.
+- Motorola switches the charger at 600 kHz at 5 V (`0x1150` = `0f`). River's reads `08`, a faster rate if the usual formula holds; at up to 2 A the chip showed no heat.
 
 ## Open
 
@@ -101,4 +103,4 @@ The driver installed on River has no cap on what it puts back. After a crash at 
 - Whether the charger also speaks Quick Charge: the label does not say.
 - What the chip does with a TurboPower before the driver is loaded: the handover setting has Quick Charge on (`0x1362` = `0c`) and allows 5 to 9 V (`0x1360` = `08`).
   So no start of the phone at a wall charger until this is known.
-- Whether AICL works on River.
+- Whether AICL works on River. At the Dell it had nothing to do: the input limit followed every step up to 2200 mA.
