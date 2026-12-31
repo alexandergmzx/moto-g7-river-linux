@@ -275,6 +275,7 @@ are floor values, not the phone's limits.
 | 2026-12-31 | **Installed: automatic charging from wall chargers**, up to 2000 mA in steps, in place of the set that took PC ports only. All steps at the PC passed, two restarts among them; at the Dell it started by itself, climbed to 1.77 A and took 749 mAh in 85 min, until it was unplugged at 90 % ([record](approvals/riverX18-wall.md#outcome-2026-12-31)). Undo: [way back](approvals/riverX18-wall.md#way-back) |
 | 2026-12-31 | Five power-offs with the cable in at a PC: the power chip names the cable as the reason each time, a restart reads differently ([step 1](../../docs/research/river-off-charging.md)) |
 | 2026-12-31 | A WhatsApp message and a call reached River asleep, in a first trial with a Wi-Fi driver loaded for that start only ([result](../../docs/research/river-wake-on-call.md#first-try-with-a-message-and-a-call-2026-12-31)). The call screen was mended and installed: Answer failed while the lock screen was up ([record](approvals/river-apps.md#answer-did-nothing-while-the-lock-screen-was-up-2026-12-31)) |
+| 2026-12-31 | `esp-debug` passed all its checks on River with a T-Beam on the hub, after a repair of how GDB is started ([guide](../../docs/guides/esp32-debugging.md)). Repaired screen sharing installed for the user ([record](approvals/river-apps.md#a-whatsapp-video-call-2026-12-31)). The main camera ran at 4096×3072 with a driver loaded for one start ([results](../../docs/guides/river-camera-app.md#the-main-camera-at-its-full-size-2026-12-31)) |
 
 ## Backups
 

@@ -46,6 +46,19 @@ Snapshot is GNOME's camera app and comes with the Phosh image. **In the app grid
 The camera permission was already given. In a dark room the preview is plain grey at first and takes a while to brighten.
 The two back cameras lay on the desk, so their pictures were black: a check in daylight is still needed.
 
+## The main camera at its full size, 2026-12-31
+
+The driver had one small mode of 1280×720, so the app could not do better than 1024×576. The settings of the stock system for the same sensor, 4096×3072 and 2048×1536, went into a changed driver. It was loaded on riverX18 for one start only and is not installed.
+
+| Size | Raw from the sensor | Finished in colour |
+| --- | --- | --- |
+| 1280×720, as before | 30 a second | 30 a second |
+| 1920×1080 | made from a larger one | 30 a second |
+| 2048×1536 | 30 a second | 30 a second at 2040×1536 |
+| 4096×3072 | 30 a second | 7.5 a second at 4088×3072 |
+
+The phone lay on its back camera, so there is no photo to judge yet: with the torch on, the small light that came in had the same colour balance at all sizes, which speaks for the right colour order. The other two cameras kept working. The Camera app opened the front camera; the main one in the app, focus and daylight are open.
+
 ## Check each camera in Snapshot
 
 About five minutes, in good light.

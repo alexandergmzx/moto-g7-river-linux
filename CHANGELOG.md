@@ -10,9 +10,11 @@ What works, what works partly and what is missing: [beta page](docs/release-rive
   [Record](devices/river/approvals/riverX18-dell-fast.md#outcome-2026-12-31)
 - **Answer works while the lock screen is up** (2026-12-31): right after a start of the phone it had done nothing. 2 of 2 real calls picked up since.
   [Record](devices/river/approvals/river-apps.md#answer-did-nothing-while-the-lock-screen-was-up-2026-12-31)
+- **The phone's own screen can be shared** (2026-12-31): from Firefox in 7 of 7 tries, with a repaired service in the background. Not tried in a call.
+  [Record](devices/river/approvals/river-apps.md#a-whatsapp-video-call-2026-12-31)
 - **WhatsApp video calls show the other side** (2026-12-31): the picture had been black, because the phone's hardware video decoder gives none; now the processor decodes. Seen in a call. A shared screen of 1080 x 2400 is drawn completely in a test. The camera is used without a question, like the microphone.
   [Record](devices/river/approvals/river-apps.md#a-whatsapp-video-call-2026-12-31)
-- **One command to debug an ESP32-S3** (2026-12-31): `esp-debug` shows the source line, steps, stops on both cores and lists the tasks by name. Tested on the PC with a real board, not on the phone yet.
+- **One command to debug an ESP32-S3** (2026-12-31): `esp-debug` shows the source line, steps, stops on both cores and lists the tasks by name. All 14 checks pass with a real board, on the PC and on the phone.
   [Guide](docs/guides/esp32-debugging.md)
 - **The location service is off** (2026-12-31): it asked an internet server for the position in bursts, for a night light that is switched off. [How](devices/river/fixes/README.md#no-location-service-2026-12-31)
 - **A battery percentage that follows the voltage** (2026-12-30): the old one only counted charge and ended up to 13 points too high in replayed runs. In its first check in use it was one point off; over whole days it is still being checked.
