@@ -421,11 +421,14 @@ for t in "$here/fm-radio/test_cli.py" "$here/publish-guard/test_guard.py" "$here
          "$here/river-apps/test_level.py" "$here/river-apps/test_sound_level.py" \
          "$here/river-apps/test_pedometer.py" "$here/river-apps/test_walk_window.py" "$here/companion/test_companion.py" "$here/esp-debug/test_choice.py" "$here/river-camera/test_retry.py" "$here/river-doze/test_doze.py" "$here/river-off-charge/test_decide.py"; do
   [[ -x $t ]] || continue
-  if "$t"; then :; else suites=$((suites + 1)); fi
+  "$t" && rc=0 || rc=$?
+  # 77: skipped, because something it needs is not in the repository
+  [[ $rc -eq 0 || $rc -eq 77 ]] || { suites=$((suites + 1)); echo "NOT PASSED ($rc): ${t#"$here"/}"; }
 done
 # Needs the local charger kernel tree, which is not part of the repository
 deadman=$here/../build/river-charge5/linux
 if [[ -d $deadman ]]; then
   python3 -B "$here/river-charger/hw-deadman/test_hw_deadman.py" "$deadman" || suites=$((suites + 1))
 fi
+echo "run.sh: $suites test files not passed, $fail cases of flash.sh failed"
 [[ $fail -eq 0 && $suites -eq 0 ]]
