@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: MIT
+[Unit]
+Description=River sleeps while WhatsApp waits, and wakes for a packet over Wi-Fi
+After=multi-user.target NetworkManager.service
+
+[Service]
+# The blocker keeps the low-battery guard from sending River into the other sleep, in which Wi-Fi is taken down
+ExecStart=/usr/bin/systemd-inhibit --what=sleep --mode=block --who=river-doze --why="WhatsApp waits" /usr/local/sbin/river-doze
+Restart=on-failure
+RestartSec=60
+
+[Install]
+WantedBy=multi-user.target

@@ -419,7 +419,7 @@ for t in "$here/fm-radio/test_cli.py" "$here/publish-guard/test_guard.py" "$here
          "$here/river-apps/test_fm_tuner.py" "$here/river-apps/test_radio_window.py" \
          "$here/river-apps/test_wifi_analyzer.py" "$here/river-apps/test_network_scout.py" \
          "$here/river-apps/test_level.py" "$here/river-apps/test_sound_level.py" \
-         "$here/river-apps/test_pedometer.py" "$here/river-apps/test_walk_window.py" "$here/companion/test_companion.py" "$here/esp-debug/test_choice.py" "$here/river-camera/test_retry.py"; do
+         "$here/river-apps/test_pedometer.py" "$here/river-apps/test_walk_window.py" "$here/companion/test_companion.py" "$here/esp-debug/test_choice.py" "$here/river-camera/test_retry.py" "$here/river-doze/test_doze.py"; do
   [[ -x $t ]] || continue
   if "$t"; then :; else suites=$((suites + 1)); fi
 done
