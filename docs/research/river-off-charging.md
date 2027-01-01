@@ -1,6 +1,6 @@
 # River: dark and charging when switched off with a cable in
 
-Goal: River is switched off with the cable in. It then stays dark and charges. Status: research, and the decision program with its test. Nothing installed.
+Goal: River is switched off with the cable in. It then stays dark and charges. Status: research, the decision program, and since 2027-01-01 a service that only writes down what it would do (step 4). River still starts normally with a cable in.
 Marks: **[S]** shown by a source, **[I]** inferred, **[U]** unknown. `build/`, `backups/` and `artifacts/` are git-ignored, so they have no links.
 
 **In short**
@@ -44,9 +44,9 @@ The first version keeps the normal system and only leaves the screen and the log
    - *Way back:* nothing is changed. If River stays off, press Power.
 2. **Key starts. Two short presses, three times, in a sitting that is held anyway.** River off, start with Power: three times with the cable in, once without. With the cable in, press before it starts by itself.
    - *Pass:* bit 7 is set each time. If a key start with the cable in also reads `20`, a wanted start would stay dark. Then this plan must change. *Way back:* none needed.
-3. **Write the decision on the PC.** Done 2026-12-31: [river-off-charge](../../devices/river/fixes/off-charge/river-off-charge), with [its test](../../tests/river-off-charge/test_decide.py). It only decides, and it is not installed. It rests on step 1, which is still to be measured. Dark only if all are true: `0808` is exactly `20`; `080a` and `080b` are `00`; the plug-in bit (PMI632 `1310`, bit 4) is set; the kernel is riverX18; the word for this mode is in the append line of the daily boot entry; the switch file is there; the start count is below 3. Everything else, also a read error, is a normal start. Do not use the power-off reason `080c`: Motorola's log shows none after cable starts.
+3. **Write the decision on the PC.** Done 2026-12-31: [river-off-charge](../../devices/river/fixes/off-charge/river-off-charge), with [its test](../../tests/river-off-charge/test_decide.py). It only decides. It rests on step 1, which is measured. Dark only if all are true: `0808` is exactly `20`; `080a` and `080b` are `00`; the plug-in bit (PMI632 `1310`, bit 4) is set; the kernel is riverX18; the word for this mode is in the append line of the daily boot entry; the switch file is there; the start count is below 3. Everything else, also a read error, is a normal start. Do not use the power-off reason `080c`: Motorola's log shows none after cable starts.
    - *Test:* all values `00` to `ff`, unreadable, damaged count, wrong kernel, missing word. Take out one rule at a time: a test must fail. *Way back:* delete the files.
-4. **Log only. No hands.** The service writes what it read and what it would do. It changes nothing.
+4. **Log only. No hands.** The service writes what it read and what it would do. It changes nothing else. **Installed on 2027-01-01** ([how, and undo](../../devices/river/fixes/README.md#why-river-was-started-written-down-2027-01-01)); the first restart is logged correctly: `0808` read `21`, answer "normal". A start by the cable or by the Power key is not in the log yet.
    - *Test:* some days of normal use, one power-off with the cable in, several restarts. Every line must be right. *Way back:* disable the service.
 5. **Dark start as a rehearsal. No hands.** A one-time file on disk (not in `/run`, which is empty after a power-off) forces the mode for the next start. The service deletes it and syncs before it does anything else. A timer restarts River after 20 minutes. Do not rehearse with `systemctl isolate`: it stops the modem and the USB network of the running system.
    - The mode sets `HandlePowerKey=ignore` for logind before the controller starts. Otherwise a short press powers off, and the cable starts River again. **[I]**

@@ -326,3 +326,9 @@ The package stays, because GNOME's settings service needs its library. **It stay
 ## A camera that did not answer at the start (2026-12-31)
 
 [river-camera-retry](camera/river-camera-retry) in `/usr/local/sbin`, started once 20 s after the start by [its service](camera/river-camera-retry.service). Installed; all three cameras were there, so it had nothing to do yet. Undo: `systemctl disable river-camera-retry`, delete both files.
+
+## Why River was started, written down (2027-01-01)
+
+[river-off-charge-log.service](off-charge/river-off-charge-log.service) reads four registers once at every start and adds one line to `/var/lib/river-off-charge/log`: the reason for the start, and whether River would have stayed dark to charge. It keeps the last 200 lines and changes nothing else. It is step 4 of [dark and charging when switched off](../../../docs/research/river-off-charging.md).
+
+Installed with [river-off-charge-setup.sh](off-charge/river-off-charge-setup.sh) (`install`, `status`, `undo`; as root, from the folder with the three files). One restart: the line was written 14.6 s after the kernel's start, the service took 0.4 s, no service failed. Undo: `sudo sh river-off-charge-setup.sh undo`.

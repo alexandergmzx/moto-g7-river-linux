@@ -104,6 +104,7 @@ River on riverX18, no cable, WhatsApp open, with a changed Wi-Fi driver loaded f
 | waits long only for more than 200 bytes | **80 %** | 28 |
 
 - **Longer, undisturbed,** with the last version: 15 minutes, 77 % asleep, 92 wakes; **one hour, 82 % asleep, 357 wakes, WhatsApp's connection the same.** So the connection survives, which was the open question.
+- **Three and a half hours** on battery, ended by the Power key on 2027-01-01: asleep 2972, 2962 and 2978 s in the three full hours, which is 82 to 83 %, with 355, 342 and 334 wakes. The key woke River and lit the screen at once. No message or call was sent in that time, and WhatsApp's connection was not compared.
 - **What still wakes it:** other devices that call for printers and players. The router hands such calls to each device by itself, so the filter does not see them as calls to a group. They come in bursts.
 - **Not shown:** that every message and call gets through (one of each was tried, with the first version), a whole night, and the gain in battery time, which is not measured.
 

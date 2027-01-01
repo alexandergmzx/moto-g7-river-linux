@@ -1,0 +1,33 @@
+# SPDX-License-Identifier: MIT
+# Writes one line at every start: why River was started, and whether it would stay dark. Changes nothing else.
+# No kernel condition: a start with another kernel gets its line too.
+# Nothing waits for it, apart from multi-user.target for a few seconds at most.
+[Unit]
+Description=Writes down why River was started and whether it would stay dark
+Wants=sys-kernel-debug.mount
+After=sys-kernel-debug.mount local-fs.target
+
+[Service]
+Type=oneshot
+# One line per start: a second "start" does nothing. For another line: systemctl restart, or the program by hand
+RemainAfterExit=yes
+SyslogIdentifier=river-off-charge
+# The "-": whatever it answers, the unit does not count as failed. Only the time limit below would still count
+ExecStart=-/usr/local/sbin/river-off-charge log
+# Longer than its waits: 10 s registers, 5 s lock
+TimeoutStartSec=40
+Restart=no
+# May write to /var/lib/river-off-charge only. /sys, with debugfs, stays readable but not writable, and there are no raw disks
+StateDirectory=river-off-charge
+# No PrivateNetwork: the program has no network code, and with it systemd builds a new /sys and has to carry debugfs over
+ProtectSystem=strict
+ProtectKernelTunables=yes
+ProtectHome=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+# debugfs and the log belong to root, so root needs no special right for them
+CapabilityBoundingSet=
+LimitCORE=0
+
+[Install]
+WantedBy=multi-user.target

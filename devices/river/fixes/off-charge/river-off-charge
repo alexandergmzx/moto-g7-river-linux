@@ -1,37 +1,107 @@
 #!/bin/sh
 # SPDX-License-Identifier: MIT
 # Was River switched off and then started by the cable alone? Then it should stay dark and charge. Root, BusyBox ash.
-# This part only decides and says why. It changes nothing. Plan: docs/research/river-off-charging.md
-#   river-off-charge decide     prints "dark" or "normal: why"; exit 0 for dark, 1 for normal
+# This part only decides and says why. It changes nothing but its own log. Plan: docs/research/river-off-charging.md
+#   river-off-charge decide     prints "dark" or "normal: why", the first reason only; exit 0 for dark, 1 for normal
+#   river-off-charge log        adds one line to the log, with every reason. Only reads registers. Always exit 0
 # Anything unknown is a normal start: a phone that stays dark by mistake is worse than one that lights up by mistake.
+#
+# A line of the log:
+#   date | start | seconds since the kernel started | kernel | registers, -- is unreadable | if on: ... | now: ...
+# "start" is the beginning of the kernel's own number for this start, as in journalctl --list-boots.
+# "if on" is the answer if the switch file and the word in the boot entry were there; "now" is the real answer.
+# RIVER_ROOT, KERNEL and TICK are for the test on the PC.
 set -u
 R=${RIVER_ROOT:-}
 KERNEL=${KERNEL:-7.1.3-riverX18}
+TICK=${TICK:-1}
 WORD=river.offcharge                            # in the append line of the daily boot entry
 SWITCH=$R/etc/river/off-charge                  # exists: the mode is wanted
-COUNT=$R/var/lib/river-off-charge/count         # dark starts in a row; whoever starts normally sets it back to 0
+OWN=$R/var/lib/river-off-charge
+COUNT=$OWN/count                                # dark starts in a row; whoever starts normally sets it back to 0
 MOST=3
+LOG=$OWN/log
+LINES_MOST=200
+WAIT=10                                         # seconds at most for the registers, only for the log
 
-normal() { echo "normal: $*"; exit 1; }
+all=            # set: go through all rules and collect the reasons, instead of ending at the first
+on=             # set: as if the switch file and the word were there
+seen=           # set: the registers as read once, so that the line shows the values that were judged
+reasons=
+
+normal() {
+	[ -n "$all" ] || { echo "normal: $*"; exit 1; }
+	reasons="${reasons:+$reasons; }$*"
+}
 reg() { # CHIP ADDRESS: two hex digits, or nothing
+	if [ -n "$seen" ]; then
+		line=${seen#*"$2="}
+		echo "${line%% *}"
+		return
+	fi
 	line=$(dd if="$R/sys/kernel/debug/regmap/$1/registers" bs=9 skip=$((0x$2)) count=1 2>/dev/null)
 	case $line in "$2: "[0-9a-f][0-9a-f]) echo "${line#"$2: "}" ;; esac
 }
 
-[ "${1:-}" = decide ] || { echo "usage: river-off-charge decide" >&2; exit 2; }
-[ -e "$SWITCH" ] || normal "not switched on"
-[ "$(cat "$R/proc/sys/kernel/osrelease" 2>/dev/null)" = "$KERNEL" ] || normal "another kernel"
-case " $(cat "$R/proc/cmdline" 2>/dev/null) " in *" $WORD "*) ;; *) normal "another boot entry" ;; esac
-# Power-on reason of the main power chip. 20: the cable, and nothing else. A restart is 21, the Power key sets bit 7
-why=$(reg 0-00 0808)
-[ "$why" = 20 ] || normal "not started by the cable alone (${why:-unreadable})"
-# Reset reasons: both must be empty, otherwise something crashed or was forced
-for r in 080a 080b; do v=$(reg 0-00 $r); [ "$v" = 00 ] || normal "a reset was recorded ($r ${v:-unreadable})"; done
-v=$(reg 0-02 1310)
-[ -n "$v" ] && [ $((0x$v & 0x10)) -ne 0 ] || normal "no cable now"
-if [ -e "$COUNT" ]; then
-	n=$(cat "$COUNT" 2>/dev/null)
-	case $n in [0-9]) ;; *) normal "the count is damaged" ;; esac
-	[ "$n" -lt $MOST ] || normal "$n dark starts in a row"
-fi
-echo dark
+decide() {
+	[ -n "$on" ] || [ -e "$SWITCH" ] || normal "not switched on"
+	[ "$(cat "$R/proc/sys/kernel/osrelease" 2>/dev/null)" = "$KERNEL" ] || normal "another kernel"
+	[ -n "$on" ] || case " $(cat "$R/proc/cmdline" 2>/dev/null) " in *" $WORD "*) ;; *) normal "another boot entry" ;; esac
+	# Power-on reason of the main power chip. 20: the cable, and nothing else. A restart is 21, the Power key sets bit 7
+	why=$(reg 0-00 0808)
+	[ "$why" = 20 ] || normal "not started by the cable alone (${why:-unreadable})"
+	# Reset reasons: both must be empty, otherwise something crashed or was forced
+	for r in 080a 080b; do v=$(reg 0-00 $r); [ "$v" = 00 ] || normal "a reset was recorded ($r ${v:-unreadable})"; done
+	v=$(reg 0-02 1310)
+	[ -n "$v" ] && [ $((0x$v & 0x10)) -ne 0 ] || normal "no cable now${all:+ (${v:-unreadable})}"
+	if [ -e "$COUNT" ]; then
+		n=$(cat "$COUNT" 2>/dev/null)
+		case $n in [0-9]) ;; *) normal "the count is damaged"; n=0 ;; esac
+		[ "$n" -lt $MOST ] || normal "$n dark starts in a row"
+	fi
+	if [ -z "$reasons" ]; then echo dark; else echo "normal: $reasons"; fi
+}
+
+look() { # all four registers, once; an unreadable one stays empty
+	echo "0808=$(reg 0-00 0808) 080a=$(reg 0-00 080a) 080b=$(reg 0-00 080b) 1310=$(reg 0-02 1310)"
+}
+lines() { # LINE: the newest old lines, then this one
+	if [ -s "$LOG" ]; then
+		tail -n $((LINES_MOST - 1)) "$LOG" || return 1
+		[ -z "$(tail -c 1 "$LOG")" ] || echo            # the last line was cut off
+	fi
+	echo "$1"
+}
+keep() { # LINE: whole or not at all. The old log stays until the new one is complete
+	# Two at the same time: one waits for the other. Without the lock it goes on, a lost line is better than none
+	# (Not with "timeout": the one of BusyBox would hold the lock up to a second longer)
+	n=0
+	until flock -n -x 9; do n=$((n + 1)); [ $n -lt 50 ] || { echo "river-off-charge: no lock, going on" >&2; break; }; sleep 0.1; done
+	[ ! -e "$LOG" ] || [ -f "$LOG" ] || return 1
+	lines "$1" > "$LOG.new" && [ "$(tail -n 1 "$LOG.new")" = "$1" ] && mv -f "$LOG.new" "$LOG" && return 0
+	rm -f "$LOG.new"
+	return 1
+}
+note() {
+	n=0 got=$(look)
+	while case "$got " in *"= "*) [ $n -lt $WAIT ] ;; *) false ;; esac; do n=$((n + 1)); sleep "$TICK"; got=$(look); done
+	seen=$got all=1
+	now=$(decide)
+	on=1
+	would=$(decide)
+	shown=
+	for v in $seen; do case $v in *=) v=$v-- ;; esac; shown="$shown${shown:+ }$v"; done
+	{ read -r up rest < "$R/proc/uptime"; } 2>/dev/null || up=
+	boot=$(cat "$R/proc/sys/kernel/random/boot_id" 2>/dev/null) && [ -n "$boot" ] || boot=?
+	kernel=$(cat "$R/proc/sys/kernel/osrelease" 2>/dev/null)
+	line="$(date '+%Y-%m-%d %H:%M:%S %z') | ${boot%%-*} | up ${up:-?} s | ${kernel:-?} | $shown | if on: $would | now: $now"
+	echo "$line"                                            # for the journal, also when the disk is full
+	mkdir -p "$OWN" && keep "$line" 9< "$OWN" || { echo "river-off-charge: the line could not be written to $LOG" >&2; return; }
+	sync                                                    # a crash soon after the start is what one wants to read about
+}
+
+case ${1:-} in
+decide) decide ;;
+log) (note); exit 0 ;;
+*) echo "usage: river-off-charge decide | log" >&2; exit 2 ;;
+esac

@@ -419,7 +419,7 @@ for t in "$here/fm-radio/test_cli.py" "$here/publish-guard/test_guard.py" "$here
          "$here/river-apps/test_fm_tuner.py" "$here/river-apps/test_radio_window.py" \
          "$here/river-apps/test_wifi_analyzer.py" "$here/river-apps/test_network_scout.py" \
          "$here/river-apps/test_level.py" "$here/river-apps/test_sound_level.py" \
-         "$here/river-apps/test_pedometer.py" "$here/river-apps/test_walk_window.py" "$here/companion/test_companion.py" "$here/esp-debug/test_choice.py" "$here/river-camera/test_retry.py" "$here/river-doze/test_doze.py" "$here/river-off-charge/test_decide.py"; do
+         "$here/river-apps/test_pedometer.py" "$here/river-apps/test_walk_window.py" "$here/companion/test_companion.py" "$here/esp-debug/test_choice.py" "$here/river-camera/test_retry.py" "$here/river-doze/test_doze.py" "$here/river-off-charge/test_decide.py" "$here/river-off-charge/test_log.py"; do
   [[ -x $t ]] || continue
   "$t" && rc=0 || rc=$?
   # 77: skipped, because something it needs is not in the repository
